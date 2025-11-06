@@ -25,14 +25,13 @@ namespace HRMS_Application.Services.Events
             _auditRepository = auditRepository;
         }
 
-        public async Task AddEventsOptionAsync(Guid companyId, string eventOptionName, int userId, CancellationToken ct = default)
+        public async Task AddEventsOptionAsync(string eventOptionName, int userId, CancellationToken ct = default)
         {
-            if (companyId == Guid.Empty || string.IsNullOrWhiteSpace(eventOptionName))
-                throw new ValidationException("CompanyId and EventOptionName are required.");
+            if (string.IsNullOrWhiteSpace(eventOptionName))
+                throw new ValidationException("EventOptionName are required.");
 
             var entity = new EventsOption
             {
-                CompanyId = companyId,
                 EventOptionName = eventOptionName.Trim(),
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
@@ -53,23 +52,19 @@ namespace HRMS_Application.Services.Events
         short eventsOptionsId,
         string eventOptionName,
         string reasonToEdit,
-        Guid companyId,
         int userId,
         CancellationToken ct = default)
         {
             if (eventsOptionsId <= 0 || string.IsNullOrWhiteSpace(eventOptionName))
                 throw new ValidationException("EventsOptionId and EventOptionName are required.");
 
-            var entity = await _repository.GetByIdAsync(eventsOptionsId, companyId, ct)
+            var entity = await _repository.GetByIdAsync(eventsOptionsId, ct)
                 ?? throw new KeyNotFoundException("EventsOption not found.");
-
-            if (entity.CompanyId != companyId)
-                throw new KeyNotFoundException("Company does not match or not found.");
+           
             
             var oldValue = (new
             {
                 entity.EventsOptionId,
-                entity.CompanyId,
                 entity.EventOptionName,
                 entity.CreatedAt,
                 entity.EditedAt,
@@ -85,7 +80,6 @@ namespace HRMS_Application.Services.Events
             var newValue = (new
             {
                 entity.EventsOptionId,
-                entity.CompanyId,
                 entity.EventOptionName,
                 entity.CreatedAt,
                 entity.EditedAt,
@@ -111,13 +105,12 @@ namespace HRMS_Application.Services.Events
 
 
         public async Task<IEnumerable<EventsOptionGetDto>> GetEventsOptionsAsync(
-     Guid companyId,
      short? eventsOptionId = null,
      CancellationToken ct = default)
         {
             if (eventsOptionId.HasValue && eventsOptionId.Value > 0)
             {
-                var entity = await _repository.GetByIdAsync(eventsOptionId.Value, companyId, ct);
+                var entity = await _repository.GetByIdAsync(eventsOptionId.Value, ct);
                 if (entity == null)
                     return Enumerable.Empty<EventsOptionGetDto>();
 
@@ -126,7 +119,6 @@ namespace HRMS_Application.Services.Events
             new EventsOptionGetDto
             {
                 EventsOptionId = entity.EventsOptionId,
-                CompanyId = entity.CompanyId,
                 EventOptionName = entity.EventOptionName,
                 CreatedAt = entity.CreatedAt,
                 EditedAt = entity.EditedAt,
@@ -138,11 +130,10 @@ namespace HRMS_Application.Services.Events
             }
             else
             {
-                var entities = await _repository.GetAllAsync(companyId, ct);
+                var entities = await _repository.GetAllAsync();
                 return entities.Select(e => new EventsOptionGetDto
                 {
                     EventsOptionId = e.EventsOptionId,
-                    CompanyId = e.CompanyId,
                     EventOptionName = e.EventOptionName,
                     CreatedAt = e.CreatedAt,
                     EditedAt = e.EditedAt,
@@ -154,17 +145,15 @@ namespace HRMS_Application.Services.Events
         }
 
 
-        public async Task DeleteEventsOptionAsync(Guid companyId, short eventsOptionId, int userId, string reason, CancellationToken ct = default)
+        public async Task DeleteEventsOptionAsync(short eventsOptionId, int userId, string reason, CancellationToken ct = default)
         {
-            if (companyId == Guid.Empty || eventsOptionId <= 0)
-                throw new ValidationException("CompanyId and EventsOptionId are required.");
+            if (eventsOptionId <= 0)
+                throw new ValidationException("EventsOptionId are required.");
 
-            var entity = await _repository.GetByIdAsync(eventsOptionId, companyId, ct)
+            var entity = await _repository.GetByIdAsync(eventsOptionId, ct)
                 ?? throw new KeyNotFoundException("EventsOption not found.");
 
-            if (entity.CompanyId != companyId)
-                throw new InvalidOperationException("EventOption does not belong to the given company.");
-
+            
             var oldValue = entity;
             
             entity.IsActive = false;

@@ -27,24 +27,27 @@ namespace HRMS_Infrastructure.Repository.Event
 
         public async Task UpdateAsync(EventsOption option, CancellationToken ct = default)
         {
+            if (option == null)
+                throw new ArgumentNullException(nameof(option));
+
             _db.EventsOptions.Update(option);
             await _db.SaveChangesAsync(ct);
         }
 
-        public async Task<EventsOption?> GetByIdAsync(short id, Guid companyId, CancellationToken ct = default)
+        public async Task<EventsOption?> GetByIdAsync(short id, CancellationToken ct = default)
         {
             return await _db.EventsOptions.Include(e => e.CreatedByNavigation).Include(e => e.EditedByNavigation)
-                .FirstOrDefaultAsync(e => e.EventsOptionId == id && e.CompanyId == companyId && e.IsActive, ct);
+                .FirstOrDefaultAsync(e => e.EventsOptionId == id && e.IsActive, ct);
         }
 
-        public async Task<List<EventsOption>> GetAllAsync(Guid companyId, CancellationToken ct = default)
+        public async Task<List<EventsOption>> GetAllAsync()
         {
             return await _db.EventsOptions
                 .Include(e => e.CreatedByNavigation)
                 .Include(e => e.EditedByNavigation)
-                .Where(e => e.CompanyId == companyId && e.IsActive)
+                .Where(e => e.IsActive)
                 .OrderBy(e => e.EventOptionName)
-                .ToListAsync(ct);
+                .ToListAsync();
         }
 
 
