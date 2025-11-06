@@ -506,17 +506,23 @@ namespace HRMS_Application.Services.LeaveManagement
                     // No balance available. So by default all days will be treated as LOP
                     // Check if this User has LOP Entitlement for the current year
                     if (lopEntitlementUser == null)
-                        throw new ArgumentException("Cannot approve leave request.Loss of Pay Entitlement not found for the employee.");
+                        throw new ArgumentException("Cannot approve leave request. Loss of Pay Entitlement not found for the employee.");
 
+                    // Update LOP entitlement for all days
+                    lopEntitlementUser.TotalUsed += leaveTransaction.NumberOfDays;
+                    lopEntitlementUser.Balance = await _leaveEntitlementService.GetLeaveBalance(lopEntitlementUser);
+                    await _leaveEntitlementService.UpdateLeaveEntitlementAsync(lopEntitlementUser);
+
+                    // If no balance left, approve all days as LOP so change the leave type of the current request to LOP
+                    // Update the leave transaction record to mark it as approved for LOP
                     leaveTransaction.LeaveTypeId = lopLeaveTypeId;
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
                     leaveTransaction.StatusChangedBy = loggedInUserId;
                     leaveTransaction.UpdatedAt = DateTime.UtcNow;
                     leaveTransaction.EditedBy = loggedInUserId;
                     await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
-                    // If no balance left, approve all days as LOP so change the leave type of the current request to LOP
 
-                    return false;
+                    return true;
                 }
 
                 // Update entitlement for approved days
