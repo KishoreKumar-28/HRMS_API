@@ -530,11 +530,19 @@ namespace HRMS_Application.Services.LeaveManagement
                     // Update LOP entitlement for all days
                     lopEntitlementUser.TotalUsed += leaveTransaction.NumberOfDays;
                     lopEntitlementUser.Balance = await _leaveEntitlementService.GetLeaveBalance(lopEntitlementUser);
+                    
                     await _leaveEntitlementService.UpdateLeaveEntitlementAsync(lopEntitlementUser);
 
                     // If no balance left, approve all days as LOP so change the leave type of the current request to LOP
                     // Update the leave transaction record to mark it as approved for LOP
                     leaveTransaction.LeaveTypeId = lopLeaveTypeId;
+                    leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
+                    leaveTransaction.NumberOfDays = approvedDays;
+                    leaveTransaction.StatusChangedBy = loggedInUserId;
+                    leaveTransaction.UpdatedAt = DateTime.UtcNow;
+                    leaveTransaction.EditedBy = loggedInUserId;
+
+                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
                 }
                 else
                 {
@@ -543,6 +551,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     // Update entitlement for approved days
                     entitlement.TotalUsed += approvedDays;
                     entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
+                    
                     await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
 
                     // Update the leave transaction record to mark it as approved for the approved days.
@@ -595,6 +604,11 @@ namespace HRMS_Application.Services.LeaveManagement
 
                     if (lopEntitlementUser != null)
                     {
+                        // Update LOP entitlement for remaining days
+                        lopEntitlementUser.TotalUsed += remainingDays;
+                        lopEntitlementUser.Balance = await _leaveEntitlementService.GetLeaveBalance(lopEntitlementUser);
+                    
+                        await _leaveEntitlementService.UpdateLeaveEntitlementAsync(lopEntitlementUser);
 
                         // Create a Loss of Pay leave transaction for the remaining days if applicable.
                         var lopTransaction = new LeaveTransactionDto
@@ -619,30 +633,15 @@ namespace HRMS_Application.Services.LeaveManagement
 
                         await _leaveTransactionService.CreateLeaveTransactionAsync(lopTransaction);
 
-
-
                         // Update LOP transaction to approved directly
                         lopTransaction.LeaveStatus = LeaveStatusConstants.Approved;
                         lopTransaction.StatusChangedBy = loggedInUserId;
                         lopTransaction.UpdatedAt = DateTime.UtcNow;
                         lopTransaction.EditedBy = loggedInUserId;
+                        
                         await _leaveTransactionService.UpdateLeaveTransactionAsync(lopTransaction);
                     }
-
-                    return true;
                 }
-
-                // Update used leave
-                entitlement.TotalUsed += leaveTransaction.NumberOfDays;
-                entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
-                await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
-
-                // Update the leave transaction record to mark it as approved.
-                leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
-                leaveTransaction.StatusChangedBy = loggedInUserId;
-                leaveTransaction.UpdatedAt = DateTime.UtcNow;
-                leaveTransaction.EditedBy = loggedInUserId;
-                await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                 // Get employee details
                 var employeeDetails = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
