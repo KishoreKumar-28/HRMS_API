@@ -457,20 +457,20 @@ namespace HRMS_Application.Services.LeaveManagement
             var loggedInUserId = _user.UserIdInt();
             var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
             if (leaveTransaction == null)
-                return false;
+                throw new ArgumentException("Cannot approve leave request. Leave transaction not found.");
 
             // Check Permission
             if (!await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover))
-                return false;
+                throw new ArgumentException("Cannot approve leave request. User does not have permission.");
 
             // Check is Reporting Manager
             var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, new());
             if (!reportingTeamUserIds.Contains(leaveTransaction.EmpId))
-                return false;
+                throw new ArgumentException("Cannot approve leave request. User is not a reporting manager.");
 
             // Validate the leave application exists and is pending approval.
             if (leaveTransaction.LeaveStatus != LeaveStatusConstants.Pending)
-                return false;
+                throw new ArgumentException("Cannot approve leave request. Leave already approved.");
 
             // Get LOP Leave Type Id
             var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
@@ -480,7 +480,10 @@ namespace HRMS_Application.Services.LeaveManagement
             var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);
             var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
             if (entitlement == null)
-                return false;
+                throw new ArgumentException("Cannot approve leave request. Leave entitlement not found.");
+
+            // Get LOP Entitlement for the user
+            var lopEntitlementUser = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == lopLeaveTypeId);
 
             // Get Calculated Leave Days
             var leaveDaysResponse = await CalculateLeaveDays(
@@ -497,6 +500,24 @@ namespace HRMS_Application.Services.LeaveManagement
             {
                 decimal approvedDays = entitlement.Balance;
                 decimal remainingDays = leaveDaysResponse.ExceedingDays;
+
+                if(approvedDays <= 0)
+                {
+                    // No balance available. So by default all days will be treated as LOP
+                    // Check if this User has LOP Entitlement for the current year
+                    if (lopEntitlementUser == null)
+                        throw new ArgumentException("Cannot approve leave request.Loss of Pay Entitlement not found for the employee.");
+
+                    leaveTransaction.LeaveTypeId = lopLeaveTypeId;
+                    leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
+                    leaveTransaction.StatusChangedBy = loggedInUserId;
+                    leaveTransaction.UpdatedAt = DateTime.UtcNow;
+                    leaveTransaction.EditedBy = loggedInUserId;
+                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                    // If no balance left, approve all days as LOP so change the leave type of the current request to LOP
+
+                    return false;
+                }
 
                 // Update entitlement for approved days
                 entitlement.TotalUsed += approvedDays;
