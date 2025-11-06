@@ -2,6 +2,7 @@
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.EntityFrameworkCore;
 
@@ -61,7 +62,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             int toleranceHours = 2,
             CancellationToken ct = default)
         {
-            // Fallback to simple same-day query (for ValidateFlowAsync or legacy calls)
+            // 🟩 Case 1: fallback (no shift assigned)
             if (crossMidnight is null || shiftStart is null || shiftEnd is null)
             {
                 return await _db.AttendancePunches
@@ -73,20 +74,50 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     .ToListAsync(ct);
             }
 
-            // Convert TimeOnly values to DateTime range
+            var nowLocal = DateTime.Now;
             var startDateTime = attendanceDate.ToDateTime(shiftStart.Value);
-            DateTime endDateTime = crossMidnight.Value
-                ? attendanceDate.AddDays(1).ToDateTime(shiftEnd.Value).AddHours(toleranceHours)
-                : attendanceDate.ToDateTime(shiftEnd.Value).AddHours(toleranceHours);
+            var shiftEndDateTime = attendanceDate.ToDateTime(shiftEnd.Value);
+            var cutoff = shiftEndDateTime.AddHours(toleranceHours);
 
-            // Get punches within valid window
+            DateTime windowStart;
+            DateTime windowEnd;
+
+            if (crossMidnight.Value)
+            {
+                // 🟨 Case 2: If still within tolerance window → use yesterday’s shift window
+                if (nowLocal <= cutoff)
+                {
+                    windowStart = startDateTime.AddDays(-1);
+                    windowEnd = cutoff;
+                }
+                // 🟦 Case 3: After tolerance window → move to today→tomorrow window
+                else
+                {
+                    var today = DateOnly.FromDateTime(nowLocal);
+                    windowStart = today.ToDateTime(shiftStart.Value);
+                    windowEnd = today.AddDays(1).ToDateTime(shiftEnd.Value).AddHours(toleranceHours);
+                }
+            }
+            else
+            {
+                // Non-cross-midnight shift (same-day)
+                windowStart = attendanceDate.ToDateTime(shiftStart.Value);
+                windowEnd = attendanceDate.ToDateTime(shiftEnd.Value).AddHours(toleranceHours);
+            }
+
+            // enforce UTC kind for Postgres compatibility
+            windowStart = ToUtc(windowStart);
+            windowEnd = ToUtc(windowEnd);
+
+            AppLogger.Info($"[PunchRepo] Fetch window | Start={windowStart:yyyy-MM-dd HH:mm:ss} | End={windowEnd:yyyy-MM-dd HH:mm:ss} | Now={nowLocal:HH:mm}");
+
             return await _db.AttendancePunches
                 .AsNoTracking()
                 .Include(p => p.PunchType)
                 .Include(p => p.PunchMode)
                 .Where(p => p.UserId == userId &&
-                            p.PunchDateTime >= startDateTime &&
-                            p.PunchDateTime <= endDateTime)
+                            p.PunchDateTime >= windowStart &&
+                            p.PunchDateTime <= windowEnd)
                 .OrderBy(p => p.PunchDateTime)
                 .ToListAsync(ct);
         }
@@ -323,6 +354,13 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .FirstOrDefaultAsync(ct);
 
             return min > 0 ? min : null;
+        }
+        private static DateTime ToUtc(DateTime dt)
+        {
+            if (dt.Kind == DateTimeKind.Utc) return dt;
+            if (dt.Kind == DateTimeKind.Unspecified)
+                return DateTime.SpecifyKind(dt, DateTimeKind.Local).ToUniversalTime();
+            return dt.ToUniversalTime();
         }
 
     }
