@@ -135,5 +135,12 @@ namespace HRMS_Application.Services.Masters
 
             return updatedEntity;
         }
+
+        /// < inheritdoc />
+        public async Task<IEnumerable<EmployeeTypeDto>> GetByCompanyIdAsync(Guid companyId)
+        {
+            var all = await _repository.GetAllEmployeeTypesAsync();
+            return all.Where(x => x.IsActive && x.CompanyId == companyId).OrderByDescending(x => x.CreatedAt);
+        }
     }
 }

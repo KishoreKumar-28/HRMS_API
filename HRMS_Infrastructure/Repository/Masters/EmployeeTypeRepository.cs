@@ -38,6 +38,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                     EmpTypeName = !string.IsNullOrWhiteSpace(employeeTypeDto.EmpTypeName)
                         ? employeeTypeDto.EmpTypeName.Trim()
                         : throw new ArgumentException("Employee type name is required"),
+                    CompanyId = employeeTypeDto.CompanyId,
                     IsActive = employeeTypeDto.IsActive,
                     CreatedBy = employeeTypeDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
@@ -145,6 +146,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                       {
                           EmpTypeId = et.EmpTypeId,
                           EmpTypeName = et.EmpTypeName,
+                          CompanyId = et.CompanyId,
                           IsActive = et.IsActive,
                           CreatedBy = et.CreatedBy,
                           EditedBy = et.EditedBy,
@@ -167,6 +169,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                                    {
                                        EmpTypeId = et.EmpTypeId,
                                        EmpTypeName = et.EmpTypeName,
+                                       CompanyId = et.CompanyId,
                                        IsActive = et.IsActive,
                                        CreatedBy = et.CreatedBy,
                                        EditedBy = et.EditedBy,
@@ -205,6 +208,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                     ? employeeTypeDto.EmpTypeName.Trim()
                     : throw new ArgumentException("Employee type name is required");
 
+                empType.CompanyId = employeeTypeDto.CompanyId;
                 empType.IsActive = employeeTypeDto.IsActive;
                 empType.EditedBy = employeeTypeDto.EditedBy;
                 empType.UpdatedAt = DateTime.UtcNow;
