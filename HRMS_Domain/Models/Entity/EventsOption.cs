@@ -7,8 +7,6 @@ public partial class EventsOption
 {
     public short EventsOptionId { get; set; }
 
-    public Guid CompanyId { get; set; }
-
     public string EventOptionName { get; set; } = null!;
 
     public long EventAuditLog { get; set; }
@@ -22,8 +20,6 @@ public partial class EventsOption
     public int? EditedBy { get; set; }
 
     public bool IsActive { get; set; }
-
-    public virtual Company Company { get; set; } = null!;
 
     public virtual User CreatedByNavigation { get; set; } = null!;
 

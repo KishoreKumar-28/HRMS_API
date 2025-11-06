@@ -10,6 +10,9 @@ using HRMS_Application.Interfaces.UserManagement.CoreSkillsService;
 using Microsoft.EntityFrameworkCore;
 using HRMS_Domain.Utilities.Pagination;
 using System.ComponentModel.DataAnnotations;
+using HRMS_Domain.Utilities.JWT;
+using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.UserManagement;
 
 namespace HRMS_Application.Services.UserManagement.CoreSkillsService
 {
@@ -17,11 +20,17 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
     {
         private readonly ICoreSkillsRepository _repo;
         private readonly IAuditRepository _audit;
+        private readonly CurrentUserAccessor _user;
+        private readonly INotificationService _notificationService;
+        private readonly IUserManagementService _userRepo;
 
-        public CoreSkillsService(ICoreSkillsRepository repo, IAuditRepository audit)
+        public CoreSkillsService(ICoreSkillsRepository repo, IAuditRepository audit, CurrentUserAccessor currentUserAccessor, INotificationService notificationService, IUserManagementService userManagementService)
         {
             _repo = repo;
             _audit = audit;
+            _user = currentUserAccessor;
+            _notificationService = notificationService;
+            _userRepo = userManagementService;
         }
 
         public async Task AddCoreSkill(CoreSkillsDto dto, int userId, CancellationToken ct = default)
@@ -68,7 +77,45 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
 
-            AppLogger.Info($"CoreSkillsService.AddCoreSkill | User={userId} Skill={dto.SkillName}");
+            var createdByUser = await _userRepo.GetUserByIdAsync(userId, ct)
+                ?? throw new KeyNotFoundException("Created by user not found.");
+
+            var companyId = createdByUser.CompanyId;
+
+            var config = await _user.GetByCompanyModuleAsync(
+                companyId,
+                null,
+                ModuleConstants.UserManagement,
+                ModuleConstants.CoreSkillHrApprove,
+                ct
+                );
+
+            string notifTitle = config?.Title ?? "New Core Skill Submitted";
+            string notifMessage = config?.Description
+                ?? $"{createdByUser.UserName} has submitted a new core skill '{dto.SkillName}' for HR approval.";
+            string notifAction = config?.Action ?? NotificationActions.WORKFORCE_PENDING_APPROVALS;
+
+            var hrUserIds = await _user.GetHrUserIdsAsync(companyId, ct);
+
+            if (hrUserIds != null && hrUserIds.Any())
+            {
+                await _notificationService.SendNotificationsAsync(
+                    hrUserIds,
+                    notifTitle,
+                    notifMessage,
+                    notifAction,
+                    entity.SkillId.ToString(),
+                    ct
+                );
+
+                AppLogger.Info($"[AddCoreSkill] Notification sent to HR users for skill '{dto.SkillName}'.");
+            }
+            else
+            {
+                AppLogger.Warn("[AddCoreSkill] No HR users found for notification.");
+            }
+
+            AppLogger.Info($"[AddCoreSkill] Core skill added successfully. SkillId={entity.SkillId}");
         }
 
         public async Task UpdateCoreSkill(CoreSkillsDto dto, int userId, CancellationToken ct = default)
@@ -204,7 +251,37 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
 
             await _repo.UpdateAsync(skill, ct);
 
-            AppLogger.Info($"CoreSkillsService.UpdateCoreSkillStatus | Id={skillId} → Status={newStatus.StatusId} by User={userId}");
+            var skillOwner = await _userRepo.GetUserByIdAsync(skill.UserId, ct)
+                ?? throw new KeyNotFoundException("Skill owner not found.");
+
+            var updatedBy = await _userRepo.GetUserByIdAsync(userId, ct)
+                ?? throw new KeyNotFoundException("Updated user not found.");
+
+            var companyId = updatedBy.CompanyId;
+            
+            var config = await _user.GetByCompanyModuleAsync(
+                companyId,
+                null,
+                ModuleConstants.UserManagement,
+                ModuleConstants.CoreSkill, 
+                ct
+            );
+
+            string notifTitle = config?.Title ?? $"Core Skill {newStatus.StatusAction}";
+            string notifMessage = config?.Description
+                ?? $"Your core skill '{skill.SkillName}' has been {newStatus.StatusAction.ToLower()} by {updatedBy.UserName}.";
+            string notifAction = config?.Action ?? NotificationActions.MY_PROFILE_VIEW;
+            
+            await _notificationService.SendNotificationAsync(
+                skillOwner.UserId,
+                notifTitle,
+                notifMessage,
+                notifAction,
+                skill.SkillId.ToString(),
+                ct
+            );
+
+            AppLogger.Info($"[UpdateCoreSkillStatus] Notification sent to {skillOwner.UserName} (UserId={skillOwner.UserId})");
         }
 
 
