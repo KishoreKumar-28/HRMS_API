@@ -394,6 +394,21 @@ namespace HRMS_Application.Services.LeaveManagement
 
             #endregion
 
+
+            // Check if the requested leave days exceed the available balance and no loss of pay entitlement
+            if (requestedDays > leaveEntitlementForType.Balance)
+            {
+                // Get LOP Leave Type Id
+                var lopLeaveTypeId = leaveTypes.FirstOrDefault(lt => lt.ShortCode == LeaveConstants.LeaveTypeCodeLossOfPay)?.LeaveTypeId ?? 0;
+                // Check if the employee has LOP entitlement for the current year
+                var lopEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: lopLeaveTypeId);
+                var lopEntitlementForType = lopEntitlements?.FirstOrDefault(le => le.LeaveTypeId == lopLeaveTypeId && le.Year == DateTime.UtcNow.Year);
+                if (lopEntitlementForType == null)
+                {
+                    return LeaveValidationResult.Invalid("Insufficient leave balance and no Loss of Pay entitlement available.");
+                }
+            }
+
             // All checks passed
             return LeaveValidationResult.Valid();
         }
@@ -455,33 +470,35 @@ namespace HRMS_Application.Services.LeaveManagement
         public async Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy)
         {
             var loggedInUserId = _user.UserIdInt();
+            var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
+            if (leaveTransaction == null)
+                throw new ArgumentException("Cannot approve leave request. Leave transaction not found.");
+
+            // Check Permission
+            if (!await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover))
+                throw new ArgumentException("Cannot approve leave request. User does not have permission.");
+
+            // Check is Reporting Manager
+            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, new());
+            if (!reportingTeamUserIds.Contains(leaveTransaction.EmpId))
+                throw new ArgumentException("Cannot approve leave request. User is not a reporting manager.");
+
+            // Validate the leave application exists and is pending approval.
+            if (leaveTransaction.LeaveStatus != LeaveStatusConstants.Pending)
+                throw new ArgumentException("Cannot approve leave request. Leave already approved.");
 
             // Get LOP Leave Type Id
             var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
             var lopLeaveTypeId = leaveTypes.FirstOrDefault(lt => lt.ShortCode == LeaveConstants.LeaveTypeCodeLossOfPay)?.LeaveTypeId ?? 0;
 
-            // 1. Validate the leave application exists and is pending approval.
-            var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
-            if (leaveTransaction == null)
-                return false;
-
-            // Check Permission
-            if (!await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover))
-                return false;
-
-            // Check is Reporting Manager
-            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, new());
-            if (!reportingTeamUserIds.Contains(leaveTransaction.EmpId))
-                return false;
-
-            if (leaveTransaction.LeaveStatus != LeaveStatusConstants.Pending)
-                return false;
-
-            // 2. Deduct the approved leave days from the employee's leave entitlement.
+            // Get Leave entitlement details
             var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);
             var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
             if (entitlement == null)
-                return false;
+                throw new ArgumentException("Cannot approve leave request. Leave entitlement not found.");
+
+            // Get LOP Entitlement for the user
+            var lopEntitlementUser = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == lopLeaveTypeId);
 
             // Get Calculated Leave Days
             var leaveDaysResponse = await CalculateLeaveDays(
@@ -499,168 +516,157 @@ namespace HRMS_Application.Services.LeaveManagement
                 decimal approvedDays = entitlement.Balance;
                 decimal remainingDays = leaveDaysResponse.ExceedingDays;
 
-                // Update entitlement for approved days
-                entitlement.TotalUsed += approvedDays;
-                entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
-                await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
-
-                // Update the leave transaction record to mark it as approved for the approved days.
-                // Reduce from and to dates based on approved days
-                DateOnly newToDate = leaveTransaction.FromDate;
-                int newToLeaveDayPart = leaveTransaction.FromLeaveDayPart;
-                decimal daysCounted = 0.0m;
-                for (DateOnly date = leaveTransaction.FromDate; date <= leaveTransaction.ToDate; date = date.AddDays(1))
+                if (approvedDays <= 0)
                 {
-                    if (daysCounted >= approvedDays)
-                        break;
-                    // Determine the leave day part for the current date
-                    int dayPart = LeaveDayPartConstants.FullDay;
-                    if (date == leaveTransaction.FromDate)
-                        dayPart = leaveTransaction.FromLeaveDayPart;
-                    else if (date == leaveTransaction.ToDate)
-                        dayPart = leaveTransaction.ToLeaveDayPart ?? LeaveDayPartConstants.FullDay;
-                    // Calculate the number of leave days for the current date
-                    decimal dailyLeaveDays = dayPart == LeaveDayPartConstants.FullDay ? 1.0m : 0.5m;
-                    if (daysCounted + dailyLeaveDays > approvedDays)
+                    // LOSS OF PAY LEAVE ONLY 
+
+                    // No balance available. So by default all days will be treated as LOP
+                    // Check if this User has LOP Entitlement for the current year
+                    if (lopEntitlementUser == null)
+                        throw new ArgumentException("Cannot approve leave request. Loss of Pay Entitlement not found for the employee.");
+
+                    entitlement = null;
+
+                    // Update LOP entitlement for all days
+                    lopEntitlementUser.TotalUsed += leaveTransaction.NumberOfDays;
+                    lopEntitlementUser.Balance = await _leaveEntitlementService.GetLeaveBalance(lopEntitlementUser);
+                    
+                    await _leaveEntitlementService.UpdateLeaveEntitlementAsync(lopEntitlementUser);
+
+                    // If no balance left, approve all days as LOP so change the leave type of the current request to LOP
+                    // Update the leave transaction record to mark it as approved for LOP
+                    leaveTransaction.LeaveTypeId = lopLeaveTypeId;
+                    leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
+                    leaveTransaction.NumberOfDays = approvedDays;
+                    leaveTransaction.StatusChangedBy = loggedInUserId;
+                    leaveTransaction.UpdatedAt = DateTime.UtcNow;
+                    leaveTransaction.EditedBy = loggedInUserId;
+
+                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                }
+                else
+                {
+                    // THE REQUESTED LEAVE TYPE + LOSS OF PAY LEAVE
+
+                    // Update entitlement for approved days
+                    entitlement.TotalUsed += approvedDays;
+                    entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
+                    
+                    await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
+
+                    // Update the leave transaction record to mark it as approved for the approved days.
+                    // Reduce from and to dates based on approved days
+                    DateOnly newToDate = leaveTransaction.FromDate;
+                    int newToLeaveDayPart = leaveTransaction.FromLeaveDayPart;
+                    decimal daysCounted = 0.0m;
+                    for (DateOnly date = leaveTransaction.FromDate; date <= leaveTransaction.ToDate; date = date.AddDays(1))
                     {
-                        // If adding this day's leave exceeds approved days, adjust the day part
-                        if (approvedDays - daysCounted == 0.5m)
+                        if (daysCounted >= approvedDays)
+                            break;
+                        // Determine the leave day part for the current date
+                        int dayPart = LeaveDayPartConstants.FullDay;
+                        if (date == leaveTransaction.FromDate)
+                            dayPart = leaveTransaction.FromLeaveDayPart;
+                        else if (date == leaveTransaction.ToDate)
+                            dayPart = leaveTransaction.ToLeaveDayPart ?? LeaveDayPartConstants.FullDay;
+                        // Calculate the number of leave days for the current date
+                        decimal dailyLeaveDays = dayPart == LeaveDayPartConstants.FullDay ? 1.0m : 0.5m;
+                        if (daysCounted + dailyLeaveDays > approvedDays)
                         {
-                            newToLeaveDayPart = LeaveDayPartConstants.FirstHalf;
+                            // If adding this day's leave exceeds approved days, adjust the day part
+                            if (approvedDays - daysCounted == 0.5m)
+                            {
+                                newToLeaveDayPart = LeaveDayPartConstants.FirstHalf;
+                            }
+                            else
+                            {
+                                newToLeaveDayPart = LeaveDayPartConstants.FullDay;
+                            }
+                            break;
                         }
                         else
                         {
-                            newToLeaveDayPart = LeaveDayPartConstants.FullDay;
+                            newToDate = date;
+                            newToLeaveDayPart = dayPart;
+                            daysCounted += dailyLeaveDays;
                         }
-                        break;
                     }
-                    else
+
+                    leaveTransaction.ToDate = newToDate;
+                    leaveTransaction.ToLeaveDayPart = newToLeaveDayPart;
+                    leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
+                    leaveTransaction.NumberOfDays = approvedDays;
+                    leaveTransaction.StatusChangedBy = loggedInUserId;
+                    leaveTransaction.UpdatedAt = DateTime.UtcNow;
+                    leaveTransaction.EditedBy = loggedInUserId;
+
+                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
+                    if (lopEntitlementUser != null)
                     {
-                        newToDate = date;
-                        newToLeaveDayPart = dayPart;
-                        daysCounted += dailyLeaveDays;
+                        // Update LOP entitlement for remaining days
+                        lopEntitlementUser.TotalUsed += remainingDays;
+                        lopEntitlementUser.Balance = await _leaveEntitlementService.GetLeaveBalance(lopEntitlementUser);
+                    
+                        await _leaveEntitlementService.UpdateLeaveEntitlementAsync(lopEntitlementUser);
+
+                        // Create a Loss of Pay leave transaction for the remaining days if applicable.
+                        var lopTransaction = new LeaveTransactionDto
+                        {
+                            EmpId = leaveTransaction.EmpId,
+                            LeaveTypeId = lopLeaveTypeId,
+                            FromDate = leaveTransaction.FromDate,
+                            FromLeaveDayPart = leaveTransaction.FromLeaveDayPart,
+                            ToDate = leaveTransaction.ToDate,
+                            ToLeaveDayPart = leaveTransaction.ToLeaveDayPart,
+                            NumberOfDays = remainingDays,
+                            LeaveReason = leaveTransaction.LeaveReason,
+                            Remarks = leaveTransaction.Remarks,
+                            LeaveStatus = LeaveStatusConstants.Pending,
+                            EmergencyContact = leaveTransaction.EmergencyContact,
+                            CreatedBy = leaveTransaction.CreatedBy,
+                            CreatedAt = DateTime.UtcNow,
+                            IsActive = true,
+                            IsMedicalLeave = leaveTransaction.IsMedicalLeave,
+                            LeaveDocument = leaveTransaction.LeaveDocument
+                        };
+
+                        await _leaveTransactionService.CreateLeaveTransactionAsync(lopTransaction);
+
+                        // Update LOP transaction to approved directly
+                        lopTransaction.LeaveStatus = LeaveStatusConstants.Approved;
+                        lopTransaction.StatusChangedBy = loggedInUserId;
+                        lopTransaction.UpdatedAt = DateTime.UtcNow;
+                        lopTransaction.EditedBy = loggedInUserId;
+                        
+                        await _leaveTransactionService.UpdateLeaveTransactionAsync(lopTransaction);
                     }
                 }
 
-                leaveTransaction.ToDate = newToDate;
-                leaveTransaction.ToLeaveDayPart = newToLeaveDayPart;
-                leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
-                leaveTransaction.NumberOfDays = approvedDays;
-                leaveTransaction.StatusChangedBy = loggedInUserId;
-                leaveTransaction.UpdatedAt = DateTime.UtcNow;
-                leaveTransaction.EditedBy = loggedInUserId;
+                // Get employee details
+                var employeeDetails = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
+                if (employeeDetails == null) return false;
 
-                await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                // Get manager details
+                var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
+                if (managerDetails == null) return false;
 
-                // Create a Loss of Pay leave transaction for the remaining days if applicable.
-                var lopTransaction = new LeaveTransactionDto
-                {
-                    EmpId = leaveTransaction.EmpId,
-                    LeaveTypeId = lopLeaveTypeId,
-                    FromDate = leaveTransaction.FromDate,
-                    FromLeaveDayPart = leaveTransaction.FromLeaveDayPart,
-                    ToDate = leaveTransaction.ToDate,
-                    ToLeaveDayPart = leaveTransaction.ToLeaveDayPart,
-                    NumberOfDays = remainingDays,
-                    LeaveReason = leaveTransaction.LeaveReason,
-                    Remarks = leaveTransaction.Remarks,
-                    LeaveStatus = LeaveStatusConstants.Pending,
-                    EmergencyContact = leaveTransaction.EmergencyContact,
-                    CreatedBy = leaveTransaction.CreatedBy,
-                    CreatedAt = DateTime.UtcNow,
-                    IsActive = true,
-                    IsMedicalLeave = leaveTransaction.IsMedicalLeave,
-                    LeaveDocument = leaveTransaction.LeaveDocument
-                };
+                // Notify the employee on the leave application.
+                await _notification.SendNotificationAsync(
+                                employeeDetails.UserId,
+                                "Leave Request Approved",
+                                $"A leave request has been approved for {employeeDetails.UserName} from {leaveTransaction.FromDate} to {leaveTransaction.ToDate}.",
+                                NotificationActions.LEAVE_APPLICATION_VIEW,
+                                leaveTransaction.LeaveTransactionId.ToString(),
+                                new CancellationToken());
 
-                await _leaveTransactionService.CreateLeaveTransactionAsync(lopTransaction);
+                AppLogger.Info($"Notification sent to employee {employeeDetails.UserId} for leave request {leaveTransaction.LeaveTransactionId}");
+                await _leaveEmailService.SendLeaveResponse(leaveTransaction);
 
-                // Get LOP Entitlement
-                var lopEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: lopLeaveTypeId);
-                var lopEntitlement = lopEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == lopLeaveTypeId);
-
-                if (lopEntitlement == null)
-                {
-                    // Get employee details for policy lookup
-                    var employee = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
-                    var lopLeavePolicy = await _leavePolicyService.GetLeavePolicyAsync(
-                        companyId: employee?.CompanyId ?? Guid.Empty,
-                        branchId: employee?.BranchId ?? 0,
-                        empTypeId: employee?.EmpTypeId ?? 0
-                    );
-
-                    // Create LOP Entitlement if not exists
-                    lopEntitlement = new LeaveEntitlementDto
-                    {
-                        EmpId = leaveTransaction.EmpId,
-                        EmpTypeId = employee?.EmpTypeId ?? 0,
-                        LeaveTypeId = lopLeaveTypeId,
-                        Year = (short)DateTime.UtcNow.Year,
-                        TotalAllocated = 0.0m,
-                        MonthAllocation = null,
-                        LastCreditedMonth = (short)DateTime.UtcNow.Month,
-                        TotalUsed = 0.0m,
-                        Balance = 0.0m,
-                        IsExpired = false,
-                        ExpiresOn = null,
-                        IsCarryForwardExpired = null,
-                        CarryForward = null,
-                        CarryForwardExpiry = null,
-                        CreatedBy = loggedInUserId,
-                        CreatedAt = DateTime.UtcNow,
-                        IsActive = true
-                    };
-                    await _leaveEntitlementService.CreateLeaveEntitlementAsync(lopEntitlement);
-                }
-
-                // Update LOP Entitlement
-                lopEntitlement.TotalUsed += remainingDays;
-                lopEntitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(lopEntitlement);
-                await _leaveEntitlementService.UpdateLeaveEntitlementAsync(lopEntitlement);
-
-                // Update LOP transaction to approved directly
-                lopTransaction.LeaveStatus = LeaveStatusConstants.Approved;
-                lopTransaction.StatusChangedBy = loggedInUserId;
-                lopTransaction.UpdatedAt = DateTime.UtcNow;
-                lopTransaction.EditedBy = loggedInUserId;
-                await _leaveTransactionService.UpdateLeaveTransactionAsync(lopTransaction);
-
-                return false; // Not enough leave
+                return true;
             }
 
-            // Update used leave
-            entitlement.TotalUsed += leaveTransaction.NumberOfDays;
-            entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
-            await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
-
-            // 3. Update the leave transaction record to mark it as approved.
-            leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
-            leaveTransaction.StatusChangedBy = loggedInUserId;
-            leaveTransaction.UpdatedAt = DateTime.UtcNow;
-            leaveTransaction.EditedBy = loggedInUserId;
-            await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
-
-            // Get employee details
-            var employeeDetails = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
-            if (employeeDetails == null) return false;
-
-            // Get manager details
-            var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
-            if (managerDetails == null) return false;
-
-            // Notify the employee on the leave application.
-            await _notification.SendNotificationAsync(
-                            employeeDetails.UserId,
-                            "Leave Request Approved",
-                            $"A leave request has been approved for {employeeDetails.UserName} from {leaveTransaction.FromDate} to {leaveTransaction.ToDate}.",
-                            NotificationActions.LEAVE_APPLICATION_VIEW,
-                            leaveTransaction.LeaveTransactionId.ToString(),
-                            new CancellationToken());
-
-            AppLogger.Info($"Notification sent to employee {employeeDetails.UserId} for leave request {leaveTransaction.LeaveTransactionId}");
-            await _leaveEmailService.SendLeaveResponse(leaveTransaction);
-
-            return true;
+            return false;
         }
 
         public async Task<bool> RejectLeave(long leaveTransactionId, int rejectedBy)
