@@ -1,0 +1,33 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace HRMS_API.Models.Entity;
+
+public partial class AttendanceStatusMaster
+{
+    public int StatusId { get; set; }
+
+    public string StatusCode { get; set; } = null!;
+
+    public string StatusName { get; set; } = null!;
+
+    public bool IsActive { get; set; }
+
+    public int CreatedBy { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public int? EditedBy { get; set; }
+
+    public DateTime? EditedAt { get; set; }
+
+    public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
+
+    public virtual ICollection<CompOffMaster> CompOffMasters { get; set; } = new List<CompOffMaster>();
+
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
+    public virtual ICollection<DailyAttendance> DailyAttendances { get; set; } = new List<DailyAttendance>();
+
+    public virtual User? EditedByNavigation { get; set; }
+}
