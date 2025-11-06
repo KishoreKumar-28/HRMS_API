@@ -50,7 +50,7 @@ namespace HRMS_Application.Services.Events
             var entity = await _repository.GetByIdAsync(dto.TemplateId.Value, ct)
                 ?? throw new KeyNotFoundException("EventTemplate not found.");
 
-            entity.TemplateName = dto.TemplateName.Trim();
+            entity.TemplateName = entity.TemplateName;
             entity.TemplateImageUrl = dto.TemplateImageUrl;
             entity.TemplateDescription = dto.TemplateDescription;
             entity.EditedBy = dto.CreatedBy;
