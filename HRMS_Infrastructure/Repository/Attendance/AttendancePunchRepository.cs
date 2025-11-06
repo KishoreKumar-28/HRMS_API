@@ -52,17 +52,44 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return entity;
         }
 
-        public async Task<List<AttendancePunch>> ListDayPunchesAsync(int userId, DateOnly attendanceDate, CancellationToken ct = default)
+        public async Task<List<AttendancePunch>> ListDayPunchesAsync(
+            int userId,
+            DateOnly attendanceDate,
+            bool? crossMidnight = null,
+            TimeOnly? shiftStart = null,
+            TimeOnly? shiftEnd = null,
+            int toleranceHours = 2,
+            CancellationToken ct = default)
         {
+            // Fallback to simple same-day query (for ValidateFlowAsync or legacy calls)
+            if (crossMidnight is null || shiftStart is null || shiftEnd is null)
+            {
+                return await _db.AttendancePunches
+                    .AsNoTracking()
+                    .Include(p => p.PunchType)
+                    .Include(p => p.PunchMode)
+                    .Where(p => p.UserId == userId && p.PunchDate == attendanceDate)
+                    .OrderBy(p => p.PunchDateTime)
+                    .ToListAsync(ct);
+            }
+
+            // Convert TimeOnly values to DateTime range
+            var startDateTime = attendanceDate.ToDateTime(shiftStart.Value);
+            DateTime endDateTime = crossMidnight.Value
+                ? attendanceDate.AddDays(1).ToDateTime(shiftEnd.Value).AddHours(toleranceHours)
+                : attendanceDate.ToDateTime(shiftEnd.Value).AddHours(toleranceHours);
+
+            // Get punches within valid window
             return await _db.AttendancePunches
                 .AsNoTracking()
                 .Include(p => p.PunchType)
                 .Include(p => p.PunchMode)
-                .Where(p => p.UserId == userId && p.PunchDate == attendanceDate)
+                .Where(p => p.UserId == userId &&
+                            p.PunchDateTime >= startDateTime &&
+                            p.PunchDateTime <= endDateTime)
                 .OrderBy(p => p.PunchDateTime)
                 .ToListAsync(ct);
         }
-
         public Task<DailyAttendance?> GetDailyAsync(int userId, DateOnly attendanceDate, CancellationToken ct = default)
         {
             return _db.DailyAttendances

@@ -123,7 +123,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             if (invalidUsers.Any())
             {
                 var ids = string.Join(", ", invalidUsers);
-                throw new SecurityException($"Employees [{ids}] do not belong to your company or branch.");
+                throw new SecurityException($"Employees do not belong to your company or branch.");
             }
 
             //  Check for existing overlapping active policy mappings
@@ -144,7 +144,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             if (overlappingUsers.Any())
             {
                 var ids = string.Join(", ", overlappingUsers);
-                throw new InvalidOperationException($"Employee(s) [{ids}] already have an active attendance policy in the specified date range.");
+                throw new InvalidOperationException($"Employee(s) already have an active attendance policy in the specified date range.");
             }
 
             var entities = dto.UserIds.Select(uid => new EmployeeAttendancePolicy

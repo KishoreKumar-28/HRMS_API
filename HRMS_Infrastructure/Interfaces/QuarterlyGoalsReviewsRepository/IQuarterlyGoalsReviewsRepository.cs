@@ -37,11 +37,12 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
         Task UpdateGoalKraAsync(GoalKra entity, CancellationToken ct = default);
 
         Task<(IEnumerable<QuarterlyGoal> Goals,
-                   IEnumerable<User> Employees,
-                   IEnumerable<GoalKra> Kras,
-                   string CompanyName,
-                   Guid CompanyId)>
-    GetManagerGoalAndKrasAsync(int managerId, int goalId, int? userId, string? search, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+                           IEnumerable<User> Employees,
+                           IEnumerable<GoalKra> Kras,
+                           string CompanyName,
+                           Guid CompanyId,
+                           int TotalCount)>
+        GetManagerGoalAndKrasAsync(int managerId, int goalId, int? userId, string? search, int pageNumber, int pageSize, CancellationToken ct = default);
 
         Task<(IEnumerable<QuarterlyGoal> Goals,
                    IEnumerable<QuarterlyReview> Reviews,
