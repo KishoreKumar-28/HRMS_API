@@ -194,21 +194,46 @@ namespace HRMS_Domain.Utilities.JWT
                     x.IsActive,
                     ct);
         }
-
-        public async Task<EmailConfiguration?> GetEmailConfigurationFromTokenAsync(string module, string subModule, CancellationToken ct = default)
+        public async Task<HRMS_Domain.Models.Entity.NotificationConfiguration?> GetNotificationConfigurationAsync(
+          Guid companyId,
+          int? branchId,
+          string moduleName,
+          string? subModuleName,
+          CancellationToken cancellationToken = default)
+        {
+            var query = _db.NotificationConfigurations
+                .Where(x => x.CompanyId == companyId
+                            && x.ModuleName == moduleName
+                            && x.IsActive == true)
+                .AsQueryable();
+            if (!string.IsNullOrWhiteSpace(subModuleName))
+                query = query.Where(x => x.SubModuleName == subModuleName);
+            if (branchId.HasValue)
+                query = query.Where(x => x.BranchId == branchId.Value || x.BranchId == null);
+            return await query
+                .OrderByDescending(x => x.CreatedAt)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+        public async Task<HRMS_Domain.Models.Entity.NotificationConfiguration?> GetNotificationConfigurationAsync(
+          string moduleName,
+          string? subModuleName,
+          CancellationToken cancellationToken = default)
         {
             var companyId = CompanyId();
-            short? branchId = null;
+            short? branchId = (short)BranchId();
 
-            var branchInt = BranchId(); 
-            branchId = (short)branchInt;
-
-            var config = await GetEmailConfigurationAsync(companyId, branchId, module, subModule, ct);
-
-            if (config == null)
-                AppLogger.Warn($"[EmailConfig] Not found for Company={companyId}, Branch={branchId ?? 0}, Module={module}, SubModule={subModule}");
-
-            return config;
+            var query = _db.NotificationConfigurations
+                .Where(x => x.CompanyId == companyId
+                            && x.ModuleName == moduleName
+                            && x.IsActive == true)
+                .AsQueryable();
+            if (!string.IsNullOrWhiteSpace(subModuleName))
+                query = query.Where(x => x.SubModuleName == subModuleName);
+            if (branchId.HasValue)
+                query = query.Where(x => x.BranchId == branchId.Value || x.BranchId == null);
+            return await query
+                .OrderByDescending(x => x.CreatedAt)
+                .FirstOrDefaultAsync(cancellationToken);
         }
 
         public async Task<HRMS_Domain.Models.Entity.NotificationConfiguration?> GetByCompanyModuleAsync(
