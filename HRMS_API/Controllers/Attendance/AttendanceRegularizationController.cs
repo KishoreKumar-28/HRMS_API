@@ -223,7 +223,7 @@ namespace HRMS_API.Controllers.Attendance
             var dto = await _svc.GetAttendanceRegularizationDetailsAsync( regularizationId, uid, canViewAll, canViewTeam, canViewOwn, ct);
 
             if (dto == null)
-                throw new UnauthorizedAccessException("No record found for the given parameters.");
+                throw new BadRequestException("No record found for the given parameters.");
             return Ok(dto);
         }
         /// <summary>
