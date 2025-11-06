@@ -40,5 +40,14 @@ namespace HRMS_Domain.Models.DTOs.AssignShift
     {
         public string Remarks { get; set; } = string.Empty;
     }
+    public class AssignShiftAuditDto
+    {
+        public int AssignShiftId { get; set; }
+        public int UserId { get; set; }
+        public string? ShiftName { get; set; }
+        public DateOnly ShiftDate { get; set; }
+        public bool IsActive { get; set; }
+        public string? EmployeeCode { get; set; }
+    }
 
 }
