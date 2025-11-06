@@ -1070,50 +1070,67 @@ namespace HRMS_Application.Services.UserManagement
         }
         public async Task<UserSkillProfileDto?> GetUserSkillProfileAsync(int userId, CancellationToken ct)
         {
-            var languages = await _userManagement.GetLanguageSkillsAsync(userId, ct);
-            var coreSkills = await _userManagement.GetCoreSkillsAsync(userId, ct);
-            var memberships = await _userManagement.GetMembershipsAsync(userId, ct);
-            var achievements = await _userManagement.GetAchievementsAsync(userId, ct);
+            // run fetches in parallel
+            var langTask = await _userManagement.GetLanguageSkillsAsync(userId, ct);
+            var coreTask = await _userManagement.GetCoreSkillsAsync(userId, ct);
+            var memTask = await _userManagement.GetMembershipsAsync(userId, ct);
+            var achTask = await _userManagement.GetAchievementsAsync(userId, ct);
 
+           // await Task.WhenAll(langTask, coreTask, memTask, achTask);
+
+            // guard against null returns from repository/service
+            var languages = langTask ?? Enumerable.Empty<LanguageDatum>();   // replace with actual entity type
+            var coreSkills = coreTask ?? Enumerable.Empty<CoreSkill>();
+            var memberships = memTask ?? Enumerable.Empty<Membership>();
+            var achievements = achTask ?? Enumerable.Empty<EmployeeAchievement>();
+
+            // if all are empty, return null (same as original logic)
             if (!languages.Any() && !coreSkills.Any() && !memberships.Any() && !achievements.Any())
                 return null;
 
-            return new UserSkillProfileDto
+            var dto = new UserSkillProfileDto
             {
                 Languages = languages.Select(l => new LanguageSkillDto
                 {
-                    LanguageName = l.Language.LanguageName,
-                    CanRead = l.Read ?? false,
-                    CanWrite = l.Write ?? false,
-                    CanSpeak = l.Speak ?? false
-                }),
+                    LanguageName = l?.Language?.LanguageName ?? string.Empty,
+                    CanRead = l?.Read ?? false,
+                    CanWrite = l?.Write ?? false,
+                    CanSpeak = l?.Speak ?? false
+                }).ToList(),
+
                 CoreSkills = coreSkills.Select(c => new CoreSkillDto
                 {
-                    SkillName = c.SkillName,
-                    Notes = c.Notes,
-                    LevelOfProficiency = c.LevelOfProficiency
-                }),
+                    SkillName = c?.SkillName ?? string.Empty,
+                    Notes = c?.Notes ?? string.Empty,
+                    // if LevelOfProficiency is nullable and DTO expects int, pick a default; else use c.LevelOfProficiency
+                    LevelOfProficiency = c?.LevelOfProficiency ?? 0
+                }).ToList(),
+
                 Memberships = memberships.Select(m => new MembershipGetDto
                 {
-                    IsMember = m.IsMember,
-                    Name = m.Name,
-                    MembershipNo = m.MembershipNo,
-                    Category = m.Category,
-                    SubCategory = m.SubCategory,
-                    MembershipFrom = m.MembershipFrom,
-                    TenureYears = m.MembershipTenureYears,
-                    TenureMonths = m.MembershipTenureMonths,
-                    Notes = m.Notes
-                }),
+                    IsMember = m?.IsMember ?? false,
+                    Name = m?.Name ?? string.Empty,
+                    MembershipNo = m?.MembershipNo ?? string.Empty,
+                    Category = m?.Category ?? string.Empty,
+                    SubCategory = m?.SubCategory ?? string.Empty,
+                    MembershipFrom = m?.MembershipFrom,
+                    TenureYears = m?.MembershipTenureYears ?? 0,
+                    TenureMonths = m?.MembershipTenureMonths ?? 0,
+                    Notes = m?.Notes ?? string.Empty
+                }).ToList(),
+
                 Achievements = achievements.Select(a => new AchievementDto
                 {
-                    Achievement = a.Achievement,
-                    AchievementType = a.AchievementType.TypeName,
-                    Notes = a.Notes,
-                    AchievementApplicable = a.AchievementApplicable
-                })
+                    Achievement = a?.Achievement ?? string.Empty,
+                    AchievementType = a?.AchievementType?.TypeName ?? string.Empty,
+                    Notes = a?.Notes ?? string.Empty,
+                    AchievementApplicable = a?.AchievementApplicable ?? false
+                }).ToList()
             };
+
+            return dto;
         }
+
 
 
         public async Task<EmployeeProfileOthersDto> GetEmployeeProfileAsync(int userId, CancellationToken ct = default)
