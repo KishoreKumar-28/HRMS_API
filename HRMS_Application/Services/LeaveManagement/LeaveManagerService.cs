@@ -394,6 +394,21 @@ namespace HRMS_Application.Services.LeaveManagement
 
             #endregion
 
+
+            // Check if the requested leave days exceed the available balance and no loss of pay entitlement
+            if (requestedDays > leaveEntitlementForType.Balance)
+            {
+                // Get LOP Leave Type Id
+                var lopLeaveTypeId = leaveTypes.FirstOrDefault(lt => lt.ShortCode == LeaveConstants.LeaveTypeCodeLossOfPay)?.LeaveTypeId ?? 0;
+                // Check if the employee has LOP entitlement for the current year
+                var lopEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: lopLeaveTypeId);
+                var lopEntitlementForType = lopEntitlements?.FirstOrDefault(le => le.LeaveTypeId == lopLeaveTypeId && le.Year == DateTime.UtcNow.Year);
+                if (lopEntitlementForType == null)
+                {
+                    return LeaveValidationResult.Invalid("Insufficient leave balance and no Loss of Pay entitlement available.");
+                }
+            }
+
             // All checks passed
             return LeaveValidationResult.Valid();
         }
@@ -503,6 +518,8 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 if (approvedDays <= 0)
                 {
+                    // LOSS OF PAY LEAVE ONLY 
+
                     // No balance available. So by default all days will be treated as LOP
                     // Check if this User has LOP Entitlement for the current year
                     if (lopEntitlementUser == null)
