@@ -9,6 +9,8 @@ public partial class EmployeeType
 
     public string EmpTypeName { get; set; } = null!;
 
+    public Guid? CompanyId { get; set; }
+
     public bool IsActive { get; set; }
 
     public int CreatedBy { get; set; }
