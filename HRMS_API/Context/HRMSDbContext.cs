@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using HRMS_API.Models.Entity;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_API.Context;
