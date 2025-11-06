@@ -9,8 +9,6 @@ public partial class EmployeeType
 
     public string EmpTypeName { get; set; } = null!;
 
-    public Guid? CompanyId { get; set; }
-
     public bool IsActive { get; set; }
 
     public int CreatedBy { get; set; }
@@ -22,6 +20,8 @@ public partial class EmployeeType
     public DateTime? UpdatedAt { get; set; }
 
     public long? AuditId { get; set; }
+
+    public Guid? CompanyId { get; set; }
 
     public virtual AuditLog? Audit { get; set; }
 

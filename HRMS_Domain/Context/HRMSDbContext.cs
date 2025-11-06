@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,8 +11,6 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
@@ -240,6 +237,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<User> Users { get; set; }
 
     public virtual DbSet<UserDevice> UserDevices { get; set; }
+
+    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
 
     public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
 
@@ -3855,6 +3854,22 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("UserDevices_DeviceTypeId_fkey");
         });
 
+        modelBuilder.Entity<VwWhatsNew>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("vw_whats_new");
+
+            entity.Property(e => e.Designation)
+                .HasMaxLength(50)
+                .HasColumnName("designation");
+            entity.Property(e => e.Eventdata).HasColumnName("eventdata");
+            entity.Property(e => e.ExtraInfo).HasColumnName("extra_info");
+            entity.Property(e => e.ProfileImage).HasMaxLength(500);
+            entity.Property(e => e.Section).HasColumnName("section");
+            entity.Property(e => e.UserName).HasColumnType("character varying");
+        });
+
         modelBuilder.Entity<Wfhtransaction>(entity =>
         {
             entity.HasKey(e => e.WfhtransactionId).HasName("WFHTransactions_pkey");
@@ -3893,8 +3908,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
-
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
