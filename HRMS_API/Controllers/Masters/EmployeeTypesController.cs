@@ -2,11 +2,7 @@
 using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 
 namespace HRMS_API.Controllers.Masters
 {
@@ -191,6 +187,24 @@ namespace HRMS_API.Controllers.Masters
             await _service.DeleteEmployeeTypeAsync(id, userId);
 
             return NoContent();
+        }
+
+        /// <summary>
+        /// Gets all employee types for a specific company.
+        /// </summary>
+        /// <param name="companyId">Company ID (Guid).</param>
+        /// <returns>HTTP200 with collection of employee types for the company.</returns>
+        /// <response code="200">Returns the collection of employee types for the company</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="500">If there was an internal server error</response>
+        [HttpGet("company/{companyId}")]
+        [ProducesResponseType(typeof(IEnumerable<EmployeeTypeDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetByCompanyId(Guid companyId)
+        {
+            var empTypes = await _service.GetByCompanyIdAsync(companyId);
+            return Ok(empTypes);
         }
     }
 }
