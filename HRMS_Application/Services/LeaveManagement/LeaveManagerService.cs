@@ -455,12 +455,6 @@ namespace HRMS_Application.Services.LeaveManagement
         public async Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy)
         {
             var loggedInUserId = _user.UserIdInt();
-
-            // Get LOP Leave Type Id
-            var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
-            var lopLeaveTypeId = leaveTypes.FirstOrDefault(lt => lt.ShortCode == LeaveConstants.LeaveTypeCodeLossOfPay)?.LeaveTypeId ?? 0;
-
-            // 1. Validate the leave application exists and is pending approval.
             var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
             if (leaveTransaction == null)
                 return false;
@@ -474,10 +468,15 @@ namespace HRMS_Application.Services.LeaveManagement
             if (!reportingTeamUserIds.Contains(leaveTransaction.EmpId))
                 return false;
 
+            // Validate the leave application exists and is pending approval.
             if (leaveTransaction.LeaveStatus != LeaveStatusConstants.Pending)
                 return false;
 
-            // 2. Deduct the approved leave days from the employee's leave entitlement.
+            // Get LOP Leave Type Id
+            var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
+            var lopLeaveTypeId = leaveTypes.FirstOrDefault(lt => lt.ShortCode == LeaveConstants.LeaveTypeCodeLossOfPay)?.LeaveTypeId ?? 0;
+
+            // Get Leave entitlement details
             var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);
             var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
             if (entitlement == null)
@@ -627,40 +626,44 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 return false; // Not enough leave
             }
+            else
+            {
+                // Update used leave
+                entitlement.TotalUsed += leaveTransaction.NumberOfDays;
+                entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
+                await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
 
-            // Update used leave
-            entitlement.TotalUsed += leaveTransaction.NumberOfDays;
-            entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
-            await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
+                // Update the leave transaction record to mark it as approved.
+                leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
+                leaveTransaction.StatusChangedBy = loggedInUserId;
+                leaveTransaction.UpdatedAt = DateTime.UtcNow;
+                leaveTransaction.EditedBy = loggedInUserId;
+                await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
-            // 3. Update the leave transaction record to mark it as approved.
-            leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
-            leaveTransaction.StatusChangedBy = loggedInUserId;
-            leaveTransaction.UpdatedAt = DateTime.UtcNow;
-            leaveTransaction.EditedBy = loggedInUserId;
-            await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                // Get employee details
+                var employeeDetails = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
+                if (employeeDetails == null) return false;
 
-            // Get employee details
-            var employeeDetails = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
-            if (employeeDetails == null) return false;
+                // Get manager details
+                var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
+                if (managerDetails == null) return false;
 
-            // Get manager details
-            var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
-            if (managerDetails == null) return false;
+                // Notify the employee on the leave application.
+                await _notification.SendNotificationAsync(
+                                employeeDetails.UserId,
+                                "Leave Request Approved",
+                                $"A leave request has been approved for {employeeDetails.UserName} from {leaveTransaction.FromDate} to {leaveTransaction.ToDate}.",
+                                NotificationActions.LEAVE_APPLICATION_VIEW,
+                                leaveTransaction.LeaveTransactionId.ToString(),
+                                new CancellationToken());
 
-            // Notify the employee on the leave application.
-            await _notification.SendNotificationAsync(
-                            employeeDetails.UserId,
-                            "Leave Request Approved",
-                            $"A leave request has been approved for {employeeDetails.UserName} from {leaveTransaction.FromDate} to {leaveTransaction.ToDate}.",
-                            NotificationActions.LEAVE_APPLICATION_VIEW,
-                            leaveTransaction.LeaveTransactionId.ToString(),
-                            new CancellationToken());
+                AppLogger.Info($"Notification sent to employee {employeeDetails.UserId} for leave request {leaveTransaction.LeaveTransactionId}");
+                await _leaveEmailService.SendLeaveResponse(leaveTransaction);
 
-            AppLogger.Info($"Notification sent to employee {employeeDetails.UserId} for leave request {leaveTransaction.LeaveTransactionId}");
-            await _leaveEmailService.SendLeaveResponse(leaveTransaction);
+                return true;
+            }
 
-            return true;
+            return false;
         }
 
         public async Task<bool> RejectLeave(long leaveTransactionId, int rejectedBy)
