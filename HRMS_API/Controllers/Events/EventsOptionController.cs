@@ -31,17 +31,12 @@ namespace HRMS_API.Controllers.Events
                 AppLogger.Warn("[Controller] Unauthorized CreateEventsOption attempt. Token invalid.");
                 return Unauthorized("Invalid user information in token.");
             }
-
-            var companyId = _user.CompanyId();
-            if (companyId == Guid.Empty)
-            {
-                return BadRequest("companyId not found in token.");
-            }
+           
             if (string.IsNullOrWhiteSpace(eventOptionName))
             {
                 return BadRequest("EventOptionName is required.");
             }
-            await _service.AddEventsOptionAsync(companyId, eventOptionName, userId, ct);
+            await _service.AddEventsOptionAsync(eventOptionName, userId, ct);
             AppLogger.Info($"[Controller] EventsOption created by User={userId}");
 
             return StatusCode(StatusCodes.Status201Created, new { Message = "EventsOption created successfully" });
@@ -60,14 +55,9 @@ namespace HRMS_API.Controllers.Events
             {
                 AppLogger.Warn($"[Controller] Unauthorized UpdateEventsOption attempt for Id={eventsOptionId}");
                 return Unauthorized("Invalid user information in token.");
-            }
-            var companyId = _user.CompanyId();
-            if (companyId == Guid.Empty)
-            {
-                return BadRequest("companyId not found in token.");
-            }
+            }           
 
-            await _service.UpdateEventsOptionAsync(eventsOptionId, eventOptionName, reason, companyId, userId, ct);
+            await _service.UpdateEventsOptionAsync(eventsOptionId, eventOptionName, reason, userId, ct);
             AppLogger.Info($"[Controller] EventsOption {eventsOptionId} updated by User={userId}");
 
             return Ok(new { Message = "EventsOption updated successfully" });
@@ -78,18 +68,12 @@ namespace HRMS_API.Controllers.Events
             [FromQuery] short? eventsOptionId,
             CancellationToken ct = default)
         {
-            var tokenUserId = _user.UserIdInt();            
-            var companyId = _user.CompanyId();
-            if (companyId == Guid.Empty)
-            {
-                return BadRequest("companyId not found in token.");
-            }
-            var result = await _service.GetEventsOptionsAsync(companyId, eventsOptionId, ct);
+            var tokenUserId = _user.UserIdInt();                        
+            var result = await _service.GetEventsOptionsAsync(eventsOptionId, ct);
 
             if (eventsOptionId.HasValue && !result.Any())
                 return NotFound("EventsOption not found.");
-
-            AppLogger.Info($"[Controller] Retrieved EventsOptions for Company={companyId}");
+            
             return Ok(result);
         }
         
@@ -106,14 +90,8 @@ namespace HRMS_API.Controllers.Events
                 AppLogger.Warn($"[Controller] Unauthorized DeleteEventsOption attempt for Id={eventsOptionId}");
                 return Unauthorized("Invalid user information in token.");
             }
-
-            var companyId = _user.CompanyId();
-            if (companyId == Guid.Empty)
-            {
-                return BadRequest("companyId not found in token.");
-            }
-
-            await _service.DeleteEventsOptionAsync(companyId, eventsOptionId, userId, reason, ct);
+           
+            await _service.DeleteEventsOptionAsync(eventsOptionId, userId, reason, ct);
             AppLogger.Info($"[Controller] EventsOption {eventsOptionId} deleted by User={userId}");
 
             return Ok(new { Message = "EventsOption deleted successfully" });
