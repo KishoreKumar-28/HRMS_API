@@ -21,6 +21,8 @@ public partial class EmployeeType
 
     public long? AuditId { get; set; }
 
+    public Guid? CompanyId { get; set; }
+
     public virtual AuditLog? Audit { get; set; }
 
     public virtual ICollection<EmployeePrefixMaster> EmployeePrefixMasters { get; set; } = new List<EmployeePrefixMaster>();

@@ -25,6 +25,8 @@ public partial class LeaveType
 
     public long? AuditId { get; set; }
 
+    public Guid? CompanyId { get; set; }
+
     public virtual AuditLog? Audit { get; set; }
 
     public virtual ICollection<LeaveEntitlement> LeaveEntitlements { get; set; } = new List<LeaveEntitlement>();
