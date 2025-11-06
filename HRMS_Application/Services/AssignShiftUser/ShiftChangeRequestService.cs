@@ -1,10 +1,12 @@
 ﻿using HRMS_Application.Interfaces;
 using HRMS_Domain.Models.DTOs.AssignShift;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -13,10 +15,12 @@ namespace HRMS_Application.Services
     public class ShiftChangeRequestService : IShiftChangeRequestService
     {
         private readonly IShiftChangeRequestRepo _repo;
+        private readonly CurrentUserAccessor _userAccessor; // Accessor for current user info
 
-        public ShiftChangeRequestService(IShiftChangeRequestRepo repo)
+        public ShiftChangeRequestService(IShiftChangeRequestRepo repo, CurrentUserAccessor userAccessor)
         {
             _repo = repo ?? throw new ArgumentNullException(nameof(repo));
+            _userAccessor = userAccessor ?? throw new ArgumentNullException(nameof(userAccessor));
         }
 
         /// <summary>
@@ -40,7 +44,9 @@ namespace HRMS_Application.Services
             if (exists)
                 throw new InvalidOperationException("A shift change request already exists for this date.");
 
-            // ✅ Create new entity (user ID and created by come from logged-in user)
+            var companyId = _userAccessor.CompanyId();
+            var branchId = (short)_userAccessor.BranchId();
+
             var entity = new ShiftChangeRequest
             {
                 UserId = currentUserId,
@@ -50,16 +56,14 @@ namespace HRMS_Application.Services
                 ShiftDate = dto.ShiftDate,
                 Reason = dto.Reason,
                 Status = "Pending",
-                ManagerId = dto.ManagerId, // optionally determined from hierarchy later
                 CreatedBy = currentUserId,
                 CreatedAt = DateTime.UtcNow,
-                CompanyId = dto.CompanyId,
-                BranchId = dto.BranchId
+                CompanyId = companyId,  
+                BranchId = branchId     
             };
 
             await _repo.AddAsync(entity, cancellationToken);
 
-            // ✅ Return clean response DTO
             return new ShiftChangeResponseDto
             {
                 RequestId = entity.RequestId,
@@ -82,10 +86,10 @@ namespace HRMS_Application.Services
         /// Approves a pending shift change request.
         /// </summary>
         public async Task ApproveShiftChangeAsync(
-            int requestId,
-            int currentUserId,
-            string remarks,
-            CancellationToken cancellationToken = default)
+        int requestId,
+        int currentUserId,
+        string remarks,
+        CancellationToken cancellationToken = default)
         {
             var request = await _repo.GetByIdAsync(requestId, cancellationToken)
                 ?? throw new KeyNotFoundException("Shift change request not found.");
@@ -98,8 +102,14 @@ namespace HRMS_Application.Services
             request.UpdatedBy = currentUserId;
             request.UpdatedAt = DateTime.UtcNow;
 
+            // Call UpdateAssignShiftAsync to update AssignShift table
+            await _repo.UpdateAssignShiftAsync(requestId, currentUserId, cancellationToken);
+
+            // Update the request status after reflecting changes in the AssignShift table
             await _repo.UpdateAsync(request, cancellationToken);
         }
+
+
 
         /// <summary>
         /// Rejects a pending shift change request.
