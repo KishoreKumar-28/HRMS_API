@@ -7,7 +7,7 @@ public partial class HrMsAppMetadatum
 {
     public int Id { get; set; }
 
-    public int Versioncode { get; set; }
+    public decimal Versioncode { get; set; }
 
     public string Versionname { get; set; } = null!;
 
@@ -16,4 +16,6 @@ public partial class HrMsAppMetadatum
     public string Os { get; set; } = null!;
 
     public DateTime? Createdat { get; set; }
+
+    public DateTime? Updatedat { get; set; }
 }
