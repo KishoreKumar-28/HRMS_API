@@ -368,6 +368,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IEmployeeGradeRepository, EmployeeGradeRepository>();
             services.AddScoped<IEmployeeGradeService, EmployeeGradeService>();
 
+            services.AddScoped<ILeaveNotificationService, LeaveNotificationService>();
             services.AddScoped<IWfhNotificationService, WfhNotificationService>();
 
             return services;
