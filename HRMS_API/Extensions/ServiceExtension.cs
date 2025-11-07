@@ -162,7 +162,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<ICompanyRepository, CompanyRepository>();
             services.AddScoped<ICompanyService, CompanyService>();
             services.AddScoped<ICompanyBranchWithAddressRepository, CompanyBranchWithAddressRepository>();
-            services.AddScoped<ICompanyBranchWithAddressService, CompanyBranchWithAddressService>();         
+            services.AddScoped<ICompanyBranchWithAddressService, CompanyBranchWithAddressService>();
             services.AddScoped<IPersonalData, PersonalDataRepo>();
             services.AddScoped<IPersonalDataService, PersonalDataService>();
             services.AddScoped<IMaritalData, MaritalDataRepo>();
@@ -303,7 +303,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAttendanceRepository, AttendanceRepository>();
             services.AddScoped<IOffboardApprovalRepository, OffboardApprovalRepository>();
             services.AddScoped<IOffboardApprovalService, OffboardApprovalService>();
-            
+
             services.AddScoped<IdentificationRepo, IdentificationDetailRepo>();
             services.AddScoped<IdentificationDetailsService, IdentificationDetailService>();
             services.AddScoped<IProfileCompletionRepo, ProfileCompletionRepo>();
@@ -321,7 +321,7 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IEventGreetingRepository, EventGreetingRepository>();
             services.AddScoped<IEventGreetingService, EventGreetingService>();
-            services.AddScoped<ILeaveEmailService, LeaveEmailService>();       
+            services.AddScoped<ILeaveEmailService, LeaveEmailService>();
             services.AddScoped<IUserManagementApprovals, UserManagementApprovalServices>();
             services.AddScoped<IUserManagementApprovalRepository, UserManagementApprovalsRepository>();
 
@@ -357,8 +357,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<INotificationConfigurationService, NotificationConfigurationService>();
 
             services.AddScoped<IEmailConfigurationRepository, EmailConfigurationRepository>();
-            services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();  
-            
+            services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();
+
 
             services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();
             services.AddScoped<IPreofferApproval, PreofferApprovalRepo>();
@@ -367,6 +367,8 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IEmployeeGradeRepository, EmployeeGradeRepository>();
             services.AddScoped<IEmployeeGradeService, EmployeeGradeService>();
+
+            services.AddScoped<IWfhNotificationService, WfhNotificationService>();
 
             return services;
         }
