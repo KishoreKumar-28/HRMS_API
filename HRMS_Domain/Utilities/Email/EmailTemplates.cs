@@ -294,7 +294,7 @@ namespace HRMS_Domain.Utilities.Email
     <p>Hello <strong>{userName}</strong>,</p>
     <p>You have been assigned a new shift with the following details:</p>
     <ul>
-      <li><strong>Date:</strong> {shiftDate:yyyy-MM-dd}</li>
+      <li><strong>Date:</strong> {shiftDate}</li>
       <li><strong>Shift:</strong> {shiftName}</li>
     </ul>
     <p>Please contact your manager if you have any questions regarding this shift.</p>
