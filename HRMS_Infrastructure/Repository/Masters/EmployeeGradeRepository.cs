@@ -1,5 +1,5 @@
 ﻿using HRMS_Domain.Context;
-using HRMS_Domain.Models.DTOs;
+using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Masters;
 using Microsoft.EntityFrameworkCore;

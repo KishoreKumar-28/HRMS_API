@@ -1,5 +1,5 @@
 ﻿using HRMS_Application.Interfaces.Masters;
-using HRMS_Domain.Models.DTOs;
+using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
