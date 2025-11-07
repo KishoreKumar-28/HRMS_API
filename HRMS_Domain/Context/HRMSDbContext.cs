@@ -246,9 +246,7 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -274,7 +272,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
@@ -2086,7 +2084,13 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Os)
                 .HasMaxLength(20)
                 .HasColumnName("os");
-            entity.Property(e => e.Versioncode).HasColumnName("versioncode");
+            entity.Property(e => e.Updatedat)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("updatedat");
+            entity.Property(e => e.Versioncode)
+                .HasPrecision(10, 2)
+                .HasColumnName("versioncode");
             entity.Property(e => e.Versionname)
                 .HasMaxLength(50)
                 .HasColumnName("versionname");
@@ -3995,8 +3999,6 @@ public partial class HRMSDbContext : DbContext
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
- 
 
         OnModelCreatingPartial(modelBuilder);
     }
