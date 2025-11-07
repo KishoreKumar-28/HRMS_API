@@ -364,7 +364,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<IPreofferApproval, PreofferApprovalRepo>();
             services.AddScoped<IPreofferEmployeeDocument, PreofferEmployeeDocumentsRepo>();
             services.AddScoped<IPreofferEmployeeDocumentService, PreofferEmployeeDocumentService>();
-            
+
+            services.AddScoped<IEmployeeGradeRepository, EmployeeGradeRepository>();
+            services.AddScoped<IEmployeeGradeService, EmployeeGradeService>();
+
             return services;
         }
 
