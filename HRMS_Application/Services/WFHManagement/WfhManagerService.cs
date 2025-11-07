@@ -27,6 +27,7 @@ namespace HRMS_Application.Services.WFHManagement
         private readonly PermissionSettings _permissions;
         private readonly IWfhEmailService _wfhEmailService;
         private readonly INotificationService _notificationService;
+        private readonly IWfhNotificationService _wfhNotificationService;
 
         public WfhManagerService(
             IUserManagementService userManagementService,
@@ -36,7 +37,8 @@ namespace HRMS_Application.Services.WFHManagement
             CurrentUserAccessor user,
             IOptions<PermissionSettings> permissions,
             IWfhEmailService wfhEmailService,
-            INotificationService notificationService)
+            INotificationService notificationService,
+            IWfhNotificationService wfhNotificationService)
         {
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(wfhTransactionService));
@@ -46,6 +48,7 @@ namespace HRMS_Application.Services.WFHManagement
             _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
             _wfhEmailService = wfhEmailService ?? throw new ArgumentNullException(nameof(wfhEmailService));
             _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
+            _wfhNotificationService = wfhNotificationService ?? throw new ArgumentNullException(nameof(wfhNotificationService));
         }
 
         public async Task<LeaveValidationResult> ApplyWfh(ApplyWfhRequest applyWfhRequest, int createdBy)
@@ -110,6 +113,7 @@ namespace HRMS_Application.Services.WFHManagement
 
             AppLogger.Info($"Notification sent to manager {managerDetails.UserId} for work from home request {wfhTransaction.WfhtransactionId}");
 
+            await _wfhNotificationService.NotifyWfhApplicationReview(wfhTransaction);
             await _wfhEmailService.SendForApproval(wfhTransaction);
 
             return LeaveValidationResult.Valid();
@@ -129,26 +133,8 @@ namespace HRMS_Application.Services.WFHManagement
 
                 await _wfhTransactionService.UpdateWFHTransactionAsync(wfhTransaction);
                 
+                await _wfhNotificationService.NotifyWfhApplicationResponse(wfhTransaction);
                 await _wfhEmailService.SendResponse(wfhTransaction);
-
-                // Get employee details
-                var employeeDetails = (await _userManagementService.GetUserListAsync(userId: wfhTransaction.EmpId)).FirstOrDefault();
-                if (employeeDetails == null) return false;
-
-                // Get manager details
-                var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
-                if (managerDetails == null) return false;
-
-                // Notify the employee on the work from home application.
-                await _notificationService.SendNotificationAsync(
-                                employeeDetails.UserId,
-                                "Work from Home Request Approved",
-                                $"A work from home request has been approved for {employeeDetails.UserName} from {wfhTransaction.FromDate} to {wfhTransaction.ToDate}.",
-                                NotificationActions.WFH_APPLICATION_VIEW,
-                                wfhTransaction.WfhtransactionId.ToString(),
-                                new CancellationToken());
-
-                AppLogger.Info($"Notification sent to employee {employeeDetails.UserId} for work from home request {wfhTransaction.WfhtransactionId}");
 
                 return true;
             }
@@ -269,27 +255,8 @@ namespace HRMS_Application.Services.WFHManagement
             wfhTransaction.UpdatedAt = DateTime.UtcNow;
 
             await _wfhTransactionService.UpdateWFHTransactionAsync(wfhTransaction);
+            await _wfhNotificationService.NotifyWfhApplicationResponse(wfhTransaction);
             await _wfhEmailService.SendResponse(wfhTransaction);
-
-            // Notify
-            // Get employee details
-            var employeeDetails = (await _userManagementService.GetUserListAsync(userId: wfhTransaction.EmpId)).FirstOrDefault();
-            if (employeeDetails == null) return false;
-
-            // Get manager details
-            var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
-            if (managerDetails == null) return false;
-
-            // Notify the employee on the work from home application.
-            await _notificationService.SendNotificationAsync(
-                            employeeDetails.UserId,
-                            "Work from Home Request Rejected",
-                            $"Your Work from Home request has been rejected for the period {wfhTransaction.FromDate} to {wfhTransaction.ToDate}.",
-                            NotificationActions.WFH_APPLICATION_VIEW,
-                            wfhTransaction.WfhtransactionId.ToString(),
-                            new CancellationToken());
-
-            AppLogger.Info($"Notification sent to employee {employeeDetails.UserId} for work from home request {wfhTransaction.WfhtransactionId}");
 
             return true;
         }
