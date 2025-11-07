@@ -3,22 +3,22 @@
 namespace HRMS_Application.Interfaces.LeaveManagement
 {
     /// <summary>
-    /// Provides notification services for leave application events such as review, approval, and rejection.
+    /// Provides notification services for leave application events such as review, approval, and response (approval or rejection).
     /// </summary>
     public interface ILeaveNotificationService
     {
         /// <summary>
-        /// Notifies relevant parties when a leave application is under review.
+        /// Sends a notification to relevant parties when a leave application is under review.
         /// </summary>
-        /// <param name="leaveTransaction">The leave transaction details.</param>
-        /// <returns>A task representing the asynchronous operation.</returns>
+        /// <param name="leaveTransaction">The details of the leave transaction being reviewed.</param>
+        /// <returns>A task representing the asynchronous notification operation.</returns>
         Task NotifyLeaveApplicationReview(LeaveTransactionDto leaveTransaction);
 
         /// <summary>
-        /// Notifies relevant parties when a leave application has been approved.
+        /// Sends a notification to relevant parties when a leave application has received a response (approved or rejected).
         /// </summary>
-        /// <param name="leaveTransaction">The leave transaction details.</param>
-        /// <returns>A task representing the asynchronous operation.</returns>
+        /// <param name="leaveTransaction">The details of the leave transaction that has been responded to.</param>
+        /// <returns>A task representing the asynchronous notification operation.</returns>
         Task NotifyLeaveApplicationResponse(LeaveTransactionDto leaveTransaction);
     }
 }
