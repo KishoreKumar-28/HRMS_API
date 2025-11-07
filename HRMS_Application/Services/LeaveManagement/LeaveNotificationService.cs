@@ -63,7 +63,7 @@ namespace HRMS_Application.Services.LeaveManagement
             if (user == null) return;
 
             // Get Notification Config
-            var notificationConfig = await _notificationConfigurationService.GetByCompanyModuleAsync(user.CompanyId, leaveTransaction.EmpId, ModuleConstants.LeaveManagement, ModuleConstants.LMLeaveResponse);
+            var notificationConfig = await _notificationConfigurationService.GetByCompanyModuleAsync(user.CompanyId, leaveTransaction.EmpId, ModuleConstants.LeaveManagement, ModuleConstants.LMLeaveRequestReview);
             var notificationConfigData = notificationConfig.FirstOrDefault() ?? new();
 
             var sendTo = managerDetails.UserId;
