@@ -28,6 +28,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     LeaveTypeName = leaveTypeDto.LeaveTypeName,
                     ShortCode = leaveTypeDto.ShortCode,
                     IsPaidLeave = leaveTypeDto.IsPaidLeave,
+                    CompanyId = leaveTypeDto.CompanyId,
                     IsActive = leaveTypeDto.IsActive,
                     CreatedBy = leaveTypeDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
@@ -130,6 +131,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             LeaveTypeName = lt.LeaveTypeName,
                             ShortCode = lt.ShortCode,
                             IsPaidLeave = lt.IsPaidLeave,
+                            CompanyId = lt.CompanyId,
                             IsActive = lt.IsActive,
                             CreatedBy = lt.CreatedBy,
                             EditedBy = lt.EditedBy,
@@ -150,6 +152,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        LeaveTypeName = lt.LeaveTypeName,
                                        ShortCode = lt.ShortCode,
                                        IsPaidLeave = lt.IsPaidLeave,
+                                       CompanyId = lt.CompanyId,
                                        IsActive = lt.IsActive,
                                        CreatedBy = lt.CreatedBy,
                                        EditedBy = lt.EditedBy,
@@ -192,6 +195,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveType.LeaveTypeName = leaveTypeDto.LeaveTypeName;
                 leaveType.ShortCode = leaveTypeDto.ShortCode;
                 leaveType.IsPaidLeave = leaveTypeDto.IsPaidLeave;
+                leaveType.CompanyId = leaveTypeDto.CompanyId;
                 leaveType.IsActive = leaveTypeDto.IsActive;
                 leaveType.EditedBy = leaveTypeDto.EditedBy;
                 leaveType.UpdatedAt = DateTime.UtcNow;

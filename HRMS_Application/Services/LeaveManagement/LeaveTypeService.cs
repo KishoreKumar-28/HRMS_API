@@ -113,5 +113,15 @@ namespace HRMS_Application.Services.LeaveManagement
 
             return updatedEntity;
         }
+
+        /// <inheritdoc />
+        public async Task<IEnumerable<LeaveTypeDto>> GetByCompanyIdAsync(Guid companyId)
+        {
+            if (companyId == Guid.Empty)
+                throw new ArgumentException("Company ID must be provided.", nameof(companyId));
+
+            var all = await _leaveTypeRepository.GetAllLeaveTypesAsync();
+            return all.Where(x => x.IsActive && x.CompanyId == companyId).OrderBy(x => x.LeaveTypeName);
+        }
     }
 }

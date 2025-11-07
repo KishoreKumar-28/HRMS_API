@@ -1,4 +1,7 @@
 ﻿using HRMS_Domain.Models.DTOs.LeaveManagement;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace HRMS_Application.Interfaces.LeaveManagement
 {
@@ -48,5 +51,12 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// <exception cref="ArgumentException">Thrown when leaveTypeId is invalid.</exception>
         /// <exception cref="InvalidOperationException">Thrown when leave type is in use.</exception>
         Task<bool> DeleteLeaveTypeAsync(int leaveTypeId, int deletedBy);
+
+        /// <summary>
+        /// Retrieves all leave types for a specific company.
+        /// </summary>
+        /// <param name="companyId">The company ID to filter leave types.</param>
+        /// <returns>A collection of leave types for the specified company.</returns>
+        Task<IEnumerable<LeaveTypeDto>> GetByCompanyIdAsync(Guid companyId);
     }
 }

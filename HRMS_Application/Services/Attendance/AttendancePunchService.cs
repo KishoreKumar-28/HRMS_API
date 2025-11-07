@@ -74,7 +74,7 @@ namespace HRMS_Application.Services.Attendance
 
             if (shift == null)
             {
-                punches = await _repo.ListDayPunchesAsync(userId, d, null, null, null, 0, ct);
+                punches = await _repo.ListDayPunchesAsync(userId, d, null, null, null, ct);
                 AppLogger.Info($"[Timeline] No shift assigned | Using fallback simple punch listing for User={userId} Date={d}");
             }
             else
@@ -87,7 +87,7 @@ namespace HRMS_Application.Services.Attendance
                 var shiftStartTimeOnly = TimeOnly.FromTimeSpan(shiftStart);
                 var shiftEndTimeOnly = TimeOnly.FromTimeSpan(shiftEnd);
 
-                punches = await _repo.ListDayPunchesAsync(userId, d, crossMidnight, shiftStartTimeOnly, shiftEndTimeOnly, toleranceHours, ct);
+                punches = await _repo.ListDayPunchesAsync(userId, d, crossMidnight, shiftStartTimeOnly, shiftEndTimeOnly, ct);
 
                 var cutoff = crossMidnight
                     ? ToUtc(d.AddDays(1).ToDateTime(shiftEndTimeOnly).AddHours(toleranceHours))
@@ -122,19 +122,12 @@ namespace HRMS_Application.Services.Attendance
                 bool crossMidnight = shift?.CrossMidnight ?? false;
                 var shiftStart = shift?.StartTime ?? TimeSpan.Zero;
                 var shiftEnd = shift?.EndTime ?? new TimeSpan(23, 59, 0);
-                const int toleranceHours = 2;
 
                 var shiftStartTimeOnly = TimeOnly.FromTimeSpan(shiftStart);
                 var shiftEndTimeOnly = TimeOnly.FromTimeSpan(shiftEnd);
 
                 // Get punches with shift context
-                var punches = await _repo.ListDayPunchesAsync(userId, d, crossMidnight, shiftStartTimeOnly, shiftEndTimeOnly, toleranceHours, ct);
-
-                var cutoff = crossMidnight
-                    ? ToUtc(d.AddDays(1).ToDateTime(shiftEndTimeOnly).AddHours(toleranceHours))
-                    : ToUtc(d.ToDateTime(shiftEndTimeOnly).AddHours(toleranceHours));
-
-                punches = punches.Where(p => p.PunchDateTime <= cutoff).ToList();
+                var punches = await _repo.ListDayPunchesAsync(userId, d, crossMidnight, shiftStartTimeOnly, shiftEndTimeOnly, ct);
 
                 if (punches == null || punches.Count == 0)
                 {
@@ -439,7 +432,7 @@ namespace HRMS_Application.Services.Attendance
 
         private async Task ValidateFlowAsync(int uid, string typeCode, DateOnly date, CancellationToken ct)
         {
-            var punches = await _repo.ListDayPunchesAsync(uid, date, null, null, null, 0, ct);
+            var punches = await _repo.ListDayPunchesAsync(uid, date, null, null, null, ct);
 
             bool hasIn = punches.Any(x => x.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckIn);
             bool hasOut = punches.Any(x => x.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckOut);
@@ -498,7 +491,7 @@ namespace HRMS_Application.Services.Attendance
         {
             AppLogger.Info($"RecomputeDailyAsync | User={uid} Date={date}");
 
-            var punches = await _repo.ListDayPunchesAsync(uid, date, null, null, null, 0, ct);
+            var punches = await _repo.ListDayPunchesAsync(uid, date, null, null, null, ct);
 
             // --- Identify first check-in and last check-out ---
             DateTime? checkIn = punches

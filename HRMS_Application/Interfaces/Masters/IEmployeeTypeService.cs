@@ -1,4 +1,7 @@
 ﻿using HRMS_Domain.Models.DTOs.Masters;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace HRMS_Application.Interfaces.Masters
 {
@@ -48,5 +51,12 @@ namespace HRMS_Application.Interfaces.Masters
         /// <exception cref="ArgumentException">Thrown when employeeTypeId is invalid.</exception>
         /// <exception cref="InvalidOperationException">Thrown when employee type is in use.</exception>
         Task<bool> DeleteEmployeeTypeAsync(int employeeTypeId, int deletedBy);
+
+        /// <summary>
+        /// Retrieves all employee types for a specific company.
+        /// </summary>
+        /// <param name="companyId">The company ID to filter employee types.</param>
+        /// <returns>A collection of employee types for the specified company.</returns>
+        Task<IEnumerable<EmployeeTypeDto>> GetByCompanyIdAsync(Guid companyId);
     }
 }

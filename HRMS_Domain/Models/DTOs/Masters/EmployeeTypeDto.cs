@@ -23,6 +23,12 @@ namespace HRMS_Domain.Models.DTOs.Masters
         public string EmpTypeName { get; set; } = null!;
 
         /// <summary>
+        /// Gets or sets the company ID associated with this leave type.
+        /// </summary>
+        [Display(Name = "Company ID")]
+        public Guid? CompanyId { get; set; } = Guid.Empty;
+
+        /// <summary>
         /// Gets or sets a value indicating whether this employee type is active.
         /// </summary>
         public bool IsActive { get; set; }
