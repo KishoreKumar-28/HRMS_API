@@ -96,9 +96,10 @@ namespace HRMS_API.Controllers.AssignShiftController
 
             return StatusCode(StatusCodes.Status201Created, new
             {
-                message = $"{result.AssignedCount} shifts assigned successfully",
+                message = $"The shift has been successfully assigned to {result.AssignedCount} employees.",
                 assignedCount = result.AssignedCount
             });
+
         }
 
         /// <summary>

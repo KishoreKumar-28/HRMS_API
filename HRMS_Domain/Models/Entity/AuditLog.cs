@@ -25,6 +25,8 @@ public partial class AuditLog
 
     public virtual ICollection<DocumentType> DocumentTypes { get; set; } = new List<DocumentType>();
 
+    public virtual ICollection<EmployeeGrade> EmployeeGrades { get; set; } = new List<EmployeeGrade>();
+
     public virtual ICollection<EmployeeType> EmployeeTypes { get; set; } = new List<EmployeeType>();
 
     public virtual ICollection<LeaveEntitlement> LeaveEntitlements { get; set; } = new List<LeaveEntitlement>();
