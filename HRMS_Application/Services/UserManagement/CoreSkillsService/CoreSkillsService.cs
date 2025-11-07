@@ -309,7 +309,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             string notifTitle = config?.Title ?? $"Core Skill {newStatus.StatusAction}";
             string notifMessage = config?.Description
                 ?? $"Your core skill '{skill.SkillName}' has been {newStatus.StatusAction.ToLower()} by {updatedBy.UserName}.";
-            string notifAction = config?.Action ?? NotificationActions.MY_PROFILE_VIEW;
+            string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
             
             await _notificationService.SendNotificationAsync(
                 skillOwner.UserId,

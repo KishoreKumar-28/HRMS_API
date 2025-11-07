@@ -21,6 +21,12 @@
         public const string CertificationCourse = "CertificationCourse";
         public const string CoreSkillHrApprove = "CoreSkillHrApprove";
         public const string CoreSkill = "CoreSkill";
+        public const string EmployeeAchievement = "EmployeeAchievement";
+        public const string EmployeeAchievementHrApprove = "EmployeeAchievementHrApprove";
+        public const string EmployeeBankInfo = "EmployeeBankInfo";
+        public const string EmployeeBankInfoHrApprove = "EmployeeBankInfoHrApprove";        
+        public const string EmployeeReference = "EmployeeReference";
+        public const string EmployeeReferenceHrApprove = "EmployeeReferenceHrApprove";
         public const string LeaveManagement = "LeaveManagement";
         public const string LMLeaveResponse = "LeaveResponse";
         public const string LMLeaveRequestReview = "LeaveRequestReview";

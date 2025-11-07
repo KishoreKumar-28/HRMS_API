@@ -429,7 +429,7 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             string notifTitle = config?.Title ?? $"Certification Course {newStatus.StatusAction}";
             string notifMessage = config?.Description
                 ?? $"Your certification course (ID: {course.CourseId}) has been {newStatus.StatusAction.ToLower()} by {updatedBy.UserName}.";
-            string notifAction = config?.Action ?? NotificationActions.MY_PROFILE_VIEW;
+            string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
 
             await _notificationService.SendNotificationAsync(
                 courseOwner.UserId,
