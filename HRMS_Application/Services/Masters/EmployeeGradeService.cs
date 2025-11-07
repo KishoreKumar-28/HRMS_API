@@ -21,6 +21,9 @@ namespace HRMS_Application.Services.Masters
                 throw new ArgumentException("Employee grade name cannot be empty or whitespace.", nameof(employeeGradeDto));
             if (string.IsNullOrWhiteSpace(employeeGradeDto.GradeCode))
                 throw new ArgumentException("Employee grade code cannot be empty or whitespace.", nameof(employeeGradeDto));
+            // Grade Code cannot be more than 10 characters
+            if (employeeGradeDto.GradeCode.Length > 10)
+                throw new ArgumentException("Employee grade code cannot be more than 10 characters.", nameof(employeeGradeDto));
 
             var existing = await _repository.GetAllEmployeeGradesAsync();
             bool isNameDuplicate = existing.Any(x => x.GradeName.Equals(employeeGradeDto.GradeName, StringComparison.OrdinalIgnoreCase));
@@ -65,6 +68,9 @@ namespace HRMS_Application.Services.Masters
                 throw new ArgumentException("Employee grade name cannot be empty or whitespace.", nameof(employeeGradeDto));
             if (string.IsNullOrWhiteSpace(employeeGradeDto.GradeCode))
                 throw new ArgumentException("Employee grade code cannot be empty or whitespace.", nameof(employeeGradeDto));
+            
+            if (employeeGradeDto.GradeCode.Length > 10)
+                throw new ArgumentException("Employee grade code cannot be more than 10 characters.", nameof(employeeGradeDto));
 
             var existingGrade = await _repository.GetEmployeeGradeAsync((int)employeeGradeDto.GradeId);
             if (existingGrade == null)
