@@ -24,6 +24,13 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeReferenceReposit
             _db.EmployeeReferences.Update(entity);
             await _db.SaveChangesAsync(ct);
         }
+        public async Task<Status?> GetStatusByIdAsync(int statusId, CancellationToken ct = default)
+        {
+            return await _db.Statuses
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.StatusId == statusId && s.IsActive, ct);
+        }
+
         public async Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default)
         {
             return await _db.Statuses

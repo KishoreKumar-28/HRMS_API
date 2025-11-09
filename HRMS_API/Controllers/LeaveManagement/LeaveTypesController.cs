@@ -190,5 +190,24 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             return NoContent();
         }
+
+        /// <summary>
+        /// Gets all leave types for a specific company.
+        /// </summary>
+        /// <param name="companyId">Company ID (Guid).</param>
+        /// <returns>HTTP200 with collection of leave types for the company.</returns>
+        /// <permission>Requires any authenticated user.</permission>
+        /// <response code="200">Returns the collection of leave types for the company</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="500">If there was an internal server error</response>
+        [HttpGet("company/{companyId}")]
+        [ProducesResponseType(typeof(IEnumerable<LeaveTypeDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetByCompanyId(Guid companyId)
+        {
+            var leaveTypes = await _service.GetByCompanyIdAsync(companyId);
+            return Ok(leaveTypes);
+        }
     }
 }

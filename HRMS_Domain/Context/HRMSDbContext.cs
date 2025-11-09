@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,8 +10,6 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
@@ -93,6 +89,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<EmployeeFamily> EmployeeFamilies { get; set; }
 
+    public virtual DbSet<EmployeeGrade> EmployeeGrades { get; set; }
+
     public virtual DbSet<EmployeeNoticePeriod> EmployeeNoticePeriods { get; set; }
 
     public virtual DbSet<EmployeeOffboard> EmployeeOffboards { get; set; }
@@ -130,6 +128,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<GoalKrareviewComment> GoalKrareviewComments { get; set; }
 
     public virtual DbSet<Holiday> Holidays { get; set; }
+
+    public virtual DbSet<HrMsAppMetadatum> HrMsAppMetadata { get; set; }
 
     public virtual DbSet<Hrallocation> Hrallocations { get; set; }
 
@@ -241,10 +241,12 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<UserDevice> UserDevices { get; set; }
 
+    public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
+
     public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -270,7 +272,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
@@ -1553,6 +1555,40 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_employeefamily_user");
         });
 
+        modelBuilder.Entity<EmployeeGrade>(entity =>
+        {
+            entity.HasKey(e => e.GradeId).HasName("EmployeeGrades_pkey");
+
+            entity.HasIndex(e => e.GradeCode, "uq_employeegrades_code").IsUnique();
+
+            entity.Property(e => e.GradeId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Description).HasMaxLength(300);
+            entity.Property(e => e.GradeCode).HasMaxLength(20);
+            entity.Property(e => e.GradeName).HasMaxLength(100);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.EmployeeGrades)
+                .HasForeignKey(d => d.AuditId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_employeegrades_audit");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.EmployeeGrades)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_employeegrades_companyid");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeGradeCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_employeegrades_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeeGradeEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_employeegrades_editedby");
+        });
+
         modelBuilder.Entity<EmployeeNoticePeriod>(entity =>
         {
             entity.HasKey(e => e.EmpNoticeId).HasName("EmployeeNoticePeriod_pkey");
@@ -2031,6 +2067,33 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_holidays_editedby");
+        });
+
+        modelBuilder.Entity<HrMsAppMetadatum>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("HrMsAppMetadata_pkey");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.Applink)
+                .HasMaxLength(255)
+                .HasColumnName("applink");
+            entity.Property(e => e.Createdat)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("createdat");
+            entity.Property(e => e.Os)
+                .HasMaxLength(20)
+                .HasColumnName("os");
+            entity.Property(e => e.Updatedat)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("updatedat");
+            entity.Property(e => e.Versioncode)
+                .HasPrecision(10, 2)
+                .HasColumnName("versioncode");
+            entity.Property(e => e.Versionname)
+                .HasMaxLength(50)
+                .HasColumnName("versionname");
         });
 
         modelBuilder.Entity<Hrallocation>(entity =>
@@ -3855,6 +3918,22 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("UserDevices_DeviceTypeId_fkey");
         });
 
+        modelBuilder.Entity<VwWhatsNew>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("vw_whats_new");
+
+            entity.Property(e => e.Designation)
+                .HasMaxLength(50)
+                .HasColumnName("designation");
+            entity.Property(e => e.Eventdata).HasColumnName("eventdata");
+            entity.Property(e => e.ExtraInfo).HasColumnName("extra_info");
+            entity.Property(e => e.ProfileImage).HasMaxLength(500);
+            entity.Property(e => e.Section).HasColumnName("section");
+            entity.Property(e => e.UserName).HasColumnType("character varying");
+        });
+
         modelBuilder.Entity<Wfhtransaction>(entity =>
         {
             entity.HasKey(e => e.WfhtransactionId).HasName("WFHTransactions_pkey");
@@ -3893,8 +3972,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
-
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {

@@ -112,8 +112,15 @@ namespace HRMS_Application.Services.LeaveManagement
             decimal monthAllocation = leaveEntitlementDto.MonthAllocation ?? 0.0m;
             decimal carryForward = leaveEntitlementDto.CarryForward ?? 0.0m;
             decimal totalUsed = leaveEntitlementDto.TotalUsed;
+            decimal potentialBalance = (totalAllocated + monthAllocation + carryForward);
 
-            decimal balance = (totalAllocated + monthAllocation + carryForward) - totalUsed;
+            if(totalUsed >= potentialBalance)
+            {
+                return Task.FromResult(0.0m);
+            }
+
+            decimal balance = potentialBalance - totalUsed;
+
             return Task.FromResult(decimal.Parse(balance.ToString("0.0")));
         }
 

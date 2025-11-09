@@ -280,6 +280,7 @@ namespace HRMS_Application.Services.Events
                     MediaUrl = entity.MediaUrl,
                     IsActive = entity.IsActive ?? true,
                     CreatedAt = entity.CreatedAt ?? DateTime.MinValue,
+                    EditedAt = entity.EditedAt ?? DateTime.MinValue,
                     CompanyIds = entity.CompanyId,
                     BranchIds = entity.BranchId,
                     FromDate = entity.FromDate,

@@ -14,6 +14,7 @@ using HRMS_Application.Interfaces.ICompanyService;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Master;
 using HRMS_Application.Interfaces.Masters;
+using HRMS_Application.Interfaces.Metadata;
 using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Application.Interfaces.QuarterMasterService;
@@ -45,6 +46,7 @@ using HRMS_Application.Services.HolidayService;
 using HRMS_Application.Services.LeaveManagement;
 using HRMS_Application.Services.Master;
 using HRMS_Application.Services.Masters;
+using HRMS_Application.Services.Metadata;
 using HRMS_Application.Services.MRF;
 using HRMS_Application.Services.Notifications;
 using HRMS_Application.Services.QuarterlyGoalsReview;
@@ -79,6 +81,7 @@ using HRMS_Infrastructure.Interfaces.Event;
 using HRMS_Infrastructure.Interfaces.FileUploadRepository;
 using HRMS_Infrastructure.Interfaces.HierarchyChart;
 using HRMS_Infrastructure.Interfaces.HolidayRepository;
+using HRMS_Infrastructure.Interfaces.HrMsAppMetadataRepository;
 using HRMS_Infrastructure.Interfaces.ICompanyrepository;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using HRMS_Infrastructure.Interfaces.Master;
@@ -100,6 +103,7 @@ using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using HRMS_Infrastructure.Interfaces.WFHManagement;
 using HRMS_Infrastructure.Repositories;
 using HRMS_Infrastructure.Repositories.Master;
+using HRMS_Infrastructure.Repositories.Metadata;
 using HRMS_Infrastructure.Repositories.Reimbursement;
 using HRMS_Infrastructure.Repository.Approvals;
 using HRMS_Infrastructure.Repository.AssignShiftRepository;
@@ -158,7 +162,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<ICompanyRepository, CompanyRepository>();
             services.AddScoped<ICompanyService, CompanyService>();
             services.AddScoped<ICompanyBranchWithAddressRepository, CompanyBranchWithAddressRepository>();
-            services.AddScoped<ICompanyBranchWithAddressService, CompanyBranchWithAddressService>();         
+            services.AddScoped<ICompanyBranchWithAddressService, CompanyBranchWithAddressService>();
             services.AddScoped<IPersonalData, PersonalDataRepo>();
             services.AddScoped<IPersonalDataService, PersonalDataService>();
             services.AddScoped<IMaritalData, MaritalDataRepo>();
@@ -247,6 +251,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IShiftAllowanceService, ShiftAllowanceService>();
             services.AddScoped<IShiftChangeRequestService, ShiftChangeRequestService>();
             services.AddScoped<IShiftChangeRequestRepo, ShiftChangeRequestRepository>();
+            services.AddScoped<IHrMsAppMetadataRepository, HrMsAppMetadataRepository>();
+            services.AddScoped<IHrMsAppMetadataService, HrMsAppMetadataService>();
 
             services.AddScoped<ICertificateReimbursementRepository, CertificateReimbursementRepository>();
             services.AddScoped<ICertificateReimbursementService, CertificateReimbursementService>();
@@ -297,7 +303,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAttendanceRepository, AttendanceRepository>();
             services.AddScoped<IOffboardApprovalRepository, OffboardApprovalRepository>();
             services.AddScoped<IOffboardApprovalService, OffboardApprovalService>();
-            
+
             services.AddScoped<IdentificationRepo, IdentificationDetailRepo>();
             services.AddScoped<IdentificationDetailsService, IdentificationDetailService>();
             services.AddScoped<IProfileCompletionRepo, ProfileCompletionRepo>();
@@ -315,7 +321,7 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IEventGreetingRepository, EventGreetingRepository>();
             services.AddScoped<IEventGreetingService, EventGreetingService>();
-            services.AddScoped<ILeaveEmailService, LeaveEmailService>();       
+            services.AddScoped<ILeaveEmailService, LeaveEmailService>();
             services.AddScoped<IUserManagementApprovals, UserManagementApprovalServices>();
             services.AddScoped<IUserManagementApprovalRepository, UserManagementApprovalsRepository>();
 
@@ -351,14 +357,20 @@ namespace HRMS_API.Extensions
             services.AddScoped<INotificationConfigurationService, NotificationConfigurationService>();
 
             services.AddScoped<IEmailConfigurationRepository, EmailConfigurationRepository>();
-            services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();  
-            
+            services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();
+
 
             services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();
             services.AddScoped<IPreofferApproval, PreofferApprovalRepo>();
             services.AddScoped<IPreofferEmployeeDocument, PreofferEmployeeDocumentsRepo>();
             services.AddScoped<IPreofferEmployeeDocumentService, PreofferEmployeeDocumentService>();
-            
+
+            services.AddScoped<IEmployeeGradeRepository, EmployeeGradeRepository>();
+            services.AddScoped<IEmployeeGradeService, EmployeeGradeService>();
+
+            services.AddScoped<ILeaveNotificationService, LeaveNotificationService>();
+            services.AddScoped<IWfhNotificationService, WfhNotificationService>();
+
             return services;
         }
 

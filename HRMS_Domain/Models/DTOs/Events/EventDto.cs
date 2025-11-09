@@ -11,6 +11,7 @@ namespace HRMS_Domain.Models.DTOs.Events
         public bool IsActive { get; set; } = true;
         public string? MediaUrl { get; set; }
         public DateTime CreatedAt { get; set; }
+        public DateTime EditedAt { get; set; }
 
         public List<Guid>? CompanyIds { get; set; }  
         public List<short>? BranchIds { get; set; }
@@ -18,5 +19,7 @@ namespace HRMS_Domain.Models.DTOs.Events
         public DateOnly? FromDate { get; set; }
 
         public DateOnly? ToDate { get; set; }
+
+
     }
 }
