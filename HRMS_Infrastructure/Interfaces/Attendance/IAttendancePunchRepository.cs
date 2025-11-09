@@ -27,6 +27,7 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<string?> GetHalfDayLeaveTypeAsync(int userId, DateOnly date, CancellationToken ct);
         Task<PolicyConfigDto?> GetPolicyConfigForUserOnDateAsync(int userId, DateOnly date, CancellationToken ct);
         Task<decimal?> GetRequiredHoursFromPolicyOnDateAsync(int userId, DateOnly date, CancellationToken ct);
+        Task<bool> HasApprovedWfhAsync(int userId, DateOnly date, CancellationToken ct = default);
 
     }
 }

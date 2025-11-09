@@ -356,6 +356,16 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 return DateTime.SpecifyKind(dt, DateTimeKind.Local).ToUniversalTime();
             return dt.ToUniversalTime();
         }
+        public async Task<bool> HasApprovedWfhAsync(int userId, DateOnly date, CancellationToken ct = default)
+        {
+            return await _db.Wfhtransactions
+                .AsNoTracking()
+                .AnyAsync(w => w.EmpId == userId
+                    && w.IsActive
+                    && w.Status == LeaveStatusConstants.Approved
+                    && w.FromDate <= date
+                    && w.ToDate >= date, ct);
+        }
 
     }
 }
