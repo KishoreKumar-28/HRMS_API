@@ -322,10 +322,10 @@ namespace HRMS_Application.Services.Attendance
         }
 
         public async Task<string> ReviewBulkAsync(
-                  AttendanceRegularizationBulkReviewDto dto,
-                  int reviewerUserId,
-                  CancellationToken ct,
-                  bool restrictToTeam = false)
+            AttendanceRegularizationBulkReviewDto dto,
+            int reviewerUserId,
+            CancellationToken ct,
+            bool restrictToTeam = false)
         {
             var items = await _repo.GetManyAsync(dto.RegularizationIds, ct);
             if (!items.Any()) return "No record(s) for regularization";
@@ -350,11 +350,73 @@ namespace HRMS_Application.Services.Attendance
             }
 
             await _repo.UpdateManyAsync(items, ct);
-            await _audit.AddAsync("AttendanceRegularization", "BULK", null,
-                new { dto.RegularizationIds, dto.Approve }, "[BULK REVIEW]", reviewerUserId, ct);
 
-            return $"Regularization for {items.Count} record(s) approved successfully";
+            await _audit.AddAsync(
+                "AttendanceRegularization",
+                "BULK",
+                null,
+                new { dto.RegularizationIds, dto.Approve },
+                "[BULK REVIEW]",
+                reviewerUserId,
+                ct);
+
+            try
+            {
+                var managerName = await _repo.GetUserNameByIdAsync(reviewerUserId, ct);
+                var statusText = dto.Approve ? "Approved" : "Rejected";
+                var color = dto.Approve ? "#4CAF50" : "#F44336";
+
+                var emailConfig = await _me.GetEmailConfigurationAsync(
+                    ModuleConstants.Attendance, ModuleConstants.RegularizationReview, ct);
+
+                foreach (var e in items)
+                {
+                    var employeeEmail = await _repo.GetUserEmailByIdAsync(e.UserId, ct);
+                    var employeeName = await _repo.GetUserNameByIdAsync(e.UserId, ct);
+
+                    var html = emailConfig?.Body?
+                        .Replace("{{EmployeeName}}", employeeName)
+                        .Replace("{{AttendanceDate}}", e.AttendanceDate.ToString("dd-MMM-yyyy"))
+                        .Replace("{{Status}}", statusText)
+                        .Replace("{{ManagerName}}", managerName)
+                        .Replace("{{Color}}", color)
+                        .Replace("{{PortalUrl}}", _portalBaseUrl ?? string.Empty)
+                        ?? $"Your regularization for {e.AttendanceDate:dd-MMM-yyyy} has been {statusText.ToLower()}.";
+
+                    var subject = emailConfig?.Subject?
+                        .Replace("{{Status}}", statusText)
+                        ?? $"My Regularization {statusText}";
+
+                    // Send notification
+                    await _notification.SendNotificationAsync(
+                        e.UserId,
+                        $"Regularization {statusText}",
+                        $"Your regularization for {e.AttendanceDate:dd-MMM-yyyy} has been {statusText.ToLower()}.",
+                        NotificationActions.REGULARIZATION_VIEW,
+                        e.RegularizationId.ToString(),
+                        ct);
+
+                    // Send email
+                    await _emailSender.SendEmail(
+                        primaryToEmail: employeeEmail,
+                        subject: subject,
+                        bodyHtml: html,
+                        toFromConfig: emailConfig?.ToAddress,
+                        ccFromConfig: emailConfig?.CcAddress,
+                        bccFromConfig: emailConfig?.BccAddress,
+                        fromAddress: emailConfig?.FromAddress,
+                        fromName: emailConfig?.FromName,
+                        ct: ct);
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("[BulkReview] Email/Notification failed during bulk regularization review", ex);
+            }
+
+            return $"Regularization for {items.Count} record(s) {(dto.Approve ? "approved" : "rejected")} successfully.";
         }
+
         public async Task<AttendanceRegularizationDetailDto?> GetAttendanceRegularizationDetailsAsync(
     long regularizationId,
     int requesterId,
