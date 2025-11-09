@@ -59,10 +59,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
             bool? crossMidnight = null,
             TimeOnly? shiftStart = null,
             TimeOnly? shiftEnd = null,
-
             CancellationToken ct = default)
         {
-            if (crossMidnight is null || shiftStart is null || shiftEnd is null)
+            if (crossMidnight is null)
             {
                 return await _db.AttendancePunches
                     .AsNoTracking()
@@ -73,17 +72,38 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     .ToListAsync(ct);
             }
 
-            var nowLocal = DateTime.Now;
+            DateTime logicalStart;
+            DateTime logicalEnd;
 
-            //  Use logical boundary 12 PM → next 12 PM as default shift-day range
-            var logicalStart = attendanceDate.ToDateTime(new TimeOnly(12, 0)); // 12 PM
-            var logicalEnd = attendanceDate.AddDays(1).ToDateTime(new TimeOnly(12, 0)); // next 12 PM
+            if (crossMidnight.Value)
+            {
+                // Determine logical window based on current local time
+                var nowLocal = DateTime.Now;
+                var today = DateOnly.FromDateTime(nowLocal);
 
-            // apply conversion to UTC for PostgreSQL timestamp with time zone
+                if (nowLocal.TimeOfDay < new TimeSpan(12, 0, 0)) // before 12 PM
+                {
+                    logicalStart = today.AddDays(-1).ToDateTime(new TimeOnly(12, 0));
+                    logicalEnd = today.ToDateTime(new TimeOnly(12, 0));
+                }
+                else
+                {
+                    logicalStart = today.ToDateTime(new TimeOnly(12, 0));
+                    logicalEnd = today.AddDays(1).ToDateTime(new TimeOnly(12, 0));
+                }
+            }
+            else
+            {
+                // For non-cross-midnight, use normal attendance date boundaries
+                logicalStart = attendanceDate.ToDateTime(new TimeOnly(0, 0));
+                logicalEnd = attendanceDate.ToDateTime(new TimeOnly(23, 59, 59));
+            }
+
+            // Convert to UTC for PostgreSQL timestamp with time zone
             logicalStart = ToUtc(logicalStart);
             logicalEnd = ToUtc(logicalEnd);
 
-            AppLogger.Info($"[PunchRepo] Logical window (12PM boundary) | Start={logicalStart:yyyy-MM-dd HH:mm:ss} | End={logicalEnd:yyyy-MM-dd HH:mm:ss}");
+            AppLogger.Info($"[PunchRepo] Logical window | Start={logicalStart:yyyy-MM-dd HH:mm:ss} | End={logicalEnd:yyyy-MM-dd HH:mm:ss}");
 
             return await _db.AttendancePunches
                 .AsNoTracking()

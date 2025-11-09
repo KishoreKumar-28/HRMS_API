@@ -10,8 +10,7 @@
         public const string Attendance = "Attendance";
         public const string DailyRegularizationReminder = "DailyRegularizationReminder";
         public const string ApplyRegularization = "ApplyRegularization";
-        public const string RegularizationApproved = "RegularizationApproved";
-        public const string RegularizationRejected = "RegularizationRejected";
+        public const string RegularizationReview = "RegularizationReview";
 
         // Events Modules
         public const string Events = "Events";
