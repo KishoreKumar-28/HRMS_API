@@ -68,26 +68,39 @@ namespace HRMS_Application.Services.Attendance
             if (userId <= 0) throw new UnauthorizedAccessException("Invalid user.");
             AppLogger.Info($"AttendancePunchService.GetMyDayTimelineAsync | User={userId} Date={d}");
 
-            // 1️⃣ Get assigned shift for this day
             var shift = await _repo.GetAssignedShiftAsync(userId, d, ct);
-            bool crossMidnight = shift?.CrossMidnight ?? false;
-            var shiftStart = shift?.StartTime ?? TimeSpan.Zero;
-            var shiftEnd = shift?.EndTime ?? new TimeSpan(23, 59, 0);
-            const int toleranceHours = 2;
 
-            // Convert TimeSpan → TimeOnly for DateOnly.ToDateTime()
-            var shiftStartTimeOnly = TimeOnly.FromTimeSpan(shiftStart);
-            var shiftEndTimeOnly = TimeOnly.FromTimeSpan(shiftEnd);
+            List<AttendancePunch> punches;
 
-            // 2️⃣ Get punches (with shift context)
-            var punches = await _repo.ListDayPunchesAsync(userId, d, crossMidnight, shiftStartTimeOnly, shiftEndTimeOnly, toleranceHours, ct);
+            if (shift == null)
+            {
+                punches = await _repo.ListDayPunchesAsync(userId, d, null, null, null, ct);
+                AppLogger.Info($"[Timeline] No shift assigned | Using fallback simple punch listing for User={userId} Date={d}");
+            }
+            else
+            {
+                bool crossMidnight = shift.CrossMidnight;
+                var shiftStart = shift.StartTime;
+                var shiftEnd = shift.EndTime;
+                const int toleranceHours = 2;
 
-            // 3️⃣ Filter out punches beyond cutoff
-            var cutoff = crossMidnight
-                ? d.AddDays(1).ToDateTime(shiftEndTimeOnly).AddHours(toleranceHours)
-                : d.ToDateTime(shiftEndTimeOnly).AddHours(toleranceHours);
+                var shiftStartTimeOnly = TimeOnly.FromTimeSpan(shiftStart);
+                var shiftEndTimeOnly = TimeOnly.FromTimeSpan(shiftEnd);
 
-            punches = punches.Where(p => p.PunchDateTime <= cutoff).ToList();
+                punches = await _repo.ListDayPunchesAsync(userId, d, crossMidnight, shiftStartTimeOnly, shiftEndTimeOnly, ct);
+
+                var cutoff = crossMidnight
+                    ? ToUtc(d.AddDays(1).ToDateTime(shiftEndTimeOnly).AddHours(toleranceHours))
+                    : ToUtc(d.ToDateTime(shiftEndTimeOnly).AddHours(toleranceHours));
+
+                punches = punches.Where(p => p.PunchDateTime <= cutoff).ToList();
+            }
+
+            if (punches == null || punches.Count == 0)
+            {
+                AppLogger.Info($"[Timeline] No punches found | User={userId} | Date={d}");
+                return Array.Empty<PunchOutDto>();
+            }
 
             return punches.Select(p => new PunchOutDto(
                 p.PunchId, p.UserId, ToUtc(p.PunchDateTime),
@@ -109,19 +122,12 @@ namespace HRMS_Application.Services.Attendance
                 bool crossMidnight = shift?.CrossMidnight ?? false;
                 var shiftStart = shift?.StartTime ?? TimeSpan.Zero;
                 var shiftEnd = shift?.EndTime ?? new TimeSpan(23, 59, 0);
-                const int toleranceHours = 2;
 
                 var shiftStartTimeOnly = TimeOnly.FromTimeSpan(shiftStart);
                 var shiftEndTimeOnly = TimeOnly.FromTimeSpan(shiftEnd);
 
                 // Get punches with shift context
-                var punches = await _repo.ListDayPunchesAsync(userId, d, crossMidnight, shiftStartTimeOnly, shiftEndTimeOnly, toleranceHours, ct);
-
-                var cutoff = crossMidnight
-                    ? d.AddDays(1).ToDateTime(shiftEndTimeOnly).AddHours(toleranceHours)
-                    : d.ToDateTime(shiftEndTimeOnly).AddHours(toleranceHours);
-
-                punches = punches.Where(p => p.PunchDateTime <= cutoff).ToList();
+                var punches = await _repo.ListDayPunchesAsync(userId, d, crossMidnight, shiftStartTimeOnly, shiftEndTimeOnly, ct);
 
                 if (punches == null || punches.Count == 0)
                 {
@@ -250,6 +256,49 @@ namespace HRMS_Application.Services.Attendance
             var nowUtc = DateTime.UtcNow;
             var today = DateOnly.FromDateTime(nowUtc);
 
+            // --- Mandatory Latitude/Longitude ---
+            if (punchTypeCode == AttendanceConstants.PTCheckIn || punchTypeCode == AttendanceConstants.PTCheckOut)
+            {
+                if (dto.Latitude is null || dto.Longitude is null)
+                    throw new InvalidOperationException("Latitude and Longitude are mandatory for Check-In and Check-Out.");
+            }
+
+            // --- Location and WFH Validation ---
+            int? resolvedLocId = null;
+            bool isWithinLocation = false;
+
+            if (dto.Latitude.HasValue && dto.Longitude.HasValue)
+            {
+                var allLocations = await _locationRepository.ListAsync(true, null, ct);
+                foreach (var loc in allLocations.Where(l => l.IsGeoFencingEnabled && l.Latitude != null && l.Longitude != null))
+                {
+                    var distanceMeters = HaversineMeters(
+                        (double)dto.Latitude.Value, (double)dto.Longitude.Value,
+                        (double)loc.Latitude!.Value, (double)loc.Longitude!.Value);
+
+                    if (distanceMeters <= (double)loc.RadiusMeters)
+                    {
+                        isWithinLocation = true;
+                        resolvedLocId = loc.LocationId;
+                        break;
+                    }
+                }
+
+                if (!isWithinLocation)
+                {
+                    bool hasWfh = await _repo.HasApprovedWfhAsync(uid, today, ct);
+                    if (!hasWfh)
+                        throw new InvalidOperationException("You are outside the attendance location. WFH approval required for Check-In/Check-Out.");
+
+                    AppLogger.Info($"WFH approved — outside punch allowed for User={uid} on {today}");
+                }
+            }
+            else
+            {
+                throw new InvalidOperationException("Geo-coordinates missing for Check-In/Check-Out.");
+            }
+
+
             // --- Flow validation (sequence rules) ---
             await ValidateFlowAsync(uid, punchTypeCode, today, ct);
 
@@ -320,7 +369,6 @@ namespace HRMS_Application.Services.Attendance
             // --- Resolve location and save punch ---
             var typeId = await _repo.GetPunchTypeIdByCodeAsync(punchTypeCode, ct);
             var modeId = await _repo.GetPunchModeIdByCodeAsync(AttendanceConstants.ModeWeb, ct);
-            var resolvedLocId = await ResolveAndValidateLocationAsync(dto.LocationId, dto.Latitude, dto.Longitude, ct);
 
             var entity = new AttendancePunch
             {
@@ -337,6 +385,7 @@ namespace HRMS_Application.Services.Attendance
                 IsActive = true,
                 CreatedBy = uid
             };
+
 
             entity = await _repo.InsertPunchAsync(entity, ct);
 
@@ -426,7 +475,7 @@ namespace HRMS_Application.Services.Attendance
 
         private async Task ValidateFlowAsync(int uid, string typeCode, DateOnly date, CancellationToken ct)
         {
-            var punches = await _repo.ListDayPunchesAsync(uid, date, null, null, null, 0, ct);
+            var punches = await _repo.ListDayPunchesAsync(uid, date, null, null, null, ct);
 
             bool hasIn = punches.Any(x => x.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckIn);
             bool hasOut = punches.Any(x => x.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckOut);
@@ -485,7 +534,7 @@ namespace HRMS_Application.Services.Attendance
         {
             AppLogger.Info($"RecomputeDailyAsync | User={uid} Date={date}");
 
-            var punches = await _repo.ListDayPunchesAsync(uid, date, null, null, null, 0, ct);
+            var punches = await _repo.ListDayPunchesAsync(uid, date, null, null, null, ct);
 
             // --- Identify first check-in and last check-out ---
             DateTime? checkIn = punches

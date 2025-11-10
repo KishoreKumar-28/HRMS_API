@@ -10,14 +10,22 @@
         public const string Attendance = "Attendance";
         public const string DailyRegularizationReminder = "DailyRegularizationReminder";
         public const string ApplyRegularization = "ApplyRegularization";
-        public const string RegularizationApproved = "RegularizationApproved";
-        public const string RegularizationRejected = "RegularizationRejected";
+        public const string RegularizationReview = "RegularizationReview";
 
         // Events Modules
         public const string Events = "Events";
         public const string Greetings = "Greetings";
         public const string UserManagement = "UserManagement";
+        public const string CertificationCourseHrApprove = "CertificationCourseHrApprove";
         public const string CertificationCourse = "CertificationCourse";
+        public const string CoreSkillHrApprove = "CoreSkillHrApprove";
+        public const string CoreSkill = "CoreSkill";
+        public const string EmployeeAchievement = "EmployeeAchievement";
+        public const string EmployeeAchievementHrApprove = "EmployeeAchievementHrApprove";
+        public const string EmployeeBankInfo = "EmployeeBankInfo";
+        public const string EmployeeBankInfoHrApprove = "EmployeeBankInfoHrApprove";        
+        public const string EmployeeReference = "EmployeeReference";
+        public const string EmployeeReferenceHrApprove = "EmployeeReferenceHrApprove";
         public const string LeaveManagement = "LeaveManagement";
         public const string LMLeaveResponse = "LeaveResponse";
         public const string LMLeaveRequestReview = "LeaveRequestReview";

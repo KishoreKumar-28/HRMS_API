@@ -1,8 +1,12 @@
-﻿using HRMS_Application.Interfaces.UserManagement.EmployeeAchievementService;
+﻿using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Interfaces.UserManagement.EmployeeAchievementService;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.CertificationCourse;
 using HRMS_Domain.Models.DTOs.EmployeeAchievement;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement.EmploymentAchievementRepository;
@@ -20,11 +24,18 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
     {
         private readonly IEmployeeAchievementRepository _repository;
         private readonly IAuditRepository _audit;
+        private readonly CurrentUserAccessor _user;
+        private readonly INotificationService _notificationService;
+        private readonly IUserManagementService _userRepo;
 
-        public EmployeeAchievementService(IEmployeeAchievementRepository repository, IAuditRepository audit)
+
+        public EmployeeAchievementService(IEmployeeAchievementRepository repository, IAuditRepository audit, CurrentUserAccessor currentUserAccessor, INotificationService notificationService, IUserManagementService userManagementService)
         {
             _repository = repository;
             _audit = audit;
+            _user = currentUserAccessor;
+            _notificationService = notificationService;
+            _userRepo = userManagementService;
         }
 
         public async Task AddEmployeeAchievement(EmployeeAchievementDto dto, int userId, CancellationToken cancellationToken = default)
@@ -71,7 +82,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
             {
                 AchievementApplicable = dto.AchievementApplicable,
                 Achievement = dto.Achievement,
-                AchievementTypeId = dto.AchievementTypeId.Value,
+                AchievementTypeId = dto.AchievementTypeId,
                 Notes = dto.Notes,                
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
@@ -85,8 +96,48 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
             var auditLog = await _audit.AddAsync(TableConstants.EmployeeAchievement, employeeAchievement.AchievementId.ToString(), null, newValueJson, "New EmployeeAchievement Added", userId);
 
             await _repository.AddEmployeeAchievement(employeeAchievement, userId, cancellationToken);
+
+            var createdByUser = await _userRepo.GetUserByIdAsync(userId, cancellationToken)
+                ?? throw new KeyNotFoundException("Created by user not found.");
+
+            var companyId = createdByUser.CompanyId;
+            
+            var config = await _user.GetByCompanyModuleAsync(
+                companyId,
+                null,
+                ModuleConstants.UserManagement,
+                ModuleConstants.EmployeeAchievement,
+                cancellationToken
+            );
+
+            string notifTitle = config?.Title ?? "New Employee Achievement Submitted";
+            string notifMessage = config?.Description
+                ?? $"{createdByUser.UserName} has submitted a new achievement '{dto.Achievement}' for HR review.";
+            string notifAction = config?.Action ?? NotificationActions.WORKFORCE_PENDING_APPROVALS;
+
+            var hrUserIds = await _user.GetHrUserIdsAsync(companyId, cancellationToken);
+            
+            if (hrUserIds != null && hrUserIds.Any())
+            {
+                await _notificationService.SendNotificationsAsync(
+                    hrUserIds,
+                    notifTitle,
+                    notifMessage,
+                    notifAction,
+                    employeeAchievement.AchievementId.ToString(),
+                    cancellationToken
+                );
+
+                AppLogger.Info($"[AddEmployeeAchievement] Notification sent to HR users for achievement '{dto.Achievement}'.");
+            }
+            else
+            {
+                AppLogger.Warn("[AddEmployeeAchievement] No HR users found for notification.");
+            }
+
+            AppLogger.Info($"[AddEmployeeAchievement] Employee achievement added successfully. AchievementId={employeeAchievement.AchievementId}");
         }
-       
+
         public async Task UpdateEmployeeAchievement(EmployeeAchievementDto dto, int userId, CancellationToken cancellationToken = default)
         {
             if (!dto.AchievementApplicable)
@@ -151,6 +202,46 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
             existingAchievement.ReasonId = auditLog;
 
             await _repository.UpdateEmployeeAchievement(existingAchievement, userId, cancellationToken);
+
+            var editedByUser = await _userRepo.GetUserByIdAsync(userId, cancellationToken)
+                ?? throw new KeyNotFoundException("Edited by user not found.");
+
+            var companyId = editedByUser.CompanyId;
+
+            var config = await _user.GetByCompanyModuleAsync(
+                companyId,
+                null,
+                ModuleConstants.UserManagement,
+                ModuleConstants.EmployeeAchievement,
+                cancellationToken
+            );
+
+            string notifTitle = config?.Title ?? "Employee Achievement Updated";
+            string notifMessage = config?.Description
+                ?? $"{editedByUser.UserName} has updated the achievement '{dto.Achievement}' for HR review.";
+            string notifAction = config?.Action ?? NotificationActions.WORKFORCE_PENDING_APPROVALS;
+
+            var hrUserIds = await _user.GetHrUserIdsAsync(companyId, cancellationToken);
+
+            if (hrUserIds != null && hrUserIds.Any())
+            {
+                await _notificationService.SendNotificationsAsync(
+                    hrUserIds,
+                    notifTitle,
+                    notifMessage,
+                    notifAction,
+                    existingAchievement.AchievementId.ToString(),
+                    cancellationToken
+                );
+
+                AppLogger.Info($"[UpdateEmployeeAchievement] Notification sent to HR users for updated achievement '{dto.Achievement}'.");
+            }
+            else
+            {
+                AppLogger.Warn("[UpdateEmployeeAchievement] No HR users found for notification.");
+            }
+
+            AppLogger.Info($"[UpdateEmployeeAchievement] Employee achievement updated successfully. AchievementId={existingAchievement.AchievementId}");
         }
 
         public async Task DeleteEmployeeAchievement(int achievementId, int userId, string reasonText, CancellationToken cancellationToken = default)
@@ -238,19 +329,51 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
             var auditLog = await _audit.AddAsync(TableConstants.CertificationCourse, achievement.AchievementId.ToString(), oldValue, newValue, $"{newStatus.StatusAction} Employee Achievement", userId);
 
             await _repository.UpdateEmployeeAchievement(achievementId, statusId, userId, cancellationToken);
+
+            var achievementOwner = await _userRepo.GetUserByIdAsync(achievement.UserId, cancellationToken)
+                ?? throw new KeyNotFoundException("Achievement owner not found.");
+
+            var updatedBy = await _userRepo.GetUserByIdAsync(userId, cancellationToken)
+                ?? throw new KeyNotFoundException("Updated user not found.");
+
+            var companyId = updatedBy.CompanyId;
+
+            var config = await _user.GetByCompanyModuleAsync(
+                companyId,
+                null,
+                ModuleConstants.UserManagement,
+                ModuleConstants.EmployeeAchievementHrApprove,
+                cancellationToken
+                );
+
+            string notifTitle = config?.Title ?? $"Employee Achievement {newStatus.StatusAction}";
+            string notifMessage = config?.Description
+                ?? $"Your achievement '{achievement.Achievement}' has been {newStatus.StatusAction.ToLower()} by {updatedBy.UserName}.";
+            string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
+            
+            await _notificationService.SendNotificationAsync(
+                achievementOwner.UserId,
+                notifTitle,
+                notifMessage,
+                notifAction,
+                achievement.AchievementId.ToString(),
+                cancellationToken
+            );
+
+            AppLogger.Info($"[UpdateEmployeeAchievement] Notification sent to {achievementOwner.UserName} (UserId={achievementOwner.UserId})");
         }
 
         // HR use     
         public async Task<PagedResult<EmployeeArchievementGetDto>> GetEmployeeAchievementsAsync(
-    int userId,
-    int? achievementId = null,
-    int? targetUserId = null,
-    string? searchText = null,
-    int? pageNo = 1,
-    int? pageSize = 10,
-    Guid? companyId = null,
-    short? branchId = null,
-    CancellationToken cancellationToken = default)
+            int userId,
+            int? achievementId = null,
+            int? targetUserId = null,
+            string? searchText = null,
+            int? pageNo = 1,
+            int? pageSize = 10,
+            Guid? companyId = null,
+            short? branchId = null,
+            CancellationToken cancellationToken = default)
         {
             var (achievements, totalCount) = await _repository.GetEmployeeAchievementsAsync(
                 userId, achievementId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);

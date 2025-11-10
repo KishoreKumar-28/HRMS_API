@@ -42,7 +42,7 @@ namespace HRMS_Application.Services.Events
 
 
         public async Task<List<long>> SendGreetingAsync(EventGreetingDto dto, Guid companyId, int senderUserId, CancellationToken ct = default)
-        {
+        { 
             var createdIds = new List<long>();
 
             if (dto.RecipientUserIds == null || !dto.RecipientUserIds.Any())
@@ -54,56 +54,46 @@ namespace HRMS_Application.Services.Events
             var sender = await _userRepo.GetByIdAsync(senderUserId, ct)
                 ?? throw new KeyNotFoundException("Sender not found.");
 
-            var masterName = template.EventsOption?.EventOptionName;
-            string subject = $"{BuildHeading(masterName)} 🎉";
+            var masterName = template.EventsOption?.EventOptionName ?? "Greeting";
 
-            var imageHtml = $@"
-<div style='width:100%; text-align:center;'>
-    <img src='{template.TemplateImageUrl}'
-         alt='Greeting Image'
-         style='max-width:100%; height:auto; border-radius:8px; display:block; margin:0 auto;' />
-</div>
-
-<!-- Signature Section -->
-<div style='width:100%; font-family:Segoe UI, Arial, sans-serif; padding:20px 15px; box-sizing:border-box;'>
-    <div style='max-width:600px; margin:0 auto; text-align:left;'>
-        <p style='font-size:16px; color:#000; margin:0;'>With regards,</p>
-        <p style='font-size:18px; font-weight:600; color:#da4a91; margin:4px 0;'>{sender.UserName}</p>
-        <p style='font-size:14px; color:#555; margin:0;'>{sender.Designation?.DesignationName ?? ""}</p>
-    </div>
-</div>
-
-<hr style='border:none; border-top:1px solid #eee; margin:10px 0 0;'/>
-<p style='font-size:12px; color:#888; text-align:center;'>Sent via HRMS Greetings Module</p>";
-
-
-            var config = await _user.GetByCompanyModuleAsync(
+            var emailConfig = await _user.GetEmailConfigurationAsync(
                 companyId,
-                null,                
+                null,
                 ModuleConstants.Events,
                 ModuleConstants.Greetings,
-                ct
-                );
+                ct);
+
+            if (emailConfig == null)
+                throw new InvalidOperationException("Email configuration for Greetings not found.");
             
-
-            if (config == null)
-                AppLogger.Warn("[SendGreetingAsync] No NotificationConfiguration found for Events/EventGreeting — using defaults.");
-
-
             foreach (var recipientId in dto.RecipientUserIds)
             {
                 var recipient = await _userRepo.GetByIdAsync(recipientId, ct)
                     ?? throw new KeyNotFoundException($"Recipient {recipientId} not found.");
+                
+                string htmlBody = emailConfig.Body
+                    .Replace("{{GreetingTitle}}", masterName)
+                    .Replace("{{GreetingImageUrl}}", template.TemplateImageUrl ?? string.Empty)
+                    .Replace("{{SenderName}}", sender.UserName ?? string.Empty)
+                    .Replace("{{SenderDesignation}}", sender.Designation?.DesignationName ?? string.Empty)
+                    .Replace("{{RecipientName}}", recipient.UserName ?? string.Empty)
+                    .Replace("{{CurrentYear}}", DateTime.UtcNow.Year.ToString());
 
-                // Send email
-                await _emailSender.SendEmailAsync(
+                string subject = emailConfig.Subject
+                    .Replace("{{GreetingTitle}}", masterName)
+                    .Replace("{{SenderName}}", sender.UserName ?? string.Empty);
+
+                await _emailSender.SendEmail(
                     recipient.Email,
                     subject,
-                    imageHtml,
-                    ct
-                );
+                    htmlBody,
+                    emailConfig.ToAddress,
+                    emailConfig.CcAddress,
+                    emailConfig.BccAddress,
+                    emailConfig.FromAddress,
+                    emailConfig.FromName,
+                    ct);
 
-                // Save record in EventGreeting
                 var entity = new EventGreeting
                 {
                     TemplateId = template.TemplateId,
@@ -118,23 +108,28 @@ namespace HRMS_Application.Services.Events
                 await _greetingRepo.AddAsync(entity, ct);
                 createdIds.Add(entity.GreetingId);
 
-                // Audit log
                 await _audit.AddAsync(
                     "EventGreeting",
                     entity.GreetingId.ToString(),
                     null,
                     new { entity.TemplateId, entity.RecipientUserId, entity.GreetingImageUrl },
-                    "[SEND] Event Greeting",
+                    "[SEND] Event Greeting Email Sent",
                     senderUserId,
                     ct
                 );
 
-                string notifTitle = config?.Title ?? subject;
-                string notifMessage = config?.Description
-                    ?? $"You have received a {masterName?.ToLower() ?? "special"} greeting from {sender.UserName}.";
-                string notifAction = config?.Action ?? NotificationActions.HOME_WHATS_NEW;
+                var notifConfig = await _user.GetByCompanyModuleAsync(
+                    companyId,
+                    null,
+                    ModuleConstants.Events,
+                    ModuleConstants.Greetings,
+                    ct);
 
-                // Push notification
+                string notifTitle = notifConfig?.Title ?? $"{masterName} 🎉";
+                string notifMessage = notifConfig?.Description
+                    ?? $"You have received a {masterName.ToLower()} greeting from {sender.UserName}.";
+                string notifAction = notifConfig?.Action ?? NotificationActions.HOME_WHATS_NEW;
+
                 await _notification.SendNotificationAsync(
                     recipient.UserId,
                     notifTitle,
@@ -143,11 +138,13 @@ namespace HRMS_Application.Services.Events
                     entity.GreetingId.ToString(),
                     ct
                 );
-                AppLogger.Info($"[SendGreetingAsync] Notification sent to recipient {recipient.UserName} (UserId={recipient.UserId})");
+
+                AppLogger.Info($"[SendGreetingAsync] Greeting sent to {recipient.UserName} (UserId={recipient.UserId})");
             }
 
-            return createdIds; 
+            return createdIds;
         }
+
 
         public async Task<IEnumerable<EventGreetingGetDto>> GetSentGreetingsAsync(int senderId, Guid companyId, CancellationToken ct = default)
         {

@@ -245,6 +245,10 @@ public partial class User
 
     public virtual ICollection<EmployeeFamily> EmployeeFamilyUsers { get; set; } = new List<EmployeeFamily>();
 
+    public virtual ICollection<EmployeeGrade> EmployeeGradeCreatedByNavigations { get; set; } = new List<EmployeeGrade>();
+
+    public virtual ICollection<EmployeeGrade> EmployeeGradeEditedByNavigations { get; set; } = new List<EmployeeGrade>();
+
     public virtual ICollection<EmployeeOtherCourse> EmployeeOtherCourseCreatedByNavigations { get; set; } = new List<EmployeeOtherCourse>();
 
     public virtual ICollection<EmployeeOtherCourse> EmployeeOtherCourseEditedByNavigations { get; set; } = new List<EmployeeOtherCourse>();
