@@ -4,6 +4,8 @@
     {
         public long WfhPolicyId { get; set; }
 
+        public string WfhPolicyName { get; set; } 
+
         public long GradeId { get; set; }
 
         public Guid CompanyId { get; set; }
