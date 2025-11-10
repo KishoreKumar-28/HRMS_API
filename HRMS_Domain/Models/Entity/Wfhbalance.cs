@@ -5,7 +5,7 @@ namespace HRMS_Domain.Models.Entity;
 
 public partial class WfhBalance
 {
-    public long WfhbalanceId { get; set; }
+    public long WfhBalanceId { get; set; }
 
     public int EmpId { get; set; }
 
@@ -13,9 +13,9 @@ public partial class WfhBalance
 
     public short Month { get; set; }
 
-    public decimal WfhusedInMonth { get; set; }
+    public decimal WfhUsedInMonth { get; set; }
 
-    public decimal WfhusedInYear { get; set; }
+    public decimal WfhUsedInYear { get; set; }
 
     public decimal Balance { get; set; }
 

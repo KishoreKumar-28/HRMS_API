@@ -5,7 +5,7 @@ namespace HRMS_Domain.Models.Entity;
 
 public partial class WfhTransaction
 {
-    public long WfhtransactionId { get; set; }
+    public long WfhTransactionId { get; set; }
 
     public int EmpId { get; set; }
 
@@ -15,7 +15,7 @@ public partial class WfhTransaction
 
     public decimal NumberOfDays { get; set; }
 
-    public string Wfhreason { get; set; } = null!;
+    public string WfhReason { get; set; } = null!;
 
     public string? Remarks { get; set; }
 
@@ -25,7 +25,7 @@ public partial class WfhTransaction
 
     public bool IsMedical { get; set; }
 
-    public string? WfhreasonDocument { get; set; }
+    public string? WfhReasonDocument { get; set; }
 
     public string? EmergencyContact { get; set; }
 

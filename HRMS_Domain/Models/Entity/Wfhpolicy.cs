@@ -5,19 +5,17 @@ namespace HRMS_Domain.Models.Entity;
 
 public partial class WfhPolicy
 {
-    public long WfhpolicyId { get; set; }
+    public long WfhPolicyId { get; set; }
 
     public long GradeId { get; set; }
 
     public Guid CompanyId { get; set; }
 
-    public short? MaxWfhperMonth { get; set; }
+    public short? MaxWfhPerMonth { get; set; }
 
-    public short? MaxWfhperYear { get; set; }
+    public short? MaxWfhPerYear { get; set; }
 
     public bool RequiresManagerApproval { get; set; }
-
-    public bool IsWeekendAllowed { get; set; }
 
     public DateOnly EffectiveFrom { get; set; }
 

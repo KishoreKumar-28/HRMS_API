@@ -3944,23 +3944,17 @@ public partial class HRMSDbContext : DbContext
 
         modelBuilder.Entity<WfhBalance>(entity =>
         {
-            entity.HasKey(e => e.WfhbalanceId).HasName("WfhBalance_pkey");
+            entity.HasKey(e => e.WfhBalanceId).HasName("WfhBalance_pkey");
 
             entity.ToTable("WfhBalance");
 
             entity.HasIndex(e => new { e.EmpId, e.Year, e.Month }, "uq_wfhbalance_emp_year_month").IsUnique();
 
-            entity.Property(e => e.WfhbalanceId)
-                .UseIdentityAlwaysColumn()
-                .HasColumnName("WFHBalanceId");
+            entity.Property(e => e.WfhBalanceId).UseIdentityAlwaysColumn();
             entity.Property(e => e.Balance).HasPrecision(4, 1);
             entity.Property(e => e.LastUpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.WfhusedInMonth)
-                .HasPrecision(5, 2)
-                .HasColumnName("WFHUsedInMonth");
-            entity.Property(e => e.WfhusedInYear)
-                .HasPrecision(5, 2)
-                .HasColumnName("WFHUsedInYear");
+            entity.Property(e => e.WfhUsedInMonth).HasPrecision(5, 2);
+            entity.Property(e => e.WfhUsedInYear).HasPrecision(5, 2);
 
             entity.HasOne(d => d.Audit).WithMany(p => p.WfhBalances)
                 .HasForeignKey(d => d.AuditId)
@@ -3974,19 +3968,14 @@ public partial class HRMSDbContext : DbContext
 
         modelBuilder.Entity<WfhPolicy>(entity =>
         {
-            entity.HasKey(e => e.WfhpolicyId).HasName("WfhPolicy_pkey");
+            entity.HasKey(e => e.WfhPolicyId).HasName("WfhPolicy_pkey");
 
             entity.ToTable("WfhPolicy");
 
-            entity.Property(e => e.WfhpolicyId)
-                .UseIdentityAlwaysColumn()
-                .HasColumnName("WFHPolicyId");
+            entity.Property(e => e.WfhPolicyId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.EffectiveFrom).HasDefaultValueSql("CURRENT_DATE");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.IsWeekendAllowed).HasDefaultValue(false);
-            entity.Property(e => e.MaxWfhperMonth).HasColumnName("MaxWFHPerMonth");
-            entity.Property(e => e.MaxWfhperYear).HasColumnName("MaxWFHPerYear");
             entity.Property(e => e.RequiresManagerApproval).HasDefaultValue(true);
 
             entity.HasOne(d => d.Audit).WithMany(p => p.WfhPolicies)
@@ -4006,11 +3995,9 @@ public partial class HRMSDbContext : DbContext
 
         modelBuilder.Entity<WfhTransaction>(entity =>
         {
-            entity.HasKey(e => e.WfhtransactionId).HasName("WfhTransactions_pkey");
+            entity.HasKey(e => e.WfhTransactionId).HasName("WfhTransactions_pkey");
 
-            entity.Property(e => e.WfhtransactionId)
-                .UseIdentityAlwaysColumn()
-                .HasColumnName("WFHTransactionId");
+            entity.Property(e => e.WfhTransactionId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.EmergencyContact)
                 .HasMaxLength(50)
@@ -4019,12 +4006,8 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsMedical).HasDefaultValue(false);
             entity.Property(e => e.NumberOfDays).HasPrecision(4, 1);
             entity.Property(e => e.Remarks).HasMaxLength(500);
-            entity.Property(e => e.Wfhreason)
-                .HasMaxLength(200)
-                .HasColumnName("WFHReason");
-            entity.Property(e => e.WfhreasonDocument)
-                .HasMaxLength(500)
-                .HasColumnName("WFHReasonDocument");
+            entity.Property(e => e.WfhReason).HasMaxLength(200);
+            entity.Property(e => e.WfhReasonDocument).HasMaxLength(500);
 
             entity.HasOne(d => d.Audit).WithMany(p => p.WfhTransactions)
                 .HasForeignKey(d => d.AuditId)
