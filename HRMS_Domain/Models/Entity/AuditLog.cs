@@ -43,9 +43,9 @@ public partial class AuditLog
 
     public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocuments { get; set; } = new List<PreofferEmployeeDocument>();
 
-    public virtual ICollection<Wfhbalance> Wfhbalances { get; set; } = new List<Wfhbalance>();
+    public virtual ICollection<WfhBalance> WfhBalances { get; set; } = new List<WfhBalance>();
 
-    public virtual ICollection<Wfhpolicy> Wfhpolicies { get; set; } = new List<Wfhpolicy>();
+    public virtual ICollection<WfhPolicy> WfhPolicies { get; set; } = new List<WfhPolicy>();
 
-    public virtual ICollection<Wfhtransaction> Wfhtransactions { get; set; } = new List<Wfhtransaction>();
+    public virtual ICollection<WfhTransaction> WfhTransactions { get; set; } = new List<WfhTransaction>();
 }

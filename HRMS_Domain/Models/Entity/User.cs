@@ -545,11 +545,11 @@ public partial class User
 
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
 
-    public virtual ICollection<Wfhbalance> Wfhbalances { get; set; } = new List<Wfhbalance>();
+    public virtual ICollection<WfhBalance> WfhBalances { get; set; } = new List<WfhBalance>();
 
-    public virtual ICollection<Wfhtransaction> WfhtransactionEmps { get; set; } = new List<Wfhtransaction>();
+    public virtual ICollection<WfhTransaction> WfhTransactionEmps { get; set; } = new List<WfhTransaction>();
 
-    public virtual ICollection<Wfhtransaction> WfhtransactionStatusChangedByNavigations { get; set; } = new List<Wfhtransaction>();
+    public virtual ICollection<WfhTransaction> WfhTransactionStatusChangedByNavigations { get; set; } = new List<WfhTransaction>();
 
     public virtual ICollection<WorkforceSignOffComment> WorkforceSignOffComments { get; set; } = new List<WorkforceSignOffComment>();
 }

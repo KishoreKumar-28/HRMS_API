@@ -35,5 +35,5 @@ public partial class EmployeeGrade
 
     public virtual User? EditedByNavigation { get; set; }
 
-    public virtual ICollection<Wfhpolicy> Wfhpolicies { get; set; } = new List<Wfhpolicy>();
+    public virtual ICollection<WfhPolicy> WfhPolicies { get; set; } = new List<WfhPolicy>();
 }

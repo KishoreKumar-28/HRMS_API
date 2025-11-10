@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace HRMS_Domain.Models.Entity;
 
-public partial class Wfhbalance
+public partial class WfhBalance
 {
     public long WfhbalanceId { get; set; }
 
