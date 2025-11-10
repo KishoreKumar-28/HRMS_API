@@ -108,30 +108,44 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             await _dbContext.SaveChangesAsync(ct);
         }
         public async Task<(IEnumerable<Hrallocation>, int)> GetAllocationsForUserAsync(
-      int loggedUserId,
-      int? allocationId,
-      int pageNo,
-      int pageSize,
-      string? searchText = null,
-      CancellationToken ct = default)
+     int loggedUserId,
+     int? allocationId,
+     int pageNo,
+     int pageSize,
+     string? searchText = null,
+     CancellationToken ct = default)
         {
             var query = _dbContext.Hrallocations
                 .Include(a => a.Mrf)
                     .ThenInclude(m => m.RequestedByNavigation)
                 .Include(a => a.Mrf.CreatedByNavigation)
                 .Include(a => a.Mrf.EditedByNavigation)
-                .Include(a => a.Mrf.CandidateScreenings) 
+                .Include(a => a.Mrf.Branch)
+                .Include(a => a.Mrf.Team)
+                .Include(a => a.Mrf.Designation)
+                .Include(a => a.Mrf.Role)
+                .Include(a => a.Mrf.EmploymentType)
+                .Include(a => a.Mrf.ReportingManager)
+                .Include(a => a.Mrf.ExistingEmployee)
+                .Include(a => a.Mrf.MrfstatusHistories)
+                    .ThenInclude(h => h.Status)
+                .Include(a => a.Mrf.MrfstatusHistories)
+                    .ThenInclude(h => h.ApprovedByNavigation)
+                        .ThenInclude(u => u.Role)
+                .Include(a => a.Mrf.CandidateScreenings)
                 .Where(a => a.AllocatedTo == loggedUserId && a.IsActive)
-                .AsQueryable();
+                .AsNoTracking(); 
 
+           
             if (allocationId.HasValue && allocationId > 0)
                 query = query.Where(a => a.AllocationId == allocationId.Value);
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                searchText = searchText.ToLower();
+                searchText = searchText.Trim().ToLower();
                 query = query.Where(a =>
                     a.Mrf.PositionName.ToLower().Contains(searchText) ||
+                    a.Mrf.Mrfnumber.ToLower().Contains(searchText) ||
                     a.Mrf.Justification.ToLower().Contains(searchText) ||
                     a.Mrf.RequestedByNavigation.UserName.ToLower().Contains(searchText) ||
                     a.Mrf.CreatedByNavigation.UserName.ToLower().Contains(searchText) ||
@@ -139,6 +153,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
                 );
             }
 
+            // 🔹 Pagination
             var totalCount = await query.CountAsync(ct);
 
             var items = await query
@@ -149,6 +164,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
 
             return (items, totalCount);
         }
+
 
         public async Task<bool> ExistsByMrfAndCreatedByAsync(
             int mrfId,

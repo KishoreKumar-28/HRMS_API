@@ -74,7 +74,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string CompanyName { get; set; } = null!;
         public string NoticePeriod { get; set; } = null!;
         public string Location { get; set; } = null!;
-
+        public int? OverallStatusId { get; set; }
+        public string OverallStatusName { get; set; }=null!;
         public string Hrremark { get; set; } = null!;
         public string EmployeeSource { get; set; } = null!;
         public int? ReferralEmployeeId { get; set; }
@@ -127,6 +128,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string Hrremark { get; set; } = null!;
         public string EmployeeSource { get; set; } = null!;
         public int? ReferralEmployeeId { get; set; }
+        public int? OverallStatusId { get; set; }
+        public string OverallStatusName { get; set; } = null!;
 
         // Audit fields
         public DateTime CreatedAt { get; set; }
