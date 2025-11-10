@@ -20,4 +20,11 @@ namespace HRMS_Domain.Models.DTOs.FileUpload
         public string FileName { get; set; } = string.Empty;
         public string FolderName { get; set; } = string.Empty;
     }
+
+    public class FileUploadResponseDto
+    {
+        public string Message { get; set; }
+        public string FileUrl { get; set; } 
+        public string BlobPath { get; set; } 
+    }
 }

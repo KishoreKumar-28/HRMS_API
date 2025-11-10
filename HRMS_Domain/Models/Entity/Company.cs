@@ -49,13 +49,13 @@ public partial class Company
 
     public virtual ICollection<EmailConfiguration> EmailConfigurations { get; set; } = new List<EmailConfiguration>();
 
+    public virtual ICollection<EmployeeGrade> EmployeeGrades { get; set; } = new List<EmployeeGrade>();
+
     public virtual ICollection<EmployeePrefixMaster> EmployeePrefixMasters { get; set; } = new List<EmployeePrefixMaster>();
 
     public virtual ICollection<EventFeedback> EventFeedbacks { get; set; } = new List<EventFeedback>();
 
     public virtual ICollection<EventTemplate> EventTemplates { get; set; } = new List<EventTemplate>();
-
-    public virtual ICollection<EventsOption> EventsOptions { get; set; } = new List<EventsOption>();
 
     public virtual ICollection<Holiday> Holidays { get; set; } = new List<Holiday>();
 

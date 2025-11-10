@@ -35,6 +35,14 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeBankInfoReposito
                 .FirstOrDefaultAsync(s => s.StatusAction == action && s.IsActive, ct);
         }
 
+        public async Task<Status?> GetStatusByIdAsync(int statusId, CancellationToken ct = default)
+        {
+            return await _db.Statuses
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.StatusId == statusId && s.IsActive, ct);
+        }
+
+
         // for hr as well as own use
         public async Task<(IEnumerable<EmployeeBankInfo> Items, int TotalCount)> GetEmployeeBankByUserAsync(
             int userId,

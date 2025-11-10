@@ -2,6 +2,7 @@
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.EntityFrameworkCore;
 
@@ -52,17 +53,68 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return entity;
         }
 
-        public async Task<List<AttendancePunch>> ListDayPunchesAsync(int userId, DateOnly attendanceDate, CancellationToken ct = default)
+        public async Task<List<AttendancePunch>> ListDayPunchesAsync(
+            int userId,
+            DateOnly attendanceDate,
+            bool? crossMidnight = null,
+            TimeOnly? shiftStart = null,
+            TimeOnly? shiftEnd = null,
+            CancellationToken ct = default)
         {
+            if (crossMidnight is null)
+            {
+                return await _db.AttendancePunches
+                    .AsNoTracking()
+                    .Include(p => p.PunchType)
+                    .Include(p => p.PunchMode)
+                    .Where(p => p.UserId == userId && p.PunchDate == attendanceDate)
+                    .OrderBy(p => p.PunchDateTime)
+                    .ToListAsync(ct);
+            }
+
+            DateTime logicalStart;
+            DateTime logicalEnd;
+
+            if (crossMidnight.Value)
+            {
+                // Determine logical window based on current local time
+                var nowLocal = DateTime.Now;
+                var today = DateOnly.FromDateTime(nowLocal);
+
+                if (nowLocal.TimeOfDay < new TimeSpan(12, 0, 0)) // before 12 PM
+                {
+                    logicalStart = today.AddDays(-1).ToDateTime(new TimeOnly(12, 0));
+                    logicalEnd = today.ToDateTime(new TimeOnly(12, 0));
+                }
+                else
+                {
+                    logicalStart = today.ToDateTime(new TimeOnly(12, 0));
+                    logicalEnd = today.AddDays(1).ToDateTime(new TimeOnly(12, 0));
+                }
+            }
+            else
+            {
+                // For non-cross-midnight, use normal attendance date boundaries
+                logicalStart = attendanceDate.ToDateTime(new TimeOnly(0, 0));
+                logicalEnd = attendanceDate.ToDateTime(new TimeOnly(23, 59, 59));
+            }
+
+            // Convert to UTC for PostgreSQL timestamp with time zone
+            logicalStart = ToUtc(logicalStart);
+            logicalEnd = ToUtc(logicalEnd);
+
+            AppLogger.Info($"[PunchRepo] Logical window | Start={logicalStart:yyyy-MM-dd HH:mm:ss} | End={logicalEnd:yyyy-MM-dd HH:mm:ss}");
+
             return await _db.AttendancePunches
                 .AsNoTracking()
                 .Include(p => p.PunchType)
                 .Include(p => p.PunchMode)
-                .Where(p => p.UserId == userId && p.PunchDate == attendanceDate)
+                .Where(p => p.UserId == userId &&
+                            p.PunchDateTime >= logicalStart &&
+                            p.PunchDateTime <= logicalEnd)
                 .OrderBy(p => p.PunchDateTime)
                 .ToListAsync(ct);
         }
-
         public Task<DailyAttendance?> GetDailyAsync(int userId, DateOnly attendanceDate, CancellationToken ct = default)
         {
             return _db.DailyAttendances
@@ -296,6 +348,23 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .FirstOrDefaultAsync(ct);
 
             return min > 0 ? min : null;
+        }
+        private static DateTime ToUtc(DateTime dt)
+        {
+            if (dt.Kind == DateTimeKind.Utc) return dt;
+            if (dt.Kind == DateTimeKind.Unspecified)
+                return DateTime.SpecifyKind(dt, DateTimeKind.Local).ToUniversalTime();
+            return dt.ToUniversalTime();
+        }
+        public async Task<bool> HasApprovedWfhAsync(int userId, DateOnly date, CancellationToken ct = default)
+        {
+            return await _db.Wfhtransactions
+                .AsNoTracking()
+                .AnyAsync(w => w.EmpId == userId
+                    && w.IsActive
+                    && w.Status == LeaveStatusConstants.Approved
+                    && w.FromDate <= date
+                    && w.ToDate >= date, ct);
         }
 
     }

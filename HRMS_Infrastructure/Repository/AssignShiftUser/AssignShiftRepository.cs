@@ -204,7 +204,7 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
             var totalCount = await query.CountAsync(cancellationToken);
 
             var entities = await query
-                .OrderBy(x => x.AssignShiftId)
+                .OrderByDescending(x => x.AssignShiftId)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(cancellationToken);

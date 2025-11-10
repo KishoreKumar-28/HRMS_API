@@ -15,7 +15,7 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<int> GetStatusIdByCodeAsync(string statusCode, CancellationToken ct = default);
         Task<AssignedShiftDto?> GetAssignedShiftAsync(int userId, DateOnly date, CancellationToken ct = default);
         Task<AttendancePunch> InsertPunchAsync(AttendancePunch entity, CancellationToken ct = default);
-        Task<List<AttendancePunch>> ListDayPunchesAsync(int userId, DateOnly attendanceDate, CancellationToken ct = default);
+        Task<List<AttendancePunch>> ListDayPunchesAsync(int userId, DateOnly attendanceDate, bool? crossMidnight = null, TimeOnly? shiftStart = null, TimeOnly? shiftEnd = null, CancellationToken ct = default); 
         Task<DailyAttendance?> GetDailyAsync(int userId, DateOnly attendanceDate, CancellationToken ct = default);
         Task UpsertDailyAsync(DailyAttendance daily, CancellationToken ct = default);
         Task<AttendanceLocation?> GetLocationAsync(int locationId, CancellationToken ct = default);
@@ -27,6 +27,7 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<string?> GetHalfDayLeaveTypeAsync(int userId, DateOnly date, CancellationToken ct);
         Task<PolicyConfigDto?> GetPolicyConfigForUserOnDateAsync(int userId, DateOnly date, CancellationToken ct);
         Task<decimal?> GetRequiredHoursFromPolicyOnDateAsync(int userId, DateOnly date, CancellationToken ct);
+        Task<bool> HasApprovedWfhAsync(int userId, DateOnly date, CancellationToken ct = default);
 
     }
 }

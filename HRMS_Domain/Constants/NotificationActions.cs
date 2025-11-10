@@ -17,7 +17,7 @@ namespace HRMS_Domain.Constants
         public const string REGULARIZATION_VIEW = "REGULARIZATION_VIEW";
         public const string HOME_WHATS_NEW = "HOME_WHATS_NEW";
         public const string WORKFORCE_PENDING_APPROVALS = "WORKFORCE_PENDING_APPROVALS";
-        public const string MY_PROFILE_VIEW = "MY_PROFILE_VIEW";
+        public const string VIEW_PROFILE = "VIEW_PROFILE";
 
         // Compensatory off
         public const string COMPOFF_REVIEW = "COMPOFF_REVIEW";

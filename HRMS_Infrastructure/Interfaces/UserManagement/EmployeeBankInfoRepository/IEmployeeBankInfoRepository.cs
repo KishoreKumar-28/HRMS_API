@@ -10,6 +10,8 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement.EmployeeBankInfoReposito
 
         Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default);
 
+        Task<Status?> GetStatusByIdAsync(int statusId, CancellationToken ct = default);
+
         Task<(IEnumerable<EmployeeBankInfo> Items, int TotalCount)> GetEmployeeBankByUserAsync(
             int userId,
             int? bankInfoId = null,

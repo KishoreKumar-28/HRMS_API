@@ -14,5 +14,7 @@ namespace HRMS_Infrastructure.Interfaces
         Task<IEnumerable<ShiftChangeRequest>> GetRequestsByUserIdAsync(int userId, CancellationToken cancellationToken = default);
         Task<IEnumerable<ShiftChangeRequest>> GetRequestsByManagerIdAsync(int managerId, CancellationToken cancellationToken = default);
         Task<bool> ExistsAsync(int assignShiftId, DateOnly shiftDate, CancellationToken cancellationToken = default);
+
+        Task UpdateAssignShiftAsync(int requestId, int currentUserId, CancellationToken cancellationToken = default);
     }
 }

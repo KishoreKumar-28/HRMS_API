@@ -12,8 +12,8 @@ namespace HRMS_Infrastructure.Interfaces.Event
         Task AddAsync(EventsOption option, CancellationToken ct = default);
         Task UpdateAsync(EventsOption option, CancellationToken ct = default);
 
-        Task<EventsOption?> GetByIdAsync(short id, Guid companyId, CancellationToken ct = default);
-        Task<List<EventsOption>> GetAllAsync(Guid companyId, CancellationToken ct = default);
+        Task<EventsOption?> GetByIdAsync(short id, CancellationToken ct = default);
+        Task<List<EventsOption>> GetAllAsync();
         Task DeleteAsync(EventsOption option, CancellationToken ct = default);
     }
 }

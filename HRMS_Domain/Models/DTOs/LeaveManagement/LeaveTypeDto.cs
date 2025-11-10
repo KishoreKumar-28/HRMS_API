@@ -39,6 +39,12 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         public bool IsPaidLeave { get; set; }
 
         /// <summary>
+        /// Gets or sets the company ID associated with this leave type.
+        /// </summary>
+        [Display(Name = "Company ID")]
+        public Guid? CompanyId { get; set; } = Guid.Empty;
+
+        /// <summary>
         /// Gets or sets a value indicating whether this leave type is active.
         /// </summary>
         public bool IsActive { get; set; }

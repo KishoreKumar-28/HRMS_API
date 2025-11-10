@@ -1,5 +1,6 @@
 ﻿using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
+using HRMS_Domain.Models.DTOs.FileUpload;
 using HRMS_Infrastructure.Interfaces.FileUploadRepository;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -13,6 +14,7 @@ namespace HRMS_Infrastructure.Repository.FileUploadRepository
     {
         private readonly string _connectionString;
         private readonly string _localRootPath;
+        private readonly string _containerName;
 
         public FileUploadRepository(IConfiguration configuration)
         {
@@ -20,6 +22,9 @@ namespace HRMS_Infrastructure.Repository.FileUploadRepository
                                 ?? throw new ArgumentNullException("AzureBlob:ConnectionString not found");
             _localRootPath = configuration["LocalStoragePath"]
                 ?? Path.Combine(Directory.GetCurrentDirectory(), "Uploads");
+
+            _containerName = configuration["AzureBlob:Hrms"]
+           ?? throw new ArgumentNullException("AzureBlob:Hrms container name not found");
         }
 
         /// <summary>
@@ -284,6 +289,121 @@ namespace HRMS_Infrastructure.Repository.FileUploadRepository
         }
 
 
+        public async Task<FileUploadResponseDto> UploadBase64File(
+            string base64File,
+            string fileName,
+            string companyName,
+            string branchName,
+            string empCode,
+            string folderName)
+        {
+            if (string.IsNullOrWhiteSpace(base64File))
+                throw new ArgumentException("File content is empty.");
+            if (string.IsNullOrWhiteSpace(companyName))
+                throw new ArgumentException("CompanyName is required.");
+            if (string.IsNullOrWhiteSpace(branchName))
+                throw new ArgumentException("BranchName is required.");
+            if (string.IsNullOrWhiteSpace(empCode))
+                throw new ArgumentException("EmpCode is required.");
+            if (string.IsNullOrWhiteSpace(folderName))
+                throw new ArgumentException("FolderName is required.");
+
+            // Extract MIME Type
+            var match = Regex.Match(base64File, @"^data:(?<mime>.+?);base64,");
+            string? mimeType = match.Success ? match.Groups["mime"].Value : null;
+            var cleanedBase64 = Regex.Replace(base64File, @"^data:.*;base64,", string.Empty);
+
+            byte[] fileBytes = Convert.FromBase64String(cleanedBase64);
+
+            mimeType ??= GetMimeTypeFromBytes(fileBytes);
+
+            if (!Path.HasExtension(fileName))
+            {
+                fileName += mimeType switch
+                {
+                    "image/png" => ".png",
+                    "image/jpeg" or "image/jpg" => ".jpg",
+                    "image/gif" => ".gif",
+                    "application/pdf" => ".pdf",
+                    "application/msword" => ".doc",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document" => ".docx",
+                    _ => ".bin"
+                };
+            }
+
+            var blobServiceClient = new BlobServiceClient(_connectionString);
+            var containerClient = blobServiceClient.GetBlobContainerClient(_containerName);
+
+            if (!await containerClient.ExistsAsync())
+                throw new InvalidOperationException($"Container '{_containerName}' does not exist in Azure Blob Storage.");
+
+            string blobPath = $"{companyName}/{branchName}/{empCode}/{folderName}/{fileName}";
+            var blobClient = containerClient.GetBlobClient(blobPath);
+
+            using var stream = new MemoryStream(fileBytes);
+            await blobClient.UploadAsync(stream, overwrite: true);
+
+            return new FileUploadResponseDto
+            {
+                Message = "File uploaded successfully",
+                FileUrl = blobClient.Uri.ToString(), 
+                BlobPath = blobPath                  
+            };
+        }
+
+
+
+        #region Delete Container
+        public async Task<bool> DeleteContainerAsync(string containerName)
+        {
+            if (string.IsNullOrWhiteSpace(containerName))
+                throw new ArgumentException("Container name is required.", nameof(containerName));
+
+            var blobServiceClient = new BlobServiceClient(_connectionString);
+
+            // Sanitize container name
+            containerName = containerName.Trim().ToLowerInvariant();
+            containerName = Regex.Replace(containerName, @"[^a-z0-9-]", "-");
+            containerName = Regex.Replace(containerName, @"-+", "-").Trim('-');
+
+            var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
+
+            // Check if container exists
+            var exists = await containerClient.ExistsAsync();
+            if (!exists.Value)
+                return false;
+
+            await containerClient.DeleteAsync();
+            return true;
+        }
+        #endregion
+
+        #region Create Container
+        public async Task<bool> CreateContainerAsync(string containerName)
+        {
+            if (string.IsNullOrWhiteSpace(containerName))
+                throw new ArgumentException("Container name is required.", nameof(containerName));
+
+            var blobServiceClient = new BlobServiceClient(_connectionString);
+
+            // Sanitize container name for Azure
+            containerName = containerName.Trim().ToLowerInvariant();
+            containerName = Regex.Replace(containerName, @"[^a-z0-9-]", "-");
+            containerName = Regex.Replace(containerName, @"-+", "-").Trim('-');
+
+            if (string.IsNullOrWhiteSpace(containerName) || containerName.Length < 3)
+                throw new ArgumentException("Invalid container name after sanitization.");
+
+            var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
+
+            var exists = await containerClient.ExistsAsync();
+            if (exists.Value)
+                return false; // Container already exists
+
+            await containerClient.CreateIfNotExistsAsync(PublicAccessType.Blob);
+            return true;
+        }
+        #endregion
 
     }
 }
