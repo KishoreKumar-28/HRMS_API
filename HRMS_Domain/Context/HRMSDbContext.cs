@@ -3977,6 +3977,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.EffectiveFrom).HasDefaultValueSql("CURRENT_DATE");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.RequiresManagerApproval).HasDefaultValue(true);
+            entity.Property(e => e.WfhPolicyName).HasMaxLength(200);
 
             entity.HasOne(d => d.Audit).WithMany(p => p.WfhPolicies)
                 .HasForeignKey(d => d.AuditId)
