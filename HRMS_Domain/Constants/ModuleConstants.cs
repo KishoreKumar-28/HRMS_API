@@ -21,11 +21,15 @@
         public const string LeaveManagement = "LeaveManagement";
         public const string LMLeaveResponse = "LeaveResponse";
         public const string LMLeaveRequestReview = "LeaveRequestReview";
-
+    
         public const string WFHManagement = "WFHManagement";
         public const string WFHResponse = "WFHResponse";
         public const string WFHRequestReview = "WFHRequestReview";
 
-       
+        public const string Membership = "Membership";
+        public const string LanguageSkills = "LanguageSkills";
+
+        public const string HRMembership = "MembershipHRApprove";
+        public const string HRLanguageSkills = "LanguageSkillsHRApprove";
     }
 }

@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.Approvals;
+using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserManagement.CertificationCourse;
 using HRMS_Application.Interfaces.UserManagement.CoreSkillsService;
@@ -7,17 +8,21 @@ using HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService;
 using HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Application.Services.UserManagement.EmployeeAchievementService;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Approvals;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Approvals;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
+using HRMS_Infrastructure.Interfaces.UserManagement;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Design;
 using System.Linq;
+using System.Reflection.Metadata.Ecma335;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -38,6 +43,10 @@ namespace HRMS_Application.Services.Approvals
         private readonly IPreviousEmploymentService _previousEmploymentService;
         private readonly IStatusRepository _statusRepository;
         private readonly IUserManagementApprovalRepository _userManagementApprovalRepository;
+        private readonly IMembership _membership;
+        private readonly IUserManagement _userManagement;
+        private readonly CurrentUserAccessor _currentUser;
+        private readonly INotificationService _notificationService;
         public UserManagementApprovalServices(
             IEmployeeAchievementService employeeAchievementService,
             IEmployeeQualificationService employeeQualificationService,
@@ -51,7 +60,12 @@ namespace HRMS_Application.Services.Approvals
             IEmployeeReferenceService referenceService,
             IPreviousEmploymentService previousEmploymentService,
             IStatusRepository statusRepository,
-            IUserManagementApprovalRepository userManagementApprovalRepository)
+            IUserManagementApprovalRepository userManagementApprovalRepository,
+            IMembership membership,
+            IUserManagement userManagement,
+            CurrentUserAccessor currentUser,
+            INotificationService notificationService
+            )
         {
             _employeeAchievementService= employeeAchievementService;
             _employeeQualificationService = employeeQualificationService;
@@ -66,11 +80,13 @@ namespace HRMS_Application.Services.Approvals
             _previousEmploymentService = previousEmploymentService;
             _statusRepository = statusRepository;
             _userManagementApprovalRepository= userManagementApprovalRepository;
+            _membership= membership;
+            _userManagement = userManagement;
+            _currentUser = currentUser;
+            _notificationService = notificationService;
         }
         public async Task UpdateChecklistStatusAsync(UpdateChecklistStatusRequest request, int UserId, CancellationToken ct = default)
-        {
-            
-            
+        {            
             foreach (var record in request.RecordIds)
             {
                 Guard.Positive(record.ChecklistId, nameof(record.ChecklistId));
@@ -111,7 +127,7 @@ namespace HRMS_Application.Services.Approvals
                         break;
 
                     case 8:
-                        await _membershipService.UpdateMembershipStatus(record.RecordId, request.StatusId, UserId, ct);
+                        await UpdateMembershipStatusInternal(record.RecordId, request.StatusId, UserId, ct);
                         break;
 
                     case 9:
@@ -133,6 +149,46 @@ namespace HRMS_Application.Services.Approvals
 
             AppLogger.Info($"Checklist updated for {request.RecordIds.Count()} record(s) by User={UserId} to Status={request.StatusId}");
         }
+
+        private async Task UpdateMembershipStatusInternal(int membershipId, int statusId, int userId, CancellationToken ct = default)
+        {
+            var entity = await _membership.GetByIdAsync(membershipId, ct)
+                       ?? throw new KeyNotFoundException($"Membership {membershipId} not found.");
+            if (entity.UserId == null)
+                throw new InvalidOperationException("Membership record is not associated with any user.");
+            var user = await _userManagement.GetByIdAsync((int)entity.UserId, ct)
+                       ?? throw new KeyNotFoundException($"User {entity.UserId} not found.");
+            if(user==null)
+                throw new KeyNotFoundException($"User with ID {entity.UserId} does not exist.");
+            
+            await _membershipService.UpdateMembershipStatus(membershipId, statusId, userId, ct);
+
+            var config = await _currentUser.GetByCompanyModuleAsync(
+               user.CompanyId,
+               null,
+               ModuleConstants.UserManagement,
+               ModuleConstants.HRMembership,
+               ct
+               );
+            
+            if(config==null)
+                return;
+
+            string notifTitle = config?.Title ?? "You received membership status change notification";
+            string notifMessage = config?.Description
+                ?? $"You have received the membership notification";
+            string notifAction = config?.Action ?? NotificationActions.HOME_WHATS_NEW;
+
+            await _notificationService.SendNotificationAsync(
+                (int)entity.UserId,
+                notifTitle,
+                notifMessage,
+                notifAction,
+                entity.MembershipId.ToString(),
+                ct);
+
+        }
+
         public async Task<List<PendingApprovalDto>> GetAllPendingApprovalsAsync(
     Guid companyId,
     string? searchText = null,
