@@ -18,6 +18,7 @@ using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Approvals;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Design;
@@ -44,6 +45,7 @@ namespace HRMS_Application.Services.Approvals
         private readonly IStatusRepository _statusRepository;
         private readonly IUserManagementApprovalRepository _userManagementApprovalRepository;
         private readonly IMembership _membership;
+        private readonly ILanguageData _languageData;
         private readonly IUserManagement _userManagement;
         private readonly CurrentUserAccessor _currentUser;
         private readonly INotificationService _notificationService;
@@ -64,7 +66,8 @@ namespace HRMS_Application.Services.Approvals
             IMembership membership,
             IUserManagement userManagement,
             CurrentUserAccessor currentUser,
-            INotificationService notificationService
+            INotificationService notificationService,
+            ILanguageData languageData
             )
         {
             _employeeAchievementService= employeeAchievementService;
@@ -84,6 +87,7 @@ namespace HRMS_Application.Services.Approvals
             _userManagement = userManagement;
             _currentUser = currentUser;
             _notificationService = notificationService;
+            _languageData = languageData;
         }
         public async Task UpdateChecklistStatusAsync(UpdateChecklistStatusRequest request, int UserId, CancellationToken ct = default)
         {            
@@ -123,7 +127,7 @@ namespace HRMS_Application.Services.Approvals
                         break;
 
                     case 7:
-                        await _languageDataService.UpdateLanguageDataStatus(record.RecordId, request.StatusId, UserId, ct);
+                        await UpdateLanguageStatusInternal(record.RecordId, request.StatusId, UserId, ct);
                         break;
 
                     case 8:
@@ -185,6 +189,45 @@ namespace HRMS_Application.Services.Approvals
                 notifMessage,
                 notifAction,
                 entity.MembershipId.ToString(),
+                ct);
+
+        }
+
+        private async Task UpdateLanguageStatusInternal(int langId, int statusId, int userId, CancellationToken ct = default)
+        {
+            var entity = await _languageData.GetByIdAsync(langId, ct)
+                       ?? throw new KeyNotFoundException($"Language {langId} not found.");
+            if (entity.UserId<=0)
+                throw new InvalidOperationException("Language record is not associated with any user.");
+            var user = await _userManagement.GetByIdAsync((int)entity.UserId, ct)
+                       ?? throw new KeyNotFoundException($"User {entity.UserId} not found.");
+            if (user == null)
+                throw new KeyNotFoundException($"User with ID {entity.UserId} does not exist.");
+
+            await _languageDataService.UpdateLanguageDataStatus(langId, statusId, userId, ct);
+
+            var config = await _currentUser.GetByCompanyModuleAsync(
+               user.CompanyId,
+               null,
+               ModuleConstants.UserManagement,
+               ModuleConstants.HRLanguageSkills,
+               ct
+               );
+
+            if (config == null)
+                return;
+
+            string notifTitle = config?.Title ?? "You received language skill status change notification";
+            string notifMessage = config?.Description
+                ?? $"You have received the language skill notification from the HR.";
+            string notifAction = config?.Action ?? NotificationActions.HOME_WHATS_NEW;
+
+            await _notificationService.SendNotificationAsync(
+                (int)entity.UserId,
+                notifTitle,
+                notifMessage,
+                notifAction,
+                entity.LanguageDataId.ToString(),
                 ct);
 
         }
