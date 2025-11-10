@@ -30,6 +30,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.EditedByNavigation)
                 .Include(c => c.Mrf)
                 .Include(c => c.Status)
+                .Include(c => c.OverallStatus)
                 .Include(c => c.ApprovedByNavigation)
                 .Include(c => c.Interviews)
                     .ThenInclude(i => i.Status)
@@ -130,6 +131,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.Mrf)
                 .Include(c => c.Department)
                 .Include(c => c.Status)
+                .Include(c => c.OverallStatus)
                 .Include(c => c.Interviews)
                     .ThenInclude(i => i.Status)
                 .Include(c => c.Interviews)
@@ -137,7 +139,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.Interviews)
                     .ThenInclude(i => i.EditedByNavigation)
                 .Include(c => c.Interviews)
-                    .ThenInclude(i => i.InterviewMode) // ✅ Added: Include Interview Mode details
+                    .ThenInclude(i => i.InterviewMode) 
                 .Where(c => c.CompanyId == companyId && c.BranchId == branchId);
 
             if (isActive.HasValue)

@@ -233,7 +233,7 @@ namespace HRMS_Application.Services.MRF
 
             var companyId = dto.CompanyId;
 
-            // 🔹 Get MRF Prefix
+          
             var prefixList = await _mrfPrefixRepo.GetPrefixesAsync(companyId, true, "asc", ct);
             if (!prefixList.Any())
                 throw new ArgumentException("No active prefix configured for this company.");
@@ -243,7 +243,7 @@ namespace HRMS_Application.Services.MRF
             string mrfNumber = $"{prefix.Prefix}{nextNumber:D3}";
             var normalizedMrfNumber = Guard.Normalize(mrfNumber);
 
-            // 🔹 Create MRF master entity
+           
             var entity = new Mrfmaster
             {
                 ReqDate = dto.ReqDate.ToUniversalTime(),
@@ -335,8 +335,6 @@ namespace HRMS_Application.Services.MRF
 
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
-
-            // 🔹 Add MRF Status History
             var history = new MrfstatusHistory
             {
                 Mrfid = entity.Mrfid,
@@ -347,8 +345,6 @@ namespace HRMS_Application.Services.MRF
                 IsActive = true
             };
             await _repo.SaveAsync(history, ct);
-
-            // 🔹 Send Email to CEO
             var ceo = await _repo.GetCeoUserAsync((Guid)entity.CompanyId, ct);
             if (ceo == null || string.IsNullOrWhiteSpace(ceo.Email))
             {
@@ -804,7 +800,7 @@ namespace HRMS_Application.Services.MRF
                 return new MrfMasterDto
                 {
                     MrfId = mrf.Mrfid,
-                    Mrfnumber = mrf.Mrfnumber,
+                    MrfNumber = mrf.Mrfnumber,
                     ReqDate = mrf.ReqDate,
                     PositionName = mrf.PositionName,
                     NoOfPositions = mrf.NoOfPositions,
@@ -888,7 +884,7 @@ namespace HRMS_Application.Services.MRF
                 return new MrfMasterDto
                 {
                     MrfId = m.Mrfid,
-                    Mrfnumber = m.Mrfnumber,
+                    MrfNumber = m.Mrfnumber,
                     ReqDate = m.ReqDate,
                     PositionName = m.PositionName,
                     NoOfPositions = m.NoOfPositions,

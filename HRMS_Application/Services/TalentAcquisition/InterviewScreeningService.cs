@@ -130,7 +130,16 @@ namespace HRMS_Application.Services.TalentAcquisition
      int loggedInUserId,
      CancellationToken ct = default)
         {
-            
+          
+            var statusId = await _repo.GetCandidateStatusIdAsync(dto.CandidateScreeningId, ct);
+            if (statusId == null)
+                throw new InvalidOperationException("Candidate not found or inactive.");
+
+            if (statusId != 4)
+                throw new InvalidOperationException("Interview can only be scheduled for Approved candidates.");     
+            var hasRejectedInterview = await _repo.HasRejectedInterviewAsync(dto.CandidateScreeningId, ct);
+            if (hasRejectedInterview)
+                throw new InvalidOperationException("Cannot schedule an interview for a candidate with a previously rejected interview.");     
             var isPrimaryBusy = await _repo.IsInterviewerBusyAsync(
                 dto.PrimaryInterviewer,
                 dto.ScheduledDate,
@@ -142,7 +151,6 @@ namespace HRMS_Application.Services.TalentAcquisition
             if (isPrimaryBusy)
                 throw new InvalidOperationException("Primary interviewer is already assigned to another interview at this time.");
 
-           
             if (dto.SecondaryInterviewer.HasValue)
             {
                 var isSecondaryBusy = await _repo.IsInterviewerBusyAsync(
@@ -155,9 +163,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
                 if (isSecondaryBusy)
                     throw new InvalidOperationException("Secondary interviewer is already assigned to another interview at this time.");
-            }
-
-           
+            }     
             var entity = new Interview
             {
                 CandidateScreeningId = dto.CandidateScreeningId,
@@ -176,10 +182,9 @@ namespace HRMS_Application.Services.TalentAcquisition
                 IsActive = true
             };
 
-           
             await _repo.SaveAsync(entity, ct);
 
-          
+            // ✅ Step 5: Audit log
             var auditData = new
             {
                 entity.InterviewId,
@@ -209,120 +214,63 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
 
-           
+            // ✅ Step 6: Send email notifications
             var candidateInfo = await _repo.GetCandidateEmailAsync(dto.CandidateScreeningId, ct);
             var interviewerInfo = await _repo.GetUserEmailAsync(dto.PrimaryInterviewer, ct);
+            var interviewMode = await _repo.GetInterviewModeNameAsync(dto.InterviewModeId, ct);
 
-          
-            var interviewMode = await _repo.GetInterviewModeNameAsync(dto.InterviewModeId, ct); 
+            string meetingMessage = !string.IsNullOrEmpty(dto.MeetingLink)
+                ? $"<p><b>Meeting Link:</b> {dto.MeetingLink}</p>"
+                : "<p>Looking forward to meeting you in person at our office.</p>";
 
-           
-            string meetingMessage;
-            if (!string.IsNullOrEmpty(dto.MeetingLink))
-            {
-                meetingMessage = $"<p><b>Meeting Link:</b> {dto.MeetingLink}</p>";
-            }
-            else
-            {
-                meetingMessage = "<p>Looking forward to meeting you in person at our office.</p>";
-            }
-
-            
+            // Send email to interviewer
             if (!string.IsNullOrEmpty(interviewerInfo.Email))
             {
                 string subject = $"New Interview Scheduled - Candidate {candidateInfo.CandidateName}";
                 string body = $@"
-                <p>Hello {interviewerInfo.UserName},</p>
-                <p>An interview has been scheduled for candidate <b>{candidateInfo.CandidateName}</b>.</p>
-                <p><b>Round:</b> {dto.InterviewRound}</p>
-                <p><b>Type:</b> {interviewMode}</p>
-                <p><b>Date:</b> {dto.ScheduledDate:dd-MMM-yyyy}</p>
-                {meetingMessage}
-                <p>Regards,<br/>HRMS System</p>";
+        <p>Hello {interviewerInfo.UserName},</p>
+        <p>An interview has been scheduled for candidate <b>{candidateInfo.CandidateName}</b>.</p>
+        <p><b>Round:</b> {dto.InterviewRound}</p>
+        <p><b>Type:</b> {interviewMode}</p>
+        <p><b>Date:</b> {dto.ScheduledDate:dd-MMM-yyyy}</p>
+        {meetingMessage}
+        <p>Regards,<br/>HRMS System</p>";
 
                 await _emailSender.SendEmailAsync(interviewerInfo.Email, subject, body, ct);
             }
 
-           
+            // Send email to candidate
             if (!string.IsNullOrEmpty(candidateInfo.Email))
             {
                 string subject = $"Interview Round {dto.InterviewRound} Scheduled - {candidateInfo.CandidateName}";
-
                 string body = $@"
-            <!DOCTYPE html>
-            <html lang='en'>
-            <head>
-            <meta charset='UTF-8'>
-            <style>
-                body {{
-                    font-family: 'Segoe UI', Arial, sans-serif;
-                    background-color: #f8f9fa;
-                    margin: 0;
-                    padding: 0;
-                    color: #333;
-                }}
-            .email-container {{
-                max-width: 600px;
-                background-color: #ffffff;
-                margin: 30px auto;
-                border-radius: 12px;
-                box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-                overflow: hidden;
-            }}
-            .header {{
-                background-color: #0052cc;
-                color: #fff;
-                text-align: center;
-                padding: 20px 10px;
-            }}
-            .header h2 {{
-                margin: 0;
-                font-size: 22px;
-                font-weight: 600;
-            }}
-            .content {{
-                padding: 25px 30px;
-                line-height: 1.6;
-            }}
-            .content p {{
-                font-size: 15px;
-                margin-bottom: 15px;
-            }}
-            .content b {{
-                color: #0052cc;
-            }}
-            .details {{
-                background-color: #f1f4f8;
-                padding: 15px;
-                border-radius: 8px;
-                margin-top: 10px;
-            }}
-            .footer {{
-                background-color: #f8f9fa;
-                text-align: center;
-                font-size: 13px;
-                color: #666;
-                padding: 15px 10px;
-                border-top: 1px solid #eee;
-            }}
-            </style>
-            </head>
-            <body>
-                <div class='email-container'>
-                    <div class='header'>
-                        <h2>Interview Invitation</h2>
-                    </div>
+        <!DOCTYPE html>
+        <html lang='en'>
+        <head>
+        <meta charset='UTF-8'>
+        <style>
+            body {{ font-family: 'Segoe UI', Arial, sans-serif; background-color: #f8f9fa; margin: 0; padding: 0; color: #333; }}
+            .email-container {{ max-width: 600px; background-color: #ffffff; margin: 30px auto; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); overflow: hidden; }}
+            .header {{ background-color: #0052cc; color: #fff; text-align: center; padding: 20px 10px; }}
+            .header h2 {{ margin: 0; font-size: 22px; font-weight: 600; }}
+            .content {{ padding: 25px 30px; line-height: 1.6; }}
+            .content p {{ font-size: 15px; margin-bottom: 15px; }}
+            .details {{ background-color: #f1f4f8; padding: 15px; border-radius: 8px; margin-top: 10px; }}
+            .footer {{ background-color: #f8f9fa; text-align: center; font-size: 13px; color: #666; padding: 15px 10px; border-top: 1px solid #eee; }}
+        </style>
+        </head>
+        <body>
+            <div class='email-container'>
+                <div class='header'><h2>Interview Invitation</h2></div>
                 <div class='content'>
                     <p>Dear <b>{candidateInfo.CandidateName}</b>,</p>
                     <p>Congratulations! You have been shortlisted for the next round of interviews at <b>HRMS</b>.</p>
-
                     <div class='details'>
                         <p><b>Round:</b> {dto.InterviewRound}</p>
                         <p><b>Mode:</b> {interviewMode}</p>
                         <p><b>Date:</b> {dto.ScheduledDate:dd-MMM-yyyy}</p>
                         {meetingMessage}
                     </div>
-
                     <p>We’re excited to meet you and learn more about your background and experience.</p>
                     <p>Wishing you the very best of luck!</p>
                 </div>
@@ -337,16 +285,15 @@ namespace HRMS_Application.Services.TalentAcquisition
                 await _emailSender.SendEmailAsync(candidateInfo.Email, subject, body, ct);
             }
 
-
             AppLogger.Info($"[Service] Interview created successfully. InterviewId={entity.InterviewId}, Email notifications sent.");
             return true;
         }
 
         public async Task<bool> UpdateInterviewAsync(
-     InterviewUpdateDto dto,
-     int loggedInUserId,
-     CancellationToken ct = default)
-        {
+             InterviewUpdateDto dto,
+             int loggedInUserId,
+             CancellationToken ct = default)
+                {
             // Fetch existing interview
             var entity = await _repo.GetByIdAsync(dto.InterviewId, ct);
             if (entity == null) return false;
@@ -354,8 +301,16 @@ namespace HRMS_Application.Services.TalentAcquisition
             // Store old interviewer IDs before modification
             var oldPrimaryId = entity.PrimaryInterviewer;
             var oldSecondaryId = entity.SecondaryInterviewer;
+            var statusId = await _repo.GetCandidateStatusIdAsync(dto.CandidateScreeningId, ct);
+            if (statusId == null)
+                throw new InvalidOperationException("Candidate not found or inactive.");
 
-            // 🔹 Validate new interviewers’ availability
+            if (statusId != 4)
+                throw new InvalidOperationException("Interview can only be scheduled for Approved candidates.");
+            var hasRejectedInterview = await _repo.HasRejectedInterviewAsync(dto.CandidateScreeningId, ct);
+            if (hasRejectedInterview)
+                throw new InvalidOperationException("Cannot schedule an interview for a candidate with a previously rejected interview.");
+            
             var isPrimaryBusy = await _repo.IsInterviewerBusyAsync(
                 dto.PrimaryInterviewer,
                 dto.ScheduledDate,
@@ -541,7 +496,7 @@ namespace HRMS_Application.Services.TalentAcquisition
         public async Task<bool> DeleteInterviewAsync(
         int interviewId,
         int loggedInUserId,
-        string? reasonToDelete, // pass reason from header
+        string? reasonToDelete,
         CancellationToken ct = default)
         {
             // Fetch the entity
@@ -605,7 +560,7 @@ namespace HRMS_Application.Services.TalentAcquisition
          interviewId,
          isActive,
          statusId,
-         isInterviewComplete,  // 👈 Pass down
+         isInterviewComplete, 
          searchText,
          ct);
 
