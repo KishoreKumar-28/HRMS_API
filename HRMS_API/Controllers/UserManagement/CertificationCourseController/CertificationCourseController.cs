@@ -251,38 +251,5 @@ namespace HRMS_API.Controllers.CertificationCourseController
             
             return NoContent();
         }
-
-        /// <summary>
-        /// patch certification status by HR
-        /// </summary>
-
-        // HR use
-        [HttpPatch("status")]
-        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateStatus([FromQuery] int courseId, [FromQuery] int statusId, CancellationToken cancellationToken = default)
-        {                        
-            if(statusId <= 0)
-            {
-                return BadRequest("Invalid statusId.");
-            }
-
-            var userId = _user.UserIdInt();
-
-            if (await _permissionValidator.IsSuperAdmin(userId))
-            {
-                throw new InvalidOperationException("Super admin no need to change the status");
-            }
-
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
-            {
-                await _service.UpdateCertificationCourseStatus(courseId, statusId, userId, cancellationToken);
-            }
-            
-            return Ok();
-        }       
     }
 }

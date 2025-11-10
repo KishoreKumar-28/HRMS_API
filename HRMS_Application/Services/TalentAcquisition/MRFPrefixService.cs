@@ -26,7 +26,9 @@ namespace HRMS_Application.Services.TalentAcquisition
         #region Create
         public async Task<bool> CreatePrefixAsync(MrfPrefixInDto dto, CancellationToken ct)
         {
-            if (dto == null) throw new ArgumentNullException(nameof(dto));
+            if (dto == null)
+                throw new ArgumentNullException(nameof(dto));
+
             if (string.IsNullOrWhiteSpace(dto.Prefix))
                 throw new ArgumentException("Prefix is required.", nameof(dto.Prefix));
 
@@ -49,13 +51,13 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             var prefixId = await _repo.CreatePrefixAsync(entity, ct);
 
-            // Audit log
+            // Audit log for CREATE (ReasonToEdit should NOT be used here)
             var auditId = await _auditRepo.AddAsync(
                 nameof(MrfPrefixMaster),
                 prefixId.ToString(),
                 null,
                 System.Text.Json.JsonSerializer.Serialize(entity),
-                dto.ReasonToEdit ?? "Created MRF prefix",
+                "Created MRF prefix",
                 loggedUser,
                 ct);
 
@@ -64,6 +66,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             return true;
         }
+
         #endregion
 
         #region Update

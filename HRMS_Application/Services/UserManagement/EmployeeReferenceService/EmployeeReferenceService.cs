@@ -54,7 +54,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
             };
 
             await _repo.AddAsync(entity, ct);
-
+            
             var auditId = await _audit.AddAsync(
                 TableConstants.EmployeeReference,
                 entity.ReferenceId.ToString(),
@@ -66,35 +66,26 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
 
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
-
+           
             var createdByUser = await _userRepo.GetUserByIdAsync(userId, ct)
                 ?? throw new KeyNotFoundException("Created by user not found.");
 
             var companyId = createdByUser.CompanyId;
-
-            var config = await _user.GetByCompanyModuleAsync(
-                companyId,
-                null,
-                ModuleConstants.UserManagement,
-                ModuleConstants.EmployeeReference, 
-                ct
-                );
-
-            string notifTitle = config?.Title ?? "New Employee Reference Submitted";
-            string notifMessage = config?.Description
-                ?? $"{createdByUser.UserName} has submitted a new employee reference '{dto.ReferrerName}' for HR review.";
-            string notifAction = config?.Action ?? NotificationActions.WORKFORCE_PENDING_APPROVALS;
-
-            
+            var branchId = createdByUser.BranchId;
+           
             var hrUserIds = await _user.GetHrUserIdsAsync(companyId, ct);
 
             if (hrUserIds != null && hrUserIds.Any())
-            {
+            {                
                 await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.EmployeeReference,
                     hrUserIds,
-                    notifTitle,
-                    notifMessage,
-                    notifAction,
+                    "New Employee Reference Submitted",
+                    $"{createdByUser.UserName} has submitted a new employee reference '{dto.ReferrerName}' for HR review.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
                     entity.ReferenceId.ToString(),
                     ct
                 );
@@ -107,8 +98,8 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
             }
 
             AppLogger.Info($"[AddEmployeeReference] Employee reference added successfully. ReferenceId={entity.ReferenceId}");
-
         }
+
 
         public async Task UpdateEmployeeReference(EmployeeReferenceDto dto, int userId, CancellationToken ct = default)
         {
@@ -151,29 +142,21 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
                 ?? throw new KeyNotFoundException("Updated by user not found.");
 
             var companyId = updatedByUser.CompanyId;
-
-            var config = await _user.GetByCompanyModuleAsync(
-                companyId,
-                null,
-                ModuleConstants.UserManagement,
-                ModuleConstants.EmployeeReference,
-                ct
-            );
-            
-            string notifTitle = config?.Title ?? "Employee Reference Updated";
-            string notifMessage = config?.Description
-                ?? $"{updatedByUser.UserName} has updated the employee reference '{dto.ReferrerName}' for HR verification.";
-            string notifAction = config?.Action ?? NotificationActions.WORKFORCE_PENDING_APPROVALS;
+            var branchId = updatedByUser.BranchId;
 
             var hrUserIds = await _user.GetHrUserIdsAsync(companyId, ct);
 
             if (hrUserIds != null && hrUserIds.Any())
-            {
+            {                
                 await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.EmployeeReference,
                     hrUserIds,
-                    notifTitle,
-                    notifMessage,
-                    notifAction,
+                    "Employee Reference Updated",
+                    $"{updatedByUser.UserName} has updated the employee reference '{dto.ReferrerName}' for HR verification.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
                     entity.ReferenceId.ToString(),
                     ct
                 );
@@ -186,6 +169,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
             }
 
             AppLogger.Info($"[UpdateEmployeeReference] Employee reference updated successfully. ReferenceId={entity.ReferenceId} User={userId}");
+
         }
 
         public async Task DeleteEmployeeReference(int referenceId, int userId, string reasonText, CancellationToken ct = default)
@@ -298,28 +282,20 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
 
             var companyId = updatedByUser.CompanyId;
 
-            var config = await _user.GetByCompanyModuleAsync(
+            var branchId = updatedByUser.BranchId;
+
+            await _notificationService.SendNotificationsAsync(
                 companyId,
-                null,
+                branchId,
                 ModuleConstants.UserManagement,
-                ModuleConstants.EmployeeReferenceHrApprove, 
-                ct
-            );
-
-            string notifTitle = config?.Title ?? $"Employee Reference {newStatus.StatusAction}";
-            string notifMessage = config?.Description
-                ?? $"Your employee reference '{entity.ReferrerName}' has been {newStatus.StatusAction.ToLower()} by {updatedByUser.UserName}.";
-            string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
-
-            await _notificationService.SendNotificationAsync(
-                referenceOwner.UserId,
-                notifTitle,
-                notifMessage,
-                notifAction,
+                ModuleConstants.EmployeeReferenceHrApprove,
+                new List<int> { referenceOwner.UserId },  
+                $"Employee Reference {newStatus.StatusAction}", 
+                $"Your employee reference '{entity.ReferrerName}' has been {newStatus.StatusAction.ToLower()} by {updatedByUser.UserName}.",
+                NotificationActions.VIEW_PROFILE,
                 entity.ReferenceId.ToString(),
                 ct
-            );
-
+                );
             AppLogger.Info($"[UpdateEmployeeReferenceStatus] Notification sent to {referenceOwner.UserName} (UserId={referenceOwner.UserId})");
             AppLogger.Info($"[UpdateEmployeeReferenceStatus] ReferenceId={referenceId}, Status={newStatus.StatusAction}, UpdatedBy={userId}");
         }
