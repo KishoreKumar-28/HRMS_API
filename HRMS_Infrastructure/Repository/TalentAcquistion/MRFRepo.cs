@@ -23,7 +23,13 @@ namespace HRMS_Infrastructure.Repository.MRF
                             && u.CompanyId == companyId) 
                 .FirstOrDefaultAsync(ct);
         }
-
+        public async Task<string> GetUserNameByIdAsync(int userId, CancellationToken ct)
+        {
+            return await _context.Users
+                .Where(u => u.UserId == userId)
+                .Select(u => u.UserName)
+                .FirstOrDefaultAsync(ct) ?? string.Empty;
+        }
 
         public async Task<(IEnumerable<Mrfmaster>, int)> GetMrfStatusSummaryAsync(
             int? mrfId,
@@ -115,6 +121,16 @@ namespace HRMS_Infrastructure.Repository.MRF
 
             Console.WriteLine($"[Repo] HR Manager Email Fetched: {email}");
             return email;
+        }
+        public async Task<int?> GetUserIdByEmailAsync(string email, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(email))
+                return null;
+
+            return await _context.Users
+                .Where(u => u.Email == email && u.IsActive==true)
+                .Select(u => (int?)u.UserId)
+                .FirstOrDefaultAsync(ct);
         }
 
         public async Task<Mrfmaster?> GetByIdAsync(int mrfId, CancellationToken ct)

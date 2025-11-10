@@ -15,7 +15,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string PositionName { get; set; } = null!;
         public int NoOfPositions { get; set; }
         public string? Justification { get; set; }
-        public string? Mrfnumber { get; set; }
+        public string? MrfNumber { get; set; }
       
 
 
@@ -76,7 +76,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public DateTime ReqDate { get; set; }
         public int RequestedBy { get; set; }
         public string RequestedByName { get; set; } = null!;
-          public string Mrfnumber { get; set; } = null!;
+          public string MrfNumber { get; set; } = null!;
         public string PositionName { get; set; } = null!;
         public int NoOfPositions { get; set; }
         public string? Justification { get; set; }
