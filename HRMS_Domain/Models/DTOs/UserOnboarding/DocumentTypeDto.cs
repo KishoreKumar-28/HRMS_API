@@ -38,4 +38,6 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public string DocumentTypeName { get; set; } = string.Empty;
         public string? ReasonToEdit { get; set; }
     }
+
+
 }

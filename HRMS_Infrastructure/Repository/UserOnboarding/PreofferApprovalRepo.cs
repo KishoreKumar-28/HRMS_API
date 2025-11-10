@@ -55,6 +55,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                     .ThenInclude(e => e.PreofferCompanyDoc)
                         .ThenInclude(c => c.DocumentType)
                 .Include(p => p.ApprovalStatus)
+                .Include(p => p.PreofferEmpDoc).ThenInclude(f=>f.DocStatus)
                 .Include(p => p.CreatedByNavigation)
                 .Include(p => p.EditedByNavigation)
                 .AsSplitQuery();
@@ -75,6 +76,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                     .ThenInclude(e => e.PreofferCompanyDoc)
                         .ThenInclude(c => c.DocumentType)
                 .Include(p => p.ApprovalStatus)
+                .Include(p => p.PreofferEmpDoc).ThenInclude(f => f.DocStatus)
                 .Include(p => p.CreatedByNavigation)
                 .Include(p => p.EditedByNavigation)
                 .AsSplitQuery()      // safer than a massive join
