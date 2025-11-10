@@ -6,41 +6,45 @@ namespace HRMS_Application.Services.WFHManagement
 {
     public class WfhBalanceService : IWfhBalanceService
     {
+        private readonly IWfhBalanceRepository _wfhBalanceRepository;
         private readonly IWfhPolicyService _wfhPolicyService;
 
-        public WfhBalanceService(IWfhPolicyService wfhPolicyService)
+        public WfhBalanceService(IWfhBalanceRepository wfhBalanceRepository, IWfhPolicyService wfhPolicyService)
         {
+            _wfhBalanceRepository = wfhBalanceRepository;
             _wfhPolicyService = wfhPolicyService;
         }
 
-        public Task<WfhBalanceDto> CreateWfhBalanceAsync(WfhBalanceDto wfhBalanceDto)
+        public async Task<WfhBalanceDto> CreateWfhBalanceAsync(WfhBalanceDto wfhBalanceDto)
         {
-            throw new NotImplementedException();
+            return await _wfhBalanceRepository.CreateWfhBalanceAsync(wfhBalanceDto);
         }
 
-        public Task<bool> DeleteWfhBalanceAsync(long wfhBalanceId, int deletedBy)
+        public async Task<bool> DeleteWfhBalanceAsync(long wfhBalanceId, int deletedBy)
         {
-            throw new NotImplementedException();
+            return await _wfhBalanceRepository.DeleteWfhBalanceAsync(wfhBalanceId, deletedBy);
         }
 
-        public Task<decimal> GetWfhBalance(WfhBalanceDto wfhBalanceDto)
+        public async Task<decimal> GetWfhBalance(WfhBalanceDto wfhBalanceDto)
         {
-            throw new NotImplementedException();
+            var balance = await _wfhBalanceRepository.GetWfhBalanceAsync(wfhBalanceDto.WfhBalanceId);
+            return balance?.Balance ?? 0;
         }
 
-        public Task<IEnumerable<WfhBalanceDto>> GetWfhBalanceAsync(int empId, int? empTypeId = null, int? wfhTypeId = null, short? year = null)
+        public async Task<IEnumerable<WfhBalanceDto>> GetWfhBalanceAsync(int empId, int? empTypeId = null, int? wfhTypeId = null, short? year = null)
         {
-            throw new NotImplementedException();
+            var allBalances = await _wfhBalanceRepository.GetAllWfhBalancesAsync();
+            return allBalances.Where(b => b.EmpId == empId && (!year.HasValue || b.Year == year.Value));
         }
 
-        public Task<WfhBalanceDto> GetWfhBalanceByIdAsync(long id)
+        public async Task<WfhBalanceDto> GetWfhBalanceByIdAsync(long id)
         {
-            throw new NotImplementedException();
+            return await _wfhBalanceRepository.GetWfhBalanceAsync(id);
         }
 
-        public Task<WfhBalanceDto> UpdateWfhBalanceAsync(WfhBalanceDto wfhBalanceDto)
+        public async Task<WfhBalanceDto> UpdateWfhBalanceAsync(WfhBalanceDto wfhBalanceDto)
         {
-            throw new NotImplementedException();
+            return await _wfhBalanceRepository.UpdateWfhBalanceAsync(wfhBalanceDto);
         }
     }
 }
