@@ -217,5 +217,67 @@ namespace HRMS_Application.Services.Notifications
             AppLogger.Info($"All notifications marked as read by user {userId}");
         }
 
+
+        #region combined Notification Config & Send Notification        
+
+        public async Task<List<int>> SendNotificationsAsync(
+            Guid companyId,
+            int? branchId,
+            string moduleName,
+            string? subModuleName,
+            List<int> userIds,
+            string title,
+            string message,
+            string action,
+            string entityId,
+            CancellationToken ct)
+        {
+            Guard.NotNull(userIds, nameof(userIds));
+            Guard.NotNull(moduleName, nameof(moduleName));
+            Guard.NotNull(action, nameof(action));
+            Guard.NotNull(entityId, nameof(entityId));
+
+            var notificationIds = new List<int>();
+
+            var notifConfig = await _me.GetByCompanyModuleAsync(
+                companyId,
+                branchId,
+                moduleName,
+                subModuleName,
+                ct);
+
+            if (notifConfig != null)
+            {
+                if (!string.IsNullOrWhiteSpace(notifConfig.Title))
+                    title = notifConfig.Title;
+
+                if (!string.IsNullOrWhiteSpace(notifConfig.Description))
+                    message = notifConfig.Description;
+
+                if (!string.IsNullOrWhiteSpace(notifConfig.Action))
+                    action = notifConfig.Action;
+            }
+            else
+            {
+                AppLogger.Warn($"No NotificationConfiguration found for CompanyId {companyId}, Module {moduleName}, SubModule {subModuleName}.");
+            }
+
+            foreach (var userId in userIds)
+            {
+                try
+                {
+                    var id = await SendNotificationAsync(userId, title, message, action, entityId, ct);
+                    notificationIds.Add(id);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"Failed to send notification to User {userId}: {ex.Message}", ex);
+                }
+            }
+
+            return notificationIds;
+        }
+
+        #endregion
     }
 }

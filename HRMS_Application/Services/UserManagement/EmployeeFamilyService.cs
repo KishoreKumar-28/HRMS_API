@@ -7,6 +7,7 @@ using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
+using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +18,7 @@ using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.UserManagement
 {
-    public class EmployeeFamilyService: IEmployeeFamilyService
+    public class EmployeeFamilyService : IEmployeeFamilyService
     {
         private readonly IEmployeeFamilyData _repo;
         private readonly IAuditRepository _auditRepository;
@@ -49,7 +50,7 @@ namespace HRMS_Application.Services.UserManagement
         {
             AppLogger.Debug($"[Service] Fetching EmployeeFamilies. LoggedInUserId={loggedInUserId}, CompanyId={companyId}, BranchId={branchId}");
 
-           
+
             var (entities, totalCount) = await _repo.GetEmployeeFamiliesAsync(
                 userId: loggedInUserId,
                 targetUserId: targetUserId,
@@ -62,7 +63,7 @@ namespace HRMS_Application.Services.UserManagement
                 branchId: branchId,
                 ct: ct);
 
-        
+
             var result = entities.Select(f => new EmployeeFamilyDto
             {
                 FamilyId = f.FamilyId,
@@ -99,164 +100,51 @@ namespace HRMS_Application.Services.UserManagement
             };
         }
 
-
-        public async Task<bool> CreateEmployeeFamilyAsync(EmployeeFamilyInDto dto, int loggedInUserId, CancellationToken ct = default)
+        public async Task<bool> CreateEmployeeFamilyAsync(
+     EmployeeFamilyInDto dto,
+     int loggedInUserId,
+     CancellationToken ct = default)
         {
-            if (dto == null)
-                throw new ArgumentNullException(nameof(dto));
+            Guard.NotNull(dto, nameof(dto));
+            Guard.Positive(loggedInUserId, nameof(loggedInUserId));
 
-            var status = await _context.Statuses
+            // Get Pending status
+            var pendingStatus = await _context.Statuses
                 .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
                 ?? throw new Exception("Pending status not found.");
 
+            // Create entity
             var entity = new EmployeeFamily
             {
                 UserId = dto.UserId,
                 MemberName = dto.MemberName,
                 Relationship = dto.Relationship,
-                DateOfBirth = DateTime.SpecifyKind((DateTime)dto.DateOfBirth, DateTimeKind.Utc),
+                DateOfBirth = dto.DateOfBirth.HasValue
+                    ? DateTime.SpecifyKind(dto.DateOfBirth.Value, DateTimeKind.Utc)
+                    : (DateTime?)null,
                 Occupation = dto.Occupation,
                 IncomePerAnnum = dto.IncomePerAnnum,
                 NomineeForPf = dto.NomineeForPf,
                 PfsharePercentage = dto.PfsharePercentage,
                 NomineeForGratuity = dto.NomineeForGratuity,
                 GratuitySharePercentage = dto.GratuitySharePercentage,
-                StatusId = status.StatusId,
+                StatusId = pendingStatus.StatusId,
                 IsActive = true,
-                CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow,
+                CreatedBy = loggedInUserId
             };
 
             await _repo.AddAsync(entity, ct);
 
-            var auditData = new
-            {
-                entity.FamilyId,
-                entity.UserId,
-                entity.MemberName,
-                entity.Relationship,
-                entity.DateOfBirth,
-                entity.Occupation,
-                entity.IncomePerAnnum,
-                entity.NomineeForPf,
-                entity.PfsharePercentage,
-                entity.NomineeForGratuity,
-                entity.GratuitySharePercentage,
-                entity.StatusId,
-                entity.IsActive,
-                entity.CreatedBy,
-                entity.CreatedAt
-            };
-
-            var reasonId = await _auditRepository.AddAsync(
-                nameof(EmployeeFamily),
+            // Audit snapshot WITHOUT navigation properties
+            var auditId = await _auditRepository.AddAsync(
+                TableConstants.EmployeeFamily,
                 entity.FamilyId.ToString(),
                 oldValue: null,
-                newValue: JsonSerializer.Serialize(auditData),
-                reasonText: "Created new employee family record",
-                loggedInUserId,
-                ct
-            );
-
-            entity.ReasonId = reasonId;
-            await _repo.UpdateAsync(entity, ct);
-            var createdByUser = await _userRepo.GetUserByIdAsync(loggedInUserId, ct)
-                ?? throw new KeyNotFoundException("Created by user not found.");
-
-            var companyId = createdByUser.CompanyId;
-
-           
-            var config = await _user.GetByCompanyModuleAsync(
-                companyId,
-                null,
-                ModuleConstants.UserManagement,
-                ModuleConstants.EmployeeFamily,
-                ct
-            );
-
-            string notifTitle = config?.Title ?? "New Employee Family Record Submitted";
-            string notifMessage = config?.Description
-                ?? $"{createdByUser.UserName} has added a new family member '{entity.MemberName}' for approval.";
-            string notifAction = config?.Action ?? NotificationActions.WORKFORCE_PENDING_APPROVALS;
-
-            
-            var hrUserIds = await _user.GetHrUserIdsAsync(companyId, ct);
-
-            if (hrUserIds != null && hrUserIds.Any())
-            {
-                await _notificationService.SendNotificationsAsync(
-                    hrUserIds,
-                    notifTitle,
-                    notifMessage,
-                    notifAction,
-                    entity.FamilyId.ToString(),
-                    ct
-                );
-
-                AppLogger.Info($"[EmployeeFamily] Notification sent to HR users for new family record '{entity.MemberName}'.");
-            }
-            else
-            {
-                AppLogger.Warn("[EmployeeFamily] No HR users found for notification.");
-            }
-
-            AppLogger.Info($"[EmployeeFamily] Family record added successfully. FamilyId={entity.FamilyId}");
-
-            return true;
-        }
-
-
-
-        public async Task<bool> UpdateEmployeeFamilyAsync(EmployeeFamilyUpdateDto dto, int userId, CancellationToken ct = default)
-        {
-            // 1 Fetch existing entity
-            var entity = await _repo.GetByIdAsync(dto.FamilyId, ct);
-            if (entity == null)
-                throw new KeyNotFoundException($"Family record {dto.FamilyId} not found.");
-
-            // Snapshot for audit
-            var oldSnapshot = new EmployeeFamily
-            {
-                FamilyId = entity.FamilyId,
-                MemberName = entity.MemberName,
-                Relationship = entity.Relationship,
-                DateOfBirth = entity.DateOfBirth,
-                Occupation = entity.Occupation,
-                IncomePerAnnum = entity.IncomePerAnnum,
-                NomineeForPf = entity.NomineeForPf,
-                PfsharePercentage = entity.PfsharePercentage,
-                NomineeForGratuity = entity.NomineeForGratuity,
-                GratuitySharePercentage = entity.GratuitySharePercentage,
-                StatusId = entity.StatusId,
-                ReasonId = entity.ReasonId,
-                EditedBy = entity.EditedBy,
-                EditedAt = entity.EditedAt
-            };
-
-            // 2 Update entity values
-            entity.MemberName = dto.MemberName;
-            entity.Relationship = dto.Relationship;
-            entity.DateOfBirth = DateTime.SpecifyKind(dto.DateOfBirth.Value, DateTimeKind.Utc);
-            entity.Occupation = dto.Occupation;
-            entity.IncomePerAnnum = dto.IncomePerAnnum;
-            entity.NomineeForPf = dto.NomineeForPf;
-            entity.PfsharePercentage = dto.PfsharePercentage;
-            entity.NomineeForGratuity = dto.NomineeForGratuity;
-            entity.GratuitySharePercentage = dto.GratuitySharePercentage;
-            entity.EditedBy = userId;
-            entity.EditedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Utc);
-
-            // 3 Save update
-            await _repo.UpdateAsync(entity, ct);
-
-            // 4 Audit log
-            var reasonId = await _auditRepository.AddAsync(
-                nameof(EmployeeFamily),
-                entity.FamilyId.ToString(),
-                oldSnapshot,
-                new
+                newValue: new
                 {
                     entity.FamilyId,
+                    entity.UserId,
                     entity.MemberName,
                     entity.Relationship,
                     entity.DateOfBirth,
@@ -267,61 +155,175 @@ namespace HRMS_Application.Services.UserManagement
                     entity.NomineeForGratuity,
                     entity.GratuitySharePercentage,
                     entity.StatusId,
-                    entity.ReasonId,
-                    entity.EditedBy,
-                    entity.EditedAt
+                    entity.IsActive,
+                    entity.CreatedAt,
+                    entity.CreatedBy
                 },
+                reasonText: "New Employee Family Record Added",
+                loggedInUserId,
+                ct
+            );
+
+            // Update reason Id
+            entity.ReasonId = auditId;
+            await _repo.UpdateAsync(entity, ct);
+
+            // Fetch created user
+            var createdByUser = await _userRepo.GetUserByIdAsync(loggedInUserId, ct)
+                ?? throw new KeyNotFoundException("Created by user not found.");
+
+            var companyId = createdByUser.CompanyId;
+            var branchId = createdByUser.BranchId;
+
+            // Get HR users
+            var hrUserIds = await _user.GetHrUserIdsAsync(companyId, ct);
+
+            if (hrUserIds != null && hrUserIds.Any())
+            {
+                await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.EmployeeFamily,
+                    hrUserIds,
+                    "New Employee Family Submitted",
+                    $"{createdByUser.UserName} has submitted new family details for '{entity.MemberName}' which require HR review.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
+                    entity.FamilyId.ToString(),
+                    ct
+                );
+            }
+
+            return true;
+        }
+
+
+
+
+
+        public async Task<bool> UpdateEmployeeFamilyAsync(
+      EmployeeFamilyUpdateDto dto,
+      int loggedInUserId,
+      CancellationToken ct = default)
+        {
+            Guard.NotNull(dto, nameof(dto));
+            Guard.Positive(loggedInUserId, nameof(loggedInUserId));
+
+            // 1 Fetch existing record
+            var entity = await _repo.GetByIdAsync(dto.FamilyId, ct);
+            if (entity == null)
+                throw new KeyNotFoundException($"Family record {dto.FamilyId} not found.");
+
+            // 1.1 Build cycle-free old snapshot
+            var oldSnapshot = new
+            {
+                entity.FamilyId,
+                entity.MemberName,
+                entity.Relationship,
+                entity.DateOfBirth,
+                entity.Occupation,
+                entity.IncomePerAnnum,
+                entity.NomineeForPf,
+                entity.PfsharePercentage,
+                entity.NomineeForGratuity,
+                entity.GratuitySharePercentage,
+                entity.StatusId,
+                entity.ReasonId,
+                entity.EditedBy,
+                entity.EditedAt
+            };
+
+            // 2 Apply updates
+            entity.MemberName = dto.MemberName;
+            entity.Relationship = dto.Relationship;
+            entity.DateOfBirth = dto.DateOfBirth.HasValue
+                ? DateTime.SpecifyKind(dto.DateOfBirth.Value, DateTimeKind.Utc)
+                : entity.DateOfBirth;
+            entity.Occupation = dto.Occupation;
+            entity.IncomePerAnnum = dto.IncomePerAnnum;
+            entity.NomineeForPf = dto.NomineeForPf;
+            entity.PfsharePercentage = dto.PfsharePercentage;
+            entity.NomineeForGratuity = dto.NomineeForGratuity;
+            entity.GratuitySharePercentage = dto.GratuitySharePercentage;
+            entity.EditedBy = loggedInUserId;
+            entity.EditedAt = DateTime.UtcNow;
+
+            await _repo.UpdateAsync(entity, ct);
+
+            // 2.1 Create cycle-free new snapshot
+            var newSnapshot = new
+            {
+                entity.FamilyId,
+                entity.MemberName,
+                entity.Relationship,
+                entity.DateOfBirth,
+                entity.Occupation,
+                entity.IncomePerAnnum,
+                entity.NomineeForPf,
+                entity.PfsharePercentage,
+                entity.NomineeForGratuity,
+                entity.GratuitySharePercentage,
+                entity.StatusId,
+                entity.ReasonId,
+                entity.EditedBy,
+                entity.EditedAt
+            };
+
+            // 3 Audit logging (cycle-free)
+            var reasonId = await _auditRepository.AddAsync(
+                TableConstants.EmployeeFamily,
+                entity.FamilyId.ToString(),
+                oldSnapshot,
+                newSnapshot,
                 dto.ReasonToEdit ?? "Employee Family Details Updated",
-                userId
+                loggedInUserId,
+                ct
             );
 
             entity.ReasonId = reasonId;
             await _repo.UpdateAsync(entity, ct);
-            var editedByUser = await _userRepo.GetUserByIdAsync(userId, ct)
-                ?? throw new KeyNotFoundException("User not found.");
+
+            // 4 Fetch the user who edited the record
+            var editedByUser = await _userRepo.GetUserByIdAsync(loggedInUserId, ct)
+                ?? throw new KeyNotFoundException("Edited by user not found.");
 
             var companyId = editedByUser.CompanyId;
+            var branchId = editedByUser.BranchId;
 
-          
-            var config = await _user.GetByCompanyModuleAsync(
-                companyId,
-                null,
-                ModuleConstants.UserManagement,
-                ModuleConstants.EmployeeFamily,
-                ct
-            );
-
-            string notifTitle = config?.Title ?? "Employee Family Details Updated";
-            string notifMessage = config?.Description
-                ?? $"{editedByUser.UserName} has updated family member details for '{entity.MemberName}'.";
-            string notifAction = config?.Action ?? NotificationActions.WORKFORCE_PENDING_APPROVALS;
-
-         
+            // 5 Fetch HR users
             var hrUserIds = await _user.GetHrUserIdsAsync(companyId, ct);
 
-           
             if (hrUserIds != null && hrUserIds.Any())
             {
                 await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.EmployeeFamily,
                     hrUserIds,
-                    notifTitle,
-                    notifMessage,
-                    notifAction,
+                    "Employee Family Details Updated",
+                    $"{editedByUser.UserName} has updated family member details for '{entity.MemberName}'.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
                     entity.FamilyId.ToString(),
                     ct
                 );
 
-                AppLogger.Info($"[UpdateEmployeeFamily] Notification sent to HR users for FamilyId={entity.FamilyId}.");
+                AppLogger.Info(
+                    $"[UpdateEmployeeFamily] Notification sent to HR for FamilyId={entity.FamilyId}."
+                );
             }
             else
             {
                 AppLogger.Warn("[UpdateEmployeeFamily] No HR users found for notification.");
             }
 
-            AppLogger.Info($"[UpdateEmployeeFamily] Employee family updated successfully. FamilyId={entity.FamilyId}");
+            AppLogger.Info(
+                $"[UpdateEmployeeFamily] Employee family updated successfully. FamilyId={entity.FamilyId}"
+            );
 
             return true;
         }
+
 
 
 
@@ -353,45 +355,43 @@ namespace HRMS_Application.Services.UserManagement
             return true;
         }
         public async Task UpdateEmployeeFamilyStatus(
-     int familyId,
-     int statusId,
-     int userId,
-     CancellationToken cancellationToken = default)
+      int familyId,
+      int statusId,
+      int userId,
+      CancellationToken ct = default)
         {
-            if (familyId <= 0)
-                throw new ArgumentException("Invalid family ID.", nameof(familyId));
+            Guard.Positive(familyId, nameof(familyId));
+            Guard.Positive(statusId, nameof(statusId));
+            Guard.Positive(userId, nameof(userId));
 
-            if (statusId <= 0)
-                throw new ArgumentException("Invalid status ID.", nameof(statusId));
+            // Fetch record
+            var family = await _repo.GetByIdAsync(familyId, ct)
+                ?? throw new KeyNotFoundException("Employee family record not found.");
 
-            var family = await _repo.GetByIdAsync(familyId, cancellationToken);
+            // Fetch status details
+            var newStatus = await _repo.GetStatusById(statusId, ct)
+                ?? throw new ArgumentException($"Status ID '{statusId}' not found.");
 
-            if (family == null)
-                throw new KeyNotFoundException("Employee family record not found.");
-
-            var newStatus = await _repo.GetStatusById(statusId, cancellationToken)
-                ?? throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
-
-            var pendingStatus = await _repo.GetStatusByAction("Pending", cancellationToken);
-            var approvedStatus = await _repo.GetStatusByAction("Approved", cancellationToken);
-            var rejectedStatus = await _repo.GetStatusByAction("Rejected", cancellationToken);
+            var pendingStatus = await _repo.GetStatusByAction("Pending", ct);
+            var approvedStatus = await _repo.GetStatusByAction("Approved", ct);
+            var rejectedStatus = await _repo.GetStatusByAction("Rejected", ct);
 
             if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
-                throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");
+                throw new Exception("Status configuration missing for Pending/Approved/Rejected.");
 
-            // Validate allowed transitions
+            // Validate transitions
             if (family.StatusId == pendingStatus.StatusId &&
                 (newStatus.StatusId == approvedStatus.StatusId || newStatus.StatusId == rejectedStatus.StatusId))
             {
-                // Pending → Approved / Rejected
+                // valid
             }
             else if (family.StatusId == rejectedStatus.StatusId && newStatus.StatusId == approvedStatus.StatusId)
             {
-                // Rejected → Approved
+                // valid
             }
             else if (family.StatusId == newStatus.StatusId)
             {
-                throw new InvalidOperationException("The record is already in the requested status.");
+                throw new InvalidOperationException("Record is already in the requested status.");
             }
             else
             {
@@ -399,49 +399,84 @@ namespace HRMS_Application.Services.UserManagement
                     $"Invalid status transition from {family.StatusId} to {newStatus.StatusId}.");
             }
 
-            // Create a lightweight object for audit logging (no navigation properties → no cycles)
-            var oldValue = JsonSerializer.Serialize(new
+            // Audit snapshot
+            var oldValue = new
             {
                 family.FamilyId,
                 family.UserId,
-                family.Relationship,
                 family.MemberName,
+                family.Relationship,
                 family.StatusId,
                 family.CreatedAt,
                 family.EditedAt,
                 family.EditedBy
-            });
+            };
 
             // Update entity
             family.StatusId = newStatus.StatusId;
             family.EditedBy = userId;
             family.EditedAt = DateTime.UtcNow;
 
-            var newValue = JsonSerializer.Serialize(new
+            var newValue = new
             {
                 family.FamilyId,
                 family.UserId,
-                family.Relationship,
                 family.MemberName,
+                family.Relationship,
                 family.StatusId,
                 family.CreatedAt,
                 family.EditedAt,
                 family.EditedBy
-            });
+            };
 
             // Audit log
-            await _auditRepository.AddAsync(
+            var auditId = await _auditRepository.AddAsync(
                 TableConstants.EmployeeFamily,
                 family.FamilyId.ToString(),
                 oldValue,
                 newValue,
                 $"{newStatus.StatusAction} Employee Family Record",
-                userId);
+                userId,
+                ct);
 
-            // Save status update
-            await _repo.UpdateEmployeeFamilyStatus(familyId, statusId, userId, cancellationToken);
+            family.ReasonId = auditId;
+
+            await _repo.UpdateAsync(family, ct);
+
+            // User who owns the record
+            var familyOwner = await _userRepo.GetUserByIdAsync(family.UserId, ct)
+                ?? throw new KeyNotFoundException("Employee (owner) not found.");
+
+            // User who updated the status
+            var updatedByUser = await _userRepo.GetUserByIdAsync(userId, ct)
+                ?? throw new KeyNotFoundException("UpdatedBy user not found.");
+
+            var companyId = updatedByUser.CompanyId;
+            var branchId = updatedByUser.BranchId;
+
+            // Prepare final notification message
+            string notifTitle = $"Family Details {newStatus.StatusAction}";
+            string notifMessage =
+                $"{updatedByUser.UserName} has {newStatus.StatusAction.ToLower()} family member details for '{family.MemberName}'.";
+            string notifAction = NotificationActions.VIEW_PROFILE;
+
+            // Send Notification (SAME STYLE as create/update)
+            await _notificationService.SendNotificationsAsync(
+                companyId,
+                branchId,
+                ModuleConstants.UserManagement,
+                ModuleConstants.EmployeeFamily,
+                new List<int> { familyOwner.UserId },
+                notifTitle,
+                notifMessage,
+                notifAction,
+                family.FamilyId.ToString(),
+                ct
+            );
+
+            AppLogger.Info(
+                $"[UpdateEmployeeFamilyStatus] Notification sent to UserId={familyOwner.UserId} for FamilyId={family.FamilyId}");
         }
-
 
     }
 }
