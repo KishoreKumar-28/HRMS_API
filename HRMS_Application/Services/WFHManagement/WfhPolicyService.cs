@@ -4,45 +4,62 @@ using HRMS_Infrastructure.Interfaces.WFHManagement;
 
 namespace HRMS_Application.Services.WFHManagement
 {
+    /// <inheritdoc />
     public class WfhPolicyService : IWfhPolicyService
     {
-        private readonly IWfhPolicyRepository _wfhPolicyRepository;
+        private readonly IWfhPolicyRepository _repository;
         private readonly IWfhBalanceService _wfhBalanceService;
 
-        public WfhPolicyService(IWfhPolicyRepository wfhPolicyRepository, IWfhBalanceService wfhBalanceService)
+        public WfhPolicyService(IWfhPolicyRepository repository, IWfhBalanceService wfhBalanceService)
         {
-            _wfhPolicyRepository = wfhPolicyRepository;
+            _repository = repository;
             _wfhBalanceService = wfhBalanceService;
         }
 
-        public Task<WfhPolicyDto> CreateWfhPolicyAsync(WfhPolicyDto wfhPolicyDto)
+        /// <inheritdoc />
+        public async Task<WfhPolicyDto> CreateWfhPolicyAsync(WfhPolicyDto wfhPolicyDto)
         {
-            throw new NotImplementedException();
+            ArgumentNullException.ThrowIfNull(wfhPolicyDto, nameof(wfhPolicyDto));
+            // Add any WFH-specific validation here if needed
+            var createdEntity = await _repository.CreateWfhPolicyAsync(wfhPolicyDto);
+            return createdEntity;
         }
 
-        public Task<bool> DeleteWfhPolicyAsync(long wfhPolicyId, int deletedBy)
+        /// <inheritdoc />
+        public async Task<bool> DeleteWfhPolicyAsync(long wfhPolicyId, int deletedBy)
         {
-            throw new NotImplementedException();
+            // TODO: Allow delete only if WFH policy is not in use
+            return await _repository.DeleteWfhPolicyAsync(wfhPolicyId, deletedBy);
         }
 
-        public Task<IEnumerable<WfhPolicyDto>> GetAllWfhPolicyAsync()
+        /// <inheritdoc />
+        public async Task<IEnumerable<WfhPolicyDto>> GetAllWfhPolicyAsync()
         {
-            throw new NotImplementedException();
+            var wfhPolicies = await _repository.GetAllWfhPolicyAsync();
+            return wfhPolicies;
         }
 
-        public Task<IEnumerable<WfhPolicyDto>> GetWfhPolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? employeeGradeId = null)
+        /// <inheritdoc />
+        public async Task<IEnumerable<WfhPolicyDto>> GetWfhPolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? employeeGradeId = null)
         {
-            throw new NotImplementedException();
+            var wfhPolicies = await _repository.GetWfhPolicyAsync(companyId, branchId, empTypeId, employeeGradeId);
+            return wfhPolicies;
         }
 
-        public Task<WfhPolicyDto> GetWfhPolicyByIdAsync(long wfhPolicyId)
+        /// <inheritdoc />
+        public async Task<WfhPolicyDto> GetWfhPolicyByIdAsync(long wfhPolicyId)
         {
-            throw new NotImplementedException();
+            var wfhPolicy = await _repository.GetWfhPolicyByIdAsync(wfhPolicyId);
+            return wfhPolicy;
         }
 
-        public Task<WfhPolicyDto> UpdateWfhPolicyAsync(WfhPolicyDto wfhPolicyDto)
+        /// <inheritdoc />
+        public async Task<WfhPolicyDto> UpdateWfhPolicyAsync(WfhPolicyDto wfhPolicyDto)
         {
-            throw new NotImplementedException();
+            ArgumentNullException.ThrowIfNull(wfhPolicyDto, nameof(wfhPolicyDto));
+            // Add any WFH-specific validation here if needed
+            var updatedEntity = await _repository.UpdateWfhPolicyAsync(wfhPolicyDto);
+            return updatedEntity;
         }
     }
 }
