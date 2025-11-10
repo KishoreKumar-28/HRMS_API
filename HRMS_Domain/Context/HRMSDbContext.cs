@@ -3953,6 +3953,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.WfhbalanceId)
                 .UseIdentityAlwaysColumn()
                 .HasColumnName("WFHBalanceId");
+            entity.Property(e => e.Balance).HasPrecision(4, 1);
             entity.Property(e => e.LastUpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.WfhusedInMonth)
                 .HasPrecision(5, 2)
@@ -3961,19 +3962,14 @@ public partial class HRMSDbContext : DbContext
                 .HasPrecision(5, 2)
                 .HasColumnName("WFHUsedInYear");
 
-            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.WfhbalanceCreatedByNavigations)
-                .HasForeignKey(d => d.CreatedBy)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("fk_wfhbalance_createdby");
+            entity.HasOne(d => d.Audit).WithMany(p => p.Wfhbalances)
+                .HasForeignKey(d => d.AuditId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_wfhbalance_audit");
 
-            entity.HasOne(d => d.Emp).WithMany(p => p.WfhbalanceEmps)
+            entity.HasOne(d => d.Emp).WithMany(p => p.Wfhbalances)
                 .HasForeignKey(d => d.EmpId)
                 .HasConstraintName("fk_wfhbalance_user");
-
-            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.WfhbalanceUpdatedByNavigations)
-                .HasForeignKey(d => d.UpdatedBy)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("fk_wfhbalance_updatedby");
         });
 
         modelBuilder.Entity<Wfhpolicy>(entity =>
@@ -4001,16 +3997,6 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.Company).WithMany(p => p.Wfhpolicies)
                 .HasForeignKey(d => d.CompanyId)
                 .HasConstraintName("fk_wfhpolicy_companyid");
-
-            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.WfhpolicyCreatedByNavigations)
-                .HasForeignKey(d => d.CreatedBy)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_wfhpolicy_createdby");
-
-            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.WfhpolicyEditedByNavigations)
-                .HasForeignKey(d => d.EditedBy)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("fk_wfhpolicy_editedby");
 
             entity.HasOne(d => d.Grade).WithMany(p => p.Wfhpolicies)
                 .HasForeignKey(d => d.GradeId)

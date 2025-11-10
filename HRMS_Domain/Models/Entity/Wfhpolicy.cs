@@ -39,9 +39,5 @@ public partial class Wfhpolicy
 
     public virtual Company Company { get; set; } = null!;
 
-    public virtual User CreatedByNavigation { get; set; } = null!;
-
-    public virtual User? EditedByNavigation { get; set; }
-
     public virtual EmployeeGrade Grade { get; set; } = null!;
 }

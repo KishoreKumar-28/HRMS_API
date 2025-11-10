@@ -17,15 +17,13 @@ public partial class Wfhbalance
 
     public decimal WfhusedInYear { get; set; }
 
+    public decimal Balance { get; set; }
+
     public DateTime LastUpdatedAt { get; set; }
 
-    public int? CreatedBy { get; set; }
+    public long? AuditId { get; set; }
 
-    public int? UpdatedBy { get; set; }
-
-    public virtual User? CreatedByNavigation { get; set; }
+    public virtual AuditLog? Audit { get; set; }
 
     public virtual User Emp { get; set; } = null!;
-
-    public virtual User? UpdatedByNavigation { get; set; }
 }

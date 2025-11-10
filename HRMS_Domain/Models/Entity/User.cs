@@ -545,15 +545,7 @@ public partial class User
 
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
 
-    public virtual ICollection<Wfhbalance> WfhbalanceCreatedByNavigations { get; set; } = new List<Wfhbalance>();
-
-    public virtual ICollection<Wfhbalance> WfhbalanceEmps { get; set; } = new List<Wfhbalance>();
-
-    public virtual ICollection<Wfhbalance> WfhbalanceUpdatedByNavigations { get; set; } = new List<Wfhbalance>();
-
-    public virtual ICollection<Wfhpolicy> WfhpolicyCreatedByNavigations { get; set; } = new List<Wfhpolicy>();
-
-    public virtual ICollection<Wfhpolicy> WfhpolicyEditedByNavigations { get; set; } = new List<Wfhpolicy>();
+    public virtual ICollection<Wfhbalance> Wfhbalances { get; set; } = new List<Wfhbalance>();
 
     public virtual ICollection<Wfhtransaction> WfhtransactionEmps { get; set; } = new List<Wfhtransaction>();
 
