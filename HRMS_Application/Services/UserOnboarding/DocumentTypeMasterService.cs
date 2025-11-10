@@ -317,7 +317,8 @@ namespace HRMS_Application.Services.Masters
     .Select(d => new DocumentTypeGetDto
     {
         DocumentTypeId = d.DocumentTypeId,
-        DocumentTypeName = d.DocumentTypeName
+        DocumentTypeName = d.DocumentTypeName,
+        CreatedAt=d.CreatedAt
     })
     .ToList();
                 documentTypeMasterGetDtos.Add(documentTypeMasterGetDto);

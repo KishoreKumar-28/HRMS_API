@@ -46,5 +46,6 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
     {         
         public int DocumentTypeId { get; set; }
         public string DocumentTypeName { get; set; } = string.Empty;
+        public DateTime CreatedAt { get; set; }
     }
 }
