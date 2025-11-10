@@ -30,7 +30,7 @@ namespace HRMS_Domain.Constants
 
         //MRF
         public const string MRF_APPROVAL = "APPROVE_MRF";
-
+        public const string RECRUITMENT_ASSIGN_MRF = "RECRUITMENT_ASSIGN_MRF";
         // Work From Home
         public const string APPROVE_WFH = "APPROVE_WFH";
         public const string WFH_APPLICATION_VIEW = "WFH_APPLICATION_VIEW";

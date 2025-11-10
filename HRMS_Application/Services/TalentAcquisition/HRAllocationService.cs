@@ -1,4 +1,7 @@
-﻿using HRMS_Application.Interfaces.TalentAcquisition;
+﻿using FirebaseAdmin.Messaging;
+using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.Entity;
@@ -15,14 +18,20 @@ namespace HRMS_Application.Services.TalentAcquisition
     public class HRAllocationService : IHRAllocationService
     {
         private readonly IHRAllocationRepo _repo;
+        private readonly IMRFRepo _mrfrepo;
         private readonly IAuditRepository _auditRepository;
         private readonly CurrentUserAccessor _user;
+        private readonly INotificationService _notification;
+        private readonly INotificationConfigurationService _notificationConfigurationService;
 
-        public HRAllocationService(IHRAllocationRepo repo, IAuditRepository auditRepository, IOptions<PasswordResetOptions> resetOpt, CurrentUserAccessor user)
+        public HRAllocationService(IHRAllocationRepo repo, IAuditRepository auditRepository, IOptions<PasswordResetOptions> resetOpt, CurrentUserAccessor user, INotificationService notification, INotificationConfigurationService notificationConfigurationService,IMRFRepo mRFRepo)
         {
             _repo = repo;
             _auditRepository = auditRepository;
             _user = user;
+            _notification = notification;
+            _notificationConfigurationService = notificationConfigurationService;
+           _mrfrepo = mRFRepo;
         }
 
         public async Task<PagedResult<HrallocationDto>> GetAllocationListAsync(
@@ -69,13 +78,9 @@ namespace HRMS_Application.Services.TalentAcquisition
 
         public async Task<bool> CreateAllocationAsync(HrallocationInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
-           
             bool alreadyAssigned = await _repo.IsMrfAlreadyAssignedAsync(dto.Mrfid, ct);
             if (alreadyAssigned)
-            {
-                AppLogger.Warn($"MRF Id={dto.Mrfid} is already assigned.");
                 throw new InvalidOperationException($"MRF Id {dto.Mrfid} is already assigned and cannot be allocated again.");
-            }
 
             var entity = new Hrallocation
             {
@@ -98,10 +103,61 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity,
                 "Created HR allocation",
                 loggedInUserId,
-                ct);
+                ct
+            );
+            try
+            {
+                var configs = await _notificationConfigurationService.GetByCompanyModuleAsync(
+                    (Guid)entity.CompanyId,
+                    null,
+                    ModuleConstants.MRF,
+                    ModuleConstants.HRAllocations,
+                    ct
+                );
+
+                var config = configs.FirstOrDefault();
+
+                if (config != null)
+                {
+                    string notifTitle = config.Title;
+                    string notifMessage = config.Description;
+                    string notifAction = config.Action ?? NotificationActions.MRF_APPROVAL;
+
+                    string allocatedUserName = await _mrfrepo.GetUserNameByIdAsync(entity.AllocatedTo, ct);
+
+
+                    notifMessage = notifMessage
+                        .Replace("{AllocatedTo}", allocatedUserName);
+                       
+
+                    if (entity.AllocatedTo > 0)
+                    {
+                        await _notification.SendNotificationAsync(
+                            entity.AllocatedTo,
+                            notifTitle,
+                            notifMessage,
+                            notifAction,
+                            entity.AllocationId.ToString(),
+                            ct
+                        );
+
+                        AppLogger.Info($"[HR Allocation] Notification sent to UserId {entity.AllocatedTo} for Allocation {entity.AllocationId}");
+                    }
+                }
+                else
+                {
+                    AppLogger.Warn("[HR Allocation] No notification config found.");
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[HR Allocation] Notification error: {ex}");
+            }
+          
 
             return true;
         }
+
 
 
         public async Task<bool> UpdateAllocationAsync(HrallocationInDto dto, int loggedInUserId, CancellationToken ct = default)
@@ -179,7 +235,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             var oldSnapshot = JsonSerializer.Serialize(entity);
 
-            // ✅ Soft delete
+          
             entity.IsActive = false;
             entity.EditedBy = loggedInUserId;
             entity.EditedAt = DateTime.UtcNow;

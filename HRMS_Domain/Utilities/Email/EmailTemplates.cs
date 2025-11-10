@@ -627,21 +627,6 @@ namespace HRMS_Domain.Utilities.Email
     <p><b>MRF Number:</b> {mrfNumber}</p>
     <p><b>Position:</b> {positionName}</p>
     <p><b>No. of Positions:</b> {noOfPositions}</p>
-    <p><b>Currency:</b> {currency}</p>
-    <p><b>Location:</b> {location}</p>
-    <p><b>Qualification:</b> {qualification}</p>
-    <p><b>Key Requirements:</b> {keyRequirements}</p>
-    <p><b>Job Description:</b> {jobDescription}</p>
-    <p><b>Required By:</b> {(requiredBy.HasValue ? requiredBy.Value.ToString("dd-MMM-yyyy") : "N/A")}</p>
-    <p><b>Requested By (UserId):</b> {requestedBy}</p>
-    <br/>
-    <a href='{approveUrl}' class='button approve'>Approve</a>
-    <a href='{rejectUrl}' class='button reject'>Reject</a>
-    <br/><br/>
-    <p>You can approve or reject this MRF directly using the above links. Your response will be automatically recorded.</p>
-    <div class='footer'>
-      &copy; {DateTime.UtcNow.Year} HRMS. All rights reserved.
-    </div>
   </div>
 </body>
 </html>";
