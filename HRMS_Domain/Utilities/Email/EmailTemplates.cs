@@ -557,6 +557,81 @@ namespace HRMS_Domain.Utilities.Email
 </html>";
         }
 
+        //Talent Acquistion
+        public static string BuildMrfApprovalEmail(
+              string mrfNumber,
+              string positionName,
+              int noOfPositions,
+              string currency,
+              string location,
+              string qualification,
+              string keyRequirements,
+              string jobDescription,
+              DateTime? requiredBy,
+              int requestedBy,
+              string approveUrl,
+              string rejectUrl)
+        {
+            return $@"
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset='UTF-8'>
+  <style>
+    body {{
+        font-family: Arial, sans-serif;
+        background-color: #f4f6f8;
+        margin: 0;
+        padding: 0;
+    }}
+    .container {{
+        max-width: 600px;
+        margin: 20px auto;
+        background: #ffffff;
+        border-radius: 8px;
+        padding: 30px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }}
+    h3 {{
+        color: #003459;
+    }}
+    p, li {{
+        color: #333333;
+        line-height: 1.6;
+    }}
+    a.button {{
+        padding: 10px 20px;
+        color: white;
+        text-decoration: none;
+        border-radius: 5px;
+        display: inline-block;
+        margin: 5px;
+    }}
+    a.approve {{
+        background-color: #28a745;
+    }}
+    a.reject {{
+        background-color: #dc3545;
+    }}
+    .footer {{
+        margin-top: 30px;
+        font-size: 12px;
+        color: #888888;
+        text-align: center;
+    }}
+  </style>
+</head>
+<body>
+  <div class='container'>
+    <h3>New MRF Request for Approval</h3>
+    <p><b>MRF Number:</b> {mrfNumber}</p>
+    <p><b>Position:</b> {positionName}</p>
+    <p><b>No. of Positions:</b> {noOfPositions}</p>
+  </div>
+</body>
+</html>";
+        }
+
         public static string BuildEmployeeDocumentsUploadedEmail(string hrName, string employeeName, string employeeCode, string uploadedBy, string portalUrl)
         {
             return $@"

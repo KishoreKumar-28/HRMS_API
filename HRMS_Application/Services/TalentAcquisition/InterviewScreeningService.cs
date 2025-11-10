@@ -1,4 +1,6 @@
 ﻿using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
@@ -18,12 +20,14 @@ namespace HRMS_Application.Services.TalentAcquisition
         private readonly IAuditRepository _auditRepo;
         private readonly IEmailSender _emailSender;
         private readonly CurrentUserAccessor _currentUser;
-        public InterviewService(IInterviewRepository repo, IAuditRepository auditRepo, IEmailSender emailSender, CurrentUserAccessor currentUser)
+        private readonly IUserManagementService _userRepo;
+        public InterviewService(IInterviewRepository repo, IAuditRepository auditRepo, IEmailSender emailSender, CurrentUserAccessor currentUser, IUserManagementService user)
         {
             _repo = repo;
             _auditRepo = auditRepo;
             _emailSender = emailSender;
             _currentUser = currentUser;
+            _userRepo = user;
         }
 
         public async Task<PagedResult<CandidateScreeningDto>> GetCandidatesWithInterviewsAsync(
@@ -126,7 +130,16 @@ namespace HRMS_Application.Services.TalentAcquisition
      int loggedInUserId,
      CancellationToken ct = default)
         {
-            
+          
+            var statusId = await _repo.GetCandidateStatusIdAsync(dto.CandidateScreeningId, ct);
+            if (statusId == null)
+                throw new InvalidOperationException("Candidate not found or inactive.");
+
+            if (statusId != 4)
+                throw new InvalidOperationException("Interview can only be scheduled for Approved candidates.");     
+            var hasRejectedInterview = await _repo.HasRejectedInterviewAsync(dto.CandidateScreeningId, ct);
+            if (hasRejectedInterview)
+                throw new InvalidOperationException("Cannot schedule an interview for a candidate with a previously rejected interview.");     
             var isPrimaryBusy = await _repo.IsInterviewerBusyAsync(
                 dto.PrimaryInterviewer,
                 dto.ScheduledDate,
@@ -138,7 +151,6 @@ namespace HRMS_Application.Services.TalentAcquisition
             if (isPrimaryBusy)
                 throw new InvalidOperationException("Primary interviewer is already assigned to another interview at this time.");
 
-           
             if (dto.SecondaryInterviewer.HasValue)
             {
                 var isSecondaryBusy = await _repo.IsInterviewerBusyAsync(
@@ -151,9 +163,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
                 if (isSecondaryBusy)
                     throw new InvalidOperationException("Secondary interviewer is already assigned to another interview at this time.");
-            }
-
-           
+            }     
             var entity = new Interview
             {
                 CandidateScreeningId = dto.CandidateScreeningId,
@@ -172,10 +182,9 @@ namespace HRMS_Application.Services.TalentAcquisition
                 IsActive = true
             };
 
-           
             await _repo.SaveAsync(entity, ct);
 
-          
+            // ✅ Step 5: Audit log
             var auditData = new
             {
                 entity.InterviewId,
@@ -205,25 +214,16 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
 
-           
+            // ✅ Step 6: Send email notifications
             var candidateInfo = await _repo.GetCandidateEmailAsync(dto.CandidateScreeningId, ct);
             var interviewerInfo = await _repo.GetUserEmailAsync(dto.PrimaryInterviewer, ct);
+            var interviewMode = await _repo.GetInterviewModeNameAsync(dto.InterviewModeId, ct);
 
-          
-            var interviewMode = await _repo.GetInterviewModeNameAsync(dto.InterviewModeId, ct); 
+            string meetingMessage = !string.IsNullOrEmpty(dto.MeetingLink)
+                ? $"<p><b>Meeting Link:</b> {dto.MeetingLink}</p>"
+                : "<p>Looking forward to meeting you in person at our office.</p>";
 
-           
-            string meetingMessage;
-            if (!string.IsNullOrEmpty(dto.MeetingLink))
-            {
-                meetingMessage = $"<p><b>Meeting Link:</b> {dto.MeetingLink}</p>";
-            }
-            else
-            {
-                meetingMessage = "<p>Looking forward to meeting you in person at our office.</p>";
-            }
-
-            
+            // Send email to interviewer
             if (!string.IsNullOrEmpty(interviewerInfo.Email))
             {
                 string subject = $"New Interview Scheduled - Candidate {candidateInfo.CandidateName}";
@@ -239,86 +239,38 @@ namespace HRMS_Application.Services.TalentAcquisition
                 await _emailSender.SendEmailAsync(interviewerInfo.Email, subject, body, ct);
             }
 
-           
+            // Send email to candidate
             if (!string.IsNullOrEmpty(candidateInfo.Email))
             {
                 string subject = $"Interview Round {dto.InterviewRound} Scheduled - {candidateInfo.CandidateName}";
-
                 string body = $@"
         <!DOCTYPE html>
         <html lang='en'>
         <head>
         <meta charset='UTF-8'>
         <style>
-            body {{
-                font-family: 'Segoe UI', Arial, sans-serif;
-                background-color: #f8f9fa;
-                margin: 0;
-                padding: 0;
-                color: #333;
-            }}
-            .email-container {{
-                max-width: 600px;
-                background-color: #ffffff;
-                margin: 30px auto;
-                border-radius: 12px;
-                box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-                overflow: hidden;
-            }}
-            .header {{
-                background-color: #0052cc;
-                color: #fff;
-                text-align: center;
-                padding: 20px 10px;
-            }}
-            .header h2 {{
-                margin: 0;
-                font-size: 22px;
-                font-weight: 600;
-            }}
-            .content {{
-                padding: 25px 30px;
-                line-height: 1.6;
-            }}
-            .content p {{
-                font-size: 15px;
-                margin-bottom: 15px;
-            }}
-            .content b {{
-                color: #0052cc;
-            }}
-            .details {{
-                background-color: #f1f4f8;
-                padding: 15px;
-                border-radius: 8px;
-                margin-top: 10px;
-            }}
-            .footer {{
-                background-color: #f8f9fa;
-                text-align: center;
-                font-size: 13px;
-                color: #666;
-                padding: 15px 10px;
-                border-top: 1px solid #eee;
-            }}
-            </style>
-            </head>
-            <body>
-                <div class='email-container'>
-                    <div class='header'>
-                        <h2>Interview Invitation</h2>
-                    </div>
+            body {{ font-family: 'Segoe UI', Arial, sans-serif; background-color: #f8f9fa; margin: 0; padding: 0; color: #333; }}
+            .email-container {{ max-width: 600px; background-color: #ffffff; margin: 30px auto; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); overflow: hidden; }}
+            .header {{ background-color: #0052cc; color: #fff; text-align: center; padding: 20px 10px; }}
+            .header h2 {{ margin: 0; font-size: 22px; font-weight: 600; }}
+            .content {{ padding: 25px 30px; line-height: 1.6; }}
+            .content p {{ font-size: 15px; margin-bottom: 15px; }}
+            .details {{ background-color: #f1f4f8; padding: 15px; border-radius: 8px; margin-top: 10px; }}
+            .footer {{ background-color: #f8f9fa; text-align: center; font-size: 13px; color: #666; padding: 15px 10px; border-top: 1px solid #eee; }}
+        </style>
+        </head>
+        <body>
+            <div class='email-container'>
+                <div class='header'><h2>Interview Invitation</h2></div>
                 <div class='content'>
                     <p>Dear <b>{candidateInfo.CandidateName}</b>,</p>
                     <p>Congratulations! You have been shortlisted for the next round of interviews at <b>HRMS</b>.</p>
-
                     <div class='details'>
                         <p><b>Round:</b> {dto.InterviewRound}</p>
                         <p><b>Mode:</b> {interviewMode}</p>
                         <p><b>Date:</b> {dto.ScheduledDate:dd-MMM-yyyy}</p>
                         {meetingMessage}
                     </div>
-
                     <p>We’re excited to meet you and learn more about your background and experience.</p>
                     <p>Wishing you the very best of luck!</p>
                 </div>
@@ -333,33 +285,43 @@ namespace HRMS_Application.Services.TalentAcquisition
                 await _emailSender.SendEmailAsync(candidateInfo.Email, subject, body, ct);
             }
 
-
             AppLogger.Info($"[Service] Interview created successfully. InterviewId={entity.InterviewId}, Email notifications sent.");
             return true;
         }
 
         public async Task<bool> UpdateInterviewAsync(
-      InterviewUpdateDto dto,
-      int loggedInUserId,
-      CancellationToken ct = default)
-        {
+             InterviewUpdateDto dto,
+             int loggedInUserId,
+             CancellationToken ct = default)
+                {
             // Fetch existing interview
             var entity = await _repo.GetByIdAsync(dto.InterviewId, ct);
             if (entity == null) return false;
 
-            // 🔹 Check if Primary Interviewer is already scheduled at same time (excluding current interview)
+            // Store old interviewer IDs before modification
+            var oldPrimaryId = entity.PrimaryInterviewer;
+            var oldSecondaryId = entity.SecondaryInterviewer;
+            var statusId = await _repo.GetCandidateStatusIdAsync(dto.CandidateScreeningId, ct);
+            if (statusId == null)
+                throw new InvalidOperationException("Candidate not found or inactive.");
+
+            if (statusId != 4)
+                throw new InvalidOperationException("Interview can only be scheduled for Approved candidates.");
+            var hasRejectedInterview = await _repo.HasRejectedInterviewAsync(dto.CandidateScreeningId, ct);
+            if (hasRejectedInterview)
+                throw new InvalidOperationException("Cannot schedule an interview for a candidate with a previously rejected interview.");
+            
             var isPrimaryBusy = await _repo.IsInterviewerBusyAsync(
                 dto.PrimaryInterviewer,
                 dto.ScheduledDate,
                 dto.FromTime,
                 dto.ToTime,
-                dto.InterviewId,   // pass current interview ID to exclude it from check
+                dto.InterviewId,
                 ct);
 
             if (isPrimaryBusy)
                 throw new InvalidOperationException("Primary interviewer is already assigned to another interview at this time.");
 
-           
             if (dto.SecondaryInterviewer.HasValue)
             {
                 var isSecondaryBusy = await _repo.IsInterviewerBusyAsync(
@@ -367,14 +329,14 @@ namespace HRMS_Application.Services.TalentAcquisition
                     dto.ScheduledDate,
                     dto.FromTime,
                     dto.ToTime,
-                    dto.InterviewId,  // exclude current interview
+                    dto.InterviewId,
                     ct);
 
                 if (isSecondaryBusy)
                     throw new InvalidOperationException("Secondary interviewer is already assigned to another interview at this time.");
             }
 
-           
+            // Capture old snapshot for audit
             var oldSnapshot = JsonSerializer.Serialize(new
             {
                 entity.InterviewId,
@@ -394,7 +356,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.UpdatedAt
             });
 
-            
+            // Update details
             entity.CandidateScreeningId = dto.CandidateScreeningId;
             entity.InterviewModeId = dto.InterviewModeId;
             entity.ScheduledDate = dto.ScheduledDate;
@@ -410,7 +372,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             await _repo.UpdateAsync(entity, ct);
 
-           
+            // Capture new snapshot for audit
             var newSnapshot = JsonSerializer.Serialize(new
             {
                 entity.InterviewId,
@@ -440,14 +402,101 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
 
+            // --- EMAIL LOGIC BELOW ---
+
+            // Fetch new and old users
+            var newPrimaryUser = await _userRepo.GetUserByIdAsync(dto.PrimaryInterviewer, ct);
+            var newSecondaryUser = dto.SecondaryInterviewer.HasValue
+                ? await _userRepo.GetUserByIdAsync(dto.SecondaryInterviewer.Value, ct)
+                : null;
+
+            var oldPrimaryUser = oldPrimaryId != dto.PrimaryInterviewer
+                ? await _userRepo.GetUserByIdAsync(oldPrimaryId, ct)
+                : null;
+
+            var oldSecondaryUser = (oldSecondaryId.HasValue && oldSecondaryId != dto.SecondaryInterviewer)
+                ? await _userRepo.GetUserByIdAsync(oldSecondaryId.Value, ct)
+                : null;
+
+            string subject = $"Interview Update - {entity.InterviewRound} Round ({entity.ScheduledDate:dd MMM yyyy})";
+
+            string interviewDetails = $@"
+            <p><strong>Interview Round:</strong> {entity.InterviewRound}</p>
+            <p><strong>Scheduled Date:</strong> {entity.ScheduledDate:dddd, dd MMM yyyy}</p>
+            <p><strong>Time:</strong> {entity.FromTime} - {entity.ToTime}</p>
+            <p><strong>Meeting Link:</strong> <a href='{entity.MeetingLink}'>{entity.MeetingLink}</a></p>
+    ";
+
+            try
+            {
+                // --- New Primary ---
+                if (newPrimaryUser?.Email is not null)
+                {
+                    string body = $@"
+                <p>Dear {newPrimaryUser.UserName},</p>
+                <p>You have been assigned as the <strong>Primary Interviewer</strong> for the following interview:</p>
+                {interviewDetails}
+                <p>Please ensure your availability.</p>
+                <p>Regards,<br/>HR Team</p>";
+
+                    await _emailSender.SendEmailAsync(newPrimaryUser.Email, subject, body, ct);
+                }
+
+                // --- Old Primary (replaced) ---
+                if (oldPrimaryUser?.Email is not null)
+                {
+                    string body = $@"
+                <p>Dear {oldPrimaryUser.UserName},</p>
+                <p>This is to inform you that you have been replaced as the <strong>Primary Interviewer</strong> for the following interview:</p>
+                {interviewDetails}
+                <p>Thank you for your cooperation.</p>
+                <p>Regards,<br/>HR Team</p>";
+
+                    await _emailSender.SendEmailAsync(oldPrimaryUser.Email, subject, body, ct);
+                }
+
+                // --- New Secondary ---
+                if (newSecondaryUser?.Email is not null)
+                {
+                    string body = $@"
+                <p>Dear {newSecondaryUser.UserName},</p>
+                <p>You have been assigned as the <strong>Secondary Interviewer</strong> for the following interview:</p>
+                {interviewDetails}
+                <p>Please ensure your availability.</p>
+                <p>Regards,<br/>HR Team</p>";
+
+                    await _emailSender.SendEmailAsync(newSecondaryUser.Email, subject, body, ct);
+                }
+
+                // --- Old Secondary (replaced) ---
+                if (oldSecondaryUser?.Email is not null)
+                {
+                    string body = $@"
+                <p>Dear {oldSecondaryUser.UserName},</p>
+                <p>This is to inform you that you have been replaced as the <strong>Secondary Interviewer</strong> for the following interview:</p>
+                {interviewDetails}
+                <p>Thank you for your cooperation.</p>
+                <p>Regards,<br/>HR Team</p>";
+
+                    await _emailSender.SendEmailAsync(oldSecondaryUser.Email, subject, body, ct);
+                }
+
+                AppLogger.Info($"[Interview] Emails sent successfully for InterviewId={entity.InterviewId}.");
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[Interview] Failed to send interview update emails: {ex}");
+            }
+
             AppLogger.Info($"[Service] Interview updated successfully. InterviewId={entity.InterviewId}");
             return true;
         }
 
+
         public async Task<bool> DeleteInterviewAsync(
         int interviewId,
         int loggedInUserId,
-        string? reasonToDelete, // pass reason from header
+        string? reasonToDelete,
         CancellationToken ct = default)
         {
             // Fetch the entity
@@ -511,7 +560,7 @@ namespace HRMS_Application.Services.TalentAcquisition
          interviewId,
          isActive,
          statusId,
-         isInterviewComplete,  // 👈 Pass down
+         isInterviewComplete, 
          searchText,
          ct);
 
