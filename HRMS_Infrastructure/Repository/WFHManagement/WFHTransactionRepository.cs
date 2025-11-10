@@ -23,7 +23,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                var wfhTransaction = new Wfhtransaction
+                var wfhTransaction = new WfhTransaction
                 {
                     EmpId = wfhTransactionDto.EmpId,
                     FromDate = wfhTransactionDto.FromDate,
@@ -41,12 +41,12 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                     CreatedAt = DateTime.UtcNow
                 };
 
-                _context.Wfhtransactions.Add(wfhTransaction);
+                _context.WfhTransactions.Add(wfhTransaction);
                 await _context.SaveChangesAsync();
 
                 var auditLog = new AuditLog
                 {
-                    TableName = _context.Model.FindEntityType(typeof(Wfhtransaction))?.GetTableName(),
+                    TableName = _context.Model.FindEntityType(typeof(WfhTransaction))?.GetTableName(),
                     RecordId = wfhTransaction.WfhtransactionId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(wfhTransactionDto),
@@ -59,7 +59,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 await _context.SaveChangesAsync();
 
                 wfhTransaction.AuditId = auditLog.AuditId;
-                _context.Wfhtransactions.Update(wfhTransaction);
+                _context.WfhTransactions.Update(wfhTransaction);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
@@ -82,7 +82,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
 
             try
             {
-                var wfhTransaction = await _context.Wfhtransactions.FindAsync(wfhTransactionId);
+                var wfhTransaction = await _context.WfhTransactions.FindAsync(wfhTransactionId);
                 if (wfhTransaction == null)
                     return false;
 
@@ -97,7 +97,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
 
                 var auditLog = new AuditLog
                 {
-                    TableName = _context.Model.FindEntityType(typeof(Wfhtransaction))?.GetTableName(),
+                    TableName = _context.Model.FindEntityType(typeof(WfhTransaction))?.GetTableName(),
                     RecordId = wfhTransaction.WfhtransactionId.ToString(),
                     OldValue = oldValue,
                     NewValue = newValue,
@@ -110,7 +110,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 await _context.SaveChangesAsync();
 
                 wfhTransaction.AuditId = auditLog.AuditId;
-                _context.Wfhtransactions.Update(wfhTransaction);
+                _context.WfhTransactions.Update(wfhTransaction);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
@@ -127,7 +127,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
 
         public async Task<WfhTransactionDto> GetWfhTransactionByIdAsync(long id)
         {
-            return await _context.Wfhtransactions
+            return await _context.WfhTransactions
                  .AsNoTracking()
                  .Include(t => t.Emp)
                  .Where(t => t.WfhtransactionId == id)
@@ -161,7 +161,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
         public async Task<IQueryable<WfhTransactionDto>> QueryWfhTransactions()
         {
             return await Task.FromResult(
-             _context.Wfhtransactions
+             _context.WfhTransactions
                      .AsNoTracking()
                      .Include(t => t.Emp)
                      .Select(t => new WfhTransactionDto
@@ -197,7 +197,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
 
             try
             {
-                var wfhTransaction = await _context.Wfhtransactions.FindAsync(wfhTransactionDto.WfhtransactionId);
+                var wfhTransaction = await _context.WfhTransactions.FindAsync(wfhTransactionDto.WfhtransactionId);
                 if (wfhTransaction == null)
                     return new();
 
@@ -210,7 +210,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
 
                 var auditLog = new AuditLog
                 {
-                    TableName = _context.Model.FindEntityType(typeof(Wfhtransaction))?.GetTableName(),
+                    TableName = _context.Model.FindEntityType(typeof(WfhTransaction))?.GetTableName(),
                     RecordId = wfhTransaction.WfhtransactionId.ToString(),
                     AuditInfo = $"Updated WFH Transaction",
                     OldValue = oldValue,
@@ -236,12 +236,12 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 wfhTransaction.EditedBy = wfhTransactionDto.EditedBy;
                 wfhTransaction.UpdatedAt = DateTime.UtcNow;
 
-                _context.Wfhtransactions.Update(wfhTransaction);
+                _context.WfhTransactions.Update(wfhTransaction);
                 _context.AuditLogs.Add(auditLog);
                 await _context.SaveChangesAsync();
 
                 wfhTransaction.AuditId = auditLog.AuditId;
-                _context.Wfhtransactions.Update(wfhTransaction);
+                _context.WfhTransactions.Update(wfhTransaction);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
