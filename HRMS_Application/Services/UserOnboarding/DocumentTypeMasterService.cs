@@ -18,15 +18,17 @@ namespace HRMS_Application.Services.Masters
         private readonly CurrentUserAccessor _currentUser;
         private readonly IDocumentTypeMaster _documentTypeMasterRepo;
         private readonly IAuditRepository _auditRepository;
-
+        private readonly IDocumentType _documentType;
         public DocumentTypeMasterServices(
             IDocumentTypeMaster documentTypeMasterRepo,
             IAuditRepository auditRepository,
-            CurrentUserAccessor currentUser)
+            CurrentUserAccessor currentUser,
+            IDocumentType documentType)
         {
             _documentTypeMasterRepo = documentTypeMasterRepo;
             _auditRepository = auditRepository;
             _currentUser = currentUser;
+            _documentType = documentType;
         }
 
         #region Validation
@@ -112,7 +114,7 @@ namespace HRMS_Application.Services.Masters
         {
             ValidateDocumentTypeMasterDto(dto);
 
-           
+
             var normalizedName = dto.DocumentTypeMasterName?.Trim();
             if (string.IsNullOrWhiteSpace(normalizedName))
                 throw new ArgumentException("DocumentTypeMasterName cannot be empty.");
@@ -158,7 +160,7 @@ namespace HRMS_Application.Services.Masters
             if (dto.DocumentTypeMasterId <= 0)
                 throw new ArgumentException("DocumentTypeMasterId is required.", nameof(dto.DocumentTypeMasterId));
 
-          
+
 
             var entity = await _documentTypeMasterRepo.GetDocumentTypeMasterByIdAsync(dto.DocumentTypeMasterId, ct)
                          ?? throw new KeyNotFoundException($"DocumentTypeMaster ID {dto.DocumentTypeMasterId} not found.");
@@ -177,7 +179,7 @@ namespace HRMS_Application.Services.Masters
             entity.EditedBy = _currentUser.UserIdInt();
             entity.EditedAt = DateTime.UtcNow;
             entity.IsActive = true;
-            
+
             await _documentTypeMasterRepo.UpdateDocumentTypeMasterAsync(entity, ct);
 
             var auditId = await _auditRepository.AddAsync(
@@ -185,7 +187,7 @@ namespace HRMS_Application.Services.Masters
                 entity.DocumentTypeMasterId.ToString(),
                 JsonSerializer.Serialize(oldSnapshot),
                 JsonSerializer.Serialize(ToAuditObject(entity)),
-                dto.ReasonToEdit??"Updated Document Type Master",
+                dto.ReasonToEdit ?? "Updated Document Type Master",
                 _currentUser.UserIdInt(),
                 ct);
 
@@ -239,7 +241,7 @@ namespace HRMS_Application.Services.Masters
             return new DocumentTypeMasterCreateDto
             {
                 DocumentTypeMasterName = entity.DocumentTypeMasterName,
-               
+
             };
         }
 
@@ -293,5 +295,35 @@ namespace HRMS_Application.Services.Masters
             return result;
         }
 
+        public async Task<List<DocumentTypeMasterGetDto>> GetDocumentTypeMasterListAllAsync(int? id = null, CancellationToken ct = default)
+        {
+            List<DocumentTypeMasterGetDto> documentTypeMasterGetDtos = new List<DocumentTypeMasterGetDto>();
+            var docMasterIds = _documentTypeMasterRepo.GetDocumentTypeMastersIdQueryable(id, ct);
+            var items = await docMasterIds.ToListAsync(ct);
+            if (items == null || items.Count == 0)
+            {
+                return new List<DocumentTypeMasterGetDto>();
+            }
+            foreach (var item in items)
+            {
+                DocumentTypeMasterGetDto documentTypeMasterGetDto = new DocumentTypeMasterGetDto
+                {
+                    DocumentTypeMasterId = item.DocumentTypeMasterId,
+                    DocumentTypeMasterName = item.DocumentTypeMasterName,
+                    DocumentTypes = new List<DocumentTypeGetDto>()
+                };
+                var docItems = await _documentType.GetAllDocumentTypesAsync(item.DocumentTypeMasterId, true, "asc", ct);
+                documentTypeMasterGetDto.DocumentTypes = docItems
+    .Select(d => new DocumentTypeGetDto
+    {
+        DocumentTypeId = d.DocumentTypeId,
+        DocumentTypeName = d.DocumentTypeName,
+        CreatedAt=d.CreatedAt
+    })
+    .ToList();
+                documentTypeMasterGetDtos.Add(documentTypeMasterGetDto);
+            }
+            return documentTypeMasterGetDtos;
+        }
     }
 }

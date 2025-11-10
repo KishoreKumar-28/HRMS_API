@@ -30,7 +30,7 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<EmployeeAttendancePolicy?> GetPolicyByUserIdAsync(int userId, CancellationToken ct);
         Task<string> GetStatusCodeByIdAsync(int statusId, CancellationToken ct);
         Task<List<PendingRegularizationRowDto>> GetUsersPendingRegularizationForDateAsync(DateOnly date, CancellationToken ct);
-
+        Task<string> GetUserEmailByIdAsync(int userId, CancellationToken ct);
 
     }
 }

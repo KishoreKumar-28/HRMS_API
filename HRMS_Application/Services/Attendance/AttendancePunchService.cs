@@ -256,6 +256,49 @@ namespace HRMS_Application.Services.Attendance
             var nowUtc = DateTime.UtcNow;
             var today = DateOnly.FromDateTime(nowUtc);
 
+            // --- Mandatory Latitude/Longitude ---
+            if (punchTypeCode == AttendanceConstants.PTCheckIn || punchTypeCode == AttendanceConstants.PTCheckOut)
+            {
+                if (dto.Latitude is null || dto.Longitude is null)
+                    throw new InvalidOperationException("Latitude and Longitude are mandatory for Check-In and Check-Out.");
+            }
+
+            // --- Location and WFH Validation ---
+            int? resolvedLocId = null;
+            bool isWithinLocation = false;
+
+            if (dto.Latitude.HasValue && dto.Longitude.HasValue)
+            {
+                var allLocations = await _locationRepository.ListAsync(true, null, ct);
+                foreach (var loc in allLocations.Where(l => l.IsGeoFencingEnabled && l.Latitude != null && l.Longitude != null))
+                {
+                    var distanceMeters = HaversineMeters(
+                        (double)dto.Latitude.Value, (double)dto.Longitude.Value,
+                        (double)loc.Latitude!.Value, (double)loc.Longitude!.Value);
+
+                    if (distanceMeters <= (double)loc.RadiusMeters)
+                    {
+                        isWithinLocation = true;
+                        resolvedLocId = loc.LocationId;
+                        break;
+                    }
+                }
+
+                if (!isWithinLocation)
+                {
+                    bool hasWfh = await _repo.HasApprovedWfhAsync(uid, today, ct);
+                    if (!hasWfh)
+                        throw new InvalidOperationException("You are outside the attendance location. WFH approval required for Check-In/Check-Out.");
+
+                    AppLogger.Info($"WFH approved — outside punch allowed for User={uid} on {today}");
+                }
+            }
+            else
+            {
+                throw new InvalidOperationException("Geo-coordinates missing for Check-In/Check-Out.");
+            }
+
+
             // --- Flow validation (sequence rules) ---
             await ValidateFlowAsync(uid, punchTypeCode, today, ct);
 
@@ -326,7 +369,6 @@ namespace HRMS_Application.Services.Attendance
             // --- Resolve location and save punch ---
             var typeId = await _repo.GetPunchTypeIdByCodeAsync(punchTypeCode, ct);
             var modeId = await _repo.GetPunchModeIdByCodeAsync(AttendanceConstants.ModeWeb, ct);
-            var resolvedLocId = await ResolveAndValidateLocationAsync(dto.LocationId, dto.Latitude, dto.Longitude, ct);
 
             var entity = new AttendancePunch
             {
@@ -343,6 +385,7 @@ namespace HRMS_Application.Services.Attendance
                 IsActive = true,
                 CreatedBy = uid
             };
+
 
             entity = await _repo.InsertPunchAsync(entity, ct);
 

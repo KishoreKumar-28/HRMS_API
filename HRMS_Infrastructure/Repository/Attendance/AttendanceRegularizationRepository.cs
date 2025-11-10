@@ -378,5 +378,12 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .OrderBy(x => x.UserId)
                 .ToList();
         }
+        public async Task<string> GetUserEmailByIdAsync(int userId, CancellationToken ct)
+        {
+            return await _db.Users
+                .Where(u => u.UserId == userId)
+                .Select(u => u.Email)
+                .FirstOrDefaultAsync(ct) ?? string.Empty;
+        }
     }
 }
