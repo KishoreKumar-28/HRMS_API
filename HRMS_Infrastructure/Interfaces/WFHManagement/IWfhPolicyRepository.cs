@@ -18,7 +18,7 @@ namespace HRMS_Infrastructure.Interfaces.WFHManagement
         /// <param name="empTypeId">Optional employee type identifier.</param>
         /// <param name="employeeGradeId">Optional employee grade identifier.</param>
         /// <returns>A collection of <see cref="WfhPolicyDto"/> objects matching the filters.</returns>
-        Task<IEnumerable<WfhPolicyDto>> GetWfhPolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? employeeGradeId = null);
+        Task<IEnumerable<WfhPolicyDto>> GetWfhPolicyAsync(Guid? companyId = null, int? employeeGradeId = null);
 
         /// <summary>
         /// Retrieves a work from home policy by its unique identifier.

@@ -138,7 +138,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 .ToListAsync();
         }
 
-        public async Task<IEnumerable<WfhPolicyDto>> GetWfhPolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? employeeGradeId = null)
+        public async Task<IEnumerable<WfhPolicyDto>> GetWfhPolicyAsync(Guid? companyId = null, int? employeeGradeId = null)
         {
             return await _context.WfhPolicies
                 .Where(wp => wp.IsActive &&

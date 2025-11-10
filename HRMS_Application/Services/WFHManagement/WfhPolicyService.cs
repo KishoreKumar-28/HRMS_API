@@ -38,9 +38,9 @@ namespace HRMS_Application.Services.WFHManagement
         }
 
         /// <inheritdoc />
-        public async Task<IEnumerable<WfhPolicyDto>> GetWfhPolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? employeeGradeId = null)
+        public async Task<IEnumerable<WfhPolicyDto>> GetWfhPolicyAsync(Guid? companyId = null, int? employeeGradeId = null)
         {
-            var wfhPolicies = await _repository.GetWfhPolicyAsync(companyId, branchId, empTypeId, employeeGradeId);
+            var wfhPolicies = await _repository.GetWfhPolicyAsync(companyId, employeeGradeId);
             return wfhPolicies;
         }
 

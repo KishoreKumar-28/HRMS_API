@@ -66,8 +66,6 @@ namespace HRMS_API.Controllers.WFHManagement
         /// Requires permission: <c>WFHManagement.ViewWfhPolicies</c>
         /// </remarks>
         /// <param name="companyId">Optional company identifier to filter by.</param>
-        /// <param name="branchId">Optional branch identifier to filter by.</param>
-        /// <param name="empTypeId">Optional employee type identifier to filter by.</param>
         /// <param name="employeeGradeId">Optional employee grade identifier to filter by.</param>
         /// <returns>HTTP 200 with filtered list of WFH policies.</returns>
         /// <response code="200">Returns the filtered list of WFH policies</response>
@@ -75,12 +73,12 @@ namespace HRMS_API.Controllers.WFHManagement
         /// <response code="500">If there was an internal server error</response>
         [HttpGet("filter")]
         [ProducesResponseType(typeof(IEnumerable<WfhPolicyDto>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetFiltered([FromQuery] Guid? companyId, [FromQuery] int? branchId, [FromQuery] int? empTypeId, [FromQuery] int? employeeGradeId)
+        public async Task<IActionResult> GetFiltered([FromQuery] Guid? companyId, [FromQuery] int? employeeGradeId)
         {
             var userId = _user.UserIdInt();
             var canView = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.ViewWfhPolicies);
             if (!canView) return Forbid();
-            var policies = await _wfhPolicyService.GetWfhPolicyAsync(companyId, branchId, empTypeId, employeeGradeId);
+            var policies = await _wfhPolicyService.GetWfhPolicyAsync(companyId, employeeGradeId);
             return Ok(policies);
         }
 
