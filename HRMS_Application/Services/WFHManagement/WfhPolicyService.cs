@@ -8,12 +8,10 @@ namespace HRMS_Application.Services.WFHManagement
     public class WfhPolicyService : IWfhPolicyService
     {
         private readonly IWfhPolicyRepository _repository;
-        private readonly IWfhBalanceService _wfhBalanceService;
 
-        public WfhPolicyService(IWfhPolicyRepository repository, IWfhBalanceService wfhBalanceService)
+        public WfhPolicyService(IWfhPolicyRepository repository)
         {
             _repository = repository;
-            _wfhBalanceService = wfhBalanceService;
         }
 
         /// <inheritdoc />

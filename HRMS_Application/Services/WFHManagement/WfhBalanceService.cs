@@ -7,12 +7,10 @@ namespace HRMS_Application.Services.WFHManagement
     public class WfhBalanceService : IWfhBalanceService
     {
         private readonly IWfhPolicyService _wfhPolicyService;
-        private readonly IWfhBalanceRepository _wfhBalanceRepository;
 
-        public WfhBalanceService(IWfhPolicyService wfhPolicyService, IWfhBalanceRepository wfhBalanceRepository)
+        public WfhBalanceService(IWfhPolicyService wfhPolicyService)
         {
             _wfhPolicyService = wfhPolicyService;
-            _wfhBalanceRepository = wfhBalanceRepository;
         }
 
         public Task<WfhBalanceDto> CreateWfhBalanceAsync(WfhBalanceDto wfhBalanceDto)
