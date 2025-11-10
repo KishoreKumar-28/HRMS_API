@@ -5,6 +5,6 @@ namespace HRMS_Application.Interfaces.Dashboard
 {
     public interface IDashboardService
     {
-        Task<DashboardResponseDto> GetDashboardAsync(Guid companyId, ClaimsPrincipal user, CancellationToken ct)
+        Task<DashboardResponseDto> GetDashboardAsync(Guid companyId, ClaimsPrincipal user, CancellationToken ct);
     }
 }
