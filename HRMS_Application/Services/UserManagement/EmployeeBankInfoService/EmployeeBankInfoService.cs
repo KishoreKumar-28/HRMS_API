@@ -119,30 +119,21 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
 
             var companyId = createdByUser.CompanyId;
 
-            
-            var config = await _user.GetByCompanyModuleAsync(
-                companyId,
-                null,
-                ModuleConstants.UserManagement,
-                ModuleConstants.EmployeeBankInfo, 
-                ct
-            );
+            var branchId = createdByUser.BranchId;
 
-            string notifTitle = config?.Title ?? "New Employee Bank Information Submitted";
-            string notifMessage = config?.Description
-                ?? $"{createdByUser.UserName} has submitted new bank details for HR verification.";
-            string notifAction = config?.Action ?? NotificationActions.WORKFORCE_PENDING_APPROVALS;
-
-            
             var hrUserIds = await _user.GetHrUserIdsAsync(companyId, ct);
 
             if (hrUserIds != null && hrUserIds.Any())
-            {
+            {                
                 await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.EmployeeBankInfo,
                     hrUserIds,
-                    notifTitle,
-                    notifMessage,
-                    notifAction,
+                    "New Employee Bank Information Submitted",
+                    $"{createdByUser.UserName} has submitted new bank details for HR verification.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
                     entity.BankInfoId.ToString(),
                     ct
                 );
@@ -236,32 +227,24 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
             await _repo.UpdateAsync(entity, ct);
 
             var updatedByUser = await _userRepo.GetUserByIdAsync(userId, ct)
-        ?? throw new KeyNotFoundException("Updated by user not found.");
+                ?? throw new KeyNotFoundException("Updated by user not found.");
 
             var companyId = updatedByUser.CompanyId;
-            
-            var config = await _user.GetByCompanyModuleAsync(
-                companyId,
-                null,
-                ModuleConstants.UserManagement,
-                ModuleConstants.EmployeeBankInfo,
-                ct
-            );
-
-            string notifTitle = config?.Title ?? "Employee Bank Information Updated";
-            string notifMessage = config?.Description
-                ?? $"{updatedByUser.UserName} has updated their bank information for HR verification.";
-            string notifAction = config?.Action ?? NotificationActions.WORKFORCE_PENDING_APPROVALS;
+            var branchId = updatedByUser.BranchId;
 
             var hrUserIds = await _user.GetHrUserIdsAsync(companyId, ct);
 
             if (hrUserIds != null && hrUserIds.Any())
             {
                 await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.EmployeeBankInfo,
                     hrUserIds,
-                    notifTitle,
-                    notifMessage,
-                    notifAction,
+                    "Employee Bank Information Updated",
+                    $"{updatedByUser.UserName} has updated their bank information for HR verification.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
                     entity.BankInfoId.ToString(),
                     ct
                 );
@@ -274,6 +257,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
             }
 
             AppLogger.Info($"EmployeeBankInfoService.UpdateEmployeeBankInfo | Id={dto.BankInfoId} User={userId}");
+
         }
                
 
@@ -386,29 +370,21 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
                 ?? throw new KeyNotFoundException("Updated user not found.");
 
             var companyId = updatedBy.CompanyId;
-            
-            var config = await _user.GetByCompanyModuleAsync(
-                companyId,
-                null,
-                ModuleConstants.UserManagement,
-                ModuleConstants.EmployeeBankInfoHrApprove,
-                ct
-            );
 
-            
-            string notifTitle = config?.Title ?? $"Employee Bank Information {newStatus.StatusAction}";
-            string notifMessage = config?.Description
-                ?? $"Your bank account details have been {newStatus.StatusAction.ToLower()} by {updatedBy.UserName}.";
-            string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
-            
-            await _notificationService.SendNotificationAsync(
-                bankOwner.UserId,
-                notifTitle,
-                notifMessage,
-                notifAction,
+            var branchId = updatedBy.BranchId;
+
+            await _notificationService.SendNotificationsAsync(
+                companyId,
+                branchId,
+                ModuleConstants.UserManagement,
+                ModuleConstants.EmployeeBankInfoHrApprove,  
+                new List<int> { bankOwner.UserId },         
+                $"Employee Bank Information {newStatus.StatusAction}", 
+                $"Your bank account details have been {newStatus.StatusAction.ToLower()} by {updatedBy.UserName}.",
+                NotificationActions.VIEW_PROFILE,  
                 entity.BankInfoId.ToString(),
                 ct
-            );
+                );
 
             AppLogger.Info($"[UpdateEmployeeBankStatus] Notification sent to {bankOwner.UserName} (UserId={bankOwner.UserId})");
             AppLogger.Info($"[UpdateEmployeeBankStatus] BankInfoId={bankInfoId}, Status={newStatus.StatusAction}, UpdatedBy={userId}");

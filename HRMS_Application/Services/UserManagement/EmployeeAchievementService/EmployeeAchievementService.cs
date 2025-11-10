@@ -101,29 +101,21 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
                 ?? throw new KeyNotFoundException("Created by user not found.");
 
             var companyId = createdByUser.CompanyId;
-            
-            var config = await _user.GetByCompanyModuleAsync(
-                companyId,
-                null,
-                ModuleConstants.UserManagement,
-                ModuleConstants.EmployeeAchievement,
-                cancellationToken
-            );
-
-            string notifTitle = config?.Title ?? "New Employee Achievement Submitted";
-            string notifMessage = config?.Description
-                ?? $"{createdByUser.UserName} has submitted a new achievement '{dto.Achievement}' for HR review.";
-            string notifAction = config?.Action ?? NotificationActions.WORKFORCE_PENDING_APPROVALS;
+            var branchId = createdByUser.BranchId;
 
             var hrUserIds = await _user.GetHrUserIdsAsync(companyId, cancellationToken);
-            
+
             if (hrUserIds != null && hrUserIds.Any())
             {
                 await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.EmployeeAchievement,
                     hrUserIds,
-                    notifTitle,
-                    notifMessage,
-                    notifAction,
+                    "New Employee Achievement Submitted",
+                    $"{createdByUser.UserName} has submitted a new achievement '{dto.Achievement}' for HR review.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
                     employeeAchievement.AchievementId.ToString(),
                     cancellationToken
                 );
@@ -136,6 +128,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
             }
 
             AppLogger.Info($"[AddEmployeeAchievement] Employee achievement added successfully. AchievementId={employeeAchievement.AchievementId}");
+
         }
 
         public async Task UpdateEmployeeAchievement(EmployeeAchievementDto dto, int userId, CancellationToken cancellationToken = default)
@@ -208,28 +201,21 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
 
             var companyId = editedByUser.CompanyId;
 
-            var config = await _user.GetByCompanyModuleAsync(
-                companyId,
-                null,
-                ModuleConstants.UserManagement,
-                ModuleConstants.EmployeeAchievement,
-                cancellationToken
-            );
-
-            string notifTitle = config?.Title ?? "Employee Achievement Updated";
-            string notifMessage = config?.Description
-                ?? $"{editedByUser.UserName} has updated the achievement '{dto.Achievement}' for HR review.";
-            string notifAction = config?.Action ?? NotificationActions.WORKFORCE_PENDING_APPROVALS;
+            var branchId = editedByUser.BranchId;
 
             var hrUserIds = await _user.GetHrUserIdsAsync(companyId, cancellationToken);
 
             if (hrUserIds != null && hrUserIds.Any())
             {
                 await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.EmployeeAchievement,
                     hrUserIds,
-                    notifTitle,
-                    notifMessage,
-                    notifAction,
+                    "Employee Achievement Updated",
+                    $"{editedByUser.UserName} has updated the achievement '{dto.Achievement}' for HR review.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
                     existingAchievement.AchievementId.ToString(),
                     cancellationToken
                 );
@@ -337,30 +323,23 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
                 ?? throw new KeyNotFoundException("Updated user not found.");
 
             var companyId = updatedBy.CompanyId;
+            var branchId = updatedBy.BranchId;
 
-            var config = await _user.GetByCompanyModuleAsync(
+            await _notificationService.SendNotificationsAsync(
                 companyId,
-                null,
+                branchId,
                 ModuleConstants.UserManagement,
                 ModuleConstants.EmployeeAchievementHrApprove,
-                cancellationToken
-                );
-
-            string notifTitle = config?.Title ?? $"Employee Achievement {newStatus.StatusAction}";
-            string notifMessage = config?.Description
-                ?? $"Your achievement '{achievement.Achievement}' has been {newStatus.StatusAction.ToLower()} by {updatedBy.UserName}.";
-            string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
-            
-            await _notificationService.SendNotificationAsync(
-                achievementOwner.UserId,
-                notifTitle,
-                notifMessage,
-                notifAction,
+                new List<int> { achievementOwner.UserId },
+                $"Employee Achievement {newStatus.StatusAction}",
+                $"Your achievement '{achievement.Achievement}' has been {newStatus.StatusAction.ToLower()} by {updatedBy.UserName}.",
+                NotificationActions.VIEW_PROFILE,
                 achievement.AchievementId.ToString(),
                 cancellationToken
             );
 
-            AppLogger.Info($"[UpdateEmployeeAchievement] Notification sent to {achievementOwner.UserName} (UserId={achievementOwner.UserId})");
+            AppLogger.Info($"[UpdateEmployeeAchievementStatus] Notification sent to {achievementOwner.UserName} (UserId={achievementOwner.UserId}).");
+
         }
 
         // HR use     
