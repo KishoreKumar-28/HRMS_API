@@ -182,5 +182,25 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
           
             return Ok(result);
         }
+        /// <summary>
+        /// Retrieves a list of all document type master entries, optionally filtered by a specific ID.
+        /// </summary>
+        /// <param name="id">Optional unique identifier to filter the document type master list.</param>
+        /// <param name="ct">Cancellation token to cancel the operation.</param>
+        /// <returns>
+        /// Returns 200 OK with the list of document type masters, or 401 Unauthorized if user information in token is invalid.
+        /// </returns>
+        [HttpGet("get-document-type-list-all")]
+        public async Task<IActionResult> GetDocumentTypeMasterListAllAsync(int? id = null, CancellationToken ct = default)
+        {
+            var userId = _user.UserIdInt();
+            if (userId <= 0) return Unauthorized("Invalid user information in token.");
+            
+            // All roles can view
+            var result = await _documentTypeMasterServices.GetDocumentTypeMasterListAllAsync(id, ct);
+
+            return Ok(result);
+        }
+
     }
 }

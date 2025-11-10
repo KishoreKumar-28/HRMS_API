@@ -228,17 +228,29 @@ namespace HRMS_Application.Services.UserManagement
             {
                 Guid companyId = _currentUser.CompanyId();
                 var employeeName = await _repo.GetUserNameByIdAsync((int)dto.UserId,ct);
-                var hrIds = _repo.GetUsersWithPermissionAsync(UserManagementPermissionConstants.HR, companyId);
-                var hrId = hrIds.Result.FirstOrDefault();
-                await _notificationService.SendNotificationAsync(
-                    hrId,
-                    "Approval Request Pending Review",
-                    $"A Membership request has been submitted by {employeeName} to HR on {entity.CreatedAt:dd-MMM-yyyy}.",
-                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
+                var hrIds = await _repo.GetUsersWithPermissionAsync(UserManagementPermissionConstants.HR, companyId);
+               
+                var config = await _currentUser.GetByCompanyModuleAsync(
+               companyId,
+               null,
+               ModuleConstants.UserManagement,
+               ModuleConstants.Membership,
+               ct
+               );
+                string notifTitle = config?.Title ?? "Approval Request Pending Review";
+                string notifMessage = config?.Description
+                    ?? $"A Membership request has been submitted by {employeeName} to HR on {entity.CreatedAt:dd-MMM-yyyy}.";
+                string notifAction = config?.Action ?? NotificationActions.HOME_WHATS_NEW;
+
+                await _notificationService.SendNotificationsAsync(
+                    hrIds,
+                    notifTitle,
+                    notifMessage,
+                    notifAction,
                     entity.MembershipId.ToString(),
                     ct);
 
-                AppLogger.Info($"Notification sent to manager {hrId} for regularization {entity.MembershipId} by {employeeName}");
+                
             }
 
             return true;
@@ -354,15 +366,26 @@ namespace HRMS_Application.Services.UserManagement
                 Guid companyId = _currentUser.CompanyId();
                 var employeeName = await _repo.GetUserNameByIdAsync((int)dto.UserId, ct);
                 var hrIds = await _repo.GetUsersWithPermissionAsync(UserManagementPermissionConstants.HR, companyId, ct);
-               
+
+                var config = await _currentUser.GetByCompanyModuleAsync(
+               companyId,
+               null,
+               ModuleConstants.UserManagement,
+               ModuleConstants.Membership,
+               ct
+               );
+                string notifTitle = config?.Title ?? "Approval Request Pending Review";
+                string notifMessage = config?.Description
+                    ?? $"A Membership request has been submitted by {employeeName} to HR on {entity.CreatedAt:dd-MMM-yyyy}.";
+                string notifAction = config?.Action ?? NotificationActions.HOME_WHATS_NEW;
+
                 await _notificationService.SendNotificationsAsync(
                     hrIds,
-                    "Approval Request Pending Review",
-                    $"A Membership request has been submitted by {employeeName} to HR on {entity.EditedAt:dd-MMM-yyyy}.",
-                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
+                    notifTitle,
+                    notifMessage,
+                    notifAction,
                     entity.MembershipId.ToString(),
                     ct);
-
                 AppLogger.Info($"Notification sent to manager  for regularization {entity.MembershipId} by {employeeName}");
             }
             return true;

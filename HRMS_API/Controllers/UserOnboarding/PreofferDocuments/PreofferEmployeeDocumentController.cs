@@ -207,7 +207,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                 return Unauthorized("Invalid user information in token.");
           
             var loggedCompanyId = _user.CompanyId();
-            var isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, ct);
+            var isSuperAdmin = await _permissionValidator.IsSuperAdmin(loggedUserId, ct);
             if (isSuperAdmin)
                 return await GetByEmployeeAsyncInternal(userId, ct);
             else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct) ||
@@ -220,7 +220,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                     throw new ForbiddenException("You can only view Pre-offer documents for your assigned company.");
                 return await GetByEmployeeAsyncInternal(userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsOwn, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsOwn, ct))
             {
                 if (userId != loggedUserId)
                     throw new ForbiddenException("You can only update your own pre-offer employee documents.");

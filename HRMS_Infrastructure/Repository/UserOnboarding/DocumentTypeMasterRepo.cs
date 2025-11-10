@@ -24,7 +24,21 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
             _context = context;
             _auditRepository = auditRepository;
         }
+        public IQueryable<DocumentTypeMaster> GetDocumentTypeMastersIdQueryable(
+            int? id = null,
+            CancellationToken ct = default)
+        {
+            var query = _context.DocumentTypeMasters
+                .AsNoTracking()
+                .Include(d => d.CreatedByNavigation)
+                .Include(d => d.EditedByNavigation)
+                .AsQueryable();
 
+            if (id.HasValue)
+                query = query.Where(d => d.DocumentTypeMasterId == id);
+
+            return query;
+        }
 
         public IQueryable<DocumentTypeMaster> GetDocumentTypeMastersQueryable(
             string? searchText = null,
@@ -103,6 +117,8 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x => x.DocumentTypeMasterName.ToLower() == name.ToLower(), ct);
         }
+
+
 
     }
 }
