@@ -43,10 +43,10 @@ namespace HRMS_Application.Services.WFHManagement
                 .Replace("{{ToDate}}", wfhTransaction.ToDate.ToString("dd-MM-yyyy"))
                 .Replace("{{EmployeeName}}", employee.UserName);
             string action = notificationConfigData.Action;
-            string entityId = wfhTransaction.WfhtransactionId.ToString();
+            string entityId = wfhTransaction.WfhTransactionId.ToString();
 
             await _notificationService.SendNotificationAsync(sendTo, title, message, action, entityId, default);
-            AppLogger.Info($"Notification sent to manager {manager.UserId} for WFH request {wfhTransaction.WfhtransactionId}");
+            AppLogger.Info($"Notification sent to manager {manager.UserId} for WFH request {wfhTransaction.WfhTransactionId}");
         }
 
         public async Task NotifyWfhApplicationResponse(WfhTransactionDto wfhTransaction)
@@ -66,10 +66,10 @@ namespace HRMS_Application.Services.WFHManagement
                 .Replace("{{ToDate}}", wfhTransaction.ToDate.ToString("dd-MM-yyyy"))
                 .Replace("{{WFHStatus}}", wfhTransaction.StatusName ?? string.Empty);
             string action = notificationConfigData.Action;
-            string entityId = wfhTransaction.WfhtransactionId.ToString();
+            string entityId = wfhTransaction.WfhTransactionId.ToString();
 
             await _notificationService.SendNotificationAsync(sendTo, title, message, action, entityId, default);
-            AppLogger.Info($"Notification sent to employee {employee.UserId} for WFH request {wfhTransaction.WfhtransactionId}");
+            AppLogger.Info($"Notification sent to employee {employee.UserId} for WFH request {wfhTransaction.WfhTransactionId}");
         }
     }
 }

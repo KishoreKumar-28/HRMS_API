@@ -60,7 +60,7 @@ namespace HRMS_Application.Services.WFHManagement
             var managerName = managerDetails.UserName;
             var employeeName = empData.Name ?? employeeDetails.UserName;
             var wfhDates = FormatWfhDates(wfhTransactionDto.FromDate, wfhTransactionDto.ToDate);
-            var encodedId = Convert.ToBase64String(BitConverter.GetBytes(wfhTransactionDto.WfhtransactionId));
+            var encodedId = Convert.ToBase64String(BitConverter.GetBytes(wfhTransactionDto.WfhTransactionId));
             var approvalUrl = $"{_wfhBaseUrl}?transactionId={encodedId}";
 
             var bodyHtmlEmailConfig = wfhApprovalTemplate.Body
@@ -68,7 +68,7 @@ namespace HRMS_Application.Services.WFHManagement
                 .Replace("{{EmployeeName}}", employeeName)
                 .Replace("{{WFHDates}}", wfhDates)
                 .Replace("{{ApprovalUrl}}", approvalUrl)
-                .Replace("{{WFHReason}}", wfhTransactionDto.Wfhreason);
+                .Replace("{{WFHReason}}", wfhTransactionDto.WfhReason);
 
             if (string.IsNullOrWhiteSpace(toEmail))
                 return false;
@@ -114,7 +114,7 @@ namespace HRMS_Application.Services.WFHManagement
                 .Replace("{{UserName}}", toEmployeeName)
                 .Replace("{{WFHDates}}", wfhDates)
                 .Replace("{{WFHStatus}}", statusText)
-                .Replace("{{WFHReason}}", wfhTransactionDto.Wfhreason);
+                .Replace("{{WFHReason}}", wfhTransactionDto.WfhReason);
 
             if (string.IsNullOrWhiteSpace(toEmail))
                 return false;
