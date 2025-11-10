@@ -41,5 +41,17 @@ namespace HRMS_Application.Interfaces.Notifications
                     CancellationToken ct);
         Task MarkAsReadAsync(int id, CancellationToken ct);
         Task MarkAllAsReadAsync(CancellationToken ct);
+
+        Task<List<int>> SendNotificationsAsync(
+            Guid companyId,
+            int? branchId,
+            string moduleName,
+            string? subModuleName,
+            List<int> userIds,
+            string title,
+            string message,
+            string action,
+            string entityId,
+            CancellationToken ct);
     }
 }
