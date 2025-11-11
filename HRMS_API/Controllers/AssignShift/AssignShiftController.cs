@@ -134,16 +134,17 @@ namespace HRMS_API.Controllers.AssignShiftController
         /// <summary>
         /// Retrieve assigned shifts based on various filters.
         /// </summary>
+
         [HttpGet]
         public async Task<IActionResult> Get(
-            [FromQuery] int? assignShiftId,
-            [FromQuery] string? searchTerm,
-            [FromQuery] int? employeeId,
-            [FromQuery] DateOnly? fromDate,
-            [FromQuery] DateOnly? toDate,
-            [FromQuery] int pageNumber = 1,
-            [FromQuery] int pageSize = 10,
-            CancellationToken cancellationToken = default)
+        [FromQuery] int? assignShiftId,
+        [FromQuery] string? searchTerm,
+        [FromQuery] int? employeeId,
+        [FromQuery] DateOnly? fromDate,
+        [FromQuery] DateOnly? toDate,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 10,
+        CancellationToken cancellationToken = default)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
@@ -191,6 +192,7 @@ namespace HRMS_API.Controllers.AssignShiftController
                 }
             });
         }
+
 
         /// <summary>
         /// Delete a shift assignment.

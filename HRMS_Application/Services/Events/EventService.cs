@@ -38,12 +38,10 @@ namespace HRMS_Application.Services.Events
             Guard.NotNull(dto, nameof(dto));
 
             bool isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, cancellationToken);
-            bool isHR = await _currentUser.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken); // HR permission check
+            bool isHR = await _currentUser.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken);
 
             if (!isSuperAdmin && !isHR)
-            {
                 throw new UnauthorizedAccessException("Only Super Admin and HR Manager can create events.");
-            }
 
             List<Guid> companyIds = new();
             List<short> branchIds = new();
@@ -51,9 +49,7 @@ namespace HRMS_Application.Services.Events
             if (isSuperAdmin)
             {
                 if (dto.CompanyIds == null || dto.BranchIds == null || !dto.CompanyIds.Any() || !dto.BranchIds.Any())
-                {
-                    throw new ValidationException("CompanyIds and BranchIds are required for Super Admin users and cannot be empty.");
-                }
+                    throw new ValidationException("CompanyIds and BranchIds are required for Super Admin users.");
 
                 companyIds = dto.CompanyIds;
                 branchIds = dto.BranchIds;
@@ -66,21 +62,11 @@ namespace HRMS_Application.Services.Events
                 companyIds.Add(userCompany);
                 branchIds.Add(userBranch);
 
-                // HR Manager may optionally override the branch
                 if (dto.BranchIds != null && dto.BranchIds.Any())
-                {
                     branchIds.AddRange(dto.BranchIds.Select(b => (short)b));
-                }
             }
 
-            // If ToDate is provided and is in the past, set IsActive to false
-            bool isActive = true;
-            if (dto.ToDate.HasValue && dto.ToDate.Value < DateOnly.FromDateTime(DateTime.UtcNow))
-            {
-                isActive = false;
-            }
-
-            var createdEventIds = new List<int>();
+            bool isActive = !(dto.ToDate.HasValue && dto.ToDate.Value < DateOnly.FromDateTime(DateTime.UtcNow));
 
             var entity = new Event
             {
@@ -91,10 +77,13 @@ namespace HRMS_Application.Services.Events
                 Description = dto.Description,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
-                IsActive = isActive, 
+                IsActive = isActive,
                 MediaUrl = dto.MediaUrl,
-                FromDate = dto.FromDate,  
-                ToDate = dto.ToDate 
+                FromDate = dto.FromDate,
+                ToDate = dto.ToDate,
+
+                // ✅ Store role
+                CreatedByRole = isSuperAdmin ? "SuperAdmin" : "HRManager"
             };
 
             await _repo.AddEvent(entity, cancellationToken);
@@ -110,11 +99,8 @@ namespace HRMS_Application.Services.Events
                 BranchId = branchIds.FirstOrDefault()
             }, cancellationToken);
 
-            AppLogger.Info($"[Service] Event {entity.EventId} created by User={userId} for Company={string.Join(",", companyIds)}, Branch={string.Join(",", branchIds)}");
-
-            createdEventIds.Add(entity.EventId);
-
-            return createdEventIds;
+            AppLogger.Info($"[Service] Event {entity.EventId} created by {entity.CreatedByRole} (User={userId})");
+            return new List<int> { entity.EventId };
         }
 
 
@@ -127,6 +113,12 @@ namespace HRMS_Application.Services.Events
 
             bool isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, cancellationToken);
             bool isHR = await _currentUser.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken);
+
+            if (existing.CreatedByRole == "SuperAdmin" && !isSuperAdmin)
+                throw new UnauthorizedAccessException("Only the Super Admin who created this event can update it.");
+
+            if (existing.CreatedByRole == "HRManager" && (!isHR || existing.CreatedBy != userId))
+                throw new UnauthorizedAccessException("You can only update events you created.");
 
             if (!isSuperAdmin && !isHR)
             {
@@ -173,6 +165,8 @@ namespace HRMS_Application.Services.Events
             existing.IsActive = isActive; 
             existing.EditedBy = userId;
             existing.EditedAt = DateTime.UtcNow;
+            existing.FromDate = dto.FromDate;
+            existing.ToDate = dto.ToDate;   
 
             await _repo.UpdateEvent(existing, cancellationToken);
 
@@ -284,7 +278,8 @@ namespace HRMS_Application.Services.Events
                     CompanyIds = entity.CompanyId,
                     BranchIds = entity.BranchId,
                     FromDate = entity.FromDate,
-                    ToDate = entity.ToDate
+                    ToDate = entity.ToDate,
+                    CreatedByRole = entity.CreatedByRole
                 }).ToList();
         }
 

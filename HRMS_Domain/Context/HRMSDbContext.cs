@@ -179,6 +179,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<MrfstatusHistory> MrfstatusHistories { get; set; }
 
+    public virtual DbSet<MvCaptureAttendance> MvCaptureAttendances { get; set; }
+
     public virtual DbSet<Notification> Notifications { get; set; }
 
     public virtual DbSet<NotificationConfiguration> NotificationConfigurations { get; set; }
@@ -302,7 +304,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_approvechecklist_company");
         });
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AssignShift>(entity =>
         {
             entity.HasKey(e => e.AssignShiftId).HasName("AssignShift_pkey");
@@ -519,6 +521,10 @@ public partial class HRMSDbContext : DbContext
             entity.HasIndex(e => e.ReviewerUserId, "IX_Reg_Reviewer");
 
             entity.HasIndex(e => e.UserId, "IX_Reg_User");
+
+            entity.HasIndex(e => new { e.AttendanceId, e.CreatedAt }, "idx_attendance_reg_attid_createdat")
+                .IsDescending(false, true)
+                .HasFilter("(\"IsActive\" = true)");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
@@ -1777,6 +1783,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.EventId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedByRole).HasMaxLength(255);
             entity.Property(e => e.EventType).HasMaxLength(100);
             entity.Property(e => e.Title).HasMaxLength(200);
 
@@ -2907,6 +2914,25 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.StatusId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("MRFStatusHistory_StatusId_fkey");
+        });
+
+        modelBuilder.Entity<MvCaptureAttendance>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("mv_capture_attendance");
+
+            entity.Property(e => e.AttendanceStatus).HasMaxLength(30);
+            entity.Property(e => e.DepartmentName).HasMaxLength(50);
+            entity.Property(e => e.DesignationName).HasMaxLength(50);
+            entity.Property(e => e.DivisionName).HasMaxLength(50);
+            entity.Property(e => e.EmployeeCode).HasMaxLength(10);
+            entity.Property(e => e.LeaveTypeName).HasMaxLength(50);
+            entity.Property(e => e.RegularizationStatus).HasColumnType("character varying");
+            entity.Property(e => e.ShiftName).HasMaxLength(100);
+            entity.Property(e => e.TotalHours).HasPrecision(5, 2);
+            entity.Property(e => e.UserName).HasMaxLength(200);
+            entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
         });
 
         modelBuilder.Entity<Notification>(entity =>
