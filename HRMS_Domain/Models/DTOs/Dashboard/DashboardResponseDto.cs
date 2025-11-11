@@ -41,9 +41,9 @@
         public List<MonthlyHeadcountTrendDto> HeadcountTrend { get; set; } = [];
 
         /// <summary>
-        /// Gets or sets the strategy metrics. Only available for CEO or elevated roles.
+        /// 
         /// </summary>
-        public StrategyMetricsDto? StrategyMetrics { get; set; } = null;
+        public List<MonthlyBillableVsNonBillableDto>? BillableVsNonBillable { get; set; }  = null;
     }
 
     /// <summary>
@@ -85,6 +85,35 @@
         /// Gets or sets the headcount growth.
         /// </summary>
         public decimal HeadcountGrowth { get; set; }
+
+
+        #region CEO
+        /// <summary>
+        /// Gets or sets the number of total MRFs.
+        /// </summary>
+        public int? TotalMrf { get; set; } = null;
+
+        /// <summary>
+        /// Gets or sets the number of open MRFs.
+        /// </summary>
+        public int? MrfOpen { get; set; } = null;
+
+        /// <summary>
+        /// Gets or sets the number of closed MRFs.
+        /// </summary>
+        public int? MrfClosed { get; set; } = null;
+
+        /// <summary>
+        /// Gets or sets the number of billable resources.
+        /// </summary>
+        public int? BillableResources { get; set; } = null;
+
+        /// <summary>
+        /// Gets or sets the number of non-billable resources.
+        /// </summary>
+        public int? NonBillableResources { get; set; } = null;
+
+        #endregion CEO
     }
 
     /// <summary>
@@ -181,32 +210,6 @@
     }
 
     /// <summary>
-    /// Represents strategy metrics for elevated roles.
-    /// </summary>
-    public sealed class StrategyMetricsDto
-    {
-        /// <summary>
-        /// Gets or sets the number of open MRFs.
-        /// </summary>
-        public int MrfOpen { get; set; }
-
-        /// <summary>
-        /// Gets or sets the number of closed MRFs.
-        /// </summary>
-        public int MrfClosed { get; set; }
-
-        /// <summary>
-        /// Gets or sets the number of billable resources.
-        /// </summary>
-        public int BillableResources { get; set; }
-
-        /// <summary>
-        /// Gets or sets the number of non-billable resources.
-        /// </summary>
-        public int NonBillableResources { get; set; }
-    }
-
-    /// <summary>
     /// Represents a skill and its employee count.
     /// </summary>
     public sealed class SkillCountDto
@@ -220,6 +223,11 @@
         /// Gets or sets the number of employees with the skill.
         /// </summary>
         public int EmployeesCount { get; set; }
+        
+        /// <summary>
+        /// Gets or sets the percentage of employees with the skill.
+        /// </summary>
+        public decimal EmployeesPercentage { get; set; }
     }
 
     /// <summary>
@@ -279,4 +287,36 @@
         /// </summary>
         public int Headcount { get; set; }
     }
+
+    /// <summary>
+    /// Represents monthly billable vs non-billable employee data.
+    /// </summary>
+    public sealed class MonthlyBillableVsNonBillableDto
+    {
+        /// <summary>
+        /// Gets or sets the month (e.g., "Jan", "Feb").
+        /// </summary>
+        public string Month { get; set; } = default!;
+
+        /// <summary>
+        /// Gets or sets the billable employee count.
+        /// </summary>
+        public int BillableCount { get; set; }
+
+        /// <summary>
+        /// Gets or sets the billable employee ratio.
+        /// </summary>
+        public decimal BillableRatio { get; set; }
+
+        /// <summary>
+        /// Gets or sets the non-billable employee count.
+        /// </summary>
+        public int NonBillableCount { get; set; }
+
+        /// <summary>
+        /// Gets or sets the non-billable employee ratio.
+        /// </summary>
+        public decimal NonBillableRatio { get; set; }
+    }
+
 }
