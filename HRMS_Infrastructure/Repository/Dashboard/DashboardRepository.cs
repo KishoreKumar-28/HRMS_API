@@ -251,7 +251,7 @@ namespace HRMS_Infrastructure.Repository.Dashboard
 
             var result = new List<SkillCountDto>();
             var allSkills = await _context.CoreSkills
-                .Select(s => s.SkillName)
+                .Select(s => s.SkillName.ToLower())
                 .Distinct()
                 .ToListAsync(ct);
 
@@ -260,7 +260,7 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                 var skillEntry = skills.FirstOrDefault(s => s.SkillName == skill);
                 result.Add(new SkillCountDto
                 {
-                    SkillName = skill,
+                    SkillName = skill.ToUpper(),
                     EmployeesCount = skillEntry?.EmployeesCount ?? 0
                 });
             }
