@@ -136,8 +136,6 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<HrmsAppMetadatum> HrmsAppMetadata { get; set; }
 
-
-
     public virtual DbSet<IdCardTypeMaster> IdCardTypeMasters { get; set; }
 
     public virtual DbSet<IdentificationDetail> IdentificationDetails { get; set; }
