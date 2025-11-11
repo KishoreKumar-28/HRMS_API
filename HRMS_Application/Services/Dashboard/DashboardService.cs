@@ -8,7 +8,7 @@ namespace HRMS_Application.Services.Dashboard
     public class DashboardService : IDashboardService
     {
         private readonly IDashboardRepository _dashboardRepository;
-        
+
         public DashboardService(IDashboardRepository dashboardRepository)
         {
             _dashboardRepository = dashboardRepository;
@@ -18,41 +18,29 @@ namespace HRMS_Application.Services.Dashboard
         public async Task<DashboardResponseDto> GetDashboardAsync(CurrentUserAccessor user, CancellationToken ct)
         {
             var companyId = user.CompanyId();
+            StrategyMetricsDto? strategyMetrics = null;
 
-            // Retrieve various dashboard data
-            StrategyMetricsDto strategyMetricsData = new();
-
-            var summaryData = await _dashboardRepository.GetSummaryAsync(companyId, ct);
-            var genderDistributionData = await _dashboardRepository.GetGenderDistributionAsync(companyId, ct);
-            var leaveByDepartmentData = await _dashboardRepository.GetLeaveByDepartmentAsync(companyId, ct);
+            var summary = await _dashboardRepository.GetSummaryAsync(companyId, ct);
+            var genderDistribution = await _dashboardRepository.GetGenderDistributionAsync(companyId, ct);
+            var leaveByDepartment = await _dashboardRepository.GetLeaveByDepartmentAsync(companyId, ct);
+            var contractTypes = await _dashboardRepository.GetContractTypeDistributionAsync(companyId, ct);
+            var workforceFlow = await _dashboardRepository.GetMonthlyWorkforceFlowAsync(companyId, ct);
+            var headcountTrend = await _dashboardRepository.GetMonthlyHeadcountTrendAsync(companyId, ct);
 
             if (user.Roles.Contains("CEO"))
             {
-                strategyMetricsData = await _dashboardRepository.GetStrategyMetricsAsync(companyId, ct);
-
-                // add a mock strategyMetricsData
-                strategyMetricsData = new StrategyMetricsDto
-                {
-                    MrfOpen = 15,
-                    MrfClosed = 10,
-                    BillableResources = 50,
-                    NonBillableResources = 20,
-                    SkillsMatrix = new()
-                    {
-                        new() { Skill = "C#", EmployeesCount = 30 },
-                        new() { Skill = "Java", EmployeesCount = 20 },
-                        new() { Skill = "Python", EmployeesCount = 15 },
-                        new() { Skill = "JavaScript", EmployeesCount = 25 }
-                    }
-                };
+                strategyMetrics = await _dashboardRepository.GetStrategyMetricsAsync(companyId, ct);
             }
 
             return new DashboardResponseDto
             {
-                Summary = summaryData,
-                GenderDistribution = genderDistributionData,
-                LeaveByDepartment = leaveByDepartmentData,
-                StrategyMetrics = strategyMetricsData
+                Summary = summary,
+                GenderDistribution = genderDistribution,
+                LeaveByDepartment = leaveByDepartment,
+                ContractTypes = contractTypes,
+                WorkforceFlow = workforceFlow,
+                HeadcountTrend = headcountTrend,
+                StrategyMetrics = strategyMetrics
             };
         }
     }

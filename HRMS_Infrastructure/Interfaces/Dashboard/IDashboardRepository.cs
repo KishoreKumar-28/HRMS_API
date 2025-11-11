@@ -8,14 +8,6 @@ namespace HRMS_Infrastructure.Interfaces.Dashboard
     public interface IDashboardRepository
     {
         /// <summary>
-        /// Asynchronously retrieves comprehensive dashboard data for the specified company.
-        /// </summary>
-        /// <param name="companyId">The unique identifier of the company.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>A <see cref="DashboardResponseDto"/> containing various HR metrics and statistics.</returns>
-        Task<DashboardResponseDto> GetDashboardAsync(Guid companyId, CancellationToken ct);
-
-        /// <summary>
         /// Gets a summary of key HR metrics for the specified company.
         /// </summary>
         /// <param name="companyId">The unique identifier of the company.</param>

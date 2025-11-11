@@ -16,28 +16,6 @@ namespace HRMS_Infrastructure.Repository.Dashboard
         }
 
         /// <inheritdoc />
-        public async Task<DashboardResponseDto> GetDashboardAsync(Guid companyId, CancellationToken ct)
-        {
-            var summary = await GetSummaryAsync(companyId, ct);
-            var genderDistribution = await GetGenderDistributionAsync(companyId, ct);
-            var leaveByDepartment = await GetLeaveByDepartmentAsync(companyId, ct);
-            var contractTypes = await GetContractTypeDistributionAsync(companyId, ct);
-            var workforceFlow = await GetMonthlyWorkforceFlowAsync(companyId, ct);
-            var headcountTrend = await GetMonthlyHeadcountTrendAsync(companyId, ct);
-            var strategyMetrics = await GetStrategyMetricsAsync(companyId, ct);
-            return new DashboardResponseDto
-            {
-                Summary = summary,
-                GenderDistribution = genderDistribution,
-                LeaveByDepartment = leaveByDepartment,
-                ContractTypes = contractTypes,
-                WorkforceFlow = workforceFlow,
-                HeadcountTrend = headcountTrend,
-                StrategyMetrics = strategyMetrics
-            };
-        }
-
-        /// <inheritdoc />
         public async Task<GenderDistributionDto> GetGenderDistributionAsync(Guid companyId, CancellationToken ct)
         {
             var users = await _context.Users
@@ -118,11 +96,17 @@ namespace HRMS_Infrastructure.Repository.Dashboard
             // TODO: Implement actual logic as needed
             return new StrategyMetricsDto
             {
-                MrfOpen = 0,
-                MrfClosed = 0,
-                BillableResources = 0,
-                NonBillableResources = 0,
-                SkillsMatrix = []
+                MrfOpen = 15,
+                MrfClosed = 10,
+                BillableResources = 50,
+                NonBillableResources = 20,
+                SkillsMatrix = new()
+                    {
+                        new() { Skill = "C#", EmployeesCount = 30 },
+                        new() { Skill = "Java", EmployeesCount = 20 },
+                        new() { Skill = "Python", EmployeesCount = 15 },
+                        new() { Skill = "JavaScript", EmployeesCount = 25 }
+                    }
             };
         }
 
@@ -176,11 +160,11 @@ namespace HRMS_Infrastructure.Repository.Dashboard
         /// <inheritdoc />
         public async Task<List<ContractTypeDistributionDto>> GetContractTypeDistributionAsync(Guid companyId, CancellationToken ct)
         {
-            // Group users by contract type (EmpType)
             var users = await _context.Users
                 .Where(u => u.CompanyId == companyId && u.IsActive == true)
                 .Include(u => u.EmpType)
                 .ToListAsync(ct);
+
             var result = users
                 .GroupBy(u => u.EmpType?.EmpTypeName ?? "Unknown")
                 .Select(g => new ContractTypeDistributionDto
@@ -189,6 +173,7 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                     EmployeeCount = g.Count()
                 })
                 .ToList();
+
             return result;
         }
 
@@ -201,7 +186,9 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                 .Select(i => now.AddMonths(-i))
                 .OrderBy(d => d)
                 .ToList();
+
             var result = new List<MonthlyWorkforceFlowDto>();
+
             foreach (var month in months)
             {
                 var monthName = month.ToString("MMM");
@@ -216,19 +203,21 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                     Exits = exits
                 });
             }
+
             return result;
         }
 
         /// <inheritdoc />
         public async Task<List<MonthlyHeadcountTrendDto>> GetMonthlyHeadcountTrendAsync(Guid companyId, CancellationToken ct)
         {
-            // Count active employees per month
             var now = DateTime.UtcNow;
             var months = Enumerable.Range(0, 12)
                 .Select(i => now.AddMonths(-i))
                 .OrderBy(d => d)
                 .ToList();
+
             var result = new List<MonthlyHeadcountTrendDto>();
+
             foreach (var month in months)
             {
                 var monthName = month.ToString("MMM");
@@ -239,6 +228,7 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                     Headcount = headcount
                 });
             }
+
             return result;
         }
     }
