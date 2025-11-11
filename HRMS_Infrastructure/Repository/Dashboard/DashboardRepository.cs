@@ -89,22 +89,25 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                 .ThenInclude(e => e.Department)
                 .ToListAsync(ct);
 
-            var result = deptNames.Select(dept => {
+            var result = new List<DepartmentLeaveDto>();
+            foreach (var dept in deptNames)
+            {
                 var deptLeaves = leaves.Where(l => l.Emp.Department?.DepartmentName == dept);
                 int onLeaveToday = deptLeaves.Count(l => l.FromDate <= today && l.ToDate >= today);
                 int onLeaveWeek = deptLeaves.Count(l => l.FromDate <= today && l.ToDate >= weekStart);
                 int onLeaveMonth = deptLeaves.Count(l => l.FromDate <= today && l.ToDate >= monthStart);
+
                 int totalDeptEmployees = await _context.Users.CountAsync(u => u.CompanyId == companyId && u.Department != null && u.Department.DepartmentName == dept && u.IsActive == true, ct);
 
-                return new DepartmentLeaveDto
+                result.Add(new DepartmentLeaveDto
                 {
                     Department = dept,
                     LeaveRatioToday = totalDeptEmployees > 0 ? Math.Round((decimal)onLeaveToday / totalDeptEmployees * 100, 2) : 0,
                     LeaveRatioWeek = totalDeptEmployees > 0 ? Math.Round((decimal)onLeaveWeek / totalDeptEmployees * 100, 2) : 0,
                     LeaveRatioMonth = totalDeptEmployees > 0 ? Math.Round((decimal)onLeaveMonth / totalDeptEmployees * 100, 2) : 0,
                     OnLeave = onLeaveToday
-                };
-            }).ToList();
+                });
+            }
 
             return result;
         }
