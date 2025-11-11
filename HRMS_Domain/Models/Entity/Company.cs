@@ -77,6 +77,8 @@ public partial class Company
 
     public virtual ICollection<PreofferCompanyDocument> PreofferCompanyDocuments { get; set; } = new List<PreofferCompanyDocument>();
 
+    public virtual ICollection<PreofferTemplate> PreofferTemplates { get; set; } = new List<PreofferTemplate>();
+
     public virtual ICollection<QuarterMaster> QuarterMasters { get; set; } = new List<QuarterMaster>();
 
     public virtual ICollection<RelocationAllowance> RelocationAllowances { get; set; } = new List<RelocationAllowance>();
@@ -92,4 +94,6 @@ public partial class Company
     public virtual ICollection<Team> Teams { get; set; } = new List<Team>();
 
     public virtual ICollection<User> Users { get; set; } = new List<User>();
+
+    
 }

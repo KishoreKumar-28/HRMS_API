@@ -1,4 +1,6 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 
@@ -177,6 +179,7 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<MrfstatusHistory> MrfstatusHistories { get; set; }
 
+    
     public virtual DbSet<Notification> Notifications { get; set; }
 
     public virtual DbSet<NotificationConfiguration> NotificationConfigurations { get; set; }
@@ -200,6 +203,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<PreofferCompanyDocument> PreofferCompanyDocuments { get; set; }
 
     public virtual DbSet<PreofferEmployeeDocument> PreofferEmployeeDocuments { get; set; }
+
+    public virtual DbSet<PreofferTemplate> PreofferTemplates { get; set; }
 
     public virtual DbSet<PreviousEmployment> PreviousEmployments { get; set; }
 
@@ -252,7 +257,7 @@ public partial class HRMSDbContext : DbContext
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -272,7 +277,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
@@ -511,6 +516,10 @@ public partial class HRMSDbContext : DbContext
             entity.HasIndex(e => e.ReviewerUserId, "IX_Reg_Reviewer");
 
             entity.HasIndex(e => e.UserId, "IX_Reg_User");
+
+            entity.HasIndex(e => new { e.AttendanceId, e.CreatedAt }, "idx_attendance_reg_attid_createdat")
+                .IsDescending(false, true)
+                .HasFilter("(\"IsActive\" = true)");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
@@ -1769,6 +1778,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.EventId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+         
             entity.Property(e => e.EventType).HasMaxLength(100);
             entity.Property(e => e.Title).HasMaxLength(200);
 
@@ -2901,6 +2911,7 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("MRFStatusHistory_StatusId_fkey");
         });
 
+        
         modelBuilder.Entity<Notification>(entity =>
         {
             entity.HasKey(e => e.NotificationId).HasName("Notifications_pkey");
@@ -3226,6 +3237,23 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("PreofferEmployeeDocuments_UserId_fkey");
+        });
+
+        modelBuilder.Entity<PreofferTemplate>(entity =>
+        {
+            entity.HasKey(e => e.PreofferId).HasName("PreofferTemplate_pkey");
+
+            entity.ToTable("PreofferTemplate");
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.PreofferTemplates)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PreofferTemplate_Branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.PreofferTemplates)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PreofferTemplate_Company");
         });
 
         modelBuilder.Entity<PreviousEmployment>(entity =>
@@ -3933,6 +3961,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Section).HasColumnName("section");
             entity.Property(e => e.UserName).HasColumnType("character varying");
         });
+
 
         modelBuilder.Entity<Wfhtransaction>(entity =>
         {
