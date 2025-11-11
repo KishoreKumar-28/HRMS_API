@@ -102,6 +102,26 @@ namespace HRMS_Infrastructure.Repository.Dashboard
             var attritionRate = await GetAttritionRateAsync(companyId, ct);
             var headcountGrowth = await GetHeadcountGrowthAsync(companyId, ct);
 
+            // CEO Data
+            var TotalMrf = await _context.Mrfmasters.CountAsync(ct);
+            var MrfOpen = await _context.Mrfmasters
+                .Include(m => m.MrfstatusHistories)
+                .CountAsync(
+                    m => m.CompanyId == companyId &&
+                         m.MrfstatusHistories.Any(h => h.Status.StatusAction == "Open"),
+                    ct);
+
+            var MrfClosed = await _context.Mrfmasters
+                .Include(m => m.MrfstatusHistories)
+                .CountAsync(
+                    m => m.CompanyId == companyId &&
+                         m.MrfstatusHistories.Any(h => h.Status.StatusAction == "Closed"),
+                    ct);
+
+            var monthlyBillableVsNonBillables = await GetMonthlyBillableVsNonBillablesAsync(companyId, ct);
+            var BillableResources = monthlyBillableVsNonBillables.Sum(s => s.BillableCount);
+            var NonBillableResources = monthlyBillableVsNonBillables.Sum(s => s.NonBillableCount);
+
             return new SummaryDto
             {
                 TotalEmployees = totalEmployees,
@@ -110,7 +130,12 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                 RemoteWorkersToday = remoteWorkersToday,
                 ActiveDepartments = activeDepartments,
                 AttritionRate = attritionRate,
-                HeadcountGrowth = headcountGrowth
+                HeadcountGrowth = headcountGrowth,
+                TotalMrf = TotalMrf,
+                MrfOpen = MrfOpen,
+                MrfClosed = MrfClosed,
+                BillableResources = BillableResources,
+                NonBillableResources = NonBillableResources
             };
         }
 
