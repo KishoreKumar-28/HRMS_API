@@ -53,14 +53,14 @@ namespace HRMS_Infrastructure.Repository.Dashboard
         /// <inheritdoc />
         public async Task<StrategyMetricsDto> GetStrategyMetricsAsync(Guid companyId, CancellationToken ct)
         {
-            // Example: fill with zeros, or implement actual logic as needed
+            // TODO: Implement actual logic as needed
             return new StrategyMetricsDto
             {
                 MrfOpen = 0,
                 MrfClosed = 0,
                 BillableResources = 0,
                 NonBillableResources = 0,
-                SkillsMatrix = new List<SkillCountDto>()
+                SkillsMatrix = []
             };
         }
 
