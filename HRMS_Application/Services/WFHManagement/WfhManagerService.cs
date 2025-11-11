@@ -65,13 +65,13 @@ namespace HRMS_Application.Services.WFHManagement
                 return canApply;
 
             // Validate medical document requirement
-            if (applyWfhRequest.IsMedical && string.IsNullOrWhiteSpace(applyWfhRequest.WfhreasonDocument))
+            if (applyWfhRequest.IsMedical && string.IsNullOrWhiteSpace(applyWfhRequest.WfhReasonDocument))
                 return LeaveValidationResult.Invalid("Work from home supporting document is required for medical request.");
 
             string uploadedDocumentUrl = string.Empty;
-            if (applyWfhRequest.IsMedical && !string.IsNullOrWhiteSpace(applyWfhRequest.WfhreasonDocument))
+            if (applyWfhRequest.IsMedical && !string.IsNullOrWhiteSpace(applyWfhRequest.WfhReasonDocument))
             {
-                uploadedDocumentUrl = await _wfhTransactionService.UploadWFHDocumentAsync(applyWfhRequest.WfhreasonDocument, applyWfhRequest.EmpId);
+                uploadedDocumentUrl = await _wfhTransactionService.UploadWFHDocumentAsync(applyWfhRequest.WfhReasonDocument, applyWfhRequest.EmpId);
             }
 
             var wfhTransaction = new WfhTransactionDto
@@ -80,7 +80,7 @@ namespace HRMS_Application.Services.WFHManagement
                 FromDate = applyWfhRequest.FromDate,
                 ToDate = applyWfhRequest.ToDate,
                 NumberOfDays = applyWfhRequest.NumberOfDays,
-                Wfhreason = applyWfhRequest.Wfhreason,
+                WfhReason = applyWfhRequest.WfhReason,
                 Remarks = applyWfhRequest.Remarks,
                 Status = LeaveStatusConstants.Pending,
                 IsMedical = applyWfhRequest.IsMedical,
@@ -108,10 +108,10 @@ namespace HRMS_Application.Services.WFHManagement
                             "Work from Home Request Pending Review",
                             $"A work from home request has been submitted by {employeeDetails.UserName} for {wfhTransaction.FromDate} {wfhTransaction.ToDate}.",
                             NotificationActions.APPROVE_WFH,
-                            wfhTransaction.WfhtransactionId.ToString(),
+                            wfhTransaction.WfhTransactionId.ToString(),
                             new CancellationToken());
 
-            AppLogger.Info($"Notification sent to manager {managerDetails.UserId} for work from home request {wfhTransaction.WfhtransactionId}");
+            AppLogger.Info($"Notification sent to manager {managerDetails.UserId} for work from home request {wfhTransaction.WfhTransactionId}");
 
             await _wfhNotificationService.NotifyWfhApplicationReview(wfhTransaction);
             await _wfhEmailService.SendForApproval(wfhTransaction);
