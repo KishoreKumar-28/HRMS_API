@@ -1,10 +1,19 @@
 ﻿using HRMS_Domain.Models.DTOs.Dashboard;
-using System.Security.Claims;
+using HRMS_Domain.Utilities.JWT;
 
 namespace HRMS_Application.Interfaces.Dashboard
 {
+    /// <summary>
+    /// Provides dashboard-related data for the current user.
+    /// </summary>
     public interface IDashboardService
     {
-        Task<DashboardResponseDto> GetDashboardAsync(Guid companyId, ClaimsPrincipal user, CancellationToken ct);
+        /// <summary>
+        /// Retrieves dashboard data for the specified user.
+        /// </summary>
+        /// <param name="user">The accessor containing current user information.</param>
+        /// <param name="ct">A cancellation token for the async operation.</param>
+        /// <returns>A <see cref="DashboardResponseDto"/> containing dashboard information.</returns>
+        Task<DashboardResponseDto> GetDashboardAsync(CurrentUserAccessor user, CancellationToken ct);
     }
 }
