@@ -306,7 +306,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_approvechecklist_company");
         });
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AssignShift>(entity =>
         {
             entity.HasKey(e => e.AssignShiftId).HasName("AssignShift_pkey");
