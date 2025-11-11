@@ -91,19 +91,6 @@ namespace HRMS_Infrastructure.Repository.Dashboard
         }
 
         /// <inheritdoc />
-        public async Task<StrategyMetricsDto> GetStrategyMetricsAsync(Guid companyId, CancellationToken ct)
-        {
-            // TODO: Implement actual logic as needed
-            return new StrategyMetricsDto
-            {
-                MrfOpen = 15,
-                MrfClosed = 10,
-                BillableResources = 50,
-                NonBillableResources = 20
-            };
-        }
-
-        /// <inheritdoc />
         public async Task<SummaryDto> GetSummaryAsync(Guid companyId, CancellationToken ct)
         {
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -115,6 +102,26 @@ namespace HRMS_Infrastructure.Repository.Dashboard
             var attritionRate = await GetAttritionRateAsync(companyId, ct);
             var headcountGrowth = await GetHeadcountGrowthAsync(companyId, ct);
 
+            // CEO Data
+            var TotalMrf = await _context.Mrfmasters.CountAsync(ct);
+            var MrfOpen = await _context.Mrfmasters
+                .Include(m => m.MrfstatusHistories)
+                .CountAsync(
+                    m => m.CompanyId == companyId &&
+                         m.MrfstatusHistories.Any(h => h.Status.StatusAction == "Open"),
+                    ct);
+
+            var MrfClosed = await _context.Mrfmasters
+                .Include(m => m.MrfstatusHistories)
+                .CountAsync(
+                    m => m.CompanyId == companyId &&
+                         m.MrfstatusHistories.Any(h => h.Status.StatusAction == "Closed"),
+                    ct);
+
+            var monthlyBillableVsNonBillables = await GetMonthlyBillableVsNonBillablesAsync(companyId, ct);
+            var BillableResources = monthlyBillableVsNonBillables.Sum(s => s.BillableCount);
+            var NonBillableResources = monthlyBillableVsNonBillables.Sum(s => s.NonBillableCount);
+
             return new SummaryDto
             {
                 TotalEmployees = totalEmployees,
@@ -123,7 +130,12 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                 RemoteWorkersToday = remoteWorkersToday,
                 ActiveDepartments = activeDepartments,
                 AttritionRate = attritionRate,
-                HeadcountGrowth = headcountGrowth
+                HeadcountGrowth = headcountGrowth,
+                TotalMrf = TotalMrf,
+                MrfOpen = MrfOpen,
+                MrfClosed = MrfClosed,
+                BillableResources = BillableResources,
+                NonBillableResources = NonBillableResources
             };
         }
 
@@ -269,6 +281,113 @@ namespace HRMS_Infrastructure.Repository.Dashboard
             result = result.OrderByDescending(s => s.EmployeesCount).Take(10).ToList();
 
             return result;
+        }
+
+        /// <inheritdoc/>
+        public async Task<List<MonthlyBillableVsNonBillableDto>> GetMonthlyBillableVsNonBillablesAsync(Guid companyId, CancellationToken ct)
+        {
+            // Return mock data for now
+            var mockData = new List<MonthlyBillableVsNonBillableDto>
+            {
+                new MonthlyBillableVsNonBillableDto
+                {
+                    Month = "Jan",
+                    BillableCount = 40,
+                    BillableRatio = 66.7m,
+                    NonBillableCount = 20,
+                    NonBillableRatio = 33.3m
+                },
+                new MonthlyBillableVsNonBillableDto
+                {
+                    Month = "Feb",
+                    BillableCount = 42,
+                    BillableRatio = 68.0m,
+                    NonBillableCount = 20,
+                    NonBillableRatio = 32.0m
+                },
+                new MonthlyBillableVsNonBillableDto
+                {
+                    Month = "Mar",
+                    BillableCount = 45,
+                    BillableRatio = 69.2m,
+                    NonBillableCount = 20,
+                    NonBillableRatio = 30.8m
+                },
+                new MonthlyBillableVsNonBillableDto
+                {
+                    Month = "Apr",
+                    BillableCount = 43,
+                    BillableRatio = 67.2m,
+                    NonBillableCount = 21,
+                    NonBillableRatio = 32.8m
+                },
+                new MonthlyBillableVsNonBillableDto
+                {
+                    Month = "May",
+                    BillableCount = 44,
+                    BillableRatio = 68.8m,
+                    NonBillableCount = 20,
+                    NonBillableRatio = 31.2m
+                },
+                new MonthlyBillableVsNonBillableDto
+                {
+                    Month = "Jun",
+                    BillableCount = 46,
+                    BillableRatio = 70.0m,
+                    NonBillableCount = 20,
+                    NonBillableRatio = 30.0m
+                },
+                new MonthlyBillableVsNonBillableDto
+                {
+                    Month = "Jul",
+                    BillableCount = 47,
+                    BillableRatio = 71.2m,
+                    NonBillableCount = 19,
+                    NonBillableRatio = 28.8m
+                },
+                new MonthlyBillableVsNonBillableDto
+                {
+                    Month = "Aug",
+                    BillableCount = 48,
+                    BillableRatio = 72.0m,
+                    NonBillableCount = 19,
+                    NonBillableRatio = 28.0m
+                },
+                new MonthlyBillableVsNonBillableDto
+                {
+                    Month = "Sep",
+                    BillableCount = 49,
+                    BillableRatio = 73.1m,
+                    NonBillableCount = 18,
+                    NonBillableRatio = 26.9m
+                },
+                new MonthlyBillableVsNonBillableDto
+                {
+                    Month = "Oct",
+                    BillableCount = 50,
+                    BillableRatio = 74.0m,
+                    NonBillableCount = 18,
+                    NonBillableRatio = 26.0m
+                },
+                new MonthlyBillableVsNonBillableDto
+                {
+                    Month = "Nov",
+                    BillableCount = 51,
+                    BillableRatio = 75.0m,
+                    NonBillableCount = 17,
+                    NonBillableRatio = 25.0m
+                },
+                new MonthlyBillableVsNonBillableDto
+                {
+                    Month = "Dec",
+                    BillableCount = 52,
+                    BillableRatio = 76.5m,
+                    NonBillableCount = 16,
+                    NonBillableRatio = 23.5m
+                }
+            };
+
+            return await Task.FromResult(mockData);
         }
     }
 }
