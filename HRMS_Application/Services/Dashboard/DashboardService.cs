@@ -18,7 +18,7 @@ namespace HRMS_Application.Services.Dashboard
         public async Task<DashboardResponseDto> GetDashboardAsync(CurrentUserAccessor user, CancellationToken ct)
         {
             var companyId = user.CompanyId();
-            StrategyMetricsDto? strategyMetrics = null;
+            List<MonthlyBillableVsNonBillableDto>? monthlyBillableVsNonBillable = null;
 
             var summary = await _dashboardRepository.GetSummaryAsync(companyId, ct);
             var genderDistribution = await _dashboardRepository.GetGenderDistributionAsync(companyId, ct);
@@ -30,8 +30,18 @@ namespace HRMS_Application.Services.Dashboard
 
             if (user.Roles.Contains("CEO"))
             {
-                strategyMetrics = await _dashboardRepository.GetStrategyMetricsAsync(companyId, ct);
+                monthlyBillableVsNonBillable = await _dashboardRepository.GetMonthlyBillableVsNonBillablesAsync(companyId, ct);
             }
+            else
+            {
+                summary.TotalMrf = null;
+                summary.MrfOpen = null;
+                summary.MrfClosed = null;
+                summary.BillableResources = null;
+                summary.NonBillableResources = null;
+                monthlyBillableVsNonBillable = null;
+            }
+
 
             return new DashboardResponseDto
             {
@@ -42,7 +52,7 @@ namespace HRMS_Application.Services.Dashboard
                 ContractTypes = contractTypes,
                 WorkforceFlow = workforceFlow,
                 HeadcountTrend = headcountTrend,
-                StrategyMetrics = strategyMetrics
+                BillableVsNonBillable = monthlyBillableVsNonBillable
             };
         }
     }

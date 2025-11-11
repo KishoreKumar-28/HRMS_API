@@ -41,14 +41,6 @@ namespace HRMS_Infrastructure.Interfaces.Dashboard
         Task<List<SkillCountDto>> GetSkillsMatrixAsync(Guid companyId, CancellationToken ct);
 
         /// <summary>
-        /// Gets strategy-related metrics for the specified company.
-        /// </summary>
-        /// <param name="companyId">The unique identifier of the company.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>A <see cref="StrategyMetricsDto"/> containing strategy metrics.</returns>
-        Task<StrategyMetricsDto> GetStrategyMetricsAsync(Guid companyId, CancellationToken ct);
-
-        /// <summary>
         /// Asynchronously calculates the percentage growth in headcount for the specified company over a defined
         /// period.
         /// </summary>
@@ -90,5 +82,13 @@ namespace HRMS_Infrastructure.Interfaces.Dashboard
         /// <param name="ct">Cancellation token.</param>
         /// <returns>A list of <see cref="MonthlyHeadcountTrendDto"/> objects.</returns>
         Task<List<MonthlyHeadcountTrendDto>> GetMonthlyHeadcountTrendAsync(Guid companyId, CancellationToken ct);
+
+        /// <summary>
+        /// Gets the monthly billable vs non-billable employee data for the specified company.
+        /// </summary>
+        /// <param name="companyId">The unique identifier of the company.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>A list of <see cref="MonthlyBillableVsNonBillableDto"/> objects.</returns>
+        Task<List<MonthlyBillableVsNonBillableDto>> GetMonthlyBillableVsNonBillablesAsync(Guid companyId, CancellationToken ct);
     }
 }
