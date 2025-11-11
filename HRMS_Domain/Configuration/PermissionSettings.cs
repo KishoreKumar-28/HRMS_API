@@ -190,6 +190,16 @@ namespace HRMS_Domain.Configuration
         /// Permission to view WFH records of the entire company.
         /// </summary>
         public string WfhViewCompany { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission to manage WFH policies for the entire company.
+        /// </summary>
+        public string ManageWfhPolicies { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission to view WFH policies.
+        /// </summary>
+        public string ViewWfhPolicies { get; set; } = string.Empty;
     }
     public class EmailConfigurationPermission
     {

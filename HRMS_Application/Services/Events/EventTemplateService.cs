@@ -15,16 +15,24 @@ namespace HRMS_Application.Services.Events
     public class EventTemplateService : IEventTemplateService
     {
         private readonly IEventTemplateRepository _repository;
+        private readonly IEventsOptionRepository _repo;
 
-        public EventTemplateService(IEventTemplateRepository repository)
+        public EventTemplateService(IEventTemplateRepository repository, IEventsOptionRepository repo)
         {
             _repository = repository;
+            _repo = repo;
         }
 
         public async Task<int> AddEventTemplateAsync(EventTemplateDto dto, CancellationToken ct = default)
         {
             if (dto.CompanyId == Guid.Empty || string.IsNullOrWhiteSpace(dto.TemplateName) || string.IsNullOrWhiteSpace(dto.TemplateImageUrl))
                 throw new ValidationException("CompanyId, TemplateName, and TemplateImageUrl are required.");
+
+            var eventOption = await _repo.GetByIdAsync(dto.EventsOptionId, ct)
+                ?? throw new KeyNotFoundException($"EventOption with ID {dto.EventsOptionId} not found.");
+
+            if (eventOption.EventOptionName.Equals("On leave today", StringComparison.OrdinalIgnoreCase))
+                throw new ValidationException("Templates cannot be created for 'On leave today' events.");
 
             var entity = new EventTemplate
             {

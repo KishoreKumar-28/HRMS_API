@@ -376,6 +376,12 @@ namespace HRMS_API.Extensions
             services.AddScoped<IWfhNotificationService, WfhNotificationService>();
 
             services.AddScoped<IPreofferApprovalService, PreofferApprovalService>();
+           
+            services.AddScoped<IWfhPolicyRepository, WfhPolicyRepository>();
+            services.AddScoped<IWfhPolicyService, WfhPolicyService>();
+
+            services.AddScoped<IWfhBalanceRepository, WfhBalanceRepository>();
+            services.AddScoped<IWfhBalanceService, WfhBalanceService>();
 
             services.AddScoped<IDashboardRepository, DashboardRepository>();
             services.AddScoped<IDashboardService, DashboardService>();
