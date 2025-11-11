@@ -131,9 +131,9 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Holiday> Holidays { get; set; }
 
-    public virtual DbSet<HrMsAppMetadatum> HrMsAppMetadata { get; set; }
-
     public virtual DbSet<Hrallocation> Hrallocations { get; set; }
+
+
 
     public virtual DbSet<IdCardTypeMaster> IdCardTypeMasters { get; set; }
 
@@ -205,6 +205,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<PreofferEmployeeDocument> PreofferEmployeeDocuments { get; set; }
 
+    public virtual DbSet<PreofferTemplate> PreofferTemplates { get; set; }
+
     public virtual DbSet<PreviousEmployment> PreviousEmployments { get; set; }
 
     public virtual DbSet<PunchModeMaster> PunchModeMasters { get; set; }
@@ -254,11 +256,10 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<WfhTransaction> WfhTransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -304,7 +305,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_approvechecklist_company");
         });
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<AssignShift>(entity =>
         {
             entity.HasKey(e => e.AssignShiftId).HasName("AssignShift_pkey");
@@ -2084,33 +2085,6 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_holidays_editedby");
         });
 
-        modelBuilder.Entity<HrMsAppMetadatum>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("HrMsAppMetadata_pkey");
-
-            entity.Property(e => e.Id).HasColumnName("id");
-            entity.Property(e => e.Applink)
-                .HasMaxLength(255)
-                .HasColumnName("applink");
-            entity.Property(e => e.Createdat)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("createdat");
-            entity.Property(e => e.Os)
-                .HasMaxLength(20)
-                .HasColumnName("os");
-            entity.Property(e => e.Updatedat)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("updatedat");
-            entity.Property(e => e.Versioncode)
-                .HasPrecision(10, 2)
-                .HasColumnName("versioncode");
-            entity.Property(e => e.Versionname)
-                .HasMaxLength(50)
-                .HasColumnName("versionname");
-        });
-
         modelBuilder.Entity<Hrallocation>(entity =>
         {
             entity.HasKey(e => e.AllocationId).HasName("HRAllocation_pkey");
@@ -2148,6 +2122,8 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.Mrfid)
                 .HasConstraintName("fk_mrf");
         });
+
+       
 
         modelBuilder.Entity<IdCardTypeMaster>(entity =>
         {
@@ -3262,6 +3238,23 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("PreofferEmployeeDocuments_UserId_fkey");
         });
 
+        modelBuilder.Entity<PreofferTemplate>(entity =>
+        {
+            entity.HasKey(e => e.PreofferId).HasName("PreofferTemplate_pkey");
+
+            entity.ToTable("PreofferTemplate");
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.PreofferTemplates)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PreofferTemplate_Branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.PreofferTemplates)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PreofferTemplate_Company");
+        });
+
         modelBuilder.Entity<PreviousEmployment>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PreviousEmployment_pkey");
@@ -4077,7 +4070,6 @@ public partial class HRMSDbContext : DbContext
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         OnModelCreatingPartial(modelBuilder);
     }
