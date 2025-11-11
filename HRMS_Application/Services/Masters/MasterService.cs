@@ -1197,7 +1197,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Department with Id {id} not found.");
             }
 
-            // ✅ If not SuperAdmin, check company match
+            
             if (companyId.HasValue && department.CompanyId != companyId.Value)
             {
                 AppLogger.Error($"[Service] Department-Company mismatch. DeptCompany={department.CompanyId}, TokenCompany={companyId}");
@@ -3050,147 +3050,247 @@ namespace HRMS_Application.Services.Masters
 
             return result;
         }
-
-
-
-
-        public async Task AddMenuTransactionAsync(MenuTransactionInDto dto, int userId, CancellationToken ct = default)
+        public async Task<List<RoleMenuResponseDto>> GetRoleMenusAsync(
+     Guid companyId,
+     int? menuId,
+     CancellationToken ct)
         {
-            Console.WriteLine($"[Service] Starting AddMenuTransactionAsync with RoleId={dto.RoleId}, MenuIds={string.Join(",", dto.MenuIds)}");
+            var roles = await _masterRepository.GetRolesAsync(companyId, ct);
 
-            if (dto == null)
-                throw new ArgumentException("MenuTransaction data cannot be null", nameof(dto));
-            if (dto.RoleId <= 0)
-                throw new ArgumentException("RoleId must be provided.", nameof(dto.RoleId));
-            if (dto.MenuIds == null || !dto.MenuIds.Any())
-                throw new ArgumentException("At least one menu entry must be provided.", nameof(dto.MenuIds));
+            List<Menu> rootMenus;
+
+            if (menuId == null || menuId == 0)
+                rootMenus = await _masterRepository.GetAllActiveMenusWithTreeAsync(ct);
+            else
+                rootMenus = await _masterRepository.GetMenuTreeByMenuIdAsync(menuId.Value, ct);
+
+            var response = new List<RoleMenuResponseDto>();
+
+            foreach (var role in roles)
+            {
+                var transactions = await _masterRepository.GetMenuTransactionsAsync(role.RoleId, companyId, ct);
+
+                var allowedMenuIds = transactions.Select(t => t.MenuId).ToHashSet();
+                var allowedMenuIdsClean = allowedMenuIds
+            .Where(id => id.HasValue)
+            .Select(id => id.Value)
+            .ToHashSet();
+
+                var mappedMenus = rootMenus
+                    .Where(m => allowedMenuIdsClean.Contains(m.MenuId))
+                    .Select(m => MapMenuTree(m, allowedMenuIdsClean))
+                    .ToList();
+
+
+                response.Add(new RoleMenuResponseDto
+                {
+                    RoleId = role.RoleId,
+                    RoleName = role.RoleName,
+                    Menus = mappedMenus
+                });
+            }
+
+            return response;
+        }
+
+
+
+        private MenuDtos MapMenuTree(Menu menu, HashSet<int> allowedMenuIds)
+        {
+            return new MenuDtos
+            {
+                MenuId = menu.MenuId,
+                MenuName = menu.MenuName,
+                Path = menu.Path,
+                Children = menu.InverseMenuParent
+                    .Where(c => c.IsActive && allowedMenuIds.Contains(c.MenuId))
+                    .Select(c => MapMenuTree(c, allowedMenuIds))
+                    .ToList()
+            };
+        }
+
+
+
+
+        public async Task AddMenuTransactionAsync(
+    List<MenuTransactionInDto> dtos,
+    int userId,
+    Guid companyId,
+    CancellationToken ct = default)
+        {
+            if (dtos == null || !dtos.Any())
+                throw new ArgumentException("Request payload cannot be empty.", nameof(dtos));
 
             await using var transaction = await _masterRepository.BeginTransactionAsync(ct);
 
             try
             {
-                foreach (var menuId in dto.MenuIds)
+                foreach (var dto in dtos)
                 {
-                    Console.WriteLine($"[Service] Processing MenuId={menuId}");
+                    if (dto.RoleId <= 0)
+                        throw new ArgumentException("RoleId must be provided.", nameof(dto.RoleId));
 
-                    if (menuId <= 0)
-                        throw new ArgumentException("Each MenuId must be greater than zero.", nameof(dto.MenuIds));
+                    if (dto.MenuIds == null || !dto.MenuIds.Any())
+                        throw new ArgumentException("MenuIds must be provided.", nameof(dto.MenuIds));
 
-                    var existing = await _masterRepository.GetMenuTransactionsAsync(
-                        id: menuId,
-                        roleId: dto.RoleId,
-                        companyId: Guid.Empty,
-                        ct: ct
-                    );
-
-                    Console.WriteLine($"[Service] Found {existing.Count()} existing records for RoleId={dto.RoleId}, MenuId={menuId}");
-
-                    if (existing.Any(mt => mt.IsActive))
+                    foreach (var menuId in dto.MenuIds)
                     {
-                        Console.WriteLine($"[Service] Skipping duplicate RoleId={dto.RoleId}, MenuId={menuId}");
-                        continue;
+                        var existing = await _masterRepository.GetMenuTransactionsAsync(
+                            id: menuId,
+                            roleId: dto.RoleId,
+                            companyId: companyId,
+                            ct: ct
+                        );
+
+                        if (existing.Any(mt => mt.IsActive))
+                            continue;
+
+                        var entity = new MenuTransaction
+                        {
+                            RoleId = dto.RoleId,
+                            MenuId = menuId,
+                            CompanyId = companyId,
+                            IsActive = true,
+                            CreatedBy = userId,
+                            CreatedAt = DateTime.UtcNow
+                        };
+
+                        entity = await _masterRepository.AddAsync(entity, ct);
+
+                        var auditId = await _auditRepository.AddAsync(
+                            nameof(MenuTransaction),
+                            entity.MenuTransactionId.ToString(),
+                            oldValue: null,
+                            newValue: JsonSerializer.Serialize(entity),
+                            reasonText: $"Menu Transaction Created for RoleId {dto.RoleId}, MenuId {menuId}",
+                            userId,
+                            ct
+                        );
+
+                        entity.ReasonId = auditId;
+                        await _masterRepository.UpdateAsync(entity, ct);
                     }
-
-                    var entity = new MenuTransaction
-                    {
-                        RoleId = dto.RoleId,
-                        MenuId = menuId,
-                        IsActive = true,
-                        CreatedBy = userId,
-                        CreatedAt = DateTime.UtcNow
-                    };
-
-                    entity = await _masterRepository.AddAsync(entity, ct);
-
-                    Console.WriteLine($"[Service] Added MenuTransaction => ID={entity.MenuTransactionId}");
-
-                    var auditId = await _auditRepository.AddAsync(
-                        nameof(MenuTransaction),
-                        entity.MenuTransactionId.ToString(),
-                        oldValue: null,
-                        newValue: JsonSerializer.Serialize(entity),
-                        reasonText: $"Menu Transaction Created for RoleId {dto.RoleId}, MenuId {menuId}",
-                        userId,
-                        ct
-                    );
-
-                    Console.WriteLine($"[Service] Audit record created => ID={auditId}");
-
-                    entity.ReasonId = auditId;
-                    await _masterRepository.UpdateAsync(entity, ct);
-
-                    Console.WriteLine($"[Service] Updated MenuTransaction with ReasonId={auditId}");
                 }
 
                 await transaction.CommitAsync(ct);
-                Console.WriteLine("[Service] ✅ Transaction committed successfully.");
             }
-            catch (Exception ex)
+            catch
             {
-                Console.WriteLine($"[Service] ❌ Exception occurred: {ex.Message}");
                 await transaction.RollbackAsync(ct);
-                Console.WriteLine("[Service] Transaction rolled back.");
                 throw;
             }
         }
 
 
 
-        public async Task<bool> UpdateMenuTransactionAsync(short roleId, MenuTransactionInDto dto, int userId, CancellationToken ct = default)
+        public async Task<bool> UpdateMenuTransactionAsync(
+        List<MenuTransactionInDto> dtos,
+        int userId,
+        Guid companyId,                // ✅ now passed from controller
+        CancellationToken ct = default)
         {
-            if (dto == null)
-                throw new ArgumentNullException(nameof(dto));
+            if (dtos == null || !dtos.Any())
+                throw new ArgumentException("Payload cannot be empty.", nameof(dtos));
 
-            if (dto.MenuIds == null || !dto.MenuIds.Any())
-                throw new ArgumentException("At least one MenuId must be provided.", nameof(dto.MenuIds));
+            await using var transaction = await _masterRepository.BeginTransactionAsync(ct);
 
-            // Fetch existing transactions for the role
-            var existingTransactions = await _masterRepository.GetMenuTransactionsAsync(
-                id: null,
-                roleId: dto.RoleId,
-                companyId: Guid.Empty, // pass Guid.Empty since companyId is not needed here
-                ct: ct
-            );
-
-            // Deactivate old MenuTransactions for this role
-            foreach (var old in existingTransactions.Where(x => x.IsActive))
+            try
             {
-                old.IsActive = false;
-                old.EditedBy = userId;
-                old.EditedAt = DateTime.UtcNow;
-                await _masterRepository.UpdateAsync(old, ct);
-            }
-
-            // Add new menu transactions
-            foreach (var menuId in dto.MenuIds)
-            {
-                var entity = new MenuTransaction
+                foreach (var dto in dtos)
                 {
-                    RoleId = dto.RoleId,
-                    MenuId = menuId,
-                    IsActive = true,
-                    CreatedBy = userId,
-                    CreatedAt = DateTime.UtcNow
-                };
+                    if (dto.RoleId <= 0)
+                        throw new ArgumentException("RoleId is required.");
 
-                await _masterRepository.AddAsync(entity, ct);
+                    if (dto.MenuIds == null || !dto.MenuIds.Any())
+                        throw new ArgumentException("MenuIds must be provided for update.", nameof(dto.MenuIds));
 
-                var auditId = await _auditRepository.AddAsync(
-                    nameof(MenuTransaction),
-                    entity.MenuTransactionId.ToString(),
-                    oldValue: null,
-                    newValue: JsonSerializer.Serialize(entity),
-                    reasonText: "Menu Transaction Updated",
-                    userId,
-                    ct
-                );
+                    var existing = await _masterRepository.GetMenuTransactionsAsync(
+                        id: null,
+                        roleId: dto.RoleId,
+                        companyId: companyId,          // ✅ use companyId for filtering
+                        ct: ct
+                    );
 
-                entity.ReasonId = auditId;
-                await _masterRepository.UpdateAsync(entity, ct);
+                    // Deactivate old
+                    var toDeactivate = existing
+                        .Where(x => x.IsActive && !dto.MenuIds.Contains((int)x.MenuId))
+                        .ToList();
+
+                    foreach (var old in toDeactivate)
+                    {
+                        old.IsActive = false;
+                        old.EditedBy = userId;
+                        old.EditedAt = DateTime.UtcNow;
+
+                        await _masterRepository.UpdateAsync(old, ct);
+
+                        await _auditRepository.AddAsync(
+                            nameof(MenuTransaction),
+                            old.MenuTransactionId.ToString(),
+                            oldValue: JsonSerializer.Serialize(old),
+                            newValue: null,
+                            reasonText: $"Menu Deactivated for RoleId {dto.RoleId}, MenuId {old.MenuId}",
+                            userId,
+                            ct
+                        );
+                    }
+
+                    // Activate / Create new
+                    foreach (var menuId in dto.MenuIds)
+                    {
+                        var active = existing.FirstOrDefault(x => x.MenuId == menuId && x.IsActive);
+                        if (active != null)
+                            continue;
+
+                        var entity = existing.FirstOrDefault(x => x.MenuId == menuId);
+
+                        if (entity == null)
+                        {
+                            entity = new MenuTransaction
+                            {
+                                RoleId = dto.RoleId,
+                                MenuId = menuId,
+                                CompanyId = companyId,
+                                IsActive = true,
+                                CreatedBy = userId,
+                                CreatedAt = DateTime.UtcNow
+                            };
+
+                            entity = await _masterRepository.AddAsync(entity, ct);
+                        }
+                        else
+                        {
+                            entity.IsActive = true;
+                            entity.EditedBy = userId;
+                            entity.EditedAt = DateTime.UtcNow;
+                            await _masterRepository.UpdateAsync(entity, ct);
+                        }
+
+                        var auditId = await _auditRepository.AddAsync(
+                            nameof(MenuTransaction),
+                            entity.MenuTransactionId.ToString(),
+                            oldValue: null,
+                            newValue: JsonSerializer.Serialize(entity),
+                            reasonText: $"Menu Activated for RoleId {dto.RoleId}, MenuId {menuId}",
+                            userId,
+                            ct
+                        );
+
+                        entity.ReasonId = auditId;
+                        await _masterRepository.UpdateAsync(entity, ct);
+                    }
+                }
+
+                await transaction.CommitAsync(ct);
+                return true;
             }
-
-            return true;
+            catch
+            {
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
+
 
 
         public async Task<bool> DeleteMenuTransactionsByRoleAsync(short roleId, int userId, Guid companyId, CancellationToken ct = default)

@@ -1,8 +1,10 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
@@ -29,13 +31,19 @@ namespace HRMS_Application.Services.UserManagement
        private readonly HRMSDbContext _context;
         private readonly IStatusRepository _statusRepository;
         private readonly IMasterRepo _masterRepo;
-        public PreviousEmploymentService(IPreviousEmployment previousEmploymentRepo, IAuditRepository auditRepository, HRMSDbContext context,IStatusRepository statusRepository,IMasterRepo masterRepo)
+        private readonly CurrentUserAccessor _user;
+        private readonly INotificationService _notificationService;
+        private readonly IUserManagementService _userRepo;
+        public PreviousEmploymentService(IPreviousEmployment previousEmploymentRepo, IAuditRepository auditRepository, HRMSDbContext context,IStatusRepository statusRepository,IMasterRepo masterRepo, CurrentUserAccessor currentUserAccessor, INotificationService notificationService, IUserManagementService userManagementService)
         {
             _repo = previousEmploymentRepo;
             _auditRepo = auditRepository;
            _context = context;
             _statusRepository = statusRepository;
             _masterRepo = masterRepo;
+            _user = currentUserAccessor;
+            _notificationService = notificationService;
+            _userRepo = userManagementService;
         }
 
         public async Task<PagedResult<PreviousEmploymentDto>> GetPreviousEmploymentsAsync(
@@ -129,15 +137,20 @@ namespace HRMS_Application.Services.UserManagement
             };
         }
 
-        public async Task<bool> CreatePreviousEmploymentAsync(PreviousEmploymentInDto dto, int userId, CancellationToken ct = default)
+        public async Task<bool> CreatePreviousEmploymentAsync(
+     PreviousEmploymentInDto dto,
+     int userId,
+     CancellationToken ct = default)
         {
-            // Fetch the Pending status
-            var status = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
-                         ?? throw new Exception("Pending status not found.");
-            var effectiveUserId = dto.UserId > 0
-    ? dto.UserId
-    : userId;
-            // Create entity
+            // 1. Get Pending status
+            var status = await _context.Statuses
+                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+                ?? throw new Exception("Pending status not found.");
+
+            // Determine the target user
+            var effectiveUserId = dto.UserId > 0 ? dto.UserId : userId;
+
+            // 2. Create entity
             var entity = new PreviousEmployment
             {
                 UserId = effectiveUserId,
@@ -156,10 +169,10 @@ namespace HRMS_Application.Services.UserManagement
                 IsActive = true
             };
 
-            // Save entity
+            // 3. Save entity
             await _repo.AddAsync(entity, ct);
 
-            // Prepare audit-safe DTO (no navigation props)
+            // 4. Create audit snapshot (navigation properties removed)
             var auditData = new
             {
                 entity.Id,
@@ -179,7 +192,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.CreatedAt
             };
 
-            // Add audit entry
+            // 5. Add audit entry
             var reasonId = await _auditRepo.AddAsync(
                 nameof(PreviousEmployment),
                 entity.Id.ToString(),
@@ -190,24 +203,50 @@ namespace HRMS_Application.Services.UserManagement
                 ct
             );
 
-            // Update entity with ReasonId
+            // 6. Update ReasonId
             entity.ReasonId = reasonId;
             await _repo.UpdateAsync(entity, ct);
 
+         
+            var createdByUser = await _userRepo.GetUserByIdAsync(userId, ct)
+                ?? throw new KeyNotFoundException("Created by user not found.");
+
+            var companyId = createdByUser.CompanyId;
+            var branchId = createdByUser.BranchId;
+
+            // Get HR users
+            var hrUserIds = await _user.GetHrUserIdsAsync(companyId, ct);
+
+            if (hrUserIds != null && hrUserIds.Any())
+            {
+                await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.PreviousEmployment,
+                    hrUserIds,
+                    "New Previous Employment Submitted",
+                    $"{createdByUser.UserName} submitted previous employment details for review.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
+                    entity.Id.ToString(),
+                    ct
+                );
+            }
             return true;
         }
 
 
+
         public async Task<bool> UpdatePreviousEmploymentAsync(
-        PreviousEmploymentUpdateDto dto,
-        int userId,
-        CancellationToken ct = default)
+      PreviousEmploymentUpdateDto dto,
+      int userId,
+      CancellationToken ct = default)
         {
-            // 1️⃣ Fetch existing entity
+            // 1 Fetch existing entity
             var entity = await _repo.GetByIdAsync(dto.Id, ct)
                          ?? throw new KeyNotFoundException($"Previous employment record {dto.Id} not found.");
 
-            // 2️⃣ Take a safe snapshot for audit logging
+            // 2 Audit: old snapshot
             var oldSnapshot = new
             {
                 entity.Id,
@@ -226,7 +265,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.EditedAt
             };
 
-            // 3️⃣ Update entity fields
+            // 3 Update fields
             entity.CompanyName = dto.CompanyName;
             entity.FromDate = dto.FromDate;
             entity.ToDate = dto.ToDate;
@@ -239,17 +278,17 @@ namespace HRMS_Application.Services.UserManagement
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
 
-            // 4️⃣ Set status to Pending
+            // 4 Set status to Pending
             var pendingStatus = await _context.Statuses
                 .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
                 ?? throw new Exception("Pending status not found.");
 
             entity.StatusId = pendingStatus.StatusId;
 
-            // 5️⃣ Save updated entity
+            // 5 Save entity
             await _repo.UpdateAsync(entity, ct);
 
-            // 6️⃣ Log audit entry safely
+            // 6 Audit new snapshot
             var reasonId = await _auditRepo.AddAsync(
                 nameof(PreviousEmployment),
                 entity.Id.ToString(),
@@ -276,14 +315,40 @@ namespace HRMS_Application.Services.UserManagement
                 ct
             );
 
-            // 7️⃣ Update ReasonId after logging
+            // 7 Update reasonId
             entity.ReasonId = reasonId;
             await _repo.UpdateAsync(entity, ct);
 
+            // ------------------- NOTIFICATION SECTION ------------------- //
+
+            // Get created-by user info
+            var createdByUser = await _userRepo.GetUserByIdAsync(userId, ct)
+                ?? throw new KeyNotFoundException("Created by user not found.");
+
+            var companyId = createdByUser.CompanyId;
+            var branchId = createdByUser.BranchId;
+
+            // Get HR users for the company
+            var hrUserIds = await _user.GetHrUserIdsAsync(companyId, ct);
+
+            if (hrUserIds != null && hrUserIds.Any())
+            {
+                await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.PreviousEmployment,
+                    hrUserIds,
+                    "Previous Employment Updated",
+                    $"{createdByUser.UserName} updated previous employment details and requires HR approval.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
+                    entity.Id.ToString(),
+                    ct
+                );
+            }
+
             return true;
         }
-
-
         public async Task<bool> DeletePreviousEmploymentAsync(int id, int deletedBy, string reasonText, CancellationToken ct = default)
         {
             var entity = await _repo.GetByIdAsync(id, ct)
@@ -312,10 +377,10 @@ namespace HRMS_Application.Services.UserManagement
             return true;
         }
         public async Task UpdatePreviousEmploymentStatus(
-    int employmentId,
-    int statusId,
-    int userId,
-    CancellationToken cancellationToken = default)
+     int employmentId,
+     int statusId,
+     int userId,
+     CancellationToken cancellationToken = default)
         {
             if (employmentId <= 0)
                 throw new ArgumentException("Invalid employment ID.", nameof(employmentId));
@@ -323,10 +388,8 @@ namespace HRMS_Application.Services.UserManagement
             if (statusId <= 0)
                 throw new ArgumentException("Invalid status ID.", nameof(statusId));
 
-            var employment = await _repo.GetByIdAsync(employmentId, cancellationToken);
-
-            if (employment == null)
-                throw new KeyNotFoundException("Previous employment record not found.");
+            var employment = await _repo.GetByIdAsync(employmentId, cancellationToken)
+                ?? throw new KeyNotFoundException("Previous employment record not found.");
 
             var newStatus = await _repo.GetStatusById(statusId, cancellationToken)
                 ?? throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
@@ -336,9 +399,9 @@ namespace HRMS_Application.Services.UserManagement
             var rejectedStatus = await _repo.GetStatusByAction("Rejected", cancellationToken);
 
             if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
-                throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");
+                throw new Exception("Required statuses (Pending/Approved/Rejected) are not configured in the database.");
 
-            // Status transition validation
+            // Validate allowed transitions
             if (employment.StatusId == pendingStatus.StatusId &&
                 (newStatus.StatusId == approvedStatus.StatusId || newStatus.StatusId == rejectedStatus.StatusId))
             {
@@ -358,7 +421,7 @@ namespace HRMS_Application.Services.UserManagement
                     $"Invalid status transition from {employment.StatusId} to {newStatus.StatusId}.");
             }
 
-            // Old value (audit log)
+            // Old value - Audit
             var oldValue = JsonSerializer.Serialize(new
             {
                 employment.Id,
@@ -382,7 +445,7 @@ namespace HRMS_Application.Services.UserManagement
             employment.EditedBy = userId;
             employment.EditedAt = DateTime.UtcNow;
 
-            // New value (audit log)
+            // New value - Audit
             var newValue = JsonSerializer.Serialize(new
             {
                 employment.Id,
@@ -408,10 +471,45 @@ namespace HRMS_Application.Services.UserManagement
                 oldValue,
                 newValue,
                 $"{newStatus.StatusAction} Previous Employment Record",
-                userId);
+                userId,
+                cancellationToken
+            );
+
+            // Update repository
             await _repo.UpdatePreviousEmploymentStatus(
                 employmentId, statusId, userId, cancellationToken);
+
+            // ---------------- NOTIFICATION SECTION ---------------- //
+
+            // Get record owner
+            var employmentOwner = await _userRepo.GetUserByIdAsync((int)employment.UserId, cancellationToken)
+                ?? throw new KeyNotFoundException("Employment owner not found.");
+
+            // HR who updated
+            var updatedByUser = await _userRepo.GetUserByIdAsync(userId, cancellationToken)
+                ?? throw new KeyNotFoundException("Updating user not found.");
+
+            var companyId = updatedByUser.CompanyId;
+            var branchId = updatedByUser.BranchId;
+
+            // Notify employee
+            await _notificationService.SendNotificationsAsync(
+                companyId,
+                branchId,
+                ModuleConstants.UserManagement,
+                ModuleConstants.PreviousEmploymentApproval,
+                new List<int> { employmentOwner.UserId },
+                $"Previous Employment {newStatus.StatusAction}",
+                $"Your previous employment details have been {newStatus.StatusAction.ToLower()} by {updatedByUser.UserName}.",
+                NotificationActions.VIEW_PROFILE,
+                employment.Id.ToString(),
+                cancellationToken
+            );
+
+            AppLogger.Info($"[UpdatePreviousEmploymentStatus] Notification sent to {employmentOwner.UserName} (UserId={employmentOwner.UserId})");
+            AppLogger.Info($"[UpdatePreviousEmploymentStatus] EmploymentId={employmentId}, Status={newStatus.StatusAction}, UpdatedBy={userId}");
         }
+
         public async Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken)
         {
             return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusId == statusId, cancellationToken);
