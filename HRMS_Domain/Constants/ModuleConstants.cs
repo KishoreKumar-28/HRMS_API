@@ -29,6 +29,11 @@
         public const string WFHResponse = "WFHResponse";
         public const string WFHRequestReview = "WFHRequestReview";
 
-       
+
+
+        public const string AssignShift = "AssignShift";
+        public const string ShiftManagement = "ShiftManagement";
+
+
     }
 }
