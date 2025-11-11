@@ -101,9 +101,9 @@ namespace HRMS_Application.Services.UserManagement
         }
 
         public async Task<bool> CreateEmployeeFamilyAsync(
-     EmployeeFamilyInDto dto,
-     int loggedInUserId,
-     CancellationToken ct = default)
+         EmployeeFamilyInDto dto,
+         int loggedInUserId,
+         CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive(loggedInUserId, nameof(loggedInUserId));
@@ -163,7 +163,6 @@ namespace HRMS_Application.Services.UserManagement
                 loggedInUserId,
                 ct
             );
-
             // Update reason Id
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
@@ -465,7 +464,7 @@ namespace HRMS_Application.Services.UserManagement
                 companyId,
                 branchId,
                 ModuleConstants.UserManagement,
-                ModuleConstants.EmployeeFamily,
+                ModuleConstants.FamilyDetailsHrApproval,
                 new List<int> { familyOwner.UserId },
                 notifTitle,
                 notifMessage,
