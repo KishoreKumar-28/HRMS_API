@@ -131,9 +131,9 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Holiday> Holidays { get; set; }
 
-    public virtual DbSet<HrMsAppMetadatum> HrMsAppMetadata { get; set; }
-
     public virtual DbSet<Hrallocation> Hrallocations { get; set; }
+
+    public virtual DbSet<HrmsAppMetadatum> HrmsAppMetadata { get; set; }
 
     public virtual DbSet<IdCardTypeMaster> IdCardTypeMasters { get; set; }
 
@@ -179,6 +179,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<MrfstatusHistory> MrfstatusHistories { get; set; }
 
+    public virtual DbSet<MvCaptureAttendance> MvCaptureAttendances { get; set; }
+
     public virtual DbSet<Notification> Notifications { get; set; }
 
     public virtual DbSet<NotificationConfiguration> NotificationConfigurations { get; set; }
@@ -202,6 +204,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<PreofferCompanyDocument> PreofferCompanyDocuments { get; set; }
 
     public virtual DbSet<PreofferEmployeeDocument> PreofferEmployeeDocuments { get; set; }
+
+    public virtual DbSet<PreofferTemplate> PreofferTemplates { get; set; }
 
     public virtual DbSet<PreviousEmployment> PreviousEmployments { get; set; }
 
@@ -519,6 +523,10 @@ public partial class HRMSDbContext : DbContext
             entity.HasIndex(e => e.ReviewerUserId, "IX_Reg_Reviewer");
 
             entity.HasIndex(e => e.UserId, "IX_Reg_User");
+
+            entity.HasIndex(e => new { e.AttendanceId, e.CreatedAt }, "idx_attendance_reg_attid_createdat")
+                .IsDescending(false, true)
+                .HasFilter("(\"IsActive\" = true)");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
@@ -1777,6 +1785,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.EventId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CreatedByRole).HasMaxLength(255);
             entity.Property(e => e.EventType).HasMaxLength(100);
             entity.Property(e => e.Title).HasMaxLength(200);
 
@@ -2077,33 +2086,6 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_holidays_editedby");
         });
 
-        modelBuilder.Entity<HrMsAppMetadatum>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("HrMsAppMetadata_pkey");
-
-            entity.Property(e => e.Id).HasColumnName("id");
-            entity.Property(e => e.Applink)
-                .HasMaxLength(255)
-                .HasColumnName("applink");
-            entity.Property(e => e.Createdat)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("createdat");
-            entity.Property(e => e.Os)
-                .HasMaxLength(20)
-                .HasColumnName("os");
-            entity.Property(e => e.Updatedat)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("updatedat");
-            entity.Property(e => e.Versioncode)
-                .HasPrecision(10, 2)
-                .HasColumnName("versioncode");
-            entity.Property(e => e.Versionname)
-                .HasMaxLength(50)
-                .HasColumnName("versionname");
-        });
-
         modelBuilder.Entity<Hrallocation>(entity =>
         {
             entity.HasKey(e => e.AllocationId).HasName("HRAllocation_pkey");
@@ -2140,6 +2122,33 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.Mrf).WithMany(p => p.Hrallocations)
                 .HasForeignKey(d => d.Mrfid)
                 .HasConstraintName("fk_mrf");
+        });
+
+        modelBuilder.Entity<HrmsAppMetadatum>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("HrMsAppMetadata_pkey");
+
+            entity.Property(e => e.Id)
+                .HasDefaultValueSql("nextval('\"HrMsAppMetadata_id_seq\"'::regclass)")
+                .HasColumnName("id");
+            entity.Property(e => e.Applink)
+                .HasMaxLength(255)
+                .HasColumnName("applink");
+            entity.Property(e => e.Createdat)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnName("createdat");
+            entity.Property(e => e.Os)
+                .HasMaxLength(20)
+                .HasColumnName("os");
+            entity.Property(e => e.Updatedat)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnName("updatedat");
+            entity.Property(e => e.Versioncode)
+                .HasPrecision(10, 2)
+                .HasColumnName("versioncode");
+            entity.Property(e => e.Versionname)
+                .HasMaxLength(50)
+                .HasColumnName("versionname");
         });
 
         modelBuilder.Entity<IdCardTypeMaster>(entity =>
@@ -2909,6 +2918,25 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("MRFStatusHistory_StatusId_fkey");
         });
 
+        modelBuilder.Entity<MvCaptureAttendance>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("mv_capture_attendance");
+
+            entity.Property(e => e.AttendanceStatus).HasMaxLength(30);
+            entity.Property(e => e.DepartmentName).HasMaxLength(50);
+            entity.Property(e => e.DesignationName).HasMaxLength(50);
+            entity.Property(e => e.DivisionName).HasMaxLength(50);
+            entity.Property(e => e.EmployeeCode).HasMaxLength(10);
+            entity.Property(e => e.LeaveTypeName).HasMaxLength(50);
+            entity.Property(e => e.RegularizationStatus).HasColumnType("character varying");
+            entity.Property(e => e.ShiftName).HasMaxLength(100);
+            entity.Property(e => e.TotalHours).HasPrecision(5, 2);
+            entity.Property(e => e.UserName).HasMaxLength(200);
+            entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
+        });
+
         modelBuilder.Entity<Notification>(entity =>
         {
             entity.HasKey(e => e.NotificationId).HasName("Notifications_pkey");
@@ -3234,6 +3262,23 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("PreofferEmployeeDocuments_UserId_fkey");
+        });
+
+        modelBuilder.Entity<PreofferTemplate>(entity =>
+        {
+            entity.HasKey(e => e.PreofferId).HasName("PreofferTemplate_pkey");
+
+            entity.ToTable("PreofferTemplate");
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.PreofferTemplates)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PreofferTemplate_Branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.PreofferTemplates)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PreofferTemplate_Company");
         });
 
         modelBuilder.Entity<PreviousEmployment>(entity =>
