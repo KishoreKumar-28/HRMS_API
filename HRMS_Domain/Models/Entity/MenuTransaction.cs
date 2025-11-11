@@ -23,6 +23,8 @@ public partial class MenuTransaction
 
     public int? MenuId { get; set; }
 
+    public Guid? CompanyId { get; set; }
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
