@@ -23,6 +23,7 @@ namespace HRMS_Application.Services.Dashboard
             var summary = await _dashboardRepository.GetSummaryAsync(companyId, ct);
             var genderDistribution = await _dashboardRepository.GetGenderDistributionAsync(companyId, ct);
             var leaveByDepartment = await _dashboardRepository.GetLeaveByDepartmentAsync(companyId, ct);
+            var skillsMatrix = await _dashboardRepository.GetSkillsMatrixAsync(companyId, ct);
             var contractTypes = await _dashboardRepository.GetContractTypeDistributionAsync(companyId, ct);
             var workforceFlow = await _dashboardRepository.GetMonthlyWorkforceFlowAsync(companyId, ct);
             var headcountTrend = await _dashboardRepository.GetMonthlyHeadcountTrendAsync(companyId, ct);
@@ -37,6 +38,7 @@ namespace HRMS_Application.Services.Dashboard
                 Summary = summary,
                 GenderDistribution = genderDistribution,
                 LeaveByDepartment = leaveByDepartment,
+                SkillsMatrix = skillsMatrix,
                 ContractTypes = contractTypes,
                 WorkforceFlow = workforceFlow,
                 HeadcountTrend = headcountTrend,

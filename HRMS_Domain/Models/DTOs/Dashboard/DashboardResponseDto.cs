@@ -21,6 +21,11 @@
         public List<DepartmentLeaveDto> LeaveByDepartment { get; set; } = [];
 
         /// <summary>
+        /// Gets or sets the skills matrix.
+        /// </summary>
+        public List<SkillCountDto> SkillsMatrix { get; set; } = [];
+
+        /// <summary>
         /// Gets or sets the contract type distribution.
         /// </summary>
         public List<ContractTypeDistributionDto> ContractTypes { get; set; } = [];
@@ -199,11 +204,6 @@
         /// Gets or sets the number of non-billable resources.
         /// </summary>
         public int NonBillableResources { get; set; }
-
-        /// <summary>
-        /// Gets or sets the skills matrix.
-        /// </summary>
-        public List<SkillCountDto> SkillsMatrix { get; set; } = [];
     }
 
     /// <summary>
@@ -214,7 +214,7 @@
         /// <summary>
         /// Gets or sets the skill name.
         /// </summary>
-        public string Skill { get; set; } = "";
+        public string SkillName { get; set; } = "";
 
         /// <summary>
         /// Gets or sets the number of employees with the skill.

@@ -11,7 +11,7 @@ namespace HRMS_Infrastructure.Interfaces.Dashboard
         /// Gets a summary of key HR metrics for the specified company.
         /// </summary>
         /// <param name="companyId">The unique identifier of the company.</param>
-        /// <param name="ct">Cancellation token.</param>
+        /// <param name="ct">Cancellation t-oken.</param>
         /// <returns>A <see cref="SummaryDto"/> containing summary metrics.</returns>
         Task<SummaryDto> GetSummaryAsync(Guid companyId, CancellationToken ct);
 
@@ -32,6 +32,15 @@ namespace HRMS_Infrastructure.Interfaces.Dashboard
         Task<List<DepartmentLeaveDto>> GetLeaveByDepartmentAsync(Guid companyId, CancellationToken ct);
 
         /// <summary>
+        /// Asynchronously retrieves a matrix of skills and their associated counts for the specified company.
+        /// </summary>
+        /// <param name="companyId">The unique identifier of the company for which to retrieve the skills matrix.</param>
+        /// <param name="ct">A cancellation token that can be used to cancel the asynchronous operation.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result contains a list of skill count data
+        /// transfer objects for the specified company. If the company has no associated skills, the list will be empty.</returns>
+        Task<List<SkillCountDto>> GetSkillsMatrixAsync(Guid companyId, CancellationToken ct);
+
+        /// <summary>
         /// Gets strategy-related metrics for the specified company.
         /// </summary>
         /// <param name="companyId">The unique identifier of the company.</param>
@@ -48,7 +57,6 @@ namespace HRMS_Infrastructure.Interfaces.Dashboard
         /// <returns>A task that represents the asynchronous operation. The task result contains the percentage growth in
         /// headcount as a decimal value. Returns 0 if no growth is detected.</returns>
         Task<decimal> GetHeadcountGrowthAsync(Guid companyId, CancellationToken ct);
-
 
         /// <summary>
         /// Asynchronously calculates the employee attrition rate for the specified company.

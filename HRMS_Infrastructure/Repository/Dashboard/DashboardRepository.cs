@@ -99,14 +99,7 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                 MrfOpen = 15,
                 MrfClosed = 10,
                 BillableResources = 50,
-                NonBillableResources = 20,
-                SkillsMatrix = new()
-                    {
-                        new() { Skill = "C#", EmployeesCount = 30 },
-                        new() { Skill = "Java", EmployeesCount = 20 },
-                        new() { Skill = "Python", EmployeesCount = 15 },
-                        new() { Skill = "JavaScript", EmployeesCount = 25 }
-                    }
+                NonBillableResources = 20
             };
         }
 
@@ -142,7 +135,7 @@ namespace HRMS_Infrastructure.Repository.Dashboard
             var lastMonthDateOnly = DateOnly.FromDateTime(now.AddMonths(-1));
             var previous = await _context.Users.CountAsync(e => e.CompanyId == companyId && e.JoiningDate != null && e.JoiningDate <= lastMonthDateOnly && (e.IsActive ?? false), ct);
             if (previous == 0) return 0.0m;
-            
+
             return Math.Round(((current - previous) / (decimal)previous) * 100, 1);
         }
 
@@ -155,7 +148,7 @@ namespace HRMS_Infrastructure.Repository.Dashboard
             var currentHeadcount = await _context.Users.Where(e => e.CompanyId == companyId && (e.IsActive ?? false)).CountAsync(ct);
             var avgHeadcount = (startingHeadcount + currentHeadcount) / 2m;
             if (avgHeadcount <= 0) return 0.0m;
-            
+
             return Math.Round((exits / avgHeadcount) * 100m, 1);
         }
 
@@ -232,6 +225,48 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                     Headcount = headcount
                 });
             }
+
+            return result;
+        }
+
+        /// <inheritdoc/>
+        public async Task<List<SkillCountDto>> GetSkillsMatrixAsync(Guid companyId, CancellationToken ct)
+        {
+            // Get EmployeeIds for the given company
+            var companyUsers = await _context.Users
+                .Where(u => u.CompanyId == companyId && u.IsActive == true)
+                .Select(u => u.UserId)
+                .ToListAsync(ct);
+
+            var skills = await _context.CoreSkills
+                .Where(s => companyUsers.Contains(s.UserId))
+                .GroupBy(s => s.SkillName)
+                .Select(g => new SkillCountDto
+                {
+                    SkillName = g.Key,
+                    EmployeesCount = g.Count()
+                })
+                .ToListAsync(ct);
+
+
+            var result = new List<SkillCountDto>();
+            var allSkills = await _context.CoreSkills
+                .Select(s => s.SkillName)
+                .Distinct()
+                .ToListAsync(ct);
+
+            foreach (var skill in allSkills)
+            {
+                var skillEntry = skills.FirstOrDefault(s => s.SkillName == skill);
+                result.Add(new SkillCountDto
+                {
+                    SkillName = skill,
+                    EmployeesCount = skillEntry?.EmployeesCount ?? 0
+                });
+            }
+
+            // Just provide distinct skills even if count is zero and only top 10 and preferably those with highest counts
+            result = result.OrderByDescending(s => s.EmployeesCount).Take(10).ToList();
 
             return result;
         }
