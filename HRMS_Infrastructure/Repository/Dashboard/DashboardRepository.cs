@@ -211,6 +211,8 @@ namespace HRMS_Infrastructure.Repository.Dashboard
         public async Task<List<MonthlyHeadcountTrendDto>> GetMonthlyHeadcountTrendAsync(Guid companyId, CancellationToken ct)
         {
             var now = DateTime.UtcNow;
+
+            // Generate the last 12 months
             var months = Enumerable.Range(0, 12)
                 .Select(i => now.AddMonths(-i))
                 .OrderBy(d => d)
@@ -221,7 +223,7 @@ namespace HRMS_Infrastructure.Repository.Dashboard
             foreach (var month in months)
             {
                 var monthName = month.ToString("MMM");
-                var headcount = await _context.Users.CountAsync(u => u.CompanyId == companyId && u.JoiningDate.HasValue && u.JoiningDate.Value <= DateOnly.FromDateTime(month) && (u.IsActive ?? false), ct);
+                var headcount = await _context.Users.CountAsync(u => u.CompanyId == companyId && u.JoiningDate.HasValue && u.JoiningDate.Value <= DateOnly.FromDateTime(month) && (u.IsActive ?? true), ct);
                 result.Add(new MonthlyHeadcountTrendDto
                 {
                     Month = monthName,
