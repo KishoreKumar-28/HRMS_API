@@ -388,6 +388,9 @@ namespace HRMS_API.Extensions
             services.AddScoped<IWfhBalanceRepository, WfhBalanceRepository>();
             services.AddScoped<IWfhBalanceService, WfhBalanceService>();
 
+            services.AddScoped<IDashboardRepository, DashboardRepository>();
+            services.AddScoped<IDashboardService, DashboardService>();
+
             return services;
         }
 
