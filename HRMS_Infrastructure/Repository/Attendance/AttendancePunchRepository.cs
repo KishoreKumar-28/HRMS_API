@@ -358,7 +358,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
         }
         public async Task<bool> HasApprovedWfhAsync(int userId, DateOnly date, CancellationToken ct = default)
         {
-            return await _db.Wfhtransactions
+            return await _db.WfhTransactions
                 .AsNoTracking()
                 .AnyAsync(w => w.EmpId == userId
                     && w.IsActive

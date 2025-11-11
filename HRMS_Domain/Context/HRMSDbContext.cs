@@ -1,4 +1,6 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 
@@ -243,10 +245,16 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
 
-    public virtual DbSet<Wfhtransaction> Wfhtransactions { get; set; }
+    public virtual DbSet<WfhBalance> WfhBalances { get; set; }
+
+    public virtual DbSet<WfhPolicy> WfhPolicies { get; set; }
+
+    public virtual DbSet<WfhTransaction> WfhTransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
+
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -272,7 +280,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
@@ -3934,15 +3942,63 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.UserName).HasColumnType("character varying");
         });
 
-        modelBuilder.Entity<Wfhtransaction>(entity =>
+        modelBuilder.Entity<WfhBalance>(entity =>
         {
-            entity.HasKey(e => e.WfhtransactionId).HasName("WFHTransactions_pkey");
+            entity.HasKey(e => e.WfhBalanceId).HasName("WfhBalance_pkey");
 
-            entity.ToTable("WFHTransactions");
+            entity.ToTable("WfhBalance");
 
-            entity.Property(e => e.WfhtransactionId)
-                .UseIdentityAlwaysColumn()
-                .HasColumnName("WFHTransactionId");
+            entity.HasIndex(e => new { e.EmpId, e.Year, e.Month }, "uq_wfhbalance_emp_year_month").IsUnique();
+
+            entity.Property(e => e.WfhBalanceId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Balance).HasPrecision(4, 1);
+            entity.Property(e => e.LastUpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.WfhUsedInMonth).HasPrecision(5, 2);
+            entity.Property(e => e.WfhUsedInYear).HasPrecision(5, 2);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.WfhBalances)
+                .HasForeignKey(d => d.AuditId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_wfhbalance_audit");
+
+            entity.HasOne(d => d.Emp).WithMany(p => p.WfhBalances)
+                .HasForeignKey(d => d.EmpId)
+                .HasConstraintName("fk_wfhbalance_user");
+        });
+
+        modelBuilder.Entity<WfhPolicy>(entity =>
+        {
+            entity.HasKey(e => e.WfhPolicyId).HasName("WfhPolicy_pkey");
+
+            entity.ToTable("WfhPolicy");
+
+            entity.Property(e => e.WfhPolicyId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EffectiveFrom).HasDefaultValueSql("CURRENT_DATE");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.RequiresManagerApproval).HasDefaultValue(true);
+            entity.Property(e => e.WfhPolicyName).HasMaxLength(200);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.WfhPolicies)
+                .HasForeignKey(d => d.AuditId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_wfhpolicy_audit");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.WfhPolicies)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_wfhpolicy_companyid");
+
+            entity.HasOne(d => d.Grade).WithMany(p => p.WfhPolicies)
+                .HasForeignKey(d => d.GradeId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_wfhpolicy_grade");
+        });
+
+        modelBuilder.Entity<WfhTransaction>(entity =>
+        {
+            entity.HasKey(e => e.WfhTransactionId).HasName("WfhTransactions_pkey");
+
+            entity.Property(e => e.WfhTransactionId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.EmergencyContact)
                 .HasMaxLength(50)
@@ -3951,23 +4007,19 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsMedical).HasDefaultValue(false);
             entity.Property(e => e.NumberOfDays).HasPrecision(4, 1);
             entity.Property(e => e.Remarks).HasMaxLength(500);
-            entity.Property(e => e.Wfhreason)
-                .HasMaxLength(200)
-                .HasColumnName("WFHReason");
-            entity.Property(e => e.WfhreasonDocument)
-                .HasMaxLength(500)
-                .HasColumnName("WFHReasonDocument");
+            entity.Property(e => e.WfhReason).HasMaxLength(200);
+            entity.Property(e => e.WfhReasonDocument).HasMaxLength(500);
 
-            entity.HasOne(d => d.Audit).WithMany(p => p.Wfhtransactions)
+            entity.HasOne(d => d.Audit).WithMany(p => p.WfhTransactions)
                 .HasForeignKey(d => d.AuditId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_leavetransactions_audit");
 
-            entity.HasOne(d => d.Emp).WithMany(p => p.WfhtransactionEmps)
+            entity.HasOne(d => d.Emp).WithMany(p => p.WfhTransactionEmps)
                 .HasForeignKey(d => d.EmpId)
                 .HasConstraintName("fk_wfhtransactions_user");
 
-            entity.HasOne(d => d.StatusChangedByNavigation).WithMany(p => p.WfhtransactionStatusChangedByNavigations)
+            entity.HasOne(d => d.StatusChangedByNavigation).WithMany(p => p.WfhTransactionStatusChangedByNavigations)
                 .HasForeignKey(d => d.StatusChangedBy)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
@@ -3999,6 +4051,7 @@ public partial class HRMSDbContext : DbContext
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         OnModelCreatingPartial(modelBuilder);
     }
