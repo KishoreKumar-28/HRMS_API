@@ -34,7 +34,7 @@ namespace HRMS_Application.Services.WFHManagement
 
             var notificationConfig = await _notificationConfigurationService.GetByCompanyModuleAsync(
                 employee.CompanyId, employee.BranchId, ModuleConstants.WFHManagement, ModuleConstants.WFHRequestReview);
-            var notificationConfigData = notificationConfig.FirstOrDefault() ?? new();
+            var notificationConfigData = notificationConfig.FirstOrDefault();
             if(notificationConfigData == null) return;
 
             var sendTo = manager.UserId;
@@ -57,7 +57,7 @@ namespace HRMS_Application.Services.WFHManagement
 
             var notificationConfig = await _notificationConfigurationService.GetByCompanyModuleAsync(
                 employee.CompanyId, employee.BranchId, ModuleConstants.WFHManagement, ModuleConstants.WFHResponse);
-            var notificationConfigData = notificationConfig.FirstOrDefault() ?? new();
+            var notificationConfigData = notificationConfig.FirstOrDefault();
             if (notificationConfigData == null) return;
 
             var sendTo = employee.UserId;
