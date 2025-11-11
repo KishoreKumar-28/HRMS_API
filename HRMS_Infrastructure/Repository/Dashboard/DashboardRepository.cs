@@ -141,7 +141,8 @@ namespace HRMS_Infrastructure.Repository.Dashboard
             var now = DateTime.UtcNow;
             var lastMonthDateOnly = DateOnly.FromDateTime(now.AddMonths(-1));
             var previous = await _context.Users.CountAsync(e => e.CompanyId == companyId && e.JoiningDate != null && e.JoiningDate <= lastMonthDateOnly && (e.IsActive ?? false), ct);
-            if (previous == 0) return 0;
+            if (previous == 0) return 0.0m;
+            
             return Math.Round(((current - previous) / (decimal)previous) * 100, 1);
         }
 
@@ -153,7 +154,8 @@ namespace HRMS_Infrastructure.Repository.Dashboard
             var startingHeadcount = await _context.Users.Where(e => e.CompanyId == companyId && e.JoiningDate != null && e.JoiningDate < oneYearAgo).CountAsync(ct);
             var currentHeadcount = await _context.Users.Where(e => e.CompanyId == companyId && (e.IsActive ?? false)).CountAsync(ct);
             var avgHeadcount = (startingHeadcount + currentHeadcount) / 2m;
-            if (avgHeadcount <= 0) return 0m;
+            if (avgHeadcount <= 0) return 0.0m;
+            
             return Math.Round((exits / avgHeadcount) * 100m, 1);
         }
 
