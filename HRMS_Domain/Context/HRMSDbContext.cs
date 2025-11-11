@@ -1225,6 +1225,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<Designation>(entity =>
         {
@@ -2084,7 +2085,8 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_holidays_editedby");
         });
-       modelBuilder.Entity<Hrallocation>(entity =>
+
+        modelBuilder.Entity<Hrallocation>(entity =>
         {
             entity.HasKey(e => e.AllocationId).HasName("HRAllocation_pkey");
 
@@ -2132,10 +2134,15 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Applink)
                 .HasMaxLength(255)
                 .HasColumnName("applink");
-            
+            entity.Property(e => e.Createdat)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnName("createdat");
             entity.Property(e => e.Os)
                 .HasMaxLength(20)
                 .HasColumnName("os");
+            entity.Property(e => e.Updatedat)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnName("updatedat");
             entity.Property(e => e.Versioncode)
                 .HasPrecision(10, 2)
                 .HasColumnName("versioncode");
@@ -2645,7 +2652,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_membership_user");
         });
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<Menu>(entity =>
         {
