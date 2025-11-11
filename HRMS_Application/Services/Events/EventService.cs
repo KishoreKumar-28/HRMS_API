@@ -173,6 +173,8 @@ namespace HRMS_Application.Services.Events
             existing.IsActive = isActive; 
             existing.EditedBy = userId;
             existing.EditedAt = DateTime.UtcNow;
+            existing.FromDate = dto.FromDate;
+            existing.ToDate = dto.ToDate;   
 
             await _repo.UpdateEvent(existing, cancellationToken);
 
