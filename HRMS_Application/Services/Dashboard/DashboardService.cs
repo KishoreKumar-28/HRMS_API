@@ -29,6 +29,22 @@ namespace HRMS_Application.Services.Dashboard
             if (user.Roles.Contains("CEO"))
             {
                 strategyMetricsData = await _dashboardRepository.GetStrategyMetricsAsync(companyId, ct);
+
+                // add a mock strategyMetricsData
+                strategyMetricsData = new StrategyMetricsDto
+                {
+                    MrfOpen = 15,
+                    MrfClosed = 10,
+                    BillableResources = 50,
+                    NonBillableResources = 20,
+                    SkillsMatrix = new()
+                    {
+                        new() { Skill = "C#", Employees = 30 },
+                        new() { Skill = "Java", Employees = 20 },
+                        new() { Skill = "Python", Employees = 15 },
+                        new() { Skill = "JavaScript", Employees = 25 }
+                    }
+                };
             }
 
             return new DashboardResponseDto

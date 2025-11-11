@@ -2,11 +2,61 @@
 
 namespace HRMS_Infrastructure.Interfaces.Dashboard
 {
+    /// <summary>
+    /// Repository interface for dashboard-related data retrieval operations.
+    /// </summary>
     public interface IDashboardRepository
     {
+        /// <summary>
+        /// Gets a summary of key HR metrics for the specified company.
+        /// </summary>
+        /// <param name="companyId">The unique identifier of the company.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>A <see cref="SummaryDto"/> containing summary metrics.</returns>
         Task<SummaryDto> GetSummaryAsync(Guid companyId, CancellationToken ct);
+
+        /// <summary>
+        /// Gets the gender distribution across departments for the specified company.
+        /// </summary>
+        /// <param name="companyId">The unique identifier of the company.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>A list of <see cref="GenderDistributionDto"/> objects.</returns>
         Task<List<GenderDistributionDto>> GetGenderDistributionAsync(Guid companyId, CancellationToken ct);
+
+        /// <summary>
+        /// Gets leave statistics by department for the specified company.
+        /// </summary>
+        /// <param name="companyId">The unique identifier of the company.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>A list of <see cref="DepartmentLeaveDto"/> objects.</returns>
         Task<List<DepartmentLeaveDto>> GetLeaveByDepartmentAsync(Guid companyId, CancellationToken ct);
+
+        /// <summary>
+        /// Gets strategy-related metrics for the specified company.
+        /// </summary>
+        /// <param name="companyId">The unique identifier of the company.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>A <see cref="StrategyMetricsDto"/> containing strategy metrics.</returns>
         Task<StrategyMetricsDto> GetStrategyMetricsAsync(Guid companyId, CancellationToken ct);
+
+        /// <summary>
+        /// Asynchronously calculates the percentage growth in headcount for the specified company over a defined
+        /// period.
+        /// </summary>
+        /// <param name="companyId">The unique identifier of the company for which to calculate headcount growth.</param>
+        /// <param name="ct">A cancellation token that can be used to cancel the asynchronous operation.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result contains the percentage growth in
+        /// headcount as a decimal value. Returns 0 if no growth is detected.</returns>
+        Task<decimal> GetHeadcountGrowthAsync(Guid companyId, CancellationToken ct);
+
+
+        /// <summary>
+        /// Asynchronously calculates the employee attrition rate for the specified company.
+        /// </summary>
+        /// <param name="companyId">The unique identifier of the company for which to calculate the attrition rate.</param>
+        /// <param name="ct">A cancellation token that can be used to cancel the asynchronous operation.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result contains the attrition rate as a decimal
+        /// value, where 0 represents no attrition and 1 represents 100% attrition.</returns>
+        Task<decimal> GetAttritionRateAsync(Guid companyId, CancellationToken ct);
     }
 }
