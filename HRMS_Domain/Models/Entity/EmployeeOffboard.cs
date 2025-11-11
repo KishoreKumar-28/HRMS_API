@@ -38,4 +38,6 @@ public partial class EmployeeOffboard
     public DateTime? UpdatedAt { get; set; }
 
     public long? AuditId { get; set; }
+
+    public Guid? CompanyId { get; set; }
 }

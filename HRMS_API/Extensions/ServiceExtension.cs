@@ -107,6 +107,8 @@ using HRMS_Infrastructure.Interfaces.WFHManagement;
 using HRMS_Infrastructure.Repositories;
 using HRMS_Infrastructure.Repositories.Master;
 using HRMS_Infrastructure.Repositories.Metadata;
+
+//using HRMS_Infrastructure.Repositories.Metadata;
 using HRMS_Infrastructure.Repositories.Reimbursement;
 using HRMS_Infrastructure.Repository.Approvals;
 using HRMS_Infrastructure.Repository.AssignShiftRepository;
@@ -254,7 +256,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IShiftAllowanceService, ShiftAllowanceService>();
             services.AddScoped<IShiftChangeRequestService, ShiftChangeRequestService>();
             services.AddScoped<IShiftChangeRequestRepo, ShiftChangeRequestRepository>();
-            services.AddScoped<IHrMsAppMetadataRepository, HrMsAppMetadataRepository>();
+           services.AddScoped<IHrMsAppMetadataRepository, HrMsAppMetadataRepository>();
             services.AddScoped<IHrMsAppMetadataService, HrMsAppMetadataService>();
 
             services.AddScoped<ICertificateReimbursementRepository, CertificateReimbursementRepository>();
