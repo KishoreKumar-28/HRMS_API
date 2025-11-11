@@ -2062,49 +2062,50 @@ namespace HRMS_API.Controllers.Masters
             return NoContent();
         }
 
+
+        //   [Authorize]
+        //   [HttpGet("MenuTransactions")]
+        //   [EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        //   [ProducesResponseType(StatusCodes.Status200OK)]
+        //   [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        //   [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        //   [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        //   public async Task<ActionResult<IEnumerable<MenuTransactionResponseDto>>> GetMenuTransactions(
+        //[FromQuery] long? id,
+        //[FromQuery] short? roleId,
+        //CancellationToken ct)
+        //   {
+        //       // Try all possible claim names for role
+        //       var roleClaim = User.FindFirst("rolename")?.Value
+        //                       ?? User.FindFirst(ClaimTypes.Role)?.Value
+        //                       ?? User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+
+        //       bool isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
+
+        //       Guid? companyId = null;
+
+        //       // For non–Super Admin users, get companyId from token
+        //       if (!isSuperAdmin)
+        //       {
+        //           var companyIdClaim = User.FindFirst("companyid")?.Value;
+        //           if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out var tokenCompanyId))
+        //           {
+        //               AppLogger.Warn("Invalid or missing Company ID in token.");
+        //               return Unauthorized("Invalid or missing Company ID.");
+        //           }
+        //           companyId = tokenCompanyId;
+        //       }
+
+        //       AppLogger.Info($"Fetching MenuTransactions. Id={id}, RoleId={roleId}, Role={roleClaim}, CompanyId={companyId}");
+
+        //       var menuTransactions = await _masterService.GetMenuTransactionsAsync(id, roleId, roleClaim, companyId, ct);
+
+        //       AppLogger.Info($"Fetched {menuTransactions.Count()} menu transactions for Role={roleClaim}");
+        //       return Ok(menuTransactions);
+        //   }
         /// <summary>
         /// Get menu transactions optionally by Id or RoleId
         /// </summary>
-     //   [Authorize]
-     //   [HttpGet("MenuTransactions")]
-     //   [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-     //   [ProducesResponseType(StatusCodes.Status200OK)]
-     //   [ProducesResponseType(StatusCodes.Status400BadRequest)]
-     //   [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-     //   [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-     //   public async Task<ActionResult<IEnumerable<MenuTransactionResponseDto>>> GetMenuTransactions(
-     //[FromQuery] long? id,
-     //[FromQuery] short? roleId,
-     //CancellationToken ct)
-     //   {
-     //       // Try all possible claim names for role
-     //       var roleClaim = User.FindFirst("rolename")?.Value
-     //                       ?? User.FindFirst(ClaimTypes.Role)?.Value
-     //                       ?? User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
-
-     //       bool isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
-
-     //       Guid? companyId = null;
-
-     //       // For non–Super Admin users, get companyId from token
-     //       if (!isSuperAdmin)
-     //       {
-     //           var companyIdClaim = User.FindFirst("companyid")?.Value;
-     //           if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out var tokenCompanyId))
-     //           {
-     //               AppLogger.Warn("Invalid or missing Company ID in token.");
-     //               return Unauthorized("Invalid or missing Company ID.");
-     //           }
-     //           companyId = tokenCompanyId;
-     //       }
-
-     //       AppLogger.Info($"Fetching MenuTransactions. Id={id}, RoleId={roleId}, Role={roleClaim}, CompanyId={companyId}");
-
-     //       var menuTransactions = await _masterService.GetMenuTransactionsAsync(id, roleId, roleClaim, companyId, ct);
-
-     //       AppLogger.Info($"Fetched {menuTransactions.Count()} menu transactions for Role={roleClaim}");
-     //       return Ok(menuTransactions);
-     //   }
         [HttpGet("role-menus")]
         public async Task<IActionResult> GetRoleMenus(
         [FromQuery] Guid companyId,

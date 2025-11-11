@@ -1197,7 +1197,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Department with Id {id} not found.");
             }
 
-            // ✅ If not SuperAdmin, check company match
+            
             if (companyId.HasValue && department.CompanyId != companyId.Value)
             {
                 AppLogger.Error($"[Service] Department-Company mismatch. DeptCompany={department.CompanyId}, TokenCompany={companyId}");
