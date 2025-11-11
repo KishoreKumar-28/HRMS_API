@@ -42,7 +42,6 @@ namespace HRMS_Application.Services.Dashboard
                 monthlyBillableVsNonBillable = null;
             }
 
-
             return new DashboardResponseDto
             {
                 Summary = summary,
