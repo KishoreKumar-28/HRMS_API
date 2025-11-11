@@ -311,27 +311,41 @@ namespace HRMS_Application.Services.Events
                 .ToList();
 
 
-            return filteredEntities.Select(e => new WhatsNewDto
+            var result = new List<WhatsNewDto>();
+
+            foreach (var entity in filteredEntities)
             {
-                EventsOptionId = e.EventsOptionId,
-                TemplateId = e.TemplateId,
-                CompanyId = e.CompanyId.Value,
-                Section = e.Section,
-                UserId = e.UserId.Value,
-                UserName = e.UserName,
-                ProfileImage = e.ProfileImage,
-                Designation = e.Designation,
-                EventDate = e.Eventdata,
-                ExtraInfo = e.ExtraInfo,
-                BranchId = e.BranchId.Value
-            }).ToList();
+                string? extraInfo = null;
+
+                if (!string.IsNullOrWhiteSpace(entity.Section) &&
+                    entity.Section.Contains("Wedding Anniversary", StringComparison.OrdinalIgnoreCase))
+                {
+                    extraInfo = entity.ExtraInfo;
+                }
+
+                result.Add(new WhatsNewDto
+                {
+                    EventsOptionId = entity.EventsOptionId,
+                    TemplateId = entity.TemplateId,
+                    CompanyId = entity.CompanyId ?? Guid.Empty,
+                    Section = entity.Section,
+                    UserId = entity.UserId ?? 0,
+                    UserName = entity.UserName,
+                    ProfileImage = entity.ProfileImage,
+                    Designation = entity.Designation,
+                    EventDate = entity.Eventdata,
+                    ExtraInfo = extraInfo,
+                    BranchId = entity.BranchId ?? 0
+                });
+            }
+            return result;
         }
 
 
         public async Task<WhatsNewDto?> GetWhatsNewByUserAsync(int userId, string section, Guid companyId, CancellationToken ct = default)
         {
             var entity = await _repo.GetEventByUserAsync(userId, section, companyId, ct);
-            if (entity == null) return null;
+            if (entity == null) return null;           
 
             return new WhatsNewDto
             {

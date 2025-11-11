@@ -6,12 +6,14 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using SendGrid.Helpers.Errors.Model;
 using System;
@@ -19,6 +21,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using static Org.BouncyCastle.Math.EC.ECCurve;
 
 namespace HRMS_Application.Services.Attendance
 {
@@ -28,13 +31,20 @@ namespace HRMS_Application.Services.Attendance
         private readonly IAuditRepository _audit;
         private readonly PermissionSettings _permissions;
         private readonly INotificationService _notification;
+        private readonly IEmailSender _emailSender;
+        private readonly CurrentUserAccessor _me;
+        private readonly string? _portalBaseUrl;
 
-        public AttendanceRegularizationService(IAttendanceRegularizationRepository repo, IAuditRepository audit, IOptions<PermissionSettings> permissions, INotificationService notification)
+        public AttendanceRegularizationService(IAttendanceRegularizationRepository repo, IAuditRepository audit, IOptions<PermissionSettings> permissions, INotificationService notification, IEmailSender emailSender, CurrentUserAccessor me, IConfiguration config)
         {
             _repo = repo;
             _audit = audit;
             _permissions = permissions.Value;
             _notification = notification;
+            _emailSender = emailSender;
+            _me = me;
+            _portalBaseUrl = config.GetValue<string>("Portal:BaseUrl")
+                           ?? config.GetValue<string>("PasswordReset:BaseUrl");
         }
 
         public async Task<PagedResult<RegularizationListItemDto>> ListAsync(
@@ -143,7 +153,7 @@ namespace HRMS_Application.Services.Attendance
             return list;
         }
         public async Task<AttendanceRegularizationDto> ApplyAsync(
-                   AttendanceRegularizationCreateDto dto, int createdBy, CancellationToken ct)
+            AttendanceRegularizationCreateDto dto, int createdBy, CancellationToken ct)
         {
             Guard.NotNull(dto, nameof(dto));
             var alreadyExists = await _repo.ExistsAsync(createdBy, dto.AttendanceDate, ct);
@@ -156,26 +166,19 @@ namespace HRMS_Application.Services.Attendance
             DailyAttendance? daily = await _repo.GetDailyAsync(createdBy, dto.AttendanceDate, ct);
             if (daily == null)
             {
-                // Get Absent status
                 var absentId = await _repo.GetStatusIdAsync(AttendanceConstants.Absent, ct);
-
                 daily = new DailyAttendance
                 {
                     UserId = createdBy,
                     AttendanceDate = dto.AttendanceDate,
-                    CheckInTime = null,
-                    CheckOutTime = null,
-                    TotalHours = null,
-                    WorkingHours = null,
-                    BreakHours = null,
                     AttendanceStatusId = absentId,
                     IsActive = true,
                     CreatedBy = createdBy,
                     CreatedAt = DateTime.UtcNow
                 };
-
                 daily = await _repo.InsertDailyAsync(daily, ct);
             }
+
             var entity = new AttendanceRegularization
             {
                 AttendanceId = daily.AttendanceId,
@@ -191,38 +194,67 @@ namespace HRMS_Application.Services.Attendance
             };
 
             entity = await _repo.CreateAsync(entity, ct);
-
             await _audit.AddAsync("AttendanceRegularization", entity.RegularizationId.ToString(), null,
                 MapToAuditDto(entity), "[APPLY] Attendance Regularization", createdBy, ct);
+
             if (reviewerId.HasValue)
             {
-                var employeeName = await _repo.GetUserNameByIdAsync(createdBy, ct);
+                try
+                {
+                    var employeeName = await _repo.GetUserNameByIdAsync(createdBy, ct);
+                    var managerEmail = await _repo.GetUserEmailByIdAsync(reviewerId.Value, ct);
+                    var emailConfig = await _me.GetEmailConfigurationAsync(
+                        ModuleConstants.Attendance, ModuleConstants.ApplyRegularization, ct);
 
-                await _notification.SendNotificationAsync(
-                    reviewerId.Value,
-                    "Regularization Request Pending Review",
-                    $"A regularization request has been submitted by {employeeName} for {dto.AttendanceDate:dd-MMM-yyyy}.",
-                    NotificationActions.REGULARIZATION_REVIEW,
-                    entity.RegularizationId.ToString(),
-                    ct);
+                    // build email body from DB template
+                    var html = emailConfig?.Body?
+                        .Replace("{{ManagerName}}", await _repo.GetUserNameByIdAsync(reviewerId.Value, ct))
+                        .Replace("{{EmployeeName}}", employeeName)
+                        .Replace("{{AttendanceDate}}", dto.AttendanceDate.ToString("dd-MMM-yyyy"))
+                        .Replace("{{PortalUrl}}", _portalBaseUrl ?? string.Empty)
+                        ?? $"A regularization request has been submitted by {employeeName} for {dto.AttendanceDate:dd-MMM-yyyy}.";
 
-                AppLogger.Info($"Notification sent to manager {reviewerId.Value} for regularization {entity.RegularizationId} by {employeeName}");
+                    // in-app notification
+                    await _notification.SendNotificationAsync(
+                        reviewerId.Value,
+                        "Regularization Request Pending Review",
+                        $"A regularization request has been submitted by {employeeName} for {dto.AttendanceDate:dd-MMM-yyyy}.",
+                        NotificationActions.REGULARIZATION_REVIEW,
+                        entity.RegularizationId.ToString(),
+                        ct);
 
+                    // email notification
+                    await _emailSender.SendEmail(
+                        primaryToEmail: managerEmail,
+                        subject: emailConfig?.Subject ?? "New Regularization Request",
+                        bodyHtml: html,
+                        toFromConfig: emailConfig?.ToAddress,
+                        ccFromConfig: emailConfig?.CcAddress,
+                        bccFromConfig: emailConfig?.BccAddress,
+                        fromAddress: emailConfig?.FromAddress,
+                        fromName: emailConfig?.FromName,
+                        ct: ct);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"[ApplyAsync] Email/Notification failed for Regularization {entity.RegularizationId}", ex);
+                }
             }
+
             return Map(entity);
         }
 
         public async Task<AttendanceRegularizationDto> ReviewAsync(
-           AttendanceRegularizationReviewDto dto,
-           int reviewerUserId,
-           CancellationToken ct,
-           bool restrictToTeam = false)
+            AttendanceRegularizationReviewDto dto,
+            int reviewerUserId,
+            CancellationToken ct,
+            bool restrictToTeam = false)
         {
             var entity = await _repo.GetWithUserAsync(dto.RegularizationId, ct)
                 ?? throw new InvalidOperationException("Regularization not found");
 
             if (restrictToTeam && entity.User.ReportingTo != reviewerUserId)
-                throw new UnauthorizedAccessException("You can only review your team’s regularization requests.");
+                throw new UnauthorizedAccessException("You can only review your team’s requests.");
 
             var newStatus = dto.Approve ? AttendanceConstants.Approved : AttendanceConstants.Rejected;
             entity.StatusId = await _repo.GetStatusIdAsync(newStatus, ct);
@@ -233,39 +265,67 @@ namespace HRMS_Application.Services.Attendance
             entity.EditedAt = DateTime.UtcNow;
 
             if (dto.Approve)
-            {
                 await _repo.MarkAttendanceAsPresentAsync(entity.AttendanceId, reviewerUserId, ct);
-            }
 
             entity = await _repo.UpdateAsync(entity, ct);
 
             await _audit.AddAsync("AttendanceRegularization", entity.RegularizationId.ToString(), null,
                 MapToAuditDto(entity), "[REVIEW] Attendance Regularization", reviewerUserId, ct);
 
-            var title = dto.Approve ? "Regularization Approved" : "Regularization Rejected";
-            var message = dto.Approve
-                ? $"Your regularization for {entity.AttendanceDate:dd-MMM-yyyy} has been approved."
-                : $"Your regularization for {entity.AttendanceDate:dd-MMM-yyyy} has been rejected.";
+            try
+            {
+                var employeeEmail = await _repo.GetUserEmailByIdAsync(entity.UserId, ct);
+                var employeeName = await _repo.GetUserNameByIdAsync(entity.UserId, ct);
+                var managerName = await _repo.GetUserNameByIdAsync(reviewerUserId, ct);
 
-            await _notification.SendNotificationAsync(
-                entity.UserId,
-                title,
-                message,
-                NotificationActions.REGULARIZATION_VIEW,
-                entity.RegularizationId.ToString(),
-                ct);
+                var statusText = dto.Approve ? "Approved" : "Rejected";
+                var color = dto.Approve ? "#4CAF50" : "#F44336";
 
-            AppLogger.Info($"Notification sent to user {entity.UserId} for regularization {entity.RegularizationId}");
+                var emailConfig = await _me.GetEmailConfigurationAsync(
+                    ModuleConstants.Attendance, ModuleConstants.RegularizationReview, ct);
+
+                var html = emailConfig?.Body?
+                    .Replace("{{EmployeeName}}", employeeName)
+                    .Replace("{{AttendanceDate}}", entity.AttendanceDate.ToString("dd-MMM-yyyy"))
+                    .Replace("{{Status}}", statusText)
+                    .Replace("{{ManagerName}}", managerName)
+                    .Replace("{{Color}}", color)
+                    .Replace("{{PortalUrl}}", _portalBaseUrl ?? string.Empty)
+                    ?? $"Your regularization for {entity.AttendanceDate:dd-MMM-yyyy} has been {statusText.ToLower()}.";
+                var subject = emailConfig?.Subject? .Replace("{{Status}}", statusText)?? $"My Regularization {statusText}";
+
+                await _notification.SendNotificationAsync(
+                    entity.UserId,
+                    $"Regularization {statusText}",
+                    $"Your regularization for {entity.AttendanceDate:dd-MMM-yyyy} has been {statusText.ToLower()}.",
+                    NotificationActions.REGULARIZATION_VIEW,
+                    entity.RegularizationId.ToString(),
+                    ct);
+
+                await _emailSender.SendEmail(
+                    primaryToEmail: employeeEmail,
+                    subject: subject,
+                    bodyHtml: html,
+                    toFromConfig: emailConfig?.ToAddress,
+                    ccFromConfig: emailConfig?.CcAddress,
+                    bccFromConfig: emailConfig?.BccAddress,
+                    fromAddress: emailConfig?.FromAddress,
+                    fromName: emailConfig?.FromName,
+                    ct: ct);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[ReviewAsync] Email/Notification failed for Regularization {entity.RegularizationId}", ex);
+            }
 
             return Map(entity);
         }
 
-
         public async Task<string> ReviewBulkAsync(
-                  AttendanceRegularizationBulkReviewDto dto,
-                  int reviewerUserId,
-                  CancellationToken ct,
-                  bool restrictToTeam = false)
+            AttendanceRegularizationBulkReviewDto dto,
+            int reviewerUserId,
+            CancellationToken ct,
+            bool restrictToTeam = false)
         {
             var items = await _repo.GetManyAsync(dto.RegularizationIds, ct);
             if (!items.Any()) return "No record(s) for regularization";
@@ -290,11 +350,73 @@ namespace HRMS_Application.Services.Attendance
             }
 
             await _repo.UpdateManyAsync(items, ct);
-            await _audit.AddAsync("AttendanceRegularization", "BULK", null,
-                new { dto.RegularizationIds, dto.Approve }, "[BULK REVIEW]", reviewerUserId, ct);
 
-            return $"Regularization for {items.Count} record(s) approved successfully";
+            await _audit.AddAsync(
+                "AttendanceRegularization",
+                "BULK",
+                null,
+                new { dto.RegularizationIds, dto.Approve },
+                "[BULK REVIEW]",
+                reviewerUserId,
+                ct);
+
+            try
+            {
+                var managerName = await _repo.GetUserNameByIdAsync(reviewerUserId, ct);
+                var statusText = dto.Approve ? "Approved" : "Rejected";
+                var color = dto.Approve ? "#4CAF50" : "#F44336";
+
+                var emailConfig = await _me.GetEmailConfigurationAsync(
+                    ModuleConstants.Attendance, ModuleConstants.RegularizationReview, ct);
+
+                foreach (var e in items)
+                {
+                    var employeeEmail = await _repo.GetUserEmailByIdAsync(e.UserId, ct);
+                    var employeeName = await _repo.GetUserNameByIdAsync(e.UserId, ct);
+
+                    var html = emailConfig?.Body?
+                        .Replace("{{EmployeeName}}", employeeName)
+                        .Replace("{{AttendanceDate}}", e.AttendanceDate.ToString("dd-MMM-yyyy"))
+                        .Replace("{{Status}}", statusText)
+                        .Replace("{{ManagerName}}", managerName)
+                        .Replace("{{Color}}", color)
+                        .Replace("{{PortalUrl}}", _portalBaseUrl ?? string.Empty)
+                        ?? $"Your regularization for {e.AttendanceDate:dd-MMM-yyyy} has been {statusText.ToLower()}.";
+
+                    var subject = emailConfig?.Subject?
+                        .Replace("{{Status}}", statusText)
+                        ?? $"My Regularization {statusText}";
+
+                    // Send notification
+                    await _notification.SendNotificationAsync(
+                        e.UserId,
+                        $"Regularization {statusText}",
+                        $"Your regularization for {e.AttendanceDate:dd-MMM-yyyy} has been {statusText.ToLower()}.",
+                        NotificationActions.REGULARIZATION_VIEW,
+                        e.RegularizationId.ToString(),
+                        ct);
+
+                    // Send email
+                    await _emailSender.SendEmail(
+                        primaryToEmail: employeeEmail,
+                        subject: subject,
+                        bodyHtml: html,
+                        toFromConfig: emailConfig?.ToAddress,
+                        ccFromConfig: emailConfig?.CcAddress,
+                        bccFromConfig: emailConfig?.BccAddress,
+                        fromAddress: emailConfig?.FromAddress,
+                        fromName: emailConfig?.FromName,
+                        ct: ct);
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("[BulkReview] Email/Notification failed during bulk regularization review", ex);
+            }
+
+            return $"Regularization for {items.Count} record(s) {(dto.Approve ? "approved" : "rejected")} successfully.";
         }
+
         public async Task<AttendanceRegularizationDetailDto?> GetAttendanceRegularizationDetailsAsync(
     long regularizationId,
     int requesterId,

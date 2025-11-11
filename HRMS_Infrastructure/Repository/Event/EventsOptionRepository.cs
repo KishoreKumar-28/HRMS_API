@@ -59,5 +59,7 @@ namespace HRMS_Infrastructure.Repository.Event
             _db.EventsOptions.Update(option); 
             await _db.SaveChangesAsync(ct);
         }
+        
+
     }
 }

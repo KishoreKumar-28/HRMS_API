@@ -15,11 +15,14 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public long PreofferEmpDocId { get; set; }
         public long PreofferCompanyDocId { get; set; }
         public int UserId { get; set; }
+        public string UserName { get; set; } = string.Empty;
+        public string EmployeeCode { get; set; } = string.Empty;
+
         public int DocStatusId { get; set; }
         public string DocStatusName { get; set; } = string.Empty;
         public int DocumentTypeId { get; set; }
         public string DocumentTypeName { get; set; } = string.Empty;
-
+        public string FilePath { get; set; } = string.Empty;
         public int ApprovalStatusId { get; set; }
         public string ApprovalStatusName { get; set; } = string.Empty;
         public DateTime? ApprovalDate { get; set; }

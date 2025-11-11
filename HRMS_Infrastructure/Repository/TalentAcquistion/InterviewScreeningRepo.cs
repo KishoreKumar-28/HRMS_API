@@ -184,7 +184,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             if (statusId.HasValue)
                 query = query.Where(i => i.StatusId == statusId.Value);
 
-            // 👇 Add IsInterviewComplete filter logic
+            
             if (isInterviewComplete.HasValue)
             {
                 if (isInterviewComplete.Value)
@@ -253,6 +253,18 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
                 .Where(u => u.UserId == userId)
                 .Select(u => new ValueTuple<string, string>(u.UserName, u.Email))
                 .FirstOrDefaultAsync(ct);
+        }
+        public async Task<int?> GetCandidateStatusIdAsync(int candidateId, CancellationToken ct)
+        {
+            return await _dbContext.CandidateScreenings
+                .Where(c => c.CandidateId == candidateId && c.IsActive)
+                .Select(c => (int?)c.StatusId)
+                .FirstOrDefaultAsync(ct);
+        }
+        public async Task<bool> HasRejectedInterviewAsync(int candidateScreeningId, CancellationToken ct)
+        {
+            return await _dbContext.Interviews
+                .AnyAsync(i => i.CandidateScreeningId == candidateScreeningId && i.StatusId == 5, ct);
         }
 
     }

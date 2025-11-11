@@ -1,14 +1,17 @@
-﻿using HRMS_Domain.Constants;
+﻿using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.EmployeeBank;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
-using System.Text.Json;
-using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.UserManagement.EmployeeBankInfoRepository;
-using HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
@@ -17,11 +20,17 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
     {
         private readonly IEmployeeBankInfoRepository _repo;
         private readonly IAuditRepository _audit;
+        private readonly CurrentUserAccessor _user;
+        private readonly INotificationService _notificationService;
+        private readonly IUserManagementService _userRepo;
 
-        public EmployeeBankInfoService(IEmployeeBankInfoRepository repo, IAuditRepository audit)
+        public EmployeeBankInfoService(IEmployeeBankInfoRepository repo, IAuditRepository audit, CurrentUserAccessor currentUserAccessor, INotificationService notificationService, IUserManagementService userManagementService)
         {
             _repo = repo;
             _audit = audit;
+            _user = currentUserAccessor;
+            _notificationService = notificationService;
+            _userRepo = userManagementService;
         }
 
         public async Task AddEmployeeBankInfo(EmployeeBankInfoDto dto, int userId, CancellationToken ct = default)
@@ -105,7 +114,38 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
 
-            AppLogger.Info($"EmployeeBankInfoService.AddEmployeeBankInfo | User={userId} Bank={dto.BankAccountNo}");
+            var createdByUser = await _userRepo.GetUserByIdAsync(userId, ct)
+                ?? throw new KeyNotFoundException("Created by user not found.");
+
+            var companyId = createdByUser.CompanyId;
+
+            var branchId = createdByUser.BranchId;
+
+            var hrUserIds = await _user.GetHrUserIdsAsync(companyId, ct);
+
+            if (hrUserIds != null && hrUserIds.Any())
+            {                
+                await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.EmployeeBankInfo,
+                    hrUserIds,
+                    "New Employee Bank Information Submitted",
+                    $"{createdByUser.UserName} has submitted new bank details for HR verification.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
+                    entity.BankInfoId.ToString(),
+                    ct
+                );
+
+                AppLogger.Info($"[AddEmployeeBankInfo] Notification sent to HR users for bank account '{dto.BankAccountNo}'.");
+            }
+            else
+            {
+                AppLogger.Warn("[AddEmployeeBankInfo] No HR users found for notification.");
+            }
+
+            AppLogger.Info($"[AddEmployeeBankInfo] Employee bank info added successfully. BankInfoId={entity.BankInfoId}");
         }
 
         public async Task UpdateEmployeeBankInfo(EmployeeBankInfoDto dto, int userId, CancellationToken ct = default)
@@ -186,7 +226,38 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
 
+            var updatedByUser = await _userRepo.GetUserByIdAsync(userId, ct)
+                ?? throw new KeyNotFoundException("Updated by user not found.");
+
+            var companyId = updatedByUser.CompanyId;
+            var branchId = updatedByUser.BranchId;
+
+            var hrUserIds = await _user.GetHrUserIdsAsync(companyId, ct);
+
+            if (hrUserIds != null && hrUserIds.Any())
+            {
+                await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.EmployeeBankInfo,
+                    hrUserIds,
+                    "Employee Bank Information Updated",
+                    $"{updatedByUser.UserName} has updated their bank information for HR verification.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
+                    entity.BankInfoId.ToString(),
+                    ct
+                );
+
+                AppLogger.Info($"[UpdateEmployeeBankInfo] Notification sent to HR users for updated bank info '{dto.BankAccountNo}'.");
+            }
+            else
+            {
+                AppLogger.Warn("[UpdateEmployeeBankInfo] No HR users found for notification.");
+            }
+
             AppLogger.Info($"EmployeeBankInfoService.UpdateEmployeeBankInfo | Id={dto.BankInfoId} User={userId}");
+
         }
                
 
@@ -231,28 +302,94 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
             var entity = await _repo.GetByIdAsync(bankInfoId, ct)
                          ?? throw new KeyNotFoundException("Bank info not found.");
 
-            var oldValue = entity;
+            var newStatus = await _repo.GetStatusByIdAsync(statusId, ct)
+                ?? throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
 
-            entity.StatusId = statusId;
+            var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct);
+            var approvedStatus = await _repo.GetStatusByActionAsync("Approved", ct);
+            var rejectedStatus = await _repo.GetStatusByActionAsync("Rejected", ct);
+
+            if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
+                throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");
+            
+            if (entity.StatusId == pendingStatus.StatusId &&
+                (newStatus.StatusId == approvedStatus.StatusId || newStatus.StatusId == rejectedStatus.StatusId))
+            {
+                // valid transition: Pending → Approved / Rejected
+            }
+            else if (entity.StatusId == rejectedStatus.StatusId && newStatus.StatusId == approvedStatus.StatusId)
+            {
+                // valid transition: Rejected → Approved
+            }
+            else if (entity.StatusId == newStatus.StatusId)
+            {
+                throw new InvalidOperationException("The bank info is already in the requested status.");
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    $"Invalid status transition from {entity.StatusId} to {newStatus.StatusId}.");
+            }
+            
+            var oldValue = JsonSerializer.Serialize(new
+            {
+                entity.BankInfoId,
+                entity.StatusId,
+                entity.EditedBy,
+                entity.EditedAt
+            });
+
+            entity.StatusId = newStatus.StatusId;
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
 
-            await _repo.UpdateAsync(entity, ct);
-
+            var newValue = JsonSerializer.Serialize(new
+            {
+                entity.BankInfoId,
+                entity.StatusId,
+                entity.EditedBy,
+                entity.EditedAt
+            });
+            
             var auditId = await _audit.AddAsync(
                 TableConstants.EmployeeBankInfo,
                 entity.BankInfoId.ToString(),
                 oldValue,
-                entity,
-                $"Employee Bank Info Status Updated to {statusId}",
+                newValue,
+                $"{newStatus.StatusAction} Employee Bank Info",
                 userId,
                 ct);
 
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
+            
+            var bankOwner = await _userRepo.GetUserByIdAsync(entity.UserId, ct)
+                ?? throw new KeyNotFoundException("Bank info owner not found.");
 
-            AppLogger.Info($"EmployeeBankInfoService.UpdateEmployeeBankStatus | Id={bankInfoId} Status={statusId} User={userId}");
+            var updatedBy = await _userRepo.GetUserByIdAsync(userId, ct)
+                ?? throw new KeyNotFoundException("Updated user not found.");
+
+            var companyId = updatedBy.CompanyId;
+
+            var branchId = updatedBy.BranchId;
+
+            await _notificationService.SendNotificationsAsync(
+                companyId,
+                branchId,
+                ModuleConstants.UserManagement,
+                ModuleConstants.EmployeeBankInfoHrApprove,  
+                new List<int> { bankOwner.UserId },         
+                $"Employee Bank Information {newStatus.StatusAction}", 
+                $"Your bank account details have been {newStatus.StatusAction.ToLower()} by {updatedBy.UserName}.",
+                NotificationActions.VIEW_PROFILE,  
+                entity.BankInfoId.ToString(),
+                ct
+                );
+
+            AppLogger.Info($"[UpdateEmployeeBankStatus] Notification sent to {bankOwner.UserName} (UserId={bankOwner.UserId})");
+            AppLogger.Info($"[UpdateEmployeeBankStatus] BankInfoId={bankInfoId}, Status={newStatus.StatusAction}, UpdatedBy={userId}");
         }
+
 
         // for Hr and own user 
         public async Task<PagedResult<EmployeeBankInfoGetDto>> GetEmployeeBankInfosAsync(

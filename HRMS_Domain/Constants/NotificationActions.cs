@@ -17,7 +17,7 @@ namespace HRMS_Domain.Constants
         public const string REGULARIZATION_VIEW = "REGULARIZATION_VIEW";
         public const string HOME_WHATS_NEW = "HOME_WHATS_NEW";
         public const string WORKFORCE_PENDING_APPROVALS = "WORKFORCE_PENDING_APPROVALS";
-        public const string MY_PROFILE_VIEW = "MY_PROFILE_VIEW";
+        public const string VIEW_PROFILE = "VIEW_PROFILE";
 
         // Compensatory off
         public const string COMPOFF_REVIEW = "COMPOFF_REVIEW";
@@ -28,6 +28,9 @@ namespace HRMS_Domain.Constants
         public const string APPROVE_LEAVE = "APPROVE_LEAVE";
         public const string LEAVE_APPLICATION_VIEW = "LEAVE_APPLICATION_VIEW";
 
+        //MRF
+        public const string MRF_APPROVAL = "APPROVE_MRF";
+        public const string RECRUITMENT_ASSIGN_MRF = "RECRUITMENT_ASSIGN_MRF";
         // Work From Home
         public const string APPROVE_WFH = "APPROVE_WFH";
         public const string WFH_APPLICATION_VIEW = "WFH_APPLICATION_VIEW";

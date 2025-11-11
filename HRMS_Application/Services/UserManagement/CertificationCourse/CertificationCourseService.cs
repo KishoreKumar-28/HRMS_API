@@ -52,7 +52,7 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
                     InstituteName = null,
                     ValidUpto = null,
                     YearOfPassing = null,
-                    CourseAppraisal = null,                    
+                    CourseAppraisal = null,
                     CreatedBy = userId,
                     UserId = dto.UserId,
                     CreatedAt = DateTime.UtcNow,
@@ -81,7 +81,7 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
                 await _repo.AddCertificationCourse(emptyCourse, userId, cancellationToken);
                 return;
             }
-            
+
             if (string.IsNullOrWhiteSpace(dto.CertificationCourseName))
                 throw new ArgumentException("Certification course name cannot be empty or whitespace.");
             if (string.IsNullOrWhiteSpace(dto.InstituteName))
@@ -101,11 +101,11 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             var course = new HRMS_Domain.Models.Entity.CertificationCourse
             {
                 IsCertification = dto.IsCertification,
-                CertificationCourseName = dto.CertificationCourseName,               
+                CertificationCourseName = dto.CertificationCourseName,
                 InstituteName = dto.InstituteName,
                 ValidUpto = dto.ValidUpto,
                 YearOfPassing = dto.YearOfPassing,
-                CourseAppraisal = dto.CourseAppraisal,                
+                CourseAppraisal = dto.CourseAppraisal,
                 CreatedBy = userId,
                 UserId = dto.UserId,
                 CreatedAt = DateTime.UtcNow,
@@ -132,42 +132,32 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
 
             var companyId = createdByUser.CompanyId;
 
-            var config = await _user.GetByCompanyModuleAsync(
-                companyId,
-                null,
-                ModuleConstants.UserManagement,
-                ModuleConstants.CertificationCourse,
-                cancellationToken
-                );
-
-            string notifTitle = config?.Title ?? "New Certification Course Submitted";
-            string notifMessage = config?.Description
-                ?? $"{createdByUser.UserName} has submitted a new certification course '{dto.CertificationCourseName}' for approval.";
-            string notifAction = config?.Action ?? NotificationActions.WORKFORCE_PENDING_APPROVALS;
+            var branchId = createdByUser.BranchId;
 
             var hrUserIds = await _user.GetHrUserIdsAsync(companyId, cancellationToken);
 
             if (hrUserIds != null && hrUserIds.Any())
             {
                 await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.CertificationCourse,
                     hrUserIds,
-                    notifTitle,
-                    notifMessage,
-                    notifAction,
+                    "New Certification Course Submitted",
+                    $"{createdByUser.UserName} has submitted a new certification course '{dto.CertificationCourseName}' for approval.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
                     course.CourseId.ToString(),
                     cancellationToken
                 );
-
                 AppLogger.Info($"[AddCertificationCourse] Notification sent to HR users for course '{dto.CertificationCourseName}'.");
             }
-
             else
             {
                 AppLogger.Warn("[AddCertificationCourse] No HR users found for notification.");
             }
 
             AppLogger.Info($"[AddCertificationCourse] Certification course added successfully. CourseId={course.CourseId}");
-
         }
 
         public async Task UpdateCertificationCourse(CertificationCourseDto dto, int userId, CancellationToken cancellationToken = default)
@@ -182,7 +172,7 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
                     InstituteName = null,
                     ValidUpto = null,
                     YearOfPassing = null,
-                    CourseAppraisal = null,                    
+                    CourseAppraisal = null,
                     CreatedBy = userId,
                     UserId = dto.UserId,
                     CreatedAt = DateTime.UtcNow,
@@ -232,8 +222,8 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             course.IsCertification = dto.IsCertification;
 
             if (string.IsNullOrWhiteSpace(dto.CertificationCourseName))
-            {               
-                    throw new InvalidOperationException($"The certification course not to empty.");                
+            {
+                throw new InvalidOperationException($"The certification course not to empty.");
             }
             course.CertificationCourseName = dto.CertificationCourseName;
 
@@ -273,33 +263,24 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
                 ?? throw new KeyNotFoundException("Updated by user not found.");
 
             var companyId = updatedByUser.CompanyId;
-
-            var config = await _user.GetByCompanyModuleAsync(
-                companyId,
-                null,
-                ModuleConstants.UserManagement,
-                ModuleConstants.CertificationCourse,
-                cancellationToken
-            );
-
-            string notifTitle = config?.Title ?? "Certification Course Updated";
-            string notifMessage = config?.Description
-                ?? $"{updatedByUser.UserName} has updated the certification course '{dto.CertificationCourseName}'.";
-            string notifAction = config?.Action ?? NotificationActions.WORKFORCE_PENDING_APPROVALS;
+            var branchId = updatedByUser.BranchId;
 
             var hrUserIds = await _user.GetHrUserIdsAsync(companyId, cancellationToken);
-            
+
             if (hrUserIds != null && hrUserIds.Any())
             {
                 await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.CertificationCourse,
                     hrUserIds,
-                    notifTitle,
-                    notifMessage,
-                    notifAction,
+                    "Certification Course Updated",
+                    $"{updatedByUser.UserName} has updated the certification course '{dto.CertificationCourseName}'.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
                     course.CourseId.ToString(),
                     cancellationToken
                 );
-
                 AppLogger.Info($"[UpdateCertificationCourse] Notification sent to HR users for course '{dto.CertificationCourseName}'.");
             }
             else
@@ -309,7 +290,7 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
 
             AppLogger.Info($"[UpdateCertificationCourse] Certification course updated successfully. CourseId={course.CourseId}");
         }
-    
+
         public async Task DeleteCertificationCourse(int courseId, int userId, string reasonText, CancellationToken cancellationToken = default)
         {
             if(courseId == 0)
@@ -415,32 +396,23 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
                 ?? throw new KeyNotFoundException("Updated user not found.");
 
             var companyId = updatedBy.CompanyId;
+            var branchId = updatedBy.BranchId;
 
-            var config = await _user.GetByCompanyModuleAsync(
+            await _notificationService.SendNotificationsAsync(
                 companyId,
-                null,
+                branchId,
                 ModuleConstants.UserManagement,
                 ModuleConstants.CertificationCourseHrApprove,
-                cancellationToken
-                );
-
-            
-            
-            string notifTitle = config?.Title ?? $"Certification Course {newStatus.StatusAction}";
-            string notifMessage = config?.Description
-                ?? $"Your certification course (ID: {course.CourseId}) has been {newStatus.StatusAction.ToLower()} by {updatedBy.UserName}.";
-            string notifAction = config?.Action ?? NotificationActions.MY_PROFILE_VIEW;
-
-            await _notificationService.SendNotificationAsync(
-                courseOwner.UserId,
-                notifTitle,
-                notifMessage,
-                notifAction,
+                new List<int> { courseOwner.UserId },
+                $"Certification Course {newStatus.StatusAction}",
+                $"Your certification course '{course.CertificationCourseName}' has been {newStatus.StatusAction.ToLower()} by {updatedBy.UserName}.",
+                NotificationActions.VIEW_PROFILE,
                 course.CourseId.ToString(),
                 cancellationToken
                 );
 
-            AppLogger.Info($"[UpdateCertificationCourseStatus] Notification sent to {courseOwner.UserName} (UserId={courseOwner.UserId})");
+            AppLogger.Info($"[UpdateCertificationCourseStatus] Notification sent to {courseOwner.UserName} (UserId={courseOwner.UserId}).");
+            AppLogger.Info($"[UpdateCertificationCourseStatus] CourseId={courseId}, Status={newStatus.StatusAction}, UpdatedBy={userId}.");
         }
 
         // HR and user use               

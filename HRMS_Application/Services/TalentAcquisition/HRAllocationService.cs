@@ -1,4 +1,7 @@
-﻿using HRMS_Application.Interfaces.TalentAcquisition;
+﻿using FirebaseAdmin.Messaging;
+using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.Entity;
@@ -15,14 +18,20 @@ namespace HRMS_Application.Services.TalentAcquisition
     public class HRAllocationService : IHRAllocationService
     {
         private readonly IHRAllocationRepo _repo;
+        private readonly IMRFRepo _mrfrepo;
         private readonly IAuditRepository _auditRepository;
         private readonly CurrentUserAccessor _user;
+        private readonly INotificationService _notification;
+        private readonly INotificationConfigurationService _notificationConfigurationService;
 
-        public HRAllocationService(IHRAllocationRepo repo, IAuditRepository auditRepository, IOptions<PasswordResetOptions> resetOpt, CurrentUserAccessor user)
+        public HRAllocationService(IHRAllocationRepo repo, IAuditRepository auditRepository, IOptions<PasswordResetOptions> resetOpt, CurrentUserAccessor user, INotificationService notification, INotificationConfigurationService notificationConfigurationService,IMRFRepo mRFRepo)
         {
             _repo = repo;
             _auditRepository = auditRepository;
             _user = user;
+            _notification = notification;
+            _notificationConfigurationService = notificationConfigurationService;
+           _mrfrepo = mRFRepo;
         }
 
         public async Task<PagedResult<HrallocationDto>> GetAllocationListAsync(
@@ -69,13 +78,9 @@ namespace HRMS_Application.Services.TalentAcquisition
 
         public async Task<bool> CreateAllocationAsync(HrallocationInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
-           
             bool alreadyAssigned = await _repo.IsMrfAlreadyAssignedAsync(dto.Mrfid, ct);
             if (alreadyAssigned)
-            {
-                AppLogger.Warn($"MRF Id={dto.Mrfid} is already assigned.");
                 throw new InvalidOperationException($"MRF Id {dto.Mrfid} is already assigned and cannot be allocated again.");
-            }
 
             var entity = new Hrallocation
             {
@@ -98,10 +103,61 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity,
                 "Created HR allocation",
                 loggedInUserId,
-                ct);
+                ct
+            );
+            try
+            {
+                var configs = await _notificationConfigurationService.GetByCompanyModuleAsync(
+                    (Guid)entity.CompanyId,
+                    null,
+                    ModuleConstants.MRF,
+                    ModuleConstants.HRAllocations,
+                    ct
+                );
+
+                var config = configs.FirstOrDefault();
+
+                if (config != null)
+                {
+                    string notifTitle = config.Title;
+                    string notifMessage = config.Description;
+                    string notifAction = config.Action ?? NotificationActions.MRF_APPROVAL;
+
+                    string allocatedUserName = await _mrfrepo.GetUserNameByIdAsync(entity.AllocatedTo, ct);
+
+
+                    notifMessage = notifMessage
+                        .Replace("{AllocatedTo}", allocatedUserName);
+                       
+
+                    if (entity.AllocatedTo > 0)
+                    {
+                        await _notification.SendNotificationAsync(
+                            entity.AllocatedTo,
+                            notifTitle,
+                            notifMessage,
+                            notifAction,
+                            entity.AllocationId.ToString(),
+                            ct
+                        );
+
+                        AppLogger.Info($"[HR Allocation] Notification sent to UserId {entity.AllocatedTo} for Allocation {entity.AllocationId}");
+                    }
+                }
+                else
+                {
+                    AppLogger.Warn("[HR Allocation] No notification config found.");
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[HR Allocation] Notification error: {ex}");
+            }
+          
 
             return true;
         }
+
 
 
         public async Task<bool> UpdateAllocationAsync(HrallocationInDto dto, int loggedInUserId, CancellationToken ct = default)
@@ -179,7 +235,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             var oldSnapshot = JsonSerializer.Serialize(entity);
 
-            // ✅ Soft delete
+          
             entity.IsActive = false;
             entity.EditedBy = loggedInUserId;
             entity.EditedAt = DateTime.UtcNow;
@@ -201,12 +257,12 @@ namespace HRMS_Application.Services.TalentAcquisition
         }
 
         public async Task<PagedResult<AllocationWithMrfDto>> GetAllocationsForUserAsync(
-     int loggedUserId,
-     int? allocationId,
-     int pageNo,
-     int pageSize,
-     string? searchText = null,
-     CancellationToken ct = default)
+    int loggedUserId,
+    int? allocationId,
+    int pageNo,
+    int pageSize,
+    string? searchText = null,
+    CancellationToken ct = default)
         {
             var (items, totalCount) = await _repo.GetAllocationsForUserAsync(
                 loggedUserId,
@@ -219,13 +275,16 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             var result = items.Select(a =>
             {
-               var addedCandidates = a.Mrf.CandidateScreenings?
-              .Count(c => c.IsActive
-                 && c.IsAddCandidate == true
-                 && c.StatusId != 5) 
-                 ?? 0;
+                var addedCandidates = a.Mrf.CandidateScreenings?
+                    .Count(c => c.IsActive && c.IsAddCandidate == true && c.StatusId != 5) ?? 0;
 
                 var remaining = a.Mrf.NoOfPositions - addedCandidates;
+
+                // 🔹 Latest CEO Status (optional)
+                var latestCeoStatus = a.Mrf.MrfstatusHistories?
+                    .Where(h => h.IsActive && h.ApprovedByNavigation?.Role?.RoleName == "CEO")
+                    .OrderByDescending(h => h.CreatedAt)
+                    .FirstOrDefault();
 
                 return new AllocationWithMrfDto
                 {
@@ -235,6 +294,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                     IsAssigned = a.IsAssigned,
                     CreatedAt = a.CreatedAt,
                     IsActive = a.IsActive,
+
+                    // 🔹 Basic MRF Info
                     Mrfnumber = a.Mrf.Mrfnumber,
                     ReqDate = a.Mrf.ReqDate,
                     PositionName = a.Mrf.PositionName,
@@ -245,8 +306,40 @@ namespace HRMS_Application.Services.TalentAcquisition
                     RequestedByName = a.Mrf.RequestedByNavigation?.UserName,
                     CreatedByName = a.Mrf.CreatedByNavigation?.UserName,
                     EditedByName = a.Mrf.EditedByNavigation?.UserName,
+
+                    // 🔹 Computed fields
                     AddedCandidates = addedCandidates,
-                    RemainingPositions = remaining
+                    RemainingPositions = remaining,
+
+                    // 🔹 Additional MRF fields
+                    BranchId = a.Mrf.BranchId,
+                    BranchName = a.Mrf.Branch?.BranchName,
+                    TeamId = a.Mrf.TeamId,
+                    TeamName = a.Mrf.Team?.TeamName,
+                    DesignationId = a.Mrf.DesignationId,
+                    DesignationName = a.Mrf.Designation?.DesignationName,
+                    RoleId = a.Mrf.RoleId,
+                    RoleName = a.Mrf.Role?.RoleName,
+                    Location = a.Mrf.Location,
+                    ReportingManagerId = a.Mrf.ReportingManagerId,
+                    ReportingManagerName = a.Mrf.ReportingManager?.UserName,
+                    EmploymentId = a.Mrf.EmploymentTypeId,
+                    EmploymentTypeName = a.Mrf.EmploymentType?.EmpTypeName,
+                    Currency = a.Mrf.Currency,
+                    AnnualCtcFrom = a.Mrf.AnnualCtcfrom,
+                    AnnualCtcTo = a.Mrf.AnnualCtcto,
+                    PayrollType = a.Mrf.PayrollType,
+                    Qualification = a.Mrf.Qualification,
+                    KeyRequirements = a.Mrf.KeyRequirements,
+                    ExperienceFrom = a.Mrf.ExperienceFrom,
+                    ExperienceTo = a.Mrf.ExperienceTo,
+                    JobDescription = a.Mrf.JobDescription,
+                    IsOpenForEmployeeReferral = a.Mrf.IsOpenForEmployeeReferral,
+                    IsOpenForInternalJobPost = a.Mrf.IsOpenForInternalJobPost,
+                    Priority = a.Mrf.Priority,
+                    HiringType = a.Mrf.HiringType,
+                    ExistingEmployeeId = a.Mrf.ExistingEmployeeId,
+                    ExistingEmployeeName = a.Mrf.ExistingEmployee?.UserName,
                 };
             });
 
@@ -258,6 +351,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 PageSize = pageSize
             };
         }
+
 
 
 
