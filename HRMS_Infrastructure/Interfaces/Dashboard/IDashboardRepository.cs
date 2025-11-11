@@ -8,6 +8,14 @@ namespace HRMS_Infrastructure.Interfaces.Dashboard
     public interface IDashboardRepository
     {
         /// <summary>
+        /// Asynchronously retrieves comprehensive dashboard data for the specified company.
+        /// </summary>
+        /// <param name="companyId">The unique identifier of the company.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>A <see cref="DashboardResponseDto"/> containing various HR metrics and statistics.</returns>
+        Task<DashboardResponseDto> GetDashboardAsync(Guid companyId, CancellationToken ct);
+
+        /// <summary>
         /// Gets a summary of key HR metrics for the specified company.
         /// </summary>
         /// <param name="companyId">The unique identifier of the company.</param>
@@ -20,8 +28,8 @@ namespace HRMS_Infrastructure.Interfaces.Dashboard
         /// </summary>
         /// <param name="companyId">The unique identifier of the company.</param>
         /// <param name="ct">Cancellation token.</param>
-        /// <returns>A list of <see cref="GenderDistributionDto"/> objects.</returns>
-        Task<List<GenderDistributionDto>> GetGenderDistributionAsync(Guid companyId, CancellationToken ct);
+        /// <returns>A <see cref="GenderDistributionDto"/> object.</returns>
+        Task<GenderDistributionDto> GetGenderDistributionAsync(Guid companyId, CancellationToken ct);
 
         /// <summary>
         /// Gets leave statistics by department for the specified company.
@@ -58,5 +66,29 @@ namespace HRMS_Infrastructure.Interfaces.Dashboard
         /// <returns>A task that represents the asynchronous operation. The task result contains the attrition rate as a decimal
         /// value, where 0 represents no attrition and 1 represents 100% attrition.</returns>
         Task<decimal> GetAttritionRateAsync(Guid companyId, CancellationToken ct);
+
+        /// <summary>
+        /// Gets contract type distribution across departments for the specified company.
+        /// </summary>
+        /// <param name="companyId">The unique identifier of the company.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>A list of <see cref="ContractTypeDistributionDto"/> objects.</returns>
+        Task<List<ContractTypeDistributionDto>> GetContractTypeDistributionAsync(Guid companyId, CancellationToken ct);
+
+        /// <summary>
+        /// Gets the monthly workforce flow for the specified company.
+        /// </summary>
+        /// <param name="companyId">The unique identifier of the company.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>A list of <see cref="MonthlyWorkforceFlowDto"/> objects.</returns>
+        Task<List<MonthlyWorkforceFlowDto>> GetMonthlyWorkforceFlowAsync(Guid companyId, CancellationToken ct);
+
+        /// <summary>
+        /// Gets the monthly headcount trend for the specified company.
+        /// </summary>
+        /// <param name="companyId">The unique identifier of the company.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>A list of <see cref="MonthlyHeadcountTrendDto"/> objects.</returns>
+        Task<List<MonthlyHeadcountTrendDto>> GetMonthlyHeadcountTrendAsync(Guid companyId, CancellationToken ct);
     }
 }

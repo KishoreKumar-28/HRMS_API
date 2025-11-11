@@ -16,38 +16,97 @@ namespace HRMS_Infrastructure.Repository.Dashboard
         }
 
         /// <inheritdoc />
-        public async Task<List<GenderDistributionDto>> GetGenderDistributionAsync(Guid companyId, CancellationToken ct)
+        public async Task<DashboardResponseDto> GetDashboardAsync(Guid companyId, CancellationToken ct)
         {
-            // Group by department and count gender distribution
-            var query = await _context.Users
-                .Where(u => u.CompanyId == companyId)
-                .GroupBy(u => u.Department != null ? u.Department.DepartmentName : "Unknown")
-                .Select(g => new GenderDistributionDto
-                {
-                    Department = g.Key ?? "Unknown",
-                    Male = g.Count(u => u.Gender == "Male"),
-                    Female = g.Count(u => u.Gender == "Female"),
-                    Other = g.Count(u => u.Gender == "Other")
-                })
+            var summary = await GetSummaryAsync(companyId, ct);
+            var genderDistribution = await GetGenderDistributionAsync(companyId, ct);
+            var leaveByDepartment = await GetLeaveByDepartmentAsync(companyId, ct);
+            var contractTypes = await GetContractTypeDistributionAsync(companyId, ct);
+            var workforceFlow = await GetMonthlyWorkforceFlowAsync(companyId, ct);
+            var headcountTrend = await GetMonthlyHeadcountTrendAsync(companyId, ct);
+            var strategyMetrics = await GetStrategyMetricsAsync(companyId, ct);
+            return new DashboardResponseDto
+            {
+                Summary = summary,
+                GenderDistribution = genderDistribution,
+                LeaveByDepartment = leaveByDepartment,
+                ContractTypes = contractTypes,
+                WorkforceFlow = workforceFlow,
+                HeadcountTrend = headcountTrend,
+                StrategyMetrics = strategyMetrics
+            };
+        }
+
+        /// <inheritdoc />
+        public async Task<GenderDistributionDto> GetGenderDistributionAsync(Guid companyId, CancellationToken ct)
+        {
+            var users = await _context.Users
+                .Where(u => u.CompanyId == companyId && u.IsActive == true)
+                .Include(u => u.Department)
                 .ToListAsync(ct);
-            return query;
+
+            int totalMale = users.Count(u => u.Gender == "Male");
+            int totalFemale = users.Count(u => u.Gender == "Female");
+            int total = users.Count;
+            int malePercent = total > 0 ? (int)Math.Round((double)totalMale / total * 100) : 0;
+            int femalePercent = total > 0 ? (int)Math.Round((double)totalFemale / total * 100) : 0;
+
+            var deptWise = users
+                .GroupBy(u => u.Department?.DepartmentName ?? "Unknown")
+                .Select(g => new DepartmentWiseGenderDistributionDto
+                {
+                    Department = g.Key,
+                    MaleCount = g.Count(u => u.Gender == "Male"),
+                    MalePercentage = g.Count() > 0 ? (int)Math.Round((double)g.Count(u => u.Gender == "Male") / g.Count() * 100) : 0,
+                    FemaleCount = g.Count(u => u.Gender == "Female"),
+                    FemalePercentage = g.Count() > 0 ? (int)Math.Round((double)g.Count(u => u.Gender == "Female") / g.Count() * 100) : 0
+                })
+                .ToList();
+
+            return new GenderDistributionDto
+            {
+                TotalMaleCount = totalMale,
+                TotalMalePercentage = malePercent,
+                TotalFemaleCount = totalFemale,
+                TotalFemalePercentage = femalePercent,
+                DepartmentWiseDistribution = deptWise
+            };
         }
 
         /// <inheritdoc />
         public async Task<List<DepartmentLeaveDto>> GetLeaveByDepartmentAsync(Guid companyId, CancellationToken ct)
         {
-            // Group by department and count employees on leave today
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var query = await _context.LeaveTransactions
-                .Where(l => l.Emp.CompanyId == companyId && l.IsActive && l.FromDate <= today && l.ToDate >= today)
-                .GroupBy(l => l.Emp.Department != null ? l.Emp.Department.DepartmentName : "Unknown")
-                .Select(g => new DepartmentLeaveDto
-                {
-                    Department = g.Key ?? "Unknown",
-                    OnLeave = g.Count()
-                })
+            var weekStart = today.AddDays(-((int)today.DayOfWeek));
+            var monthStart = new DateOnly(today.Year, today.Month, 1);
+
+            var departments = await _context.Departments.Where(d => d.CompanyId == companyId && d.IsActive).ToListAsync(ct);
+            var deptNames = departments.Select(d => d.DepartmentName).ToList();
+
+            var leaves = await _context.LeaveTransactions
+                .Where(l => l.Emp.CompanyId == companyId && l.IsActive && l.LeaveStatus == LeaveStatusConstants.Approved)
+                .Include(l => l.Emp)
+                .ThenInclude(e => e.Department)
                 .ToListAsync(ct);
-            return query;
+
+            var result = deptNames.Select(dept => {
+                var deptLeaves = leaves.Where(l => l.Emp.Department?.DepartmentName == dept);
+                int onLeaveToday = deptLeaves.Count(l => l.FromDate <= today && l.ToDate >= today);
+                int onLeaveWeek = deptLeaves.Count(l => l.FromDate <= today && l.ToDate >= weekStart);
+                int onLeaveMonth = deptLeaves.Count(l => l.FromDate <= today && l.ToDate >= monthStart);
+                int totalDeptEmployees = await _context.Users.CountAsync(u => u.CompanyId == companyId && u.Department != null && u.Department.DepartmentName == dept && u.IsActive == true, ct);
+
+                return new DepartmentLeaveDto
+                {
+                    Department = dept,
+                    LeaveRatioToday = totalDeptEmployees > 0 ? Math.Round((decimal)onLeaveToday / totalDeptEmployees * 100, 2) : 0,
+                    LeaveRatioWeek = totalDeptEmployees > 0 ? Math.Round((decimal)onLeaveWeek / totalDeptEmployees * 100, 2) : 0,
+                    LeaveRatioMonth = totalDeptEmployees > 0 ? Math.Round((decimal)onLeaveMonth / totalDeptEmployees * 100, 2) : 0,
+                    OnLeave = onLeaveToday
+                };
+            }).ToList();
+
+            return result;
         }
 
         /// <inheritdoc />
@@ -91,62 +150,93 @@ namespace HRMS_Infrastructure.Repository.Dashboard
         /// <inheritdoc />
         public async Task<decimal> GetHeadcountGrowthAsync(Guid companyId, CancellationToken ct)
         {
-            // Our Logic: Headcount Growth = ((Current period headcount - Previous period headcount) ÷ Previous period headcount) × 100
-
-            // Get current active users
-            var current = await _context.Users
-                .CountAsync(e => e.CompanyId == companyId && (e.IsActive ?? false), ct);
-
-            // Get previous period headcount (last month)
+            var current = await _context.Users.CountAsync(e => e.CompanyId == companyId && (e.IsActive ?? false), ct);
             var now = DateTime.UtcNow;
             var lastMonthDateOnly = DateOnly.FromDateTime(now.AddMonths(-1));
-
-            // Previous: users who joined on or before last month and are still active as of last month
-            var previous = await _context.Users
-                .CountAsync(e =>
-                    e.CompanyId == companyId &&
-                    e.JoiningDate != null &&
-                    e.JoiningDate <= lastMonthDateOnly &&
-                    (e.IsActive ?? false),
-                    ct);
-
+            var previous = await _context.Users.CountAsync(e => e.CompanyId == companyId && e.JoiningDate != null && e.JoiningDate <= lastMonthDateOnly && (e.IsActive ?? false), ct);
             if (previous == 0) return 0;
-
             return Math.Round(((current - previous) / (decimal)previous) * 100, 1);
         }
 
         /// <inheritdoc />
         public async Task<decimal> GetAttritionRateAsync(Guid companyId, CancellationToken ct)
         {
-            // Our Logic: Attrition Rate = (Employees who left during period) ÷ (Average employees during period) × 100
             var oneYearAgo = DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-1));
-
-            // 1. Employees who exited in the last 12 months
-            var exits = await _context.EmployeeOffboards
-                .Where(x => x.EmploymentEndDate >= oneYearAgo)
-                .CountAsync(ct);
-
-            // 2. Employee count 12 months ago (headcount at start of period)
-            var startingHeadcount = await _context.Users
-                .Where(e =>
-                    e.CompanyId == companyId &&
-                    e.JoiningDate != null &&
-                    e.JoiningDate < oneYearAgo
-                )
-                .CountAsync(ct);
-
-            // 3. Current active headcount (end of period)
-            var currentHeadcount = await _context.Users
-                .Where(e => e.CompanyId == companyId && (e.IsActive ?? false))
-                .CountAsync(ct);
-
-            // 4. Average headcount over period
+            var exits = await _context.EmployeeOffboards.Where(x => x.EmploymentEndDate >= oneYearAgo).CountAsync(ct);
+            var startingHeadcount = await _context.Users.Where(e => e.CompanyId == companyId && e.JoiningDate != null && e.JoiningDate < oneYearAgo).CountAsync(ct);
+            var currentHeadcount = await _context.Users.Where(e => e.CompanyId == companyId && (e.IsActive ?? false)).CountAsync(ct);
             var avgHeadcount = (startingHeadcount + currentHeadcount) / 2m;
-
             if (avgHeadcount <= 0) return 0m;
-
-            // 5. Attrition %
             return Math.Round((exits / avgHeadcount) * 100m, 1);
+        }
+
+        /// <inheritdoc />
+        public async Task<List<ContractTypeDistributionDto>> GetContractTypeDistributionAsync(Guid companyId, CancellationToken ct)
+        {
+            // Group users by contract type (EmpType)
+            var users = await _context.Users
+                .Where(u => u.CompanyId == companyId && u.IsActive == true)
+                .Include(u => u.EmpType)
+                .ToListAsync(ct);
+            var result = users
+                .GroupBy(u => u.EmpType?.EmpTypeName ?? "Unknown")
+                .Select(g => new ContractTypeDistributionDto
+                {
+                    ContractType = g.Key,
+                    EmployeeCount = g.Count()
+                })
+                .ToList();
+            return result;
+        }
+
+        /// <inheritdoc />
+        public async Task<List<MonthlyWorkforceFlowDto>> GetMonthlyWorkforceFlowAsync(Guid companyId, CancellationToken ct)
+        {
+            // Aggregate MRF openings, hirings, and exits per month
+            var now = DateTime.UtcNow;
+            var months = Enumerable.Range(0, 12)
+                .Select(i => now.AddMonths(-i))
+                .OrderBy(d => d)
+                .ToList();
+            var result = new List<MonthlyWorkforceFlowDto>();
+            foreach (var month in months)
+            {
+                var monthName = month.ToString("MMM");
+                var openings = await _context.Mrfmasters.CountAsync(m => m.CompanyId == companyId && m.CreatedAt.Month == month.Month && m.CreatedAt.Year == month.Year, ct);
+                var hiring = await _context.Users.CountAsync(u => u.CompanyId == companyId && u.JoiningDate.HasValue && u.JoiningDate.Value.Month == month.Month && u.JoiningDate.Value.Year == month.Year, ct);
+                var exits = await _context.EmployeeOffboards.CountAsync(e => e.CompanyId == companyId && e.EmploymentEndDate.Month == month.Month && e.EmploymentEndDate.Year == month.Year, ct);
+                result.Add(new MonthlyWorkforceFlowDto
+                {
+                    Month = monthName,
+                    Openings = openings,
+                    Hiring = hiring,
+                    Exits = exits
+                });
+            }
+            return result;
+        }
+
+        /// <inheritdoc />
+        public async Task<List<MonthlyHeadcountTrendDto>> GetMonthlyHeadcountTrendAsync(Guid companyId, CancellationToken ct)
+        {
+            // Count active employees per month
+            var now = DateTime.UtcNow;
+            var months = Enumerable.Range(0, 12)
+                .Select(i => now.AddMonths(-i))
+                .OrderBy(d => d)
+                .ToList();
+            var result = new List<MonthlyHeadcountTrendDto>();
+            foreach (var month in months)
+            {
+                var monthName = month.ToString("MMM");
+                var headcount = await _context.Users.CountAsync(u => u.CompanyId == companyId && u.JoiningDate.HasValue && u.JoiningDate.Value <= DateOnly.FromDateTime(month) && (u.IsActive ?? false), ct);
+                result.Add(new MonthlyHeadcountTrendDto
+                {
+                    Month = monthName,
+                    Headcount = headcount
+                });
+            }
+            return result;
         }
     }
 }
