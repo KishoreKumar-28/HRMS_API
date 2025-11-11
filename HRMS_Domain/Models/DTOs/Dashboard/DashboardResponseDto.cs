@@ -3,9 +3,9 @@
     public class DashboardResponseDto
     {
         public SummaryDto Summary { get; set; } = new();
-        public List<GenderDistributionDto> GenderDistribution { get; set; } = new();
-        public List<DepartmentLeaveDto> LeaveByDepartment { get; set; } = new();
-        public StrategyMetricsDto? StrategyMetrics { get; set; }   // only for CEO (or elevated roles)
+        public GenderDistributionDto GenderDistribution { get; set; } = new();
+        public List<DepartmentLeaveDto> LeaveByDepartment { get; set; } = [];
+        public StrategyMetricsDto? StrategyMetrics { get; set; } = null; // only for CEO (or elevated roles)
     }
     public sealed class SummaryDto
     {
@@ -14,20 +14,32 @@
         public int PresentToday { get; set; }
         public int RemoteWorkersToday { get; set; }
         public int ActiveDepartments { get; set; }
-        public decimal AttritionRate { get; set; }     // fill with your calc or materialized view
-        public decimal HeadcountGrowth { get; set; }   // YoY or MoM (your choice)
+        public decimal AttritionRate { get; set; }    
+        public decimal HeadcountGrowth { get; set; } 
     }
 
     public sealed class GenderDistributionDto
     {
+        public int TotalMaleCount { get; set; }
+        public int TotalMalePercentage { get; set; }
+        public int TotalFemaleCount { get; set; }
+        public int TotalFemalePercentage { get; set; }
+
+        public List<DepartmentWiseGenderDistributionDto> DepartmentWiseDistribution { get; set; } = [];
+    }
+
+    public sealed class DepartmentWiseGenderDistributionDto
+    {
         public string Department { get; set; } = "";
-        public int Male { get; set; }
-        public int Female { get; set; }
-        public int Other { get; set; }  // optional
+        public int MaleCount { get; set; }
+        public int MalePercentage { get; set; }
+        public int FemaleCount { get; set; }
+        public int FemalePercentage { get; set; }
     }
 
     public sealed class DepartmentLeaveDto
     {
+        public decimal LeaveRatioComparedWithYesterday  { get; set; }
         public string Department { get; set; } = "";
         public int OnLeave { get; set; }
     }
@@ -38,12 +50,12 @@
         public int MrfClosed { get; set; }
         public int BillableResources { get; set; }
         public int NonBillableResources { get; set; }
-        public List<SkillCountDto> SkillsMatrix { get; set; } = new();
+        public List<SkillCountDto> SkillsMatrix { get; set; } = [];
     }
 
     public sealed class SkillCountDto
     {
         public string Skill { get; set; } = "";
-        public int Employees { get; set; }
+        public int EmployeesCount { get; set; }
     }
 }

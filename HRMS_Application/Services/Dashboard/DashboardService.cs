@@ -39,10 +39,10 @@ namespace HRMS_Application.Services.Dashboard
                     NonBillableResources = 20,
                     SkillsMatrix = new()
                     {
-                        new() { Skill = "C#", Employees = 30 },
-                        new() { Skill = "Java", Employees = 20 },
-                        new() { Skill = "Python", Employees = 15 },
-                        new() { Skill = "JavaScript", Employees = 25 }
+                        new() { Skill = "C#", EmployeesCount = 30 },
+                        new() { Skill = "Java", EmployeesCount = 20 },
+                        new() { Skill = "Python", EmployeesCount = 15 },
+                        new() { Skill = "JavaScript", EmployeesCount = 25 }
                     }
                 };
             }
