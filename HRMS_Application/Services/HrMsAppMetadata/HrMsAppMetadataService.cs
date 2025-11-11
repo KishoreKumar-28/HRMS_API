@@ -11,9 +11,9 @@ namespace HRMS_Application.Services.Metadata
 {
     public class HrMsAppMetadataService : IHrMsAppMetadataService
     {
-        private readonly IHrMsAppMetadataRepository _repository;
+        private readonly IHrmsAppMetadataRepository _repository;
 
-        public HrMsAppMetadataService(IHrMsAppMetadataRepository repository)
+        public HrMsAppMetadataService(IHrmsAppMetadataRepository repository)
         {
             _repository = repository;
         }
@@ -50,7 +50,7 @@ namespace HRMS_Application.Services.Metadata
 
         public async Task<HrMsAppMetadataResponseDto> CreateAsync(HrMsAppMetadataRequestDto dto, CancellationToken cancellationToken = default)
         {
-            var entity = new HrMsAppMetadatum
+            var entity = new HrmsAppMetadatum
             {
                 Versioncode = dto.VersionCode,
                 Versionname = dto.VersionName,

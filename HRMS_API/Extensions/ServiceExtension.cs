@@ -255,7 +255,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IShiftAllowanceService, ShiftAllowanceService>();
             services.AddScoped<IShiftChangeRequestService, ShiftChangeRequestService>();
             services.AddScoped<IShiftChangeRequestRepo, ShiftChangeRequestRepository>();
-            services.AddScoped<IHrMsAppMetadataRepository, HrMsAppMetadataRepository>();
+            services.AddScoped<IHrmsAppMetadataRepository, HrMsAppMetadataRepository>();
             services.AddScoped<IHrMsAppMetadataService, HrMsAppMetadataService>();
 
             services.AddScoped<ICertificateReimbursementRepository, CertificateReimbursementRepository>();
