@@ -48,16 +48,16 @@ namespace HRMS_Application.Services.Metadata
         //    };
         //}
 
-        //public async Task<HrMsAppMetadataResponseDto> CreateAsync(HrMsAppMetadataRequestDto dto, CancellationToken cancellationToken = default)
-        //{
-        //    var entity = new HrMsAppMetadatum
-        //    {
-        //        Versioncode = dto.VersionCode,
-        //        Versionname = dto.VersionName,
-        //        Applink = dto.AppLink,
-        //        Os = dto.Os,
-        //        Createdat = DateTime.UtcNow
-        //    };
+        public async Task<HrMsAppMetadataResponseDto> CreateAsync(HrMsAppMetadataRequestDto dto, CancellationToken cancellationToken = default)
+        {
+            var entity = new HrmsAppMetadatum
+            {
+                Versioncode = dto.VersionCode,
+                Versionname = dto.VersionName,
+                Applink = dto.AppLink,
+                Os = dto.Os,
+                Createdat = DateTime.UtcNow
+            };
 
         //    await _repository.AddAsync(entity, cancellationToken);
 

@@ -17,39 +17,39 @@ namespace HRMS_Infrastructure.Repositories.Metadata
             _context = context;
         }
 
-        //public async Task<IEnumerable<HrMsAppMetadatum>> GetAllAsync(CancellationToken cancellationToken = default)
-        //{
-        //    //return await _context.HrMsAppMetadata
-        //    //    .OrderByDescending(x => x.Createdat)
-        //    //    .ToListAsync(cancellationToken);
-        //}
+        public async Task<IEnumerable<HrmsAppMetadatum>> GetAllAsync(CancellationToken cancellationToken = default)
+        {
+            return await _context.HrmsAppMetadata
+                .OrderByDescending(x => x.Createdat)
+                .ToListAsync(cancellationToken);
+        }
 
-        //public async Task<HrMsAppMetadatum?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
-        //{
-        //    //return await _context.HrMsAppMetadata
-        //        .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
-        //}
+        public async Task<HrmsAppMetadatum?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+        {
+            return await _context.HrmsAppMetadata
+                .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        }
 
-        //public async Task AddAsync(HrMsAppMetadatum entity, CancellationToken cancellationToken = default)
-        //{
-        //   // await _context.HrMsAppMetadata.AddAsync(entity, cancellationToken);
-        //    await _context.SaveChangesAsync(cancellationToken);
-        //}
+        public async Task AddAsync(HrmsAppMetadatum entity, CancellationToken cancellationToken = default)
+        {
+            await _context.HrmsAppMetadata.AddAsync(entity, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
+        }
 
-        //public async Task UpdateAsync(HrMsAppMetadatum entity, CancellationToken cancellationToken = default)
-        //{
-        //   // _context.HrMsAppMetadata.Update(entity);
-        //    await _context.SaveChangesAsync(cancellationToken);
-        //}
+        public async Task UpdateAsync(HrmsAppMetadatum entity, CancellationToken cancellationToken = default)
+        {
+            _context.HrmsAppMetadata.Update(entity);
+            await _context.SaveChangesAsync(cancellationToken);
+        }
 
-        //public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
-        //{
-        //    var existing = await GetByIdAsync(id, cancellationToken);
-        //    if (existing != null)
-        //    {
-        //        _context.HrMsAppMetadata.Remove(existing);
-        //        await _context.SaveChangesAsync(cancellationToken);
-        //    }
-        //}
+        public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
+        {
+            var existing = await GetByIdAsync(id, cancellationToken);
+            if (existing != null)
+            {
+                _context.HrmsAppMetadata.Remove(existing);
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+        }
     }
 }

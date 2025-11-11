@@ -142,7 +142,7 @@ namespace HRMS_API.Controllers.AssignShiftController
         [FromQuery] int? employeeId,
         [FromQuery] DateOnly? fromDate,
         [FromQuery] DateOnly? toDate,
-        [FromQuery] int pageNumber = 1,
+        [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
         CancellationToken cancellationToken = default)
         {
@@ -174,7 +174,7 @@ namespace HRMS_API.Controllers.AssignShiftController
                 employeeId,
                 fromDate,
                 toDate,
-                pageNumber,
+                page,
                 pageSize,
                 cancellationToken);
 
@@ -185,7 +185,7 @@ namespace HRMS_API.Controllers.AssignShiftController
                 Data = data,
                 Pagination = new
                 {
-                    PageNumber = pageNumber,
+                    PageNumber = page,
                     PageSize = pageSize,
                     TotalRecords = totalCount,
                     TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize)

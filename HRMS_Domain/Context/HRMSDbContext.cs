@@ -1,8 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -12,6 +12,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
+    public virtual DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
@@ -132,6 +133,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Holiday> Holidays { get; set; }
 
     public virtual DbSet<Hrallocation> Hrallocations { get; set; }
+
+    public virtual DbSet<HrmsAppMetadatum> HrmsAppMetadata { get; set; }
 
 
 
@@ -256,7 +259,7 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<WfhTransaction> WfhTransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
@@ -1225,6 +1228,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<Designation>(entity =>
         {
@@ -2123,7 +2127,32 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_mrf");
         });
 
-       
+        modelBuilder.Entity<HrmsAppMetadatum>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("HrMsAppMetadata_pkey");
+
+            entity.Property(e => e.Id)
+                .HasDefaultValueSql("nextval('\"HrMsAppMetadata_id_seq\"'::regclass)")
+                .HasColumnName("id");
+            entity.Property(e => e.Applink)
+                .HasMaxLength(255)
+                .HasColumnName("applink");
+            entity.Property(e => e.Createdat)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnName("createdat");
+            entity.Property(e => e.Os)
+                .HasMaxLength(20)
+                .HasColumnName("os");
+            entity.Property(e => e.Updatedat)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnName("updatedat");
+            entity.Property(e => e.Versioncode)
+                .HasPrecision(10, 2)
+                .HasColumnName("versioncode");
+            entity.Property(e => e.Versionname)
+                .HasMaxLength(50)
+                .HasColumnName("versionname");
+        });
 
         modelBuilder.Entity<IdCardTypeMaster>(entity =>
         {
