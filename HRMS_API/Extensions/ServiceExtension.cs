@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces;
+using HRMS_Application.Interfaces.AadharApproval;
 using HRMS_Application.Interfaces.Approvals;
 using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.Attendance;
@@ -31,6 +32,7 @@ using HRMS_Application.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Application.Services;
+using HRMS_Application.Services.AadharApproval;
 using HRMS_Application.Services.Approvals;
 using HRMS_Application.Services.AssignShiftUser;
 using HRMS_Application.Services.Attendance;
@@ -65,6 +67,7 @@ using HRMS_Application.Services.UserOnboarding;
 using HRMS_Application.Services.WFHManagement;
 using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.API;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces;
@@ -372,6 +375,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IWfhNotificationService, WfhNotificationService>();
 
             services.AddScoped<IPreofferApprovalService, PreofferApprovalService>();
+            services.AddScoped<IAadharApprovalService, AadharApprovalService>();
+           
             return services;
         }
 
