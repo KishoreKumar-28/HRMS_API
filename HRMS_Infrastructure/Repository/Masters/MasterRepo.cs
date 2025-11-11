@@ -676,9 +676,42 @@ namespace HRMS_Infrastructure.Repository.Masters
             return await query.ToListAsync(ct);
         }
 
+        public async Task<List<Role>> GetRolesAsync(Guid companyId, CancellationToken ct)
+        {
+            return await _context.Roles
+                .Where(r => r.CompanyId == companyId && r.IsActive)
+                .ToListAsync(ct);
+        }
 
+        public async Task<List<Menu>> GetMenuTreeByMenuIdAsync(int menuId, CancellationToken ct)
+        {
+            return await _context.Menus
+                .Where(m => m.MenuId == menuId && m.IsActive)
+                .Include(m => m.InverseMenuParent.Where(c => c.IsActive))
+                .ThenInclude(c => c.InverseMenuParent)
+                .ToListAsync(ct);
+        }
 
+        public async Task<List<MenuTransaction>> GetMenuTransactionsAsync(
+            int roleId,
+            Guid companyId,
+            CancellationToken ct)
+        {
+            return await _context.MenuTransactions
+                .Where(mt => mt.RoleId == roleId
+                          && mt.CompanyId == companyId
+                          && mt.IsActive)
+                .ToListAsync(ct);
+        }
 
+        public async Task<List<Menu>> GetAllActiveMenusWithTreeAsync(CancellationToken ct)
+        {
+            return await _context.Menus
+                .Where(m => m.IsActive && m.MenuParentId == null) // top-level only
+                .Include(m => m.InverseMenuParent.Where(c => c.IsActive))
+                    .ThenInclude(c => c.InverseMenuParent)
+                .ToListAsync(ct);
+        }
 
 
         public async Task<IEnumerable<GetMenusDto>> GetMenusByIdsAsync(IEnumerable<int> menuIds, CancellationToken ct = default)
@@ -706,7 +739,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             Console.WriteLine($"[Repo] SaveChanges called. Rows affected: {changes}");
             Console.WriteLine($"[Repo] Generated MenuTransactionId: {entity.MenuTransactionId}");
 
-            return entity; // ✅ Return entity with populated ID
+            return entity; 
         }
 
         public async Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken ct = default)

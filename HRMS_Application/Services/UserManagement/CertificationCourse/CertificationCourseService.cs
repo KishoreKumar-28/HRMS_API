@@ -396,32 +396,23 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
                 ?? throw new KeyNotFoundException("Updated user not found.");
 
             var companyId = updatedBy.CompanyId;
+            var branchId = updatedBy.BranchId;
 
-            var config = await _user.GetByCompanyModuleAsync(
+            await _notificationService.SendNotificationsAsync(
                 companyId,
-                null,
+                branchId,
                 ModuleConstants.UserManagement,
                 ModuleConstants.CertificationCourseHrApprove,
-                cancellationToken
-                );
-
-            
-            
-            string notifTitle = config?.Title ?? $"Certification Course {newStatus.StatusAction}";
-            string notifMessage = config?.Description
-                ?? $"Your certification course (ID: {course.CourseId}) has been {newStatus.StatusAction.ToLower()} by {updatedBy.UserName}.";
-            string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
-
-            await _notificationService.SendNotificationAsync(
-                courseOwner.UserId,
-                notifTitle,
-                notifMessage,
-                notifAction,
+                new List<int> { courseOwner.UserId },
+                $"Certification Course {newStatus.StatusAction}",
+                $"Your certification course '{course.CertificationCourseName}' has been {newStatus.StatusAction.ToLower()} by {updatedBy.UserName}.",
+                NotificationActions.VIEW_PROFILE,
                 course.CourseId.ToString(),
                 cancellationToken
                 );
 
-            AppLogger.Info($"[UpdateCertificationCourseStatus] Notification sent to {courseOwner.UserName} (UserId={courseOwner.UserId})");
+            AppLogger.Info($"[UpdateCertificationCourseStatus] Notification sent to {courseOwner.UserName} (UserId={courseOwner.UserId}).");
+            AppLogger.Info($"[UpdateCertificationCourseStatus] CourseId={courseId}, Status={newStatus.StatusAction}, UpdatedBy={userId}.");
         }
 
         // HR and user use               

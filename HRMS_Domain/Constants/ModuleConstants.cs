@@ -51,5 +51,11 @@
 
         public const string HRMembership = "MembershipHRApprove";
         public const string HRLanguageSkills = "LanguageSkillsHRApprove";
+
+
+        public const string AssignShift = "AssignShift";
+        public const string ShiftManagement = "ShiftManagement";
+
+
     }
 }

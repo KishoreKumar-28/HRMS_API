@@ -175,8 +175,16 @@ namespace HRMS_Application.Interfaces.Masters
     string? userRole = null,
     Guid? companyId = null,
     CancellationToken ct = default);
-        Task AddMenuTransactionAsync(MenuTransactionInDto dto, int userId, CancellationToken ct = default);
-        Task<bool> UpdateMenuTransactionAsync(short roleId, MenuTransactionInDto dto, int userId, CancellationToken ct = default);
+        Task AddMenuTransactionAsync(
+    List<MenuTransactionInDto> dtos,
+    int userId,
+    Guid companyId,
+    CancellationToken ct = default);
+        Task<bool> UpdateMenuTransactionAsync(
+         List<MenuTransactionInDto> dtos,
+         int userId,
+         Guid companyId,              
+         CancellationToken ct = default);
         Task<bool> DeleteMenuTransactionsByRoleAsync(short roleId, int userId, Guid companyId, CancellationToken ct = default);
         Task<PagedResult<MasterMetaDto>> GetMasterMetaAsync(
    short? id = null,
@@ -225,5 +233,6 @@ namespace HRMS_Application.Interfaces.Masters
             int userId,
             CancellationToken ct = default);
         Task<PagedResult<CheckList>> GetCheckListAsync(short? id, string? name, string? sortOrder = "asc", int? pageNo = null, int? pageSize = null, CancellationToken ct = default);
+        Task<List<RoleMenuResponseDto>> GetRoleMenusAsync(Guid companyId, int? menuId, CancellationToken ct);
     }
 }
