@@ -26,12 +26,7 @@ namespace HRMS_Domain.Models.DTOs.Masters
         public short RoleId { get; set; }
         public List<int> MenuIds { get; set; } = new();
     }
-    public class UpdateMenuTransactionInDto
-    {
-      public long? MenuTransactionId { get; set; }
-        public short RoleId { get; set; }
-        public List<int> MenuIds { get; set; } = new();
-    }
+  
     public class MenuTransactionResponseDto
     {
        
@@ -47,25 +42,21 @@ namespace HRMS_Domain.Models.DTOs.Masters
         public string? Path { get; set; }
     }
 
-    public class MenuTransactionDto
+    public class MenuDtos
     {
-        public short RoleId { get; set; }
-        public List<MenuPermissionDto> Menus { get; set; } = new();
+        public int MenuId { get; set; }
+        public string MenuName { get; set; }
+        public string? Path { get; set; }
+        public List<MenuDtos> Children { get; set; } = new();
     }
 
-    public class MenuPermissionDto
+    public class RoleMenuResponseDto
     {
-        public int Id { get; set; }
-        public List<string> Actions { get; set; } = new();
+        public int RoleId { get; set; }
+        public string RoleName { get; set; }
+        public List<MenuDtos> Menus { get; set; } = new();
     }
 
-    public class MenuTransactionDtos
-    {
-        public long MenuTransactionId { get; set; }
-        public short? RoleId { get; set; }
-        public List<MenuPermissionDto> Menus { get; set; } = new();
-        public bool? IsActive { get; set; }
-    }
     public class MenusDto
     {
         public int MenuId { get; set; }           // For GET responses

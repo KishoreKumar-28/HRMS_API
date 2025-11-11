@@ -136,6 +136,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<HrmsAppMetadatum> HrmsAppMetadata { get; set; }
 
+
+
     public virtual DbSet<IdCardTypeMaster> IdCardTypeMasters { get; set; }
 
     public virtual DbSet<IdentificationDetail> IdentificationDetails { get; set; }
@@ -260,6 +262,7 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
