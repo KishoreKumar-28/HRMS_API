@@ -147,30 +147,48 @@ namespace HRMS_Application.Services.UserManagement
             await _languageDataRepo.UpdateAsync(entity, ct);
             if (entity.LanguageId > 0)
             {
-                
+                var dtoUser = await _repo.GetByIdAsync((int)dto.UserId, ct)
+               ?? throw new KeyNotFoundException("Updated by user not found.");
                 var employeeName = await _repo.GetUserNameByIdAsync(dto.UserId, ct);
-                var hrIds = await _repo.GetUsersWithPermissionAsync(UserManagementPermissionConstants.HR, companyId,ct);
-                var config = await _user.GetByCompanyModuleAsync(
-                  companyId,
-                  null,
-                  ModuleConstants.UserManagement,
-                  ModuleConstants.LanguageSkills,
-                  ct
-                  );
-                string notifTitle = config?.Title ?? "Approval Request Pending Review";
-                string notifMessage = config?.Description
-                    ?? $"A Language request has been submitted by {employeeName} to HR on {entity.CreatedAt:dd-MMM-yyyy}.";
-                string notifAction = config?.Action ?? NotificationActions.HOME_WHATS_NEW;
+                var hrIds = await _repo.GetUsersWithPermissionAsync(UserManagementPermissionConstants.HR, dtoUser.CompanyId, ct);
+                //var config = await _user.GetByCompanyModuleAsync(
+                //  companyId,
+                //  null,
+                //  ModuleConstants.UserManagement,
+                //  ModuleConstants.LanguageSkills,
+                //  ct
+                //  );
+                //string notifTitle = config?.Title ?? "Approval Request Pending Review";
+                //string notifMessage = config?.Description
+                //    ?? $"A Language request has been submitted by {employeeName} to HR on {entity.CreatedAt:dd-MMM-yyyy}.";
+                //string notifAction = config?.Action ?? NotificationActions.HOME_WHATS_NEW;
 
-                await _notificationService.SendNotificationsAsync(
+                //await _notificationService.SendNotificationsAsync(
+                //    hrIds,
+                //    notifTitle,
+                //    notifMessage,
+                //    notifAction, 
+                //    entity.LanguageId.ToString(),
+                //    ct);
+
+                //AppLogger.Info($"Notification sent to manager for regularization {entity.LanguageId} by {employeeName}");
+
+                if (hrIds != null && hrIds.Any())
+                {
+                    await _notificationService.SendNotificationsAsync(
+                    dtoUser.CompanyId,
+                    dtoUser.BranchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.LanguageSkills,
                     hrIds,
-                    notifTitle,
-                    notifMessage,
-                    notifAction, 
-                    entity.LanguageId.ToString(),
+                    "Approval Request Pending Review",
+                    $"A Language request has been submitted by {employeeName} to HR on {entity.CreatedAt:dd-MMM-yyyy}.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
+                    entity.LanguageDataId.ToString(),
                     ct);
+                    AppLogger.Info($"Notification sent to manager for language data approval of id {entity.LanguageId} by {employeeName}");
+                }
 
-                AppLogger.Info($"Notification sent to manager for regularization {entity.LanguageId} by {employeeName}");
             }
 
             AppLogger.Info($"[Service] LanguageData created successfully. LanguageDataId={entity.LanguageDataId}");
@@ -251,30 +269,49 @@ namespace HRMS_Application.Services.UserManagement
             var companyId = _user.CompanyId();
             if (entity.LanguageId > 0)
             {
+                var dtoUser = await _repo.GetByIdAsync((int)dto.UserId, ct)
+               ?? throw new KeyNotFoundException("Updated by user not found.");
                 var employeeName = await _repo.GetUserNameByIdAsync(dto.UserId, ct);
-                var hrIds = await _repo.GetUsersWithPermissionAsync(UserManagementPermissionConstants.HR, companyId,ct);
+                var hrIds = await _repo.GetUsersWithPermissionAsync(UserManagementPermissionConstants.HR, dtoUser.CompanyId, ct);
 
-                var config = await _user.GetByCompanyModuleAsync(
-                 companyId,
-                 null,
-                 ModuleConstants.UserManagement,
-                 ModuleConstants.LanguageSkills,
-                 ct
-                 );
-                string notifTitle = config?.Title ?? "Approval Request Pending Review";
-                string notifMessage = config?.Description
-                    ?? $"A Language request has been submitted by {employeeName} to HR on {entity.CreatedAt:dd-MMM-yyyy}.";
-                string notifAction = config?.Action ?? NotificationActions.HOME_WHATS_NEW;
+                //var config = await _user.GetByCompanyModuleAsync(
+                // companyId,
+                // null,
+                // ModuleConstants.UserManagement,
+                // ModuleConstants.LanguageSkills,
+                // ct
+                // );
+                //string notifTitle = config?.Title ?? "Approval Request Pending Review";
+                //string notifMessage = config?.Description
+                //    ?? $"A Language request has been submitted by {employeeName} to HR on {entity.CreatedAt:dd-MMM-yyyy}.";
+                //string notifAction = config?.Action ?? NotificationActions.HOME_WHATS_NEW;
 
-                await _notificationService.SendNotificationsAsync(
-                     hrIds,
-                     notifTitle,
-                     notifMessage,
-                     notifAction,
-                     entity.LanguageId.ToString(),
-                     ct);
+                //await _notificationService.SendNotificationsAsync(
+                //     hrIds,
+                //     notifTitle,
+                //     notifMessage,
+                //     notifAction,
+                //     entity.LanguageId.ToString(),
+                //     ct);
 
-                AppLogger.Info($"Notification sent to manager for regularization {entity.LanguageId} by {employeeName}");
+                //AppLogger.Info($"Notification sent to manager for regularization {entity.LanguageId} by {employeeName}");
+
+                if (hrIds != null && hrIds.Any())
+                {
+                    await _notificationService.SendNotificationsAsync(
+                    dtoUser.CompanyId,
+                    dtoUser.BranchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.LanguageSkills,
+                    hrIds,
+                    "Approval Request Pending Review",
+                    $"A Language request has been submitted by {employeeName} to HR on {entity.CreatedAt:dd-MMM-yyyy}.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
+                    entity.LanguageDataId.ToString(),
+                    ct);
+                    AppLogger.Info($"Notification sent to manager for language data approval of id {entity.LanguageId} by {employeeName}");
+                }
+
             }
 
             AppLogger.Info($"[Service] LanguageData updated successfully. LanguageDataId={entity.LanguageDataId}");

@@ -169,7 +169,7 @@ namespace HRMS_Application.Services.Approvals
 
             var config = await _currentUser.GetByCompanyModuleAsync(
                user.CompanyId,
-               null,
+               user.BranchId,
                ModuleConstants.UserManagement,
                ModuleConstants.HRMembership,
                ct
@@ -208,7 +208,7 @@ namespace HRMS_Application.Services.Approvals
 
             var config = await _currentUser.GetByCompanyModuleAsync(
                user.CompanyId,
-               null,
+               user.BranchId,
                ModuleConstants.UserManagement,
                ModuleConstants.HRLanguageSkills,
                ct
