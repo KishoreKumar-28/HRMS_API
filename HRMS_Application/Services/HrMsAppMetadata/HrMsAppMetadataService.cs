@@ -50,7 +50,7 @@ namespace HRMS_Application.Services.Metadata
 
         public async Task<HrMsAppMetadataResponseDto> CreateAsync(HrMsAppMetadataRequestDto dto, CancellationToken cancellationToken = default)
         {
-            var entity = new HrMsAppMetadatum
+            var entity = new HrmsAppMetadatum
             {
                 Versioncode = dto.VersionCode,
                 Versionname = dto.VersionName,
