@@ -92,7 +92,7 @@ namespace HRMS_Application.Services.LeaveManagement
             // Get existing leave type
             var existingLeaveType = await _leaveTypeRepository.GetLeaveTypeAsync(leaveTypeDto.LeaveTypeId);
             if (existingLeaveType == null)
-                throw new ArgumentException($"Leave type with ID {leaveTypeDto.LeaveTypeId} not found.");
+                throw new ArgumentException($"Leave type not found.");
 
             // Only check for duplicates if the value has changed
             bool isNameDuplicate = !string.Equals(existingLeaveType.LeaveTypeName, leaveTypeDto.LeaveTypeName, StringComparison.OrdinalIgnoreCase) &&

@@ -1291,10 +1291,6 @@ namespace HRMS_Application.Services.LeaveManagement
             // Step 8: Iterate through the leave period and check for sandwich violation
             for (var date = fromDate; date <= toDate; date = date.AddDays(1))
             {
-                // Skip holidays and week-offs
-                //if (holidayDates.Contains(date) || weekOffDates.Contains(date))
-                //    continue;
-
                 // Check if this working day is covered by an approved leave (including the current leave period)
                 bool isLeaveDay = existingLeaves.Any(leave =>
                     leave.LeaveStatus == LeaveStatusConstants.Approved &&
