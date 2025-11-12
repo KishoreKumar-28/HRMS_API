@@ -13,5 +13,7 @@ namespace HRMS_Infrastructure.Interfaces.UserOnboarding
         Task<bool> UpdatePreofferCompanyDocumentAsync(PreofferCompanyDocument entity, CancellationToken ct);
         Task<IEnumerable<PreofferCompanyDocumentListDto>> GetPreofferCompanyDocumentsWithMasterAsync(Guid companyId, CancellationToken ct);
         Task<bool> ExistsForCompanyExceptIdAsync(Guid companyId, int documentTypeId, long exceptId, CancellationToken ct);
+    
+        IQueryable<PreofferCompanyDocumentListDto> QueryPreofferCompanyDocumentsWithMaster(Guid companyId, int docTypeMasterId);
     }
 }

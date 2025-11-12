@@ -61,7 +61,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
         {
             return await _context.PreofferCompanyDocuments
                 .AsNoTracking()
-                .Include(d => d.DocumentType)
+                .Include(d => d.DocumentType).ThenInclude(dt => dt.DocumentTypeMaster)
                 .Where(x => x.CompanyId == companyId && x.IsActive)
                 .OrderByDescending(x => x.CreatedAt)
                 .ToListAsync(ct);
@@ -92,6 +92,36 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
 
             return result;
         }
+
+        public IQueryable<PreofferCompanyDocumentListDto> QueryPreofferCompanyDocumentsWithMaster(Guid companyId, int docTypeMasterId)
+        {
+            // Project directly — no Include required because we are selecting scalar/related fields.
+            var query = _context.PreofferCompanyDocuments
+                .AsNoTracking()
+                .Include(p=>p.DocumentType).ThenInclude(pt=>pt.DocumentTypeMaster)
+                .Where(p => p.IsActive && p.CompanyId == companyId
+                            && p.DocumentType != null
+                            && p.DocumentType.DocumentTypeMasterId == docTypeMasterId)
+                .OrderByDescending(p => p.CreatedAt)
+                .Select(p => new PreofferCompanyDocumentListDto
+                {
+                    PreofferCompanyDocId = p.PreofferCompanyDocId,
+                    CompanyId = p.CompanyId,
+                    // use null-propagation to avoid possible null navigation properties
+                    CompanyName = p.Company != null ? p.Company.Name : null,
+                    DocumentTypeId = p.DocumentTypeId,
+                    DocumentTypeName = p.DocumentType != null ? p.DocumentType.DocumentTypeName : null,
+                    DocumentTypeMasterId = (int)(p.DocumentType != null ? p.DocumentType.DocumentTypeMasterId : (int?)null),
+                    DocumentTypeMasterName = p.DocumentType != null && p.DocumentType.DocumentTypeMaster != null
+                        ? p.DocumentType.DocumentTypeMaster.DocumentTypeMasterName
+                        : null,
+                    IsActive = p.IsActive,
+                    CreatedAt = p.CreatedAt
+                });
+
+            return query;
+        }
+
         #endregion
 
         #region Deactivate
