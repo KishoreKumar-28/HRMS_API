@@ -81,6 +81,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int? ReferralEmployeeId { get; set; }
         public int? StatusId { get; set; }
         public string Status { get; set; }
+        public string? Reason { get; set; }
+
         // Audit fields
         public DateTime CreatedAt { get; set; }
         public int CreatedBy { get; set; }
@@ -141,6 +143,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public bool IsActive { get; set; }
         public bool? IsAddCandidate { get; set; }
         public string status { get; set; }
+        public string? Reason { get; set; }
         public ICollection<InterviewDto> Interviews { get; set; } = new List<InterviewDto>();
     }
     public class CandidateApprovalRequest
