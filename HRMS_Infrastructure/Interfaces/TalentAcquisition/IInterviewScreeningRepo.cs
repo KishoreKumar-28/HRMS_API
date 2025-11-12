@@ -1,9 +1,5 @@
 ﻿using HRMS_Domain.Models.Entity;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+
 
 namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
 {
@@ -49,5 +45,7 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
       CancellationToken ct = default);
         Task<(string CandidateName, string Email)> GetCandidateEmailAsync(int candidateId, CancellationToken ct = default);
         Task<(string UserName, string Email)> GetUserEmailAsync(int userId, CancellationToken ct = default);
+        Task<int?> GetCandidateStatusIdAsync(int candidateId, CancellationToken ct);
+        Task<bool> HasRejectedInterviewAsync(int candidateScreeningId, CancellationToken ct);
     }
 }

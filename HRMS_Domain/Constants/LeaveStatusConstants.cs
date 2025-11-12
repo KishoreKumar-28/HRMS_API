@@ -37,12 +37,12 @@
         {
             return status switch
             {
-                Pending => "Pending",
-                Approved => "Approved",
-                Rejected => "Rejected",
-                Revoked => "Revoked",
-                Withdrawn => "Withdrawn",
-                _ => "Unknown"
+                Pending => "PENDING",
+                Approved => "APPROVED",
+                Rejected => "REJECTED",
+                Revoked => "REVOKED",
+                Withdrawn => "WITHDRAWN",
+                _ => "UNKNOWN"
             };
         }
     }

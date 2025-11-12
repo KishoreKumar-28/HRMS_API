@@ -12,7 +12,7 @@ namespace HRMS_Domain.Models.DTOs.WFHManagement
         /// <summary>
         /// Gets or sets the unique identifier for the WFH transaction.
         /// </summary>
-        public long WfhtransactionId { get; set; }
+        public long WfhTransactionId { get; set; }
 
         /// <summary>
         /// Gets or sets the employee's unique identifier.
@@ -56,7 +56,7 @@ namespace HRMS_Domain.Models.DTOs.WFHManagement
         /// </summary>
         [Required(ErrorMessage = "WFH Reason is required.")]
         [StringLength(500, ErrorMessage = "WFH Reason cannot exceed 500 characters.")]
-        public string Wfhreason { get; set; } = null!;
+        public string WfhReason { get; set; } = null!;
 
         /// <summary>
         /// Gets or sets additional remarks for the WFH transaction.

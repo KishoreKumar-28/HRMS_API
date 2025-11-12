@@ -1,5 +1,9 @@
 ﻿
+using FirebaseAdmin.Messaging;
+using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Application.Services.Notifications;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.Entity;
@@ -16,6 +20,7 @@ using OfficeOpenXml.FormulaParsing.Excel.Functions.Engineering;
 using System.Buffers.Text;
 using System.Text;
 using System.Text.Json;
+using static iTextSharp.text.pdf.events.IndexEvents;
 
 namespace HRMS_Application.Services.MRF
 {
@@ -27,7 +32,10 @@ namespace HRMS_Application.Services.MRF
         private readonly PasswordResetOptions _resetOpt;
         private readonly CurrentUserAccessor _user;
         private readonly IMRFPrefixRepo _mrfPrefixRepo;
-        public MRFService(IMRFRepo repo, IAuditRepository auditRepository, IEmailSender emailSender, IOptions<PasswordResetOptions> resetOpt, CurrentUserAccessor user, IMRFPrefixRepo mrfPrefixRepo)
+        private readonly INotificationService _notification;
+        private readonly INotificationConfigurationService _notificationConfigurationService;
+
+        public MRFService(IMRFRepo repo, IAuditRepository auditRepository, IEmailSender emailSender, IOptions<PasswordResetOptions> resetOpt, CurrentUserAccessor user, IMRFPrefixRepo mrfPrefixRepo, INotificationService notification, INotificationConfigurationService notificationConfigurationService)
         {
             _repo = repo;
             _auditRepository = auditRepository;
@@ -35,6 +43,8 @@ namespace HRMS_Application.Services.MRF
             _resetOpt = resetOpt.Value;
             _user = user;
             _mrfPrefixRepo = mrfPrefixRepo;
+            _notification = notification;
+            _notificationConfigurationService = notificationConfigurationService;
         }
 
         public async Task<PagedResult<MrfStatusSummaryDto>> GetMrfStatusSummaryAsync(
@@ -222,21 +232,19 @@ namespace HRMS_Application.Services.MRF
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
-           
             var companyId = dto.CompanyId;
 
-           
+          
             var prefixList = await _mrfPrefixRepo.GetPrefixesAsync(companyId, true, "asc", ct);
             if (!prefixList.Any())
                 throw new ArgumentException("No active prefix configured for this company.");
 
             var prefix = prefixList.First();
             int nextNumber = (int)(prefix.Sequence + 1);
-
             string mrfNumber = $"{prefix.Prefix}{nextNumber:D3}";
             var normalizedMrfNumber = Guard.Normalize(mrfNumber);
 
-          
+           
             var entity = new Mrfmaster
             {
                 ReqDate = dto.ReqDate.ToUniversalTime(),
@@ -244,18 +252,14 @@ namespace HRMS_Application.Services.MRF
                 PositionName = dto.PositionName,
                 NoOfPositions = dto.NoOfPositions,
                 Justification = dto.Justification,
-                CompanyId = dto.CompanyId, 
+                CompanyId = dto.CompanyId,
                 BranchId = dto.branchId,
                 RequiredBy = dto.RequiredBy?.ToUniversalTime(),
                 IsBudgeted = dto.IsBudgeted,
                 CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true,
-              
-                
                 Mrfnumber = normalizedMrfNumber,
-
-                // Newly added fields
                 TeamId = dto.TeamId,
                 DesignationId = dto.DesignationId,
                 RoleId = dto.RoleId,
@@ -279,11 +283,7 @@ namespace HRMS_Application.Services.MRF
             };
 
             await _repo.SaveAsync(entity, ct);
-
-            // ✅ Update prefix sequence using CompanyId from DTO
             await _mrfPrefixRepo.UpdateSequenceAsync((Guid)companyId, nextNumber, loggedInUserId, ct);
-
-            // Audit log
             var auditData = new
             {
                 entity.Mrfid,
@@ -292,7 +292,6 @@ namespace HRMS_Application.Services.MRF
                 entity.RequestedBy,
                 entity.PositionName,
                 entity.NoOfPositions,
-               
                 entity.Justification,
                 entity.CompanyId,
                 entity.BranchId,
@@ -301,8 +300,6 @@ namespace HRMS_Application.Services.MRF
                 entity.CreatedBy,
                 entity.CreatedAt,
                 entity.IsActive,
-
-                // Newly added fields
                 entity.TeamId,
                 entity.DesignationId,
                 entity.RoleId,
@@ -328,86 +325,105 @@ namespace HRMS_Application.Services.MRF
             var auditId = await _auditRepository.AddAsync(
                 nameof(Mrfmaster),
                 entity.Mrfid.ToString(),
-                oldValue: null,
-                newValue: auditData,
-                reasonText: "Created new MRF",
+                null,
+                auditData,
+                "Created new MRF",
                 loggedInUserId,
                 ct
             );
 
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
-
-            // MRF Status History
             var history = new MrfstatusHistory
             {
                 Mrfid = entity.Mrfid,
-                StatusId = 3,
+                StatusId = 3, // Pending CEO approval
                 ActionDate = DateTime.UtcNow,
                 CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
             await _repo.SaveAsync(history, ct);
-
-            // Send email to CEO for approval
             var ceo = await _repo.GetCeoUserAsync((Guid)entity.CompanyId, ct);
             if (ceo == null || string.IsNullOrWhiteSpace(ceo.Email))
             {
-                Console.WriteLine("[MRF] CEO not found or email empty for this company, skipping email.");
+                AppLogger.Warn("[MRF] CEO not found or email empty for this company, skipping email and notification.");
                 return true;
             }
+            var emailConfig = await _user.GetEmailConfigurationAsync(
+                (Guid)entity.CompanyId,
+                null,
+                ModuleConstants.MRF,
+                ModuleConstants.MRFApproval,
+                ct);
 
-            string frontendUrl = "";
+            if (emailConfig == null)
+            {
+                AppLogger.Warn("[MRF] Email configuration for MRF Approval not found.");
+                return true;
+            }
+            string htmlBody = emailConfig.Body
+                .Replace("{{MrfNumber}}", entity.Mrfnumber ?? string.Empty)
+                .Replace("{{PositionName}}", entity.PositionName ?? string.Empty)
+                .Replace("{{NoOfPositions}}", entity.NoOfPositions.ToString());
 
-            string Base64UrlEncode(string input) =>
-                Convert.ToBase64String(Encoding.UTF8.GetBytes(input))
-                    .TrimEnd('=')
-                    .Replace('+', '-')
-                    .Replace('/', '_');
+            // Send Email
+            await _emailSender.SendEmail(
+                ceo.Email,                         
+                emailConfig.Subject,               
+                htmlBody,                         
+                emailConfig.ToAddress,             
+                emailConfig.CcAddress,             
+                emailConfig.BccAddress,            
+                emailConfig.FromAddress,           
+                emailConfig.FromName,              
+                ct);
 
-            string encodedMrfId = Base64UrlEncode(entity.Mrfid.ToString());
+            AppLogger.Info("[MRF] Approval email sent using updated placeholder mapping.");
+            var configs = await _notificationConfigurationService.GetByCompanyModuleAsync(
+                (Guid)companyId,
+                null,
+                ModuleConstants.MRF,
+                ModuleConstants.MRFApproval,
+                ct
+            );
 
-            string approveUrl = $"{frontendUrl}?action=approve&mrfId={encodedMrfId}";
-            string rejectUrl = $"{frontendUrl}?action=reject&mrfId={encodedMrfId}";
+            var config = configs.FirstOrDefault();
 
-            string bodyHtml = $@"
-            <h3>New MRF Request for Approval</h3>
-            <p><b>MRF Number:</b> {entity.Mrfnumber}</p>
-            <p><b>Position:</b> {entity.PositionName}</p>
-            <p><b>No. of Positions:</b> {entity.NoOfPositions}</p>
-           
+            string notifTitle = config?.Title ;
+            string requestedByName = await _repo.GetUserNameByIdAsync(loggedInUserId, ct);
+            string notifMessage = config?.Description;
+            string notifAction = config?.Action ?? NotificationActions.MRF_APPROVAL;
+
             
-            <p><b>Currency:</b> {entity.Currency}</p>
-            <p><b>Location:</b> {entity.Location}</p>
-            <p><b>Qualification:</b> {entity.Qualification}</p>
-            <p><b>Key Requirements:</b> {entity.KeyRequirements}</p>
-            <p><b>Job Description:</b> {entity.JobDescription}</p>
-            <p><b>Required By:</b> {entity.RequiredBy:dd-MMM-yyyy}</p>
-            <p><b>Requested By (UserId):</b> {entity.RequestedBy}</p>
-            <br/>
-            <a href='{approveUrl}' 
-               style='padding:10px 20px;background-color:#28a745;color:white;text-decoration:none;border-radius:5px;'>
-                Approve
-            </a>
-            &nbsp;&nbsp;
-            <a href='{rejectUrl}' 
-               style='padding:10px 20px;background-color:#dc3545;color:white;text-decoration:none;border-radius:5px;'>
-                Reject
-            </a>
-            <br/><br/>
-            <p>You can approve or reject this MRF directly using the above links. Your response will be automatically recorded.</p>";
+            notifMessage = notifMessage
+                .Replace("{RequestedBy}", requestedByName)
+                .Replace("{PositionName}", entity.PositionName ?? string.Empty)
+                .Replace("{MrfNumber}", entity.Mrfnumber ?? string.Empty);
 
             try
             {
-                Console.WriteLine($"[MRF] Sending approval email to CEO: {ceo.Email}");
-                await _emailSender.SendEmailAsync(ceo.Email, "MRF Approval Required", bodyHtml, ct);
-                Console.WriteLine("[MRF] Email successfully sent to CEO.");
+                if (ceo.UserId > 0)
+                {
+                    await _notification.SendNotificationAsync(
+                        ceo.UserId,
+                        notifTitle,
+                        notifMessage,
+                        notifAction,
+                        entity.Mrfid.ToString(),
+                        ct
+                    );
+
+                    AppLogger.Info($"[MRF] Notification sent successfully to CEO (UserId: {ceo.UserId}) for MRF {entity.Mrfid}.");
+                }
+                else
+                {
+                    AppLogger.Warn("[MRF] Invalid CEO UserId, skipping notification send.");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[MRF] Failed to send email: {ex.Message}");
-                throw;
+                AppLogger.Error($"[MRF] Failed to send notification to CEO: {ex}");
             }
 
             return true;
@@ -428,7 +444,7 @@ namespace HRMS_Application.Services.MRF
             if (hasActed)
                 throw new InvalidOperationException("You have already taken action on this MRF.");
 
-            // Capture old snapshot for audit
+            // OLD snapshot
             var oldData = new
             {
                 mrf.Mrfid,
@@ -436,17 +452,16 @@ namespace HRMS_Application.Services.MRF
                 mrf.EditedAt
             };
 
-            // Update metadata
             mrf.EditedBy = loggedInUserId;
             mrf.EditedAt = DateTime.UtcNow;
             await _repo.UpdateAsync(mrf, ct);
 
-            // Create status history record
+            // Status history
             var history = new MrfstatusHistory
             {
                 Mrfid = dto.MrfId,
                 StatusId = dto.StatusId,
-                Reason = dto.Reason, 
+                Reason = dto.Reason,
                 ApprovedBy = loggedInUserId,
                 ActionDate = DateTime.UtcNow,
                 CreatedBy = loggedInUserId,
@@ -455,7 +470,7 @@ namespace HRMS_Application.Services.MRF
             };
             await _repo.SaveAsync(history, ct);
 
-            // Capture new snapshot for audit
+            // NEW snapshot
             var newData = new
             {
                 mrf.Mrfid,
@@ -466,7 +481,7 @@ namespace HRMS_Application.Services.MRF
                 history.Reason
             };
 
-            // Audit log
+            // Audit
             var auditId = await _auditRepository.AddAsync(
                 nameof(Mrfmaster),
                 mrf.Mrfid.ToString(),
@@ -477,50 +492,101 @@ namespace HRMS_Application.Services.MRF
                 ct
             );
 
-            // Link ReasonId to audit
             mrf.ReasonId = auditId;
             await _repo.UpdateAsync(mrf, ct);
 
-            // CEO -> HR mail logic
+            // Approver role
             var approverRole = await _repo.GetUserRoleNameAsync(loggedInUserId, ct);
+            Console.WriteLine($"[MRF] Approver Role: {approverRole}");
+
+         
             if (approverRole == "CEO" && dto.StatusId == 4)
             {
+                Console.WriteLine("[MRF] CEO approval detected. Fetching HR Manager email...");
+
                 var hrManagerEmail = await _repo.GetHrManagerEmailAsync((Guid)mrf.CompanyId, ct);
                 if (!string.IsNullOrEmpty(hrManagerEmail))
-                    await SendApprovalRequestToHrManagerAsync(mrf, hrManagerEmail, ct);
+                {
+                    Console.WriteLine($"[MRF] HR Manager Email: {hrManagerEmail}");
+                    var emailConfig = await _user.GetEmailConfigurationAsync(
+                        (Guid)mrf.CompanyId,
+                        null,
+                        ModuleConstants.MRF,
+                        ModuleConstants.MRFApproval,
+                        ct
+                    );
+
+                    if (emailConfig == null)
+                    {
+                        AppLogger.Warn("[MRF] HR Approval Email Configuration not found.");
+                    }
+                    else
+                    {
+                        string htmlBody = emailConfig.Body
+                 .Replace("{{MrfNumber}}", mrf.Mrfnumber ?? string.Empty)
+                 .Replace("{{PositionName}}", mrf.PositionName ?? string.Empty)
+                 .Replace("{{NoOfPositions}}", mrf.NoOfPositions.ToString());
+
+
+
+                        await _emailSender.SendEmail(
+                            hrManagerEmail,
+                            emailConfig.Subject,
+                            htmlBody,
+                            emailConfig.ToAddress,
+                            emailConfig.CcAddress,
+                            emailConfig.BccAddress,
+                            emailConfig.FromAddress,
+                            emailConfig.FromName,
+                            ct
+                        );
+
+                        AppLogger.Info("[MRF] HR Manager Approval Email sent using template.");
+                    }
+
+                   
+                    try
+                    {
+                        var hrManagerId = await _repo.GetUserIdByEmailAsync(hrManagerEmail, ct);
+                        if (hrManagerId.HasValue)
+                        {
+                            var configs = await _notificationConfigurationService.GetByCompanyModuleAsync(
+                                (Guid)mrf.CompanyId,
+                                null,
+                                ModuleConstants.MRF,
+                                ModuleConstants.MRFHRApproval,
+                                ct
+                            );
+
+                            var config = configs.FirstOrDefault();
+
+                            string notifTitle = config?.Title;
+                            string notifMessage = config?.Description;
+                            string notifAction = config?.Action ?? NotificationActions.MRF_APPROVAL;
+
+                            await _notification.SendNotificationAsync(
+                                hrManagerId.Value,
+                                notifTitle,
+                                notifMessage,
+                                notifAction,
+                                mrf.Mrfid.ToString(),
+                                ct
+                            );
+
+                            AppLogger.Info($"[MRF] Notification sent to HR Manager (UserId={hrManagerId.Value}) for MRF {mrf.Mrfid}.");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"[Notification] Failed to send notification to HR Manager: {ex.Message}");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("[MRF] No HR Manager email found for company.");
+                }
             }
         }
-        private async Task SendApprovalRequestToHrManagerAsync(Mrfmaster mrf, string hrManagerEmail, CancellationToken ct)
-        {
-            string frontendBaseUrl = "https://yourfrontendapp.com/mrf-approval"; // replace with actual deployed link
-
-            // Build Approve & Reject links
-            string approveLink = $"{frontendBaseUrl}?mrfId={mrf.Mrfid}&status=approved&role=HRManager";
-            string rejectLink = $"{frontendBaseUrl}?mrfId={mrf.Mrfid}&status=rejected&role=HRManager";
-
-            string subject = $"MRF #{mrf.Mrfnumber} - Pending HR Manager Approval";
-
-            string bodyHtml = $@"
-            <p>Dear HR Manager,</p>
-            <p>The MRF <strong>#{mrf.Mrfnumber}</strong> has been approved by the CEO and is now awaiting your approval.</p>
-            <table style='border-collapse:collapse;margin-top:10px'>
-                <tr><td><strong>Position:</strong></td><td>{mrf.PositionName}</td></tr>
-                <tr><td><strong>Requested By:</strong></td><td>{mrf.RequestedByNavigation?.UserName}</td></tr>
-                <tr><td><strong>Required By:</strong></td><td>{mrf.RequiredBy?.ToString("dd-MMM-yyyy")}</td></tr>
-            </table>
-            <p>Please take action using the buttons below:</p>
-            <p>
-                <a href='{approveLink}' style='background-color:#4CAF50;color:white;padding:10px 20px;text-decoration:none;border-radius:5px;'>Approve</a>
-                &nbsp;
-                <a href='{rejectLink}' style='background-color:#f44336;color:white;padding:10px 20px;text-decoration:none;border-radius:5px;'>Reject</a>
-            </p>
-            <p>Regards,<br/>HRMS System</p>
-            ";
-
-                        Console.WriteLine($"[Email] Sending email to {hrManagerEmail}...");
-                        await _emailSender.SendEmailAsync(hrManagerEmail, subject, bodyHtml, ct);
-                        Console.WriteLine("[Email] Email sent successfully.");
-                    }
         public async Task<bool> UpdateMrfMasterAsync(UpdateMrfMasterInDto dto, int loggedInUserId, CancellationToken ct)
         {
             if (dto == null)
@@ -535,28 +601,23 @@ namespace HRMS_Application.Services.MRF
             if (ceoApproved)
                 throw new InvalidOperationException("This MRF has already been approved by the CEO and cannot be edited.");
 
-            // Capture old data for audit
+            
             var oldData = new
             {
                 entity.Mrfid,
                 entity.PositionName,
                 entity.NoOfPositions,
                 entity.Justification,
-               
-              
-                
                 entity.RequiredBy,
                 entity.IsBudgeted,
                 entity.EditedBy,
                 entity.EditedAt
             };
 
-            // Update fields
+         
             entity.PositionName = dto.PositionName;
             entity.NoOfPositions = dto.NoOfPositions;
-            entity.Justification = dto.Justification;
-           
-            
+            entity.Justification = dto.Justification; 
             entity.RequiredBy = dto.RequiredBy?.ToUniversalTime();
             entity.IsBudgeted = dto.IsBudgeted;
             entity.EditedBy = loggedInUserId;
@@ -571,10 +632,7 @@ namespace HRMS_Application.Services.MRF
                 entity.Mrfid,
                 entity.PositionName,
                 entity.NoOfPositions,
-                entity.Justification,
-                
-               
-                
+                entity.Justification,  
                 entity.RequiredBy,
                 entity.IsBudgeted,
                 entity.EditedBy,
@@ -723,7 +781,7 @@ namespace HRMS_Application.Services.MRF
                 return new MrfMasterDto
                 {
                     MrfId = mrf.Mrfid,
-                    Mrfnumber = mrf.Mrfnumber,
+                    MrfNumber = mrf.Mrfnumber,
                     ReqDate = mrf.ReqDate,
                     PositionName = mrf.PositionName,
                     NoOfPositions = mrf.NoOfPositions,
@@ -807,7 +865,7 @@ namespace HRMS_Application.Services.MRF
                 return new MrfMasterDto
                 {
                     MrfId = m.Mrfid,
-                    Mrfnumber = m.Mrfnumber,
+                    MrfNumber = m.Mrfnumber,
                     ReqDate = m.ReqDate,
                     PositionName = m.PositionName,
                     NoOfPositions = m.NoOfPositions,

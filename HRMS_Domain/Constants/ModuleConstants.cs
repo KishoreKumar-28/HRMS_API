@@ -18,6 +18,14 @@
         public const string UserManagement = "UserManagement";
         public const string CertificationCourseHrApprove = "CertificationCourseHrApprove";
         public const string CertificationCourse = "CertificationCourse";
+        public const string EmployeeFamily = "EmployeeFamily";
+        public const string EmployeeOtherCourse = "EmployeeOtherCourse";
+        public const string EmployeeQualification = "EmployeeQualification";
+        public const string EmployeeQualificationApproval = "EmployeeQualificationApproval";
+        public const string PreviousEmployment = "PreviousEmployment";
+        public const string PreviousEmploymentApproval = "PreviousEmploymentApproval";
+        public const string EmployeeOtherCourseApproval = "EmployeeOtherCourseApproval";
+        public const string FamilyDetailsHrApproval = "FamilyDetailsHrApproval";
         public const string CoreSkillHrApprove = "CoreSkillHrApprove";
         public const string CoreSkill = "CoreSkill";
         public const string EmployeeAchievement = "EmployeeAchievement";
@@ -29,11 +37,25 @@
         public const string LeaveManagement = "LeaveManagement";
         public const string LMLeaveResponse = "LeaveResponse";
         public const string LMLeaveRequestReview = "LeaveRequestReview";
+        public const string MRF= "MRF";
+        public const string MRFApproval = "MRFApproval";
+        public const string MRFHRApproval = "MRFHRApproval";
+        public const string HRAllocations = "HRAllocations";
 
         public const string WFHManagement = "WFHManagement";
         public const string WFHResponse = "WFHResponse";
         public const string WFHRequestReview = "WFHRequestReview";
 
-       
+        public const string Membership = "Membership";
+        public const string LanguageSkills = "LanguageSkills";
+
+        public const string HRMembership = "MembershipHRApprove";
+        public const string HRLanguageSkills = "LanguageSkillsHRApprove";
+
+
+        public const string AssignShift = "AssignShift";
+        public const string ShiftManagement = "ShiftManagement";
+
+
     }
 }

@@ -31,7 +31,8 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Get Notification Config
             var notificationConfig = await _notificationConfigurationService.GetByCompanyModuleAsync(employee.CompanyId, employee.BranchId, ModuleConstants.LeaveManagement, ModuleConstants.LMLeaveResponse);
-            var notificationConfigData = notificationConfig.FirstOrDefault() ?? new();
+            var notificationConfigData = notificationConfig.FirstOrDefault();
+            if (notificationConfigData == null) return;
 
             var sendTo = employee.UserId;
             string title = notificationConfigData.Title
@@ -64,7 +65,8 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Get Notification Config
             var notificationConfig = await _notificationConfigurationService.GetByCompanyModuleAsync(user.CompanyId, user.BranchId, ModuleConstants.LeaveManagement, ModuleConstants.LMLeaveRequestReview);
-            var notificationConfigData = notificationConfig.FirstOrDefault() ?? new();
+            var notificationConfigData = notificationConfig.FirstOrDefault();
+            if (notificationConfigData == null) return;
 
             var sendTo = managerDetails.UserId;
             string title = notificationConfigData.Title;

@@ -1,8 +1,10 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
@@ -25,13 +27,20 @@ namespace HRMS_Application.Services.UserManagement
         private readonly IAuditRepository _auditRepository;
         private readonly IStatusRepository _statusRepository;
         private readonly IMasterRepo _masterRepo;
-        public EmployeeQualificationService(IEmployeeQualificationData employeeQualificationRepo, HRMSDbContext hRMSDbContext, IAuditRepository auditRepository,IStatusRepository statusRepository, IMasterRepo masterRepo)
+        private readonly CurrentUserAccessor _user;
+        private readonly INotificationService _notificationService;
+        private readonly IUserManagementService _userRepo;
+        public EmployeeQualificationService(IEmployeeQualificationData employeeQualificationRepo, HRMSDbContext hRMSDbContext, IAuditRepository auditRepository,IStatusRepository statusRepository, IMasterRepo masterRepo, CurrentUserAccessor currentUserAccessor, INotificationService notificationService, IUserManagementService userManagementService)
         {
             _repo = employeeQualificationRepo;
             _context = hRMSDbContext;
             _auditRepository = auditRepository;
             _statusRepository = statusRepository;
             _masterRepo = masterRepo;
+            _user = currentUserAccessor;
+            _notificationService = notificationService;
+            _userRepo = userManagementService;
+
         }
 
         public async Task<PagedResult<EmployeeQualificationDto>> GetEmployeeQualificationsAsync(
@@ -121,16 +130,22 @@ namespace HRMS_Application.Services.UserManagement
 
 
 
-        public async Task<bool> CreateEmployeeQualificationAsync(EmployeeQualificationInDto dto, int loggedInUserId, CancellationToken ct = default)
+        public async Task<bool> CreateEmployeeQualificationAsync(
+     EmployeeQualificationInDto dto,
+     int loggedInUserId,
+     CancellationToken ct = default)
         {
-            if (dto == null) throw new ArgumentNullException(nameof(dto));
-           
-           
+            if (dto == null)
+                throw new ArgumentNullException(nameof(dto));
+
             var targetUserId = dto.UserId ?? loggedInUserId;
 
-            var status = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
-                         ?? throw new Exception("Pending status not found.");
+            // Get Pending status
+            var status = await _context.Statuses
+                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+                ?? throw new Exception("Pending status not found.");
 
+            // Create entity
             var entity = new EmployeeQualification
             {
                 UserId = targetUserId,
@@ -150,6 +165,7 @@ namespace HRMS_Application.Services.UserManagement
 
             await _repo.AddAsync(entity, ct);
 
+            // Audit log
             var auditData = new
             {
                 entity.QualificationId,
@@ -180,21 +196,50 @@ namespace HRMS_Application.Services.UserManagement
 
             entity.ReasonId = reasonId;
             await _repo.UpdateAsync(entity, ct);
+            var createdByUser = await _userRepo.GetUserByIdAsync(loggedInUserId, ct)
+                ?? throw new KeyNotFoundException("Creator user not found.");
+
+            var companyId = createdByUser.CompanyId;
+            var branchId = createdByUser.BranchId;
+
+            var hrUserIds = await _user.GetHrUserIdsAsync(companyId, ct);
+
+            if (hrUserIds != null && hrUserIds.Any())
+            {
+                await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.EmployeeQualification,
+                    hrUserIds,
+                    "New Employee Qualification Submitted",
+                    $"{createdByUser.UserName} has submitted a new qualification '{entity.Qualification}' for HR review.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
+                    entity.QualificationId.ToString(),
+                    ct
+                );
+
+                AppLogger.Info($"[CreateEmployeeQualificationAsync] Notification sent to HR users for QualificationId={entity.QualificationId}");
+            }
+            else
+            {
+                AppLogger.Warn("[CreateEmployeeQualificationAsync] No HR users found for notification.");
+            }
 
             return true;
         }
 
 
+
         public async Task<bool> UpdateEmployeeQualificationAsync(
-     EmployeeQualificationUpdateDto dto,
-     int userId,
-     CancellationToken ct = default)
+      EmployeeQualificationUpdateDto dto,
+      int userId,
+      CancellationToken ct = default)
         {
-            // 1️⃣ Fetch existing entity
             var entity = await _repo.GetByIdAsync(dto.QualificationId, ct)
                 ?? throw new KeyNotFoundException($"Qualification {dto.QualificationId} not found.");
 
-            // 2️⃣ Take a snapshot for audit logging (without navigation properties)
+            // Take old snapshot for audit
             var oldSnapshot = new
             {
                 entity.QualificationId,
@@ -212,7 +257,7 @@ namespace HRMS_Application.Services.UserManagement
                 entity.EditedAt
             };
 
-            // 3️⃣ Update entity fields
+            // Update entity fields
             entity.Qualification = dto.Qualification;
             entity.Specialization = dto.Specialization;
             entity.University = dto.University;
@@ -224,21 +269,20 @@ namespace HRMS_Application.Services.UserManagement
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
 
-            // 4️⃣ Set status to Pending
+            // Set status to Pending
             var pendingStatus = await _context.Statuses
                 .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
                 ?? throw new Exception("Pending status not found.");
-
             entity.StatusId = pendingStatus.StatusId;
 
-            // 5️⃣ Save updated entity
+            // Save updated entity
             await _repo.UpdateAsync(entity, ct);
 
-            // 6️⃣ Log audit entry
+            // Audit log
             var reasonId = await _auditRepository.AddAsync(
                 nameof(EmployeeQualification),
                 entity.QualificationId.ToString(),
-                oldSnapshot,  // safe snapshot
+                oldSnapshot,
                 new
                 {
                     entity.QualificationId,
@@ -260,9 +304,38 @@ namespace HRMS_Application.Services.UserManagement
                 ct
             );
 
-            // 7️⃣ Update ReasonId after logging
             entity.ReasonId = reasonId;
             await _repo.UpdateAsync(entity, ct);
+
+            var updatedByUser = await _userRepo.GetUserByIdAsync(userId, ct)
+                ?? throw new KeyNotFoundException("Updating user not found.");
+
+            var companyId = updatedByUser.CompanyId;
+            var branchId = updatedByUser.BranchId;
+
+            var hrUserIds = await _user.GetHrUserIdsAsync(companyId, ct);
+
+            if (hrUserIds != null && hrUserIds.Any())
+            {
+                await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.EmployeeQualification,
+                    hrUserIds,
+                    "Employee Qualification Updated",
+                    $"{updatedByUser.UserName} has updated the qualification '{entity.Qualification}' for HR review.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
+                    entity.QualificationId.ToString(),
+                    ct
+                );
+
+                AppLogger.Info($"[UpdateEmployeeQualificationAsync] Notification sent to HR users for QualificationId={entity.QualificationId}");
+            }
+            else
+            {
+                AppLogger.Warn("[UpdateEmployeeQualificationAsync] No HR users found for notification.");
+            }
 
             return true;
         }
@@ -297,10 +370,10 @@ namespace HRMS_Application.Services.UserManagement
             return true;
         }
         public async Task UpdateEmployeeQualificationStatus(
-    int qualificationId,
-    int statusId,
-    int userId,
-    CancellationToken cancellationToken = default)
+         int qualificationId,
+         int statusId,
+         int userId,
+         CancellationToken cancellationToken = default)
         {
             if (qualificationId <= 0)
                 throw new ArgumentException("Invalid qualification ID.", nameof(qualificationId));
@@ -308,10 +381,8 @@ namespace HRMS_Application.Services.UserManagement
             if (statusId <= 0)
                 throw new ArgumentException("Invalid status ID.", nameof(statusId));
 
-            var qualification = await _repo.GetByIdAsync(qualificationId, cancellationToken);
-
-            if (qualification == null)
-                throw new KeyNotFoundException("Employee qualification record not found.");
+            var qualification = await _repo.GetByIdAsync(qualificationId, cancellationToken)
+                ?? throw new KeyNotFoundException("Employee qualification record not found.");
 
             var newStatus = await _repo.GetStatusById(statusId, cancellationToken)
                 ?? throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
@@ -322,6 +393,8 @@ namespace HRMS_Application.Services.UserManagement
 
             if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
                 throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");
+
+            // Validate allowed transitions
             if (qualification.StatusId == pendingStatus.StatusId &&
                 (newStatus.StatusId == approvedStatus.StatusId || newStatus.StatusId == rejectedStatus.StatusId))
             {
@@ -340,6 +413,8 @@ namespace HRMS_Application.Services.UserManagement
                 throw new InvalidOperationException(
                     $"Invalid status transition from {qualification.StatusId} to {newStatus.StatusId}.");
             }
+
+            // Audit old snapshot
             var oldValue = JsonSerializer.Serialize(new
             {
                 qualification.QualificationId,
@@ -354,6 +429,8 @@ namespace HRMS_Application.Services.UserManagement
                 qualification.EditedAt,
                 qualification.EditedBy
             });
+
+            // Update entity
             qualification.StatusId = newStatus.StatusId;
             qualification.EditedBy = userId;
             qualification.EditedAt = DateTime.UtcNow;
@@ -372,18 +449,49 @@ namespace HRMS_Application.Services.UserManagement
                 qualification.EditedAt,
                 qualification.EditedBy
             });
+
+            // Audit log
             await _auditRepository.AddAsync(
                 TableConstants.EmployeeQualification,
                 qualification.QualificationId.ToString(),
                 oldValue,
                 newValue,
                 $"{newStatus.StatusAction} Employee Qualification Record",
-                userId);
+                userId,
+                cancellationToken);
+
+            // Update status in repository
             await _repo.UpdateEmployeeQualificationStatus(
                 qualificationId, statusId, userId, cancellationToken);
+            var qualificationOwner = await _userRepo.GetUserByIdAsync(qualification.UserId, cancellationToken)
+                ?? throw new KeyNotFoundException("Qualification owner not found.");
+
+            // Fetch the HR user who updated
+            var updatedByUser = await _userRepo.GetUserByIdAsync(userId, cancellationToken)
+                ?? throw new KeyNotFoundException("Updating user not found.");
+
+            var companyId = updatedByUser.CompanyId;
+            var branchId = updatedByUser.BranchId;
+
+            // Notify qualification owner about HR action
+            await _notificationService.SendNotificationsAsync(
+                companyId,
+                branchId,
+                ModuleConstants.UserManagement,
+                ModuleConstants.EmployeeQualificationApproval,
+                new List<int> { qualificationOwner.UserId },
+                $"Employee Qualification {newStatus.StatusAction}",
+                $"Your qualification '{qualification.Qualification}' has been {newStatus.StatusAction.ToLower()} by {updatedByUser.UserName}.",
+                NotificationActions.VIEW_PROFILE,
+                qualification.QualificationId.ToString(),
+                cancellationToken
+            );
+
+            AppLogger.Info($"[UpdateEmployeeQualificationStatus] Notification sent to {qualificationOwner.UserName} (UserId={qualificationOwner.UserId})");
+            AppLogger.Info($"[UpdateEmployeeQualificationStatus] QualificationId={qualificationId}, Status={newStatus.StatusAction}, UpdatedBy={userId}");
         }
 
-        
+
 
     }
 }

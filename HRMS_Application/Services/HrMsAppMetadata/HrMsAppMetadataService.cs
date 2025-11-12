@@ -11,9 +11,9 @@ namespace HRMS_Application.Services.Metadata
 {
     public class HrMsAppMetadataService : IHrMsAppMetadataService
     {
-        private readonly IHrMsAppMetadataRepository _repository;
+        private readonly IHrmsAppMetadataRepository _repository;
 
-        public HrMsAppMetadataService(IHrMsAppMetadataRepository repository)
+        public HrMsAppMetadataService(IHrmsAppMetadataRepository repository)
         {
             _repository = repository;
         }

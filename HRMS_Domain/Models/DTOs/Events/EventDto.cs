@@ -20,6 +20,8 @@ namespace HRMS_Domain.Models.DTOs.Events
 
         public DateOnly? ToDate { get; set; }
 
+        public string? CreatedByRole { get; set; }
+
 
     }
 }

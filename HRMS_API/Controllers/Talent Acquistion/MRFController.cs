@@ -31,17 +31,17 @@ namespace HRMS_API.Controllers.MRF
 
         [HttpGet("list")]
         public async Task<IActionResult> GetMrfStatusSummary(
-     CancellationToken ct,
-     int? mrfId = null,
-     bool? isActive = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     string? searchText = null) 
+         CancellationToken ct,
+         int? mrfId = null,
+         bool? isActive = null,
+         int pageNo = 1,
+         int pageSize = 10,
+         string? searchText = null) 
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            var result = await _service.GetMrfStatusSummaryAsync(
+                var result = await _service.GetMrfStatusSummaryAsync(
                 mrfId, isActive, pageNo, pageSize, loggedInUserId, searchText, ct);
 
             return Ok(result);
@@ -161,7 +161,7 @@ namespace HRMS_API.Controllers.MRF
       [FromQuery] int? statusId,
       [FromQuery] int pageNo = 1,
       [FromQuery] int pageSize = 10,
-      [FromQuery] string? searchText = null, // <-- new
+      [FromQuery] string? searchText = null,
       CancellationToken ct = default)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))

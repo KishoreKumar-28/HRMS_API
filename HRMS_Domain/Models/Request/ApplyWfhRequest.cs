@@ -46,7 +46,7 @@ namespace HRMS_Domain.Models.Request
         [Required(ErrorMessage = "WFH Reason is required.")]
         [MinLength(3, ErrorMessage = "WFH Reason must be at least {1} characters long.")]
         [MaxLength(200, ErrorMessage = "WFH Reason cannot exceed {1} characters.")]
-        public string Wfhreason { get; set; } = null!;
+        public string WfhReason { get; set; } = null!;
 
         /// <summary>
         /// Gets or sets additional remarks for the WFH application. Optional.
@@ -75,7 +75,7 @@ namespace HRMS_Domain.Models.Request
         /// </para>
         /// </summary>
         [RequiredIf(nameof(IsMedical), true, ErrorMessage = "WFH supporting document is required for medical WFH.")]
-        public string? WfhreasonDocument { get; set; }
+        public string? WfhReasonDocument { get; set; }
 
         /// <summary>
         /// Gets or sets the emergency contact details for WFH. Optional.

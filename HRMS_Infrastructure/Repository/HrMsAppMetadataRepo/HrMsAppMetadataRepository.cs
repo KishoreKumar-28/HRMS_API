@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Repositories.Metadata
 {
-    public class HrMsAppMetadataRepository : IHrMsAppMetadataRepository
+    public class HrMsAppMetadataRepository : IHrmsAppMetadataRepository
     {
         private readonly HRMSDbContext _context;
 

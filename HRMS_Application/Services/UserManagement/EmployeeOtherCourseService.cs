@@ -1,8 +1,10 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
@@ -22,11 +24,17 @@ namespace HRMS_Application.Services.UserManagement
         private readonly IEmployeeOtherCourseData _employeeOtherCourseRepo;
         private readonly IAuditRepository _auditRepository;
         private readonly HRMSDbContext _context;
-        public EmployeeOtherCourseService(IEmployeeOtherCourseData employeeOtherCourseRepo, IAuditRepository auditRepository, HRMSDbContext context)
+        private readonly IUserManagementService _userRepo;
+        private readonly CurrentUserAccessor _user;
+        private readonly INotificationService _notificationService;
+        public EmployeeOtherCourseService(IEmployeeOtherCourseData employeeOtherCourseRepo, IAuditRepository auditRepository, HRMSDbContext context, CurrentUserAccessor currentUserAccessor, IUserManagementService userManagementService, INotificationService notificationService)
         {
             _auditRepository = auditRepository;
             _employeeOtherCourseRepo = employeeOtherCourseRepo;
             _context = context;
+            _user = currentUserAccessor;
+            _userRepo = userManagementService;
+            _notificationService = notificationService;
         }
 
         public async Task<PagedResult<EmployeeOtherCourseDto>> GetEmployeeOtherCoursesAsync(
@@ -120,27 +128,27 @@ namespace HRMS_Application.Services.UserManagement
 
 
         public async Task<bool> CreateEmployeeOtherCourseAsync(
-     EmployeeOtherCourseInDto dto,
-     int loggedInUserId,
-     CancellationToken ct = default)
+       EmployeeOtherCourseInDto dto,
+       int loggedInUserId,
+       CancellationToken ct = default)
         {
-            await using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            
 
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
             var effectiveUserId = dto.UserId > 0 ? dto.UserId : loggedInUserId;
 
-            var status = await _context.Statuses
+            // Get Pending Status
+            var pendingStatus = await _context.Statuses
                 .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
-                ?? throw new Exception("Pending status not found.");
+                ?? throw new InvalidOperationException("Pending status not found.");
 
-            
+            // Deactivate existing active records
             var existingRecords = await _context.EmployeeOtherCourses
-                .Where(c => c.UserId == effectiveUserId)
+                .Where(c => c.UserId == effectiveUserId && c.IsActive==true)
                 .ToListAsync(ct);
 
-           
             foreach (var record in existingRecords)
             {
                 record.IsActive = false;
@@ -150,7 +158,7 @@ namespace HRMS_Application.Services.UserManagement
 
             await _context.SaveChangesAsync(ct);
 
-            
+            // Create new entry
             var entity = new EmployeeOtherCourse
             {
                 UserId = effectiveUserId,
@@ -158,7 +166,7 @@ namespace HRMS_Application.Services.UserManagement
                 Institute = dto.IsEmployeeOtherCourse ? dto.Institute : null,
                 YearOfPassing = dto.IsEmployeeOtherCourse ? dto.YearOfPassing : null,
                 CourseAppraisal = dto.IsEmployeeOtherCourse ? dto.CourseAppraisal : null,
-                StatusId = status.StatusId,
+                StatusId = pendingStatus.StatusId,
                 IsActive = true,
                 CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow,
@@ -167,7 +175,7 @@ namespace HRMS_Application.Services.UserManagement
 
             await _employeeOtherCourseRepo.AddAsync(entity, ct);
 
-            // ✅ Audit log
+            // Audit Log
             var auditData = new
             {
                 entity.CourseId,
@@ -184,29 +192,62 @@ namespace HRMS_Application.Services.UserManagement
             };
 
             var reasonId = await _auditRepository.AddAsync(
-                nameof(EmployeeOtherCourse),
+                TableConstants.EmployeeOtherCourse,
                 entity.CourseId.ToString(),
-                oldValue: null,
-                newValue: JsonSerializer.Serialize(auditData),
-                reasonText: dto.IsEmployeeOtherCourse
-                    ? "Employee other course details provided"
-                    : "User marked 'No' for other courses",
+                null,
+                JsonSerializer.Serialize(auditData),
+                dto.IsEmployeeOtherCourse
+                    ? "Employee other course details submitted"
+                    : "Employee selected No for other courses",
                 loggedInUserId,
                 ct);
 
             entity.ReasonId = reasonId;
             await _employeeOtherCourseRepo.UpdateAsync(entity, ct);
 
-            await transaction.CommitAsync(ct);
+            // Fetch created by user details
+            var createdByUser = await _userRepo.GetUserByIdAsync(loggedInUserId, ct)
+                ?? throw new KeyNotFoundException("Creator user not found.");
+
+            var companyId = createdByUser.CompanyId;
+            var branchId = createdByUser.BranchId;
+
+            // Fetch HR user ids -> FIXED
+            var hrUserIds = await _user.GetHrUserIdsAsync(companyId, ct);
+
+            if (hrUserIds != null && hrUserIds.Any())
+            {
+                await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.EmployeeOtherCourse,      
+                    hrUserIds,
+                    "New Employee Other Course Submitted",
+                    $"{createdByUser.UserName} has submitted other course details for HR review.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
+                    entity.CourseId.ToString(),
+                    ct);
+
+                AppLogger.Info($"[CreateEmployeeOtherCourseAsync] Notification sent. CourseId={entity.CourseId}");
+            }
+            else
+            {
+                AppLogger.Warn("[CreateEmployeeOtherCourseAsync] No HR users found for notification.");
+            }
+
+           
             return true;
         }
 
+
+
         public async Task<bool> UpdateEmployeeOtherCourseAsync(
-      EmployeeOtherCourseUpdateDto dto,
-      int loggedInUserId,
-      CancellationToken ct = default)
+     EmployeeOtherCourseUpdateDto dto,
+     int loggedInUserId,
+     CancellationToken ct = default)
         {
-            await using var transaction = await _context.Database.BeginTransactionAsync(ct);
+           
 
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
@@ -215,7 +256,7 @@ namespace HRMS_Application.Services.UserManagement
                 .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
                 ?? throw new Exception("Pending status not found.");
 
-            
+            // Deactivate existing active records
             var existingRecords = await _context.EmployeeOtherCourses
                 .Where(x => x.UserId == dto.UserId && x.IsActive == true)
                 .ToListAsync(ct);
@@ -229,7 +270,7 @@ namespace HRMS_Application.Services.UserManagement
 
             await _context.SaveChangesAsync(ct);
 
-            
+            // Create fresh record
             var entity = new EmployeeOtherCourse
             {
                 UserId = dto.UserId,
@@ -241,12 +282,12 @@ namespace HRMS_Application.Services.UserManagement
                 IsActive = true,
                 IsOtherCourse = dto.IsEmployeeOtherCourse,
                 CreatedBy = loggedInUserId,
-                CreatedAt = DateTime.UtcNow,
+                CreatedAt = DateTime.UtcNow
             };
 
             await _employeeOtherCourseRepo.AddAsync(entity, ct);
 
-          
+            // Audit log
             var auditData = new
             {
                 entity.CourseId,
@@ -263,20 +304,54 @@ namespace HRMS_Application.Services.UserManagement
             };
 
             var reasonId = await _auditRepository.AddAsync(
-                nameof(EmployeeOtherCourse),
+                TableConstants.EmployeeOtherCourse,
                 entity.CourseId.ToString(),
-                oldValue: null,
-                newValue: JsonSerializer.Serialize(auditData),
-                reasonText: dto.IsEmployeeOtherCourse
+                null,
+                JsonSerializer.Serialize(auditData),
+                dto.IsEmployeeOtherCourse
                     ? "Employee other course details updated"
-                    : "User updated - No other course",
+                    : "Employee updated - No other course",
                 loggedInUserId,
                 ct);
 
             entity.ReasonId = reasonId;
             await _employeeOtherCourseRepo.UpdateAsync(entity, ct);
 
-            await transaction.CommitAsync(ct);
+            // Fetch user details for notification
+            var createdByUser = await _userRepo.GetUserByIdAsync(loggedInUserId, ct)
+                ?? throw new KeyNotFoundException("Creator user not found.");
+
+            var companyId = createdByUser.CompanyId;
+            var branchId = createdByUser.BranchId;
+
+            // Fetch HR users
+            var hrUserIds = await _user.GetHrUserIdsAsync(companyId, ct);
+
+            if (hrUserIds != null && hrUserIds.Any())
+            {
+                await _notificationService.SendNotificationsAsync(
+                    companyId,
+                    branchId,
+                    ModuleConstants.UserManagement,
+                    ModuleConstants.EmployeeOtherCourse,
+                    hrUserIds,
+                    "Employee Other Course Updated",
+                    $"{createdByUser.UserName} has updated other course details and submitted for HR review.",
+                    NotificationActions.WORKFORCE_PENDING_APPROVALS,
+                    entity.CourseId.ToString(),
+                    ct
+                );
+
+                AppLogger.Info(
+                    $"[UpdateEmployeeOtherCourseAsync] Notification sent to HR users for CourseId={entity.CourseId}");
+            }
+            else
+            {
+                AppLogger.Warn(
+                    "[UpdateEmployeeOtherCourseAsync] No HR users found for notification.");
+            }
+
+          
             return true;
         }
 
@@ -315,10 +390,10 @@ namespace HRMS_Application.Services.UserManagement
             return true;
         }
         public async Task UpdateEmployeeOtherCourseStatus(
-    int courseId,
-    int statusId,
-    int userId,
-    CancellationToken cancellationToken = default)
+     int courseId,
+     int statusId,
+     int userId,
+     CancellationToken ct = default)
         {
             if (courseId <= 0)
                 throw new ArgumentException("Invalid course ID.", nameof(courseId));
@@ -326,85 +401,114 @@ namespace HRMS_Application.Services.UserManagement
             if (statusId <= 0)
                 throw new ArgumentException("Invalid status ID.", nameof(statusId));
 
-            var course = await _employeeOtherCourseRepo.GetByIdAsync(courseId, cancellationToken);
+            var entity = await _employeeOtherCourseRepo.GetByIdAsync(courseId, ct)
+                         ?? throw new KeyNotFoundException("Employee other course record not found.");
 
-            if (course == null)
-                throw new KeyNotFoundException("Employee other course record not found.");
-
-            var newStatus = await _employeeOtherCourseRepo.GetStatusById(statusId, cancellationToken)
+            var newStatus = await _employeeOtherCourseRepo.GetStatusById(statusId, ct)
                 ?? throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
 
-            var pendingStatus = await _employeeOtherCourseRepo.GetStatusByAction("Pending", cancellationToken);
-            var approvedStatus = await _employeeOtherCourseRepo.GetStatusByAction("Approved", cancellationToken);
-            var rejectedStatus = await _employeeOtherCourseRepo.GetStatusByAction("Rejected", cancellationToken);
+            var pendingStatus = await _employeeOtherCourseRepo.GetStatusByAction("Pending", ct);
+            var approvedStatus = await _employeeOtherCourseRepo.GetStatusByAction("Approved", ct);
+            var rejectedStatus = await _employeeOtherCourseRepo.GetStatusByAction("Rejected", ct);
 
             if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
                 throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");
 
-            // Validate allowed transitions
-            if (course.StatusId == pendingStatus.StatusId &&
+            // Allowed transitions
+            if (entity.StatusId == pendingStatus.StatusId &&
                 (newStatus.StatusId == approvedStatus.StatusId || newStatus.StatusId == rejectedStatus.StatusId))
             {
-                // Pending → Approved / Rejected
+                // valid: Pending → Approved/Rejected
             }
-            else if (course.StatusId == rejectedStatus.StatusId && newStatus.StatusId == approvedStatus.StatusId)
+            else if (entity.StatusId == rejectedStatus.StatusId &&
+                     newStatus.StatusId == approvedStatus.StatusId)
             {
-                // Rejected → Approved
+                // valid: Rejected → Approved
             }
-            else if (course.StatusId == newStatus.StatusId)
+            else if (entity.StatusId == newStatus.StatusId)
             {
                 throw new InvalidOperationException("The record is already in the requested status.");
             }
             else
             {
                 throw new InvalidOperationException(
-                    $"Invalid status transition from {course.StatusId} to {newStatus.StatusId}.");
+                    $"Invalid status transition from {entity.StatusId} to {newStatus.StatusId}.");
             }
 
-            // Create a lightweight object for audit logging (no navigation properties → no cycles)
+            // Create audit old value
             var oldValue = JsonSerializer.Serialize(new
             {
-                course.CourseId,
-                course.UserId,
-                course.Qualification,
-                course.Institute,
-                course.YearOfPassing,
-                course.StatusId,
-                course.CreatedAt,
-                course.EditedAt,
-                course.EditedBy
+                entity.CourseId,
+                entity.UserId,
+                entity.Qualification,
+                entity.Institute,
+                entity.YearOfPassing,
+                entity.StatusId,
+                entity.CreatedAt,
+                entity.EditedAt,
+                entity.EditedBy
             });
 
             // Update entity
-            course.StatusId = newStatus.StatusId;
-            course.EditedBy = userId;
-            course.EditedAt = DateTime.UtcNow;
+            entity.StatusId = newStatus.StatusId;
+            entity.EditedBy = userId;
+            entity.EditedAt = DateTime.UtcNow;
 
             var newValue = JsonSerializer.Serialize(new
             {
-                course.CourseId,
-                course.UserId,
-                course.Qualification,
-                course.Institute,
-                course.YearOfPassing,
-                course.StatusId,
-                course.CreatedAt,
-                course.EditedAt,
-                course.EditedBy
+                entity.CourseId,
+                entity.UserId,
+                entity.Qualification,
+                entity.Institute,
+                entity.YearOfPassing,
+                entity.StatusId,
+                entity.CreatedAt,
+                entity.EditedAt,
+                entity.EditedBy
             });
 
-            // Audit log
-            await _auditRepository.AddAsync(
+            // Add audit
+            var auditId = await _auditRepository.AddAsync(
                 TableConstants.EmployeeOtherCourse,
-                course.CourseId.ToString(),
+                entity.CourseId.ToString(),
                 oldValue,
                 newValue,
                 $"{newStatus.StatusAction} Employee Other Course Record",
-                userId);
+                userId,
+                ct);
 
-            // Save status update
-            await _employeeOtherCourseRepo.UpdateEmployeeOtherCourseStatus(courseId, statusId, userId, cancellationToken);
+            entity.ReasonId = auditId;
+
+            await _employeeOtherCourseRepo.UpdateAsync(entity, ct);
+
+            // Fetch notification users
+            var updatedByUser = await _userRepo.GetUserByIdAsync(userId, ct)
+                ?? throw new KeyNotFoundException("Updated-by user not found.");
+
+            var courseOwner = await _userRepo.GetUserByIdAsync((int)entity.UserId, ct)
+                ?? throw new KeyNotFoundException("Course owner not found.");
+
+            var companyId = updatedByUser.CompanyId;
+            var branchId = updatedByUser.BranchId;
+
+            // Send notification (same style as EmployeeReference)
+            await _notificationService.SendNotificationsAsync(
+                companyId,
+                branchId,
+                ModuleConstants.UserManagement,
+                ModuleConstants.EmployeeOtherCourseApproval,
+                new List<int> { courseOwner.UserId },
+                $"Employee Other Course {newStatus.StatusAction}",
+                $"Your other course record has been {newStatus.StatusAction.ToLower()} by {updatedByUser.UserName}.",
+                NotificationActions.VIEW_PROFILE,
+                entity.CourseId.ToString(),
+                ct
+            );
+
+            AppLogger.Info($"[UpdateEmployeeOtherCourseStatus] Notification sent to {courseOwner.UserName} (UserId={courseOwner.UserId})");
+            AppLogger.Info($"[UpdateEmployeeOtherCourseStatus] CourseId={courseId}, Status={newStatus.StatusAction}, UpdatedBy={userId}");
         }
+
 
     }
 }

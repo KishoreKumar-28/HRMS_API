@@ -8,6 +8,7 @@ using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.Email;
+using HRMS_Domain.Utilities.API;
 using HRMS_Domain.Utilities.ExceptionHandling;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.RateLimiting;
@@ -113,6 +114,11 @@ builder.Services.AddSwaggerGen(c =>
     c.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory,
         $"{Assembly.GetExecutingAssembly().GetName().Name}.xml"));
 });
+builder.Services.AddHttpClient<ApiClientHelper>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(120);
+});
+builder.Services.AddScoped<ApiClientHelper>();
 var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {

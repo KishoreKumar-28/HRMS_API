@@ -251,39 +251,6 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
             }
             
             return StatusCode(StatusCodes.Status204NoContent);
-        }
-
-        /// <summary>
-        /// Updates the status of an employee bank info record.
-        /// </summary>
-        /// <param name="bankInfoId">The bank info ID.</param>
-        /// <param name="statusId">The new status ID.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>An IActionResult indicating the result of the operation.</returns>
-        [HttpPatch("status")]
-        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateStatus([FromQuery] int bankInfoId, [FromQuery] int statusId, CancellationToken cancellationToken = default)
-        {
-            if (bankInfoId <= 0)
-            {
-                return BadRequest("Invalid bankInfoId");
-            }
-            var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
-                return Unauthorized("Invalid user information in token.");
-            }
-
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
-            {
-                await _service.UpdateEmployeeBankStatus(bankInfoId, statusId, userId, cancellationToken);
-            }
-            
-            return Ok();
-        }       
+        }        
     }
 }

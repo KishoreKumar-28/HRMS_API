@@ -35,4 +35,17 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public long? ReasonId { get; set; }
         public string? Reason { get; set; }
     }
+
+    public class DocumentTypeMasterGetDto
+    {
+        public int DocumentTypeMasterId { get; set; }
+        public string DocumentTypeMasterName { get; set; } = string.Empty;
+        public List<DocumentTypeGetDto> DocumentTypes { get; set; } = new List<DocumentTypeGetDto>();
+    }
+    public class DocumentTypeGetDto 
+    {         
+        public int DocumentTypeId { get; set; }
+        public string DocumentTypeName { get; set; } = string.Empty;
+        public DateTime CreatedAt { get; set; }
+    }
 }

@@ -219,42 +219,6 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
             }
             
             return NoContent();
-        }
-
-        /// <summary>
-        /// Updates the status of an employee reference.
-        /// </summary>
-        /// <param name="referenceId">The reference ID to update.</param>
-        /// <param name="statusId">The new status ID.</param>
-        /// <param name="cancellationToken">The cancellation token.</param>
-        /// <returns>OK result if successful.</returns>
-        [HttpPatch("status")]        
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateStatus([FromQuery] int referenceId, [FromQuery] int statusId, CancellationToken cancellationToken = default)
-        {
-            if (referenceId <= 0)
-            {
-                throw new ArgumentException("ReferenceId must be greater than zero", nameof(referenceId));
-            }
-            if (statusId <= 0)
-            {
-                throw new ArgumentException("StatusId must be greater than zero", nameof(statusId));
-            }
-            var userId = _user.UserIdInt();
-            if (userId <= 0)
-            {
-                return Unauthorized("Invalid user information in token.");
-            }
-
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
-            {
-                await _service.UpdateEmployeeReferenceStatus(referenceId, statusId, userId, cancellationToken);
-            }
-
-            return Ok();
-        }       
+        }        
     }
 }

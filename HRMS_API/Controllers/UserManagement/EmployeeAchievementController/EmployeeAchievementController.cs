@@ -236,35 +236,6 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
 
 
             return StatusCode(StatusCodes.Status204NoContent);
-        }
-
-        /// <summary>
-        /// patch Employee Achievements status by HR
-        /// </summary>
-
-        // HR use
-
-        [HttpPatch("status")]
-        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateStatus([FromQuery] int achievementId, [FromQuery] int statusId, CancellationToken cancellationToken = default)
-        {
-            if (statusId <= 0)
-            {
-                return BadRequest("Invalid statusId.");
-            }
-
-            var userId = _user.UserIdInt();
-
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
-            {
-                await _service.UpdateEmployeeAchievement(achievementId, statusId, userId, cancellationToken);
-            }
-            
-            return Ok();
-        }               
+        }        
     }
 }

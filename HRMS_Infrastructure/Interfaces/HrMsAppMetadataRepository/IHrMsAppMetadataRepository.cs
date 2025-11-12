@@ -1,13 +1,8 @@
 ﻿using HRMS_Domain.Models.Entity;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Interfaces.HrMsAppMetadataRepository
 {
-    public interface IHrMsAppMetadataRepository
+    public interface IHrmsAppMetadataRepository
     {
         Task<IEnumerable<HrmsAppMetadatum>> GetAllAsync(CancellationToken cancellationToken = default);
         Task<HrmsAppMetadatum?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
