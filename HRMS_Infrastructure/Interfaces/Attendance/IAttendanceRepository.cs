@@ -59,14 +59,14 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
             List<int>? employeeIds,
             CancellationToken ct);
 
-        Task<List<LateEarlyReportDto>> GetLateEarlyReportAsync(
-            Guid companyId,
-            short branchId,
-            DateOnly from,
-            DateOnly to,
-            int? departmentId,
-            int? designationId,
-            List<int>? employeeIds,
-            CancellationToken ct);
+        Task<List<LateEarlyReportRawDto>> GetLateEarlyReportAsync(
+             Guid companyId,
+             short branchId,
+             DateOnly from,
+             DateOnly to,
+             int? departmentId,
+             int? designationId,
+             List<int>? employeeIds,
+             CancellationToken ct);
     }
 }

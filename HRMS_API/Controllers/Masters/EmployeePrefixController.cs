@@ -1,5 +1,5 @@
-﻿using HRMS_Application.Interfaces.Auth;
-using HRMS_Application.Interfaces.Masters;
+﻿using HRMS_Application.Interfaces.Masters;
+using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;

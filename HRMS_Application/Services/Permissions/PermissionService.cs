@@ -1,11 +1,11 @@
-﻿using HRMS_Application.Interfaces.Auth;
-using HRMS_Domain.Models.DTOs.Auth;
+﻿using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
-using HRMS_Infrastructure.Interfaces.Auth;
 using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Application.Interfaces.Permissions;
+using HRMS_Infrastructure.Interfaces.Permissions;
 
-namespace HRMS_Application.Services.Auth
+namespace HRMS_Application.Services.Permissions
 {
     /// <summary>
     /// Service layer for managing Permissions and Role-Permission assignments.
@@ -33,7 +33,7 @@ namespace HRMS_Application.Services.Auth
                 "Permissions",
                 "LIST",
                 null,
-                new { Count = list.Count },
+                new { list.Count },
                 "[GET] Permission list",
                 userId,
                 ct);
@@ -128,7 +128,7 @@ namespace HRMS_Application.Services.Auth
                 "RolePermissions",
                 roleId.ToString(),
                 null,
-                new { Count = list.Count },
+                new { list.Count },
                 "[GET] Role Permissions",
                 userId,
                 ct);
