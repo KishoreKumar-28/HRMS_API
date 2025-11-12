@@ -21,6 +21,11 @@ namespace HRMS_Domain.Models.DTOs.Masters
         public int? MenuParentId { get; set; }
         public List<GetMenuDto>? Children { get; set; }
     }
+    public class MenuTransactionRequestDto
+    {
+        public Guid CompanyId { get; set; }
+        public List<MenuTransactionInDto> MenuTransactions { get; set; } = new();
+    }
     public class MenuTransactionInDto
     {
         public short RoleId { get; set; }
