@@ -84,4 +84,5 @@ public partial class VwCaptureAttendance
     public int? ToLeaveDayPart { get; set; }
 
     public string? AssignedShiftName { get; set; }
+
 }

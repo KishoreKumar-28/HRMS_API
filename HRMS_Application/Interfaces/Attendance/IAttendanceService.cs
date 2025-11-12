@@ -11,12 +11,17 @@ namespace HRMS_Application.Interfaces.Attendance
     public interface IAttendanceService
     {
 
-        Task<PagedResult<AttendanceListItemDto>> GetAttendanceListAsync(
-            AttendanceListRequestDto req,
-            CurrentUserAccessor me,
-            CancellationToken ct,
-            bool canViewAll,
-            bool canViewOwn);
+        Task<AttendanceCalendarDto> GetCalendarAsync(
+    int userId, int year, int month, CancellationToken ct);
+        Task<WorkScheduleDto> GetWorkScheduleAsync(int userId, CancellationToken ct);
+        Task<List<CalendarRosterDto>> GetCalendarRosterAsync(int userId, int year, int month, CancellationToken ct);
+        Task<byte[]> GenerateExportFileAsync<T>(IReadOnlyList<T> data, string format, string reportType, CancellationToken ct);
+        Task<PagedResult<EmployeeAttendanceGroupDto>> GetAttendanceListAsync(
+                    AttendanceListRequestDto req,
+                    CurrentUserAccessor me,
+                    CancellationToken ct,
+                    bool canViewAll,
+                    bool canViewOwn);
 
         Task<PagedResult<AttendanceSummaryDto>> GetSummaryAsync(
             AttendanceSummaryRequestDto req,
@@ -24,18 +29,17 @@ namespace HRMS_Application.Interfaces.Attendance
             CancellationToken ct,
             bool canViewAll,
             bool canViewOwn);
-        Task<AttendanceCalendarDto> GetCalendarAsync(
-    int userId, int year, int month, CancellationToken ct);
-        Task<WorkScheduleDto> GetWorkScheduleAsync(int userId, CancellationToken ct);
-        Task<List<CalendarRosterDto>> GetCalendarRosterAsync(int userId, int year, int month, CancellationToken ct);
+
         Task<PagedResult<LateEarlyReportDto>> GetLateEarlyReportAsync(
             DateOnly from,
             DateOnly to,
             CurrentUserAccessor me,
             CancellationToken ct,
+            int? departmentId,
+            int? designationId,
+            List<int>? employeeIds,
             int page,
             int pageSize);
-        Task<byte[]> GenerateExportFileAsync<T>(IReadOnlyList<T> data, string format, string reportType, CancellationToken ct);
 
     }
 }

@@ -2,18 +2,22 @@
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
-using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using HRMS_Infrastructure.Interfaces.Audit;
-using System.Text.Json;
+using HRMS_Infrastructure.Interfaces.UserOnboarding;
+using HRMS_Infrastructure.Repository.UserOnboarding;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace HRMS_Application.Services.UserOnboarding
 {
     public class PreofferCompanyDocumentService :  IPreofferCompanyDocumentService
     {
+        private readonly IDocumentTypeMaster _documentTypeMasterRepo;
         private readonly IPreofferCompanyDocument _repo;
         private readonly IAuditRepository _auditRepository;
         private readonly CurrentUserAccessor _currentUser;
@@ -23,12 +27,14 @@ namespace HRMS_Application.Services.UserOnboarding
             IPreofferCompanyDocument repo,
             IAuditRepository auditRepository,
             CurrentUserAccessor currentUser,
-            IDocumentType documentTypeRepo)
+            IDocumentType documentTypeRepo,
+            IDocumentTypeMaster documentTypeMasterRepo)
         {
             _repo = repo;
             _auditRepository = auditRepository;
             _currentUser = currentUser;
             _documentTypeRepo = documentTypeRepo;
+            _documentTypeMasterRepo = documentTypeMasterRepo;
         }
 
         #region Create
@@ -215,12 +221,37 @@ namespace HRMS_Application.Services.UserOnboarding
         #endregion
 
         #region Get by Company with Master Details
-        public async Task<IEnumerable<PreofferCompanyDocumentListDto>> GetPreofferCompanyDocumentsWithMasterAsync(Guid companyId, CancellationToken ct)
+        public async Task<IEnumerable<PreofferCompanyDocGetDto>> GetPreofferCompanyDocumentsWithMasterAsync(Guid companyId, CancellationToken ct)
         {
             if (companyId == Guid.Empty)
                 throw new ArgumentException("CompanyId is required.");
-
-            return await _repo.GetPreofferCompanyDocumentsWithMasterAsync(companyId, ct);
+            List<PreofferCompanyDocGetDto> preofferCompanyDocGetDtos = new List<PreofferCompanyDocGetDto>();
+            var docMasterIds = _documentTypeMasterRepo.GetDocumentTypeMastersIdQueryable(null, ct);
+            var items = await docMasterIds.ToListAsync(ct);
+            if (items == null || items.Count == 0)
+            {
+                return new List<PreofferCompanyDocGetDto>();
+            }
+            foreach (var item in items)
+            {
+                PreofferCompanyDocGetDto documentTypeMasterGetDto = new PreofferCompanyDocGetDto
+                {
+                    DocumentTypeMasterId = item.DocumentTypeMasterId,
+                    DocumentTypeMasterName = item.DocumentTypeMasterName,
+                    DocumentTypes = new List<PreofferCompanyDocTypeGetDto>()
+                };
+                var docItems = _repo.QueryPreofferCompanyDocumentsWithMaster(companyId, item.DocumentTypeMasterId);
+                documentTypeMasterGetDto.DocumentTypes = docItems.Select(d => new PreofferCompanyDocTypeGetDto
+    {
+        PreofferCompanyDocId = d.PreofferCompanyDocId,
+                    DocumentTypeId = d.DocumentTypeId,
+        DocumentTypeName = d.DocumentTypeName,
+        CreatedAt = d.CreatedAt
+    })
+    .ToList();
+                preofferCompanyDocGetDtos.Add(documentTypeMasterGetDto);
+            }
+          return preofferCompanyDocGetDtos;
         }
 
         /// <summary>

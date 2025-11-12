@@ -17,19 +17,25 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         string Day,
         string Shift,
         string Status);
-    public sealed record AttendanceListRequestDto(
-        int Page,
-        int PageSize,
-        int? UserId,
-        int? DepartmentId,
-        int? DivisionId,
-        DateOnly? FromDate,
-        DateOnly? ToDate,
-        string? EmployeeCode = null,
-        string? SearchText = null);
+    public record AttendanceListRequestDto(
+            int Page = 1,
+            int PageSize = 25,
+            int? UserId = null,
+            int? DepartmentId = null,
+            int? DivisionId = null,
+            int? DesignationId = null,
+            List<int>? EmployeeIds = null,
+            string? EmployeeCode = null,
+            string? SearchText = null,
+            DateOnly? FromDate = null,
+            DateOnly? ToDate = null,
+            string? AttendanceStatus = null,
+            string? RegularizationStatus = null,
+            int? LeaveStatus = null // 🔹 Integer value (0-4) for filtering by leave approval
+        );
     public sealed record AttendanceListItemDto(
            long AttendanceId,
-           DateOnly AttendanceDate,
+           DateOnly? AttendanceDate,
            string Day,
            string EmployeeName,
            string EmployeeCode,
@@ -44,34 +50,38 @@ namespace HRMS_Domain.Models.DTOs.Attendance
            string RegularizationStatus,
            string LeaveStatus
        );
-    public sealed record AttendanceSummaryDto(
-          int UserId,
-          string EmployeeName,
-          string EmployeeCode,
-          string Department,
-          string Division,
-          decimal TotalDays,
-          decimal BusinessDays,
-          decimal PresentDays,
-          decimal AbsentDays,
-          decimal LeaveDays,
-          decimal HolidayDays,
-          decimal WeekOffDays
-
-      );
-    public sealed record AttendanceSummaryRequestDto(
-       int? UserId,
-       int? Year,
-       int? Month,
-       int? DepartmentId,
-       int? DivisionId,
-       DateOnly? FromDate,
-       DateOnly? ToDate,
-       string? EmployeeCode,
-       string? SearchText,
-       int Page = 1,
-       int PageSize = 25
-   );
+    public record AttendanceSummaryDto(
+            int UserId,
+            string EmployeeCode,
+            string EmployeeName,
+            string DepartmentName,
+            string DivisionName,
+            string DesignationName,
+            decimal TotalDays,
+            decimal BusinessDays,
+            decimal PresentDays,
+            decimal AbsentDays,
+            decimal LeaveDays,
+            decimal HolidayDays,
+            decimal WeekOffDays,
+            decimal SickLeaveDays,
+            decimal CasualLeaveDays,
+            decimal CompOffLeaveDays,
+            decimal LossOfPayDays,
+            decimal TotalLeaveBalance
+        );
+    public record AttendanceSummaryRequestDto(
+            int Page = 1,
+            int PageSize = 25,
+            int? DepartmentId = null,
+            int? DivisionId = null,
+            int? DesignationId = null,
+            List<int>? EmployeeIds = null,
+            string? EmployeeCode = null,
+            string? SearchText = null,
+            DateOnly? FromDate = null,
+            DateOnly? ToDate = null
+        );
     public sealed record WorkScheduleDto(
         DateOnly WeekStart,
         DateOnly WeekEnd,
@@ -92,18 +102,64 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         TimeOnly? CheckIn,
         TimeOnly? CheckOut,
         string Status);
-    public sealed record LateEarlyReportDto(
+    public record LateEarlyReportDto(
         int UserId,
         string EmployeeCode,
         string EmployeeName,
         DateOnly AttendanceDate,
-        TimeOnly? CheckInTime,
-        TimeOnly? CheckOutTime,
+        TimeOnly CheckInTime,
+        TimeOnly CheckOutTime,
         decimal WorkingHours,
         string AttendanceStatus,
         bool IsLate,
         bool IsEarly,
         string? LateBy,
-        string? LeftEarlyBy
+        string? LeftEarlyBy,
+        string? RegularizationStatus,
+        string? RegularizationReason,
+        int DepartmentId,
+        int DesignationId
     );
+    public class EmployeeAttendanceGroupDto
+    {
+        public string EmployeeCode { get; set; } = string.Empty;
+        public string EmployeeName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string DepartmentName { get; set; } = string.Empty;
+        public string DesignationName { get; set; } = string.Empty;
+        public string DivisionName { get; set; } = string.Empty;
+        public string RoleName { get; set; } = string.Empty;
+        public string BranchName { get; set; } = string.Empty;
+        public string CompanyName { get; set; } = string.Empty;
+        public string EmpTypeName { get; set; } = string.Empty;
+        public string ReportingManager { get; set; } = string.Empty;
+
+        // 🟩 Summary columns
+        public double Present { get; set; }
+        public double Leave { get; set; }
+        public double Absent { get; set; }
+        public double NA { get; set; }
+        public double LOP { get; set; }
+        public double Holiday { get; set; }
+        public double Offs { get; set; }
+        public double OdOtOs { get; set; }
+
+        public List<EmployeeAttendanceItemDto> Attendance { get; set; } = new();
+    }
+    public class EmployeeAttendanceItemDto
+    {
+        public DateOnly AttendanceDate { get; set; }
+        public string Day => AttendanceDate.ToString("dddd"); 
+
+        public string ShiftName { get; set; } = string.Empty;
+        public string AttendanceStatus { get; set; } = string.Empty;
+        public string RegularizationStatus { get; set; } = string.Empty;
+        public string LeaveStatus { get; set; } = string.Empty;
+
+        public DateTime? CheckInTime { get; set; }
+        public DateTime? CheckOutTime { get; set; }
+
+        public decimal WorkingHours { get; set; }
+        public decimal ExtraHours { get; set; }
+    }
 }
