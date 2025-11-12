@@ -29,7 +29,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                     FromDate = wfhTransactionDto.FromDate,
                     ToDate = wfhTransactionDto.ToDate,
                     NumberOfDays = wfhTransactionDto.NumberOfDays,
-                    WfhReason = wfhTransactionDto.Wfhreason,
+                    WfhReason = wfhTransactionDto.WfhReason,
                     Remarks = wfhTransactionDto.Remarks,
                     Status = wfhTransactionDto.Status,
                     StatusChangedBy = wfhTransactionDto.StatusChangedBy,
@@ -133,14 +133,14 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                  .Where(t => t.WfhTransactionId == id)
                  .Select(t => new WfhTransactionDto
                  {
-                     WfhtransactionId = t.WfhTransactionId,
+                     WfhTransactionId = t.WfhTransactionId,
                      EmpId = t.EmpId,
                      EmployeeName = t.Emp.UserName,
                      EmployeeCode = t.Emp.EmployeeCode,
                      FromDate = t.FromDate,
                      ToDate = t.ToDate,
                      NumberOfDays = t.NumberOfDays,
-                     Wfhreason = t.WfhReason,
+                     WfhReason = t.WfhReason,
                      Remarks = t.Remarks,
                      Status = t.Status,
                      StatusName = LeaveStatusConstants.ToDisplayText(t.Status),
@@ -166,14 +166,14 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                      .Include(t => t.Emp)
                      .Select(t => new WfhTransactionDto
                      {
-                         WfhtransactionId = t.WfhTransactionId,
+                         WfhTransactionId = t.WfhTransactionId,
                          EmpId = t.EmpId,
                          EmployeeName = t.Emp.UserName,
                          EmployeeCode = t.Emp.EmployeeCode,
                          FromDate = t.FromDate,
                          ToDate = t.ToDate,
                          NumberOfDays = t.NumberOfDays,
-                         Wfhreason = t.WfhReason,
+                         WfhReason = t.WfhReason,
                          Remarks = t.Remarks,
                          Status = t.Status,
                          StatusName = LeaveStatusConstants.ToDisplayText(t.Status),
@@ -197,7 +197,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
 
             try
             {
-                var wfhTransaction = await _context.WfhTransactions.FindAsync(wfhTransactionDto.WfhtransactionId);
+                var wfhTransaction = await _context.WfhTransactions.FindAsync(wfhTransactionDto.WfhTransactionId);
                 if (wfhTransaction == null)
                     return new();
 
@@ -220,11 +220,11 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 };
 
                 // Apply updates
-                wfhTransaction.WfhReason = wfhTransactionDto.Wfhreason;
+                wfhTransaction.WfhReason = wfhTransactionDto.WfhReason;
                 wfhTransaction.FromDate = wfhTransactionDto.FromDate;
                 wfhTransaction.ToDate = wfhTransactionDto.ToDate;
                 wfhTransaction.NumberOfDays = wfhTransactionDto.NumberOfDays;
-                wfhTransaction.WfhReason = wfhTransactionDto.Wfhreason;
+                wfhTransaction.WfhReason = wfhTransactionDto.WfhReason;
                 wfhTransaction.Remarks = wfhTransactionDto.Remarks;
                 wfhTransaction.Status = wfhTransactionDto.Status;
                 wfhTransaction.StatusChangedBy = wfhTransactionDto.StatusChangedBy;
