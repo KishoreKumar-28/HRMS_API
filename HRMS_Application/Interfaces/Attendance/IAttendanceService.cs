@@ -31,15 +31,15 @@ namespace HRMS_Application.Interfaces.Attendance
             bool canViewOwn);
 
         Task<PagedResult<LateEarlyReportDto>> GetLateEarlyReportAsync(
-            DateOnly from,
-            DateOnly to,
-            CurrentUserAccessor me,
-            CancellationToken ct,
-            int? departmentId,
-            int? designationId,
-            List<int>? employeeIds,
-            int page,
-            int pageSize);
+    DateOnly from,
+    DateOnly to,
+    CurrentUserAccessor me,
+    CancellationToken ct,
+    int? departmentId,
+    int? designationId,
+    List<int>? employeeIds,
+    int page,
+    int pageSize);
 
     }
 }

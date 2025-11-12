@@ -9,7 +9,6 @@ namespace HRMS_Domain.Models.DTOs.Events
     public class EventsOptionGetDto
     {
         public short EventsOptionId { get; set; }
-        public Guid CompanyId { get; set; }
         public string EventOptionName { get; set; } = string.Empty;        
         public DateTime CreatedAt { get; set; }
         public DateTime? EditedAt { get; set; }

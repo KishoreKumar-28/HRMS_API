@@ -242,8 +242,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .ToListAsync(ct);
         }
 
-        // ✅ Late/Early Report via PostgreSQL Function
-        public async Task<List<LateEarlyReportDto>> GetLateEarlyReportAsync(
+        public async Task<List<LateEarlyReportRawDto>> GetLateEarlyReportAsync(
             Guid companyId,
             short branchId,
             DateOnly from,
@@ -253,24 +252,34 @@ namespace HRMS_Infrastructure.Repository.Attendance
             List<int>? employeeIds,
             CancellationToken ct)
         {
+            var fromDt = from.ToDateTime(TimeOnly.MinValue);
+            var toDt = to.ToDateTime(TimeOnly.MinValue);
+
             var parameters = new[]
             {
-                new NpgsqlParameter("p_company_id", companyId),
-                new NpgsqlParameter("p_branch_id", branchId),
-                new NpgsqlParameter("p_from", from),
-                new NpgsqlParameter("p_to", to),
-                new NpgsqlParameter("p_department_id", (object?)departmentId ?? DBNull.Value),
-                new NpgsqlParameter("p_designation_id", (object?)designationId ?? DBNull.Value)
-            };
+        new NpgsqlParameter("p_company_id", companyId),
+        new NpgsqlParameter("p_branch_id", branchId),
+        new NpgsqlParameter("p_from", NpgsqlTypes.NpgsqlDbType.Date) { Value = fromDt },
+        new NpgsqlParameter("p_to", NpgsqlTypes.NpgsqlDbType.Date) { Value = toDt },
+        new NpgsqlParameter("p_department_id", (object?)departmentId ?? DBNull.Value),
+        new NpgsqlParameter("p_designation_id", (object?)designationId ?? DBNull.Value),
+        new NpgsqlParameter("p_employee_ids", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Integer)
+        {
+            Value = (object?)employeeIds?.ToArray() ?? DBNull.Value
+        }
+    };
 
-            var result = await _db.Set<LateEarlyReportDto>()
-                .FromSqlRaw("SELECT * FROM fn_late_early_report(@p_company_id,@p_branch_id,@p_from,@p_to,@p_department_id,@p_designation_id)", parameters)
+            var result = await _db.Set<LateEarlyReportRawDto>()
+                .FromSqlRaw(@"SELECT * FROM fn_late_early_report(
+                        @p_company_id, 
+                        @p_branch_id, 
+                        @p_from, 
+                        @p_to, 
+                        @p_department_id, 
+                        @p_designation_id,
+                        @p_employee_ids)", parameters)
                 .AsNoTracking()
                 .ToListAsync(ct);
-
-            // Optional in-memory filter for employee list
-            if (employeeIds?.Count > 0)
-                result = result.Where(x => employeeIds.Contains(x.UserId)).ToList();
 
             return result;
         }

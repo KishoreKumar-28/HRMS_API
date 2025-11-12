@@ -47,6 +47,8 @@ public partial class IdentificationDetail
 
     public string? AadharFileUrl { get; set; }
 
+    public bool? IsAdharVerified { get; set; }
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }

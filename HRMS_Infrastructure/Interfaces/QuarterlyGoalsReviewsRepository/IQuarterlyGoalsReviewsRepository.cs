@@ -34,7 +34,7 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
         Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default);
         Task<GoalKra?> GetGoalKraByIdAsync(int kraId, int userId, CancellationToken ct = default);
         Task<User?> GetUserWithManagerAsync(int userId, CancellationToken ct = default);
-        Task UpdateGoalKraAsync(GoalKra entity, CancellationToken ct = default);
+        Task UpdateGoalKrasBulkAsync(IEnumerable<GoalKra> kras, CancellationToken ct = default);
 
         Task<(IEnumerable<QuarterlyGoal> Goals,
                            IEnumerable<User> Employees,
@@ -58,7 +58,7 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
         Task<(QuarterlyGoal? Goal, List<GoalKra> Kras, string CompanyName)>
 GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = default);
 
-        Task<decimal> GetTotalKraWeightageAsync(int goalId, CancellationToken ct = default);
+        Task<decimal> GetTotalKraWeightageAsync(int goalId, int userId, CancellationToken ct = default);
 
         Task AddRatingDefinitionAsync(RatingDefinition entity, CancellationToken ct = default);
         Task<List<RatingDefinition>> GetAllRatingDefinitionsAsync(CancellationToken ct = default);
@@ -90,6 +90,16 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
             string? search,
             int pageNumber,
             int pageSize,
+            CancellationToken ct = default);
+
+        Task<GoalKrareview?> GetEmployeeKraReviewAsync(int kraId, int quarterlyReviewId, int employeeId, CancellationToken ct = default);
+
+        Task<GoalKraoverallComment?> GetEmployeeOverallCommentAsync(int quarterlyReviewId, int employeeId, CancellationToken ct = default);
+
+        Task AddManagerKraAndOverallReplyAsync(
+            List<GoalKrareview> managerKraReviews,
+            List<GoalKrareviewComment> managerKraComments,
+            GoalKraoverallComment? managerOverallReply,
             CancellationToken ct = default);
 
         #endregion

@@ -1,6 +1,6 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
-using HRMS_Infrastructure.Interfaces.Auth;
+using HRMS_Infrastructure.Interfaces.Permissions;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -8,7 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace HRMS_Infrastructure.Repository.Auth
+namespace HRMS_Infrastructure.Repository.Permissions
 {
     public sealed class PermissionRepository : IPermissionRepository
     {
@@ -40,7 +40,7 @@ namespace HRMS_Infrastructure.Repository.Auth
             return existing;
         }
 
-       public async Task<bool> DeletePermissionAsync(int permissionId, int editedBy, CancellationToken ct)
+        public async Task<bool> DeletePermissionAsync(int permissionId, int editedBy, CancellationToken ct)
         {
             var entity = await _db.Permissions.Include(p => p.RolePermissions)
                 .FirstOrDefaultAsync(p => p.PermissionId == permissionId, ct);

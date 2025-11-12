@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -223,9 +224,18 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                 .FirstOrDefaultAsync(u => u.UserId == userId, ct);
         }
 
-        public async Task UpdateGoalKraAsync(GoalKra entity, CancellationToken ct = default)
+        public async Task UpdateGoalKrasBulkAsync(IEnumerable<GoalKra> kras, CancellationToken ct = default)
         {
-            _context.GoalKras.Update(entity);
+            foreach (var kra in kras)
+            {
+                kra.Goal = null!;
+                kra.Status = null!;
+                kra.User = null!;
+                kra.CreatedByNavigation = null!;
+                kra.EditedByNavigation = null!;
+            }
+
+            _context.GoalKras.UpdateRange(kras);
             await _context.SaveChangesAsync(ct);
         }
 
@@ -309,14 +319,15 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
         {
             return await _context.GoalKras
                 .AsNoTracking()
+                .Include(k => k.Goal)
                 .Where(k => k.GoalId == goalId && k.UserId == userId && k.IsActive == true)
                 .ToListAsync(ct);
         }
 
-        public async Task<decimal> GetTotalKraWeightageAsync(int goalId, CancellationToken ct = default)
+        public async Task<decimal> GetTotalKraWeightageAsync(int goalId, int userId, CancellationToken ct = default)
         {
             return await _context.GoalKras
-                .Where(k => k.GoalId == goalId && k.IsActive == true)
+                .Where(k => k.GoalId == goalId && k.UserId == userId && k.IsActive == true)
                 .SumAsync(k => (decimal?)k.WeightagePercent ?? 0, ct);
         }
 
@@ -545,7 +556,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
         }
 
         public async Task<(QuarterlyReview? Review, List<GoalKrareview> Reviews, List<GoalKraoverallComment> OverallComments)>
-            GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default)
+     GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default)
         {
             var goal = await _context.QuarterlyReviews
                 .Include(g => g.QidNavigation)
@@ -553,20 +564,48 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                 .FirstOrDefaultAsync(g => g.ReviewId == quarterlyReviewId && g.IsActive == true, ct);
 
             if (goal == null)
-                return (null, new List<GoalKrareview>(), new List<GoalKraoverallComment>());
+                return (null, new(), new());
 
-            // Base query for reviews
-            var query = _context.GoalKrareviews
+            bool isSelfReviewUser = await _context.GoalKrareviews
                 .AsNoTracking()
-                .Include(r => r.Kra)
-                    .ThenInclude(k => k.Status)
-                    .Include(r => r.Status)
-                .Include(r => r.Rating)
-                .Include(r => r.GoalKrareviewComments)
-                    .ThenInclude(c => c.User)
-                .Where(r => r.QuarterlyReviewId == quarterlyReviewId && r.ReviewerId == userId && r.IsActive == true);
+                .AnyAsync(r => r.QuarterlyReviewId == quarterlyReviewId
+                            && r.ReviewerId == userId
+                            && r.EvaluationType == "Workforce"
+                            && r.IsActive == true, ct);
 
-            // If reviewId is passed, filter only that review
+            IQueryable<GoalKrareview> query;
+
+            if (isSelfReviewUser)
+            {
+                query = _context.GoalKrareviews
+                    .AsNoTracking()
+                    .Include(r => r.Kra)
+                        .ThenInclude(k => k.Status)
+                    .Include(r => r.Status)
+                    .Include(r => r.Rating)
+                    .Include(r => r.GoalKrareviewComments)
+                        .ThenInclude(c => c.User)
+                    .Where(r => r.QuarterlyReviewId == quarterlyReviewId
+                                && r.IsActive == true
+                                && (r.ReviewerId == userId ||
+                                    r.EvaluationType == "Reporting Manager"));
+            }
+            else
+            {
+                query = _context.GoalKrareviews
+                    .AsNoTracking()
+                    .Include(r => r.Kra)
+                        .ThenInclude(k => k.Status)
+                    .Include(r => r.Status)
+                    .Include(r => r.Rating)
+                    .Include(r => r.GoalKrareviewComments)
+                        .ThenInclude(c => c.User)
+                    .Where(r => r.QuarterlyReviewId == quarterlyReviewId
+                                && r.ReviewerId == userId
+                                && r.EvaluationType == "Workforce"
+                                && r.IsActive == true);
+            }
+
             if (reviewId.HasValue)
                 query = query.Where(r => r.ReviewId == reviewId.Value);
 
@@ -574,16 +613,56 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                 .OrderBy(r => r.Kra.KraTitle)
                 .ToListAsync(ct);
 
-            // Get all overall comments for this goal
-            var overallComments = await _context.GoalKraoverallComments
-                .AsNoTracking()
-                .Include(c => c.User)
-                .Where(c => c.QuarterlyReviewId == quarterlyReviewId && c.UserId == userId && c.IsActive == true)
-                .OrderByDescending(c => c.CreatedAt)
-                .ToListAsync(ct);
+            List<GoalKraoverallComment> overallComments;
+
+            if (isSelfReviewUser)
+            {
+                var managerReviewerIds = reviews
+                    .Where(r => r.EvaluationType == "Reporting Manager")
+                    .Select(r => r.ReviewerId)
+                    .Distinct()
+                    .ToList();
+
+                overallComments = await _context.GoalKraoverallComments
+                    .AsNoTracking()
+                    .Include(c => c.User)
+                    .Where(c => c.QuarterlyReviewId == quarterlyReviewId
+                                && c.IsActive == true
+                                && (c.UserId == userId || managerReviewerIds.Contains(c.UserId)))
+                    .OrderByDescending(c => c.CreatedAt)
+                    .ToListAsync(ct);
+            }
+            else
+            {
+                bool hasSelfReview = await _context.GoalKrareviews
+                    .AsNoTracking()
+                    .AnyAsync(r => r.QuarterlyReviewId == quarterlyReviewId
+                                && r.ReviewerId == userId
+                                && r.EvaluationType == "Workforce"
+                                && r.IsActive == true, ct);
+
+                if (hasSelfReview)
+                {
+                    overallComments = await _context.GoalKraoverallComments
+                        .AsNoTracking()
+                        .Include(c => c.User)
+                        .Where(c => c.QuarterlyReviewId == quarterlyReviewId
+                                    && c.UserId == userId
+                                    && c.IsActive == true)
+                        .OrderByDescending(c => c.CreatedAt)
+                        .ToListAsync(ct);
+                }
+                else
+                {
+                    overallComments = new List<GoalKraoverallComment>();
+                }
+            }
 
             return (goal, reviews, overallComments);
         }
+
+
+
 
         public async Task<(IEnumerable<QuarterlyReview> Reviews,
                    IEnumerable<User> Employees,
@@ -683,6 +762,57 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
             return (reviews, employees, kraReviews, overallComments, companyName, companyId);
         }
 
+
+        #region Manager review kra and comment
+
+        public async Task<GoalKrareview?> GetEmployeeKraReviewAsync(int kraId, int quarterlyReviewId, int employeeId, CancellationToken ct = default)
+        {
+            return await _context.GoalKrareviews
+                .AsNoTracking()
+                .Include(r => r.Kra) 
+                .FirstOrDefaultAsync(r =>
+                r.Kraid == kraId &&
+                r.QuarterlyReviewId == quarterlyReviewId &&
+                r.Kra.UserId == employeeId &&   
+                r.IsActive == true,
+                ct);
+        }
+
+        public async Task<GoalKraoverallComment?> GetEmployeeOverallCommentAsync(int quarterlyReviewId, int employeeId, CancellationToken ct = default)
+        {
+            return await _context.GoalKraoverallComments
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c =>
+                    c.QuarterlyReviewId == quarterlyReviewId &&
+                    c.UserId == employeeId &&
+                    c.IsActive == true, ct);
+        }
+
+
+
+        public async Task AddManagerKraAndOverallReplyAsync(
+            List<GoalKrareview> managerKraReviews,
+            List<GoalKrareviewComment> managerKraComments,
+            GoalKraoverallComment? managerOverallReply,
+            CancellationToken ct = default)
+        {
+            Guard.NotNull(managerKraReviews, nameof(managerKraReviews));
+
+            if (managerKraReviews.Any())
+                await _context.GoalKrareviews.AddRangeAsync(managerKraReviews, ct);
+
+            await _context.SaveChangesAsync(ct);
+
+            if (managerKraComments.Any())
+                await _context.GoalKrareviewComments.AddRangeAsync(managerKraComments, ct);
+
+            if (managerOverallReply != null)
+                await _context.GoalKraoverallComments.AddAsync(managerOverallReply, ct);
+            
+            await _context.SaveChangesAsync(ct);
+        }
+
+        #endregion
 
         #endregion
 
