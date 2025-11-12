@@ -3108,15 +3108,11 @@ namespace HRMS_Application.Services.Masters
                     .ToList()
             };
         }
-
-
-
-
         public async Task AddMenuTransactionAsync(
-    List<MenuTransactionInDto> dtos,
-    int userId,
-    Guid companyId,
-    CancellationToken ct = default)
+         List<MenuTransactionInDto> dtos,
+         int userId,
+         Guid companyId,
+         CancellationToken ct = default)
         {
             if (dtos == null || !dtos.Any())
                 throw new ArgumentException("Request payload cannot be empty.", nameof(dtos));
@@ -3133,18 +3129,63 @@ namespace HRMS_Application.Services.Masters
                     if (dto.MenuIds == null || !dto.MenuIds.Any())
                         throw new ArgumentException("MenuIds must be provided.", nameof(dto.MenuIds));
 
-                    foreach (var menuId in dto.MenuIds)
+                    // 🔹 Fetch existing active transactions for this role & company
+                    var existingTransactions = (await _masterRepository.GetMenuTransactionsAsync(
+                        id: null,
+                        roleId: dto.RoleId,
+                        companyId: companyId,
+                        ct: ct
+                    )).ToList();
+
+                    var existingMenuIds = existingTransactions
+                        .Where(x => x.IsActive)
+                        .Select(x => x.MenuId)
+                        .ToHashSet();
+
+                    var newMenuIds = dto.MenuIds.ToHashSet();
+
+                    
+                    var toDeactivate = existingTransactions
+                        .Where(x => x.IsActive && !newMenuIds.Contains((int)x.MenuId))
+                        .ToList();
+
+                    foreach (var old in toDeactivate)
                     {
-                        var existing = await _masterRepository.GetMenuTransactionsAsync(
-                            id: menuId,
-                            roleId: dto.RoleId,
-                            companyId: companyId,
-                            ct: ct
+                        old.IsActive = false;
+                        old.EditedBy = userId;
+                        old.EditedAt = DateTime.UtcNow;
+                        await _masterRepository.UpdateAsync(old, ct);
+
+                        await _auditRepository.AddAsync(
+                            nameof(MenuTransaction),
+                            old.MenuTransactionId.ToString(),
+                            oldValue: JsonSerializer.Serialize(old),
+                            newValue: JsonSerializer.Serialize(new { old.MenuId, old.RoleId, old.IsActive }),
+                            reasonText: $"Menu Transaction deactivated for RoleId {dto.RoleId}, MenuId {old.MenuId}",
+                            userId,
+                            ct
                         );
+                    }
 
-                        if (existing.Any(mt => mt.IsActive))
-                            continue;
+                   
+                    foreach (var menuId in newMenuIds)
+                    {
+                        var existing = existingTransactions
+                            .FirstOrDefault(x => x.MenuId == menuId);
 
+                        if (existing != null)
+                        {
+                            if (!existing.IsActive)
+                            {
+                                existing.IsActive = true;
+                                existing.EditedBy = userId;
+                                existing.EditedAt = DateTime.UtcNow;
+                                await _masterRepository.UpdateAsync(existing, ct);
+                            }
+                            continue; // already active or reactivated
+                        }
+
+                       
                         var entity = new MenuTransaction
                         {
                             RoleId = dto.RoleId,
@@ -3162,7 +3203,7 @@ namespace HRMS_Application.Services.Masters
                             entity.MenuTransactionId.ToString(),
                             oldValue: null,
                             newValue: JsonSerializer.Serialize(entity),
-                            reasonText: $"Menu Transaction Created for RoleId {dto.RoleId}, MenuId {menuId}",
+                            reasonText: $"Menu Transaction added for RoleId {dto.RoleId}, MenuId {menuId}",
                             userId,
                             ct
                         );
@@ -3186,7 +3227,7 @@ namespace HRMS_Application.Services.Masters
         public async Task<bool> UpdateMenuTransactionAsync(
         List<MenuTransactionInDto> dtos,
         int userId,
-        Guid companyId,                // ✅ now passed from controller
+        Guid companyId,               
         CancellationToken ct = default)
         {
             if (dtos == null || !dtos.Any())
@@ -3207,7 +3248,7 @@ namespace HRMS_Application.Services.Masters
                     var existing = await _masterRepository.GetMenuTransactionsAsync(
                         id: null,
                         roleId: dto.RoleId,
-                        companyId: companyId,          // ✅ use companyId for filtering
+                        companyId: companyId,         
                         ct: ct
                     );
 
