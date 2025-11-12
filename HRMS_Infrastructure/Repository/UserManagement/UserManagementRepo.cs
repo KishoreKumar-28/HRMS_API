@@ -74,7 +74,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(u => u.Team)
                 .Include(u => u.Branch!).ThenInclude(u => u.BranchAddresses)
                 .Include(u => u.EmpType)
-                .AsNoTracking()
+                //.AsNoTracking()
                 .FirstOrDefaultAsync(u => u.UserId == userId, ct);
             if (user == null)
                 throw new NotFoundException($"User with ID {userId} not found.");
