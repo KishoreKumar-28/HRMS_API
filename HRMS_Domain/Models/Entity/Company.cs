@@ -61,6 +61,8 @@ public partial class Company
 
     public virtual ICollection<Hrallocation> Hrallocations { get; set; } = new List<Hrallocation>();
 
+    public virtual ICollection<IntervalsToken> IntervalsTokens { get; set; } = new List<IntervalsToken>();
+
     public virtual ICollection<Interview> Interviews { get; set; } = new List<Interview>();
 
     public virtual ICollection<LocalConveyance> LocalConveyances { get; set; } = new List<LocalConveyance>();

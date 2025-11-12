@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using HRMS_Domain.Models.DTOs.Attendance;
-using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -15,7 +12,6 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-    public virtual DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
@@ -143,6 +139,10 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<IdentificationDetail> IdentificationDetails { get; set; }
 
+    public virtual DbSet<IntervalsToken> IntervalsTokens { get; set; }
+
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     public virtual DbSet<Interview> Interviews { get; set; }
 
     public virtual DbSet<InterviewMode> InterviewModes { get; set; }
@@ -182,8 +182,6 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Mrfmaster> Mrfmasters { get; set; }
 
     public virtual DbSet<MrfstatusHistory> MrfstatusHistories { get; set; }
-
-    public virtual DbSet<MvCaptureAttendance> MvCaptureAttendances { get; set; }
 
     public virtual DbSet<Notification> Notifications { get; set; }
 
@@ -265,16 +263,6 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
-        modelBuilder.Entity<LateEarlyReportDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -298,6 +286,8 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
+
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
@@ -1240,7 +1230,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<Designation>(entity =>
         {
@@ -2226,6 +2215,25 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("FK_IdentificationDetails_User");
         });
 
+        modelBuilder.Entity<IntervalsToken>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("IntervalsTokens_pkey");
+
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp without time zone");
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.IntervalsTokens)
+                .HasForeignKey(d => d.BranchId)
+                .HasConstraintName("fk_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.IntervalsTokens)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_company");
+        });
+
         modelBuilder.Entity<Interview>(entity =>
         {
             entity.HasKey(e => e.InterviewId).HasName("Interview_pkey");
@@ -2931,25 +2939,6 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.StatusId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("MRFStatusHistory_StatusId_fkey");
-        });
-
-        modelBuilder.Entity<MvCaptureAttendance>(entity =>
-        {
-            entity
-                .HasNoKey()
-                .ToView("mv_capture_attendance");
-
-            entity.Property(e => e.AttendanceStatus).HasMaxLength(30);
-            entity.Property(e => e.DepartmentName).HasMaxLength(50);
-            entity.Property(e => e.DesignationName).HasMaxLength(50);
-            entity.Property(e => e.DivisionName).HasMaxLength(50);
-            entity.Property(e => e.EmployeeCode).HasMaxLength(10);
-            entity.Property(e => e.LeaveTypeName).HasMaxLength(50);
-            entity.Property(e => e.RegularizationStatus).HasColumnType("character varying");
-            entity.Property(e => e.ShiftName).HasMaxLength(100);
-            entity.Property(e => e.TotalHours).HasPrecision(5, 2);
-            entity.Property(e => e.UserName).HasMaxLength(200);
-            entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
         });
 
         modelBuilder.Entity<Notification>(entity =>
