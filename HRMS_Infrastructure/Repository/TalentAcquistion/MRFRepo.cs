@@ -81,7 +81,7 @@ namespace HRMS_Infrastructure.Repository.MRF
                 searchText = searchText.Trim().ToLower();
                 query = query.Where(m =>
                     m.PositionName.ToLower().Contains(searchText) ||
-                    m.Mrfnumber.ToLower().Contains(searchText) ||
+                    m.MrfNumber.ToLower().Contains(searchText) ||
                     m.Justification.ToLower().Contains(searchText)
                 );
             }
@@ -234,7 +234,7 @@ namespace HRMS_Infrastructure.Repository.MRF
                 searchText = searchText.Trim().ToLower();
                 query = query.Where(m =>
                     m.PositionName.ToLower().Contains(searchText) ||
-                    m.Mrfnumber.ToLower().Contains(searchText) ||
+                    m.MrfNumber.ToLower().Contains(searchText) ||
                     m.Justification.ToLower().Contains(searchText));
             }
 
@@ -293,7 +293,7 @@ namespace HRMS_Infrastructure.Repository.MRF
                         .ThenInclude(u => u.Role)
                 .Where(m => m.CompanyId == companyId && m.IsActive);
 
-            // 🔹 Apply filters
+            
             if (branchId.HasValue)
                 query = query.Where(m => m.BranchId == branchId.Value);
 
@@ -319,11 +319,11 @@ namespace HRMS_Infrastructure.Repository.MRF
                 searchText = searchText.Trim().ToLower();
                 query = query.Where(m =>
                     m.PositionName.ToLower().Contains(searchText) ||
-                    m.Mrfnumber.ToLower().Contains(searchText) ||
+                    m.MrfNumber.ToLower().Contains(searchText) ||
                     m.Justification.ToLower().Contains(searchText));
             }
 
-            // 🔹 Pagination
+            
             var totalCount = await query.CountAsync(ct);
 
             var pagedData = await query

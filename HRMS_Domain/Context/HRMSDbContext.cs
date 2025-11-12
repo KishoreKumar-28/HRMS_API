@@ -261,8 +261,6 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -286,7 +284,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
         });
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<ApproveCheckList>(entity =>
         {
             entity.HasKey(e => e.ApproveCheckListId).HasName("ApproveCheckList_pkey");
@@ -2845,9 +2843,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsOpenForEmployeeReferral).HasDefaultValue(false);
             entity.Property(e => e.IsOpenForInternalJobPost).HasDefaultValue(false);
             entity.Property(e => e.Location).HasMaxLength(255);
-            entity.Property(e => e.Mrfnumber)
-                .HasMaxLength(50)
-                .HasColumnName("MRFNumber");
+            entity.Property(e => e.MrfNumber).HasMaxLength(50);
             entity.Property(e => e.PayrollType).HasMaxLength(100);
             entity.Property(e => e.PositionName).HasMaxLength(200);
             entity.Property(e => e.Priority)

@@ -156,7 +156,7 @@ namespace HRMS_Application.Services.MRF
                 return new MrfStatusSummaryDto
                 {
                     MrfId = m.Mrfid,
-                    MrfNumber = m.Mrfnumber,
+                    MrfNumber = m.MrfNumber,
                     ReqDate = m.ReqDate,
                     PositionName = m.PositionName,
                     NoOfPositions = m.NoOfPositions,
@@ -259,7 +259,7 @@ namespace HRMS_Application.Services.MRF
                 CreatedBy = loggedInUserId,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true,
-                Mrfnumber = normalizedMrfNumber,
+                MrfNumber = normalizedMrfNumber,
                 TeamId = dto.TeamId,
                 DesignationId = dto.DesignationId,
                 RoleId = dto.RoleId,
@@ -287,7 +287,7 @@ namespace HRMS_Application.Services.MRF
             var auditData = new
             {
                 entity.Mrfid,
-                entity.Mrfnumber,
+                entity.MrfNumber,
                 entity.ReqDate,
                 entity.RequestedBy,
                 entity.PositionName,
@@ -363,7 +363,7 @@ namespace HRMS_Application.Services.MRF
                 return true;
             }
             string htmlBody = emailConfig.Body
-                .Replace("{{MrfNumber}}", entity.Mrfnumber ?? string.Empty)
+                .Replace("{{MrfNumber}}", entity.MrfNumber ?? string.Empty)
                 .Replace("{{PositionName}}", entity.PositionName ?? string.Empty)
                 .Replace("{{NoOfPositions}}", entity.NoOfPositions.ToString());
 
@@ -399,7 +399,7 @@ namespace HRMS_Application.Services.MRF
             notifMessage = notifMessage
                 .Replace("{RequestedBy}", requestedByName)
                 .Replace("{PositionName}", entity.PositionName ?? string.Empty)
-                .Replace("{MrfNumber}", entity.Mrfnumber ?? string.Empty);
+                .Replace("{MrfNumber}", entity.MrfNumber ?? string.Empty);
 
             try
             {
@@ -523,7 +523,7 @@ namespace HRMS_Application.Services.MRF
                     else
                     {
                         string htmlBody = emailConfig.Body
-                 .Replace("{{MrfNumber}}", mrf.Mrfnumber ?? string.Empty)
+                 .Replace("{{MrfNumber}}", mrf.MrfNumber ?? string.Empty)
                  .Replace("{{PositionName}}", mrf.PositionName ?? string.Empty)
                  .Replace("{{NoOfPositions}}", mrf.NoOfPositions.ToString());
 
@@ -781,7 +781,7 @@ namespace HRMS_Application.Services.MRF
                 return new MrfMasterDto
                 {
                     MrfId = mrf.Mrfid,
-                    MrfNumber = mrf.Mrfnumber,
+                    MrfNumber = mrf.MrfNumber,
                     ReqDate = mrf.ReqDate,
                     PositionName = mrf.PositionName,
                     NoOfPositions = mrf.NoOfPositions,
@@ -865,7 +865,7 @@ namespace HRMS_Application.Services.MRF
                 return new MrfMasterDto
                 {
                     MrfId = m.Mrfid,
-                    MrfNumber = m.Mrfnumber,
+                    MrfNumber = m.MrfNumber,
                     ReqDate = m.ReqDate,
                     PositionName = m.PositionName,
                     NoOfPositions = m.NoOfPositions,

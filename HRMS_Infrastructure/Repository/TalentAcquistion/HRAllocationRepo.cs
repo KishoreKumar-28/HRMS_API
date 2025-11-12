@@ -59,7 +59,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             {
                 var text = searchText.Trim().ToLower();
                 query = query.Where(h =>
-                    (h.Mrf.Mrfnumber.ToLower().Contains(text)) ||
+                    (h.Mrf.MrfNumber.ToLower().Contains(text)) ||
                     (h.AllocatedToNavigation.UserName.ToLower().Contains(text)) ||
                     (h.Mrf.PositionName.ToLower().Contains(text))
                 );
@@ -145,7 +145,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
                 searchText = searchText.Trim().ToLower();
                 query = query.Where(a =>
                     a.Mrf.PositionName.ToLower().Contains(searchText) ||
-                    a.Mrf.Mrfnumber.ToLower().Contains(searchText) ||
+                    a.Mrf.MrfNumber.ToLower().Contains(searchText) ||
                     a.Mrf.Justification.ToLower().Contains(searchText) ||
                     a.Mrf.RequestedByNavigation.UserName.ToLower().Contains(searchText) ||
                     a.Mrf.CreatedByNavigation.UserName.ToLower().Contains(searchText) ||

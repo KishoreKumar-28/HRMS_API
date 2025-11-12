@@ -44,7 +44,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string EditedByName { get; set; } = string.Empty;
         // From MRF Master
         public DateTime ReqDate { get; set; }
-        public string Mrfnumber { get; set; } = string.Empty;
+        public string MrfNumber { get; set; } = string.Empty;
         public string PositionName { get; set; } = null!;
         public int NoOfPositions { get; set; }
         public string? Justification { get; set; }
