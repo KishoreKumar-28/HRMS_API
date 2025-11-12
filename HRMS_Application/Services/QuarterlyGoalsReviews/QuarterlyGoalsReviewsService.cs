@@ -428,7 +428,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             }
 
             // Get current total weightage from DB
-            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, ct);
+            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, userId, ct);
             var newWeightage = dto.Kras.Sum(x => x.WeightagePercent);
             var finalTotal = totalWeightage + newWeightage;
 
@@ -579,12 +579,13 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             // Update all KRAs
             foreach (var kra in userKras)
-            {
+            {                
                 kra.StatusId = newStatus.StatusId;
                 kra.EditedBy = managerUserId;
-                kra.EditedAt = DateTime.UtcNow;
-                await _repo.UpdateGoalKraAsync(kra, ct);
+                kra.EditedAt = DateTime.UtcNow;                
             }
+
+            await _repo.UpdateGoalKrasBulkAsync(userKras, ct);
 
             // Audit entry
             await _audit.AddAsync(
@@ -857,7 +858,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 throw new ArgumentException("At least one review must be provided.");
 
             // Validate if Goal exists and all KRAs are complete
-            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, ct);
+            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId,userId, ct);
             if (totalWeightage < 100)
                 throw new InvalidOperationException(
                     $"You can only start reviews once all KRAs under this goal reach 100% weightage. Current total: {totalWeightage}%.");
@@ -942,7 +943,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 throw new KeyNotFoundException($"Goal with Id {dto.QuarterlyReviewId} not found.");
 
             // Ensure all KRAs are reviewed and total weightage is 100
-            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, ct);
+            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, userId, ct);
             if (totalWeightage < 100)
                 throw new InvalidOperationException("All KRAs must be created with 100% total weightage before adding overall comments.");
 
