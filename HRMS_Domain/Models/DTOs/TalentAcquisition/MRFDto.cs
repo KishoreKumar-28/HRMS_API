@@ -191,7 +191,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public bool? IsOpenForInternalJobPost { get; set; }
         public string Priority { get; set; }
         public string HiringType { get; set; }
-
+        public string? HrManagerReason { get; set; }
+        public string? CeoReason { get; set; }
         // Existing
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }

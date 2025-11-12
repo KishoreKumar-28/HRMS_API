@@ -174,6 +174,8 @@ namespace HRMS_Application.Services.MRF
                     EditedByName = m.EditedByNavigation?.UserName,
                     HrManagerStatus = hrManagerHistory?.Status?.StatusAction ?? "Pending",
                     CeoStatus = ceoHistory?.Status?.StatusAction ?? "Pending",
+                    HrManagerReason = hrManagerHistory?.Reason,
+                    CeoReason = ceoHistory?.Reason,
                     BranchId = m.BranchId,
                     BranchName = m.Branch?.BranchName ?? string.Empty,
 
