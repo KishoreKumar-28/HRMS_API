@@ -975,6 +975,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
         }
 
+        // get the quarterlyReviews for the login user
         public async Task<GoalKraReviewSummaryDto?> GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default)
         {
             var (review, reviews, overallComments) = await _repo.GetGoalReviewSummaryAsync(quarterlyReviewId, userId, reviewId, ct);
@@ -1025,7 +1026,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     {
                         CommentId = c.CommentId,
                         CommentText = c.CommentText,
-                        CommentedBy = c.User?.UserName ?? "N/A",
+                        CommentedBy = c.User?.UserName ?? "N/A",   
                         CreatedAt = c.CreatedAt
                     }).ToList()
                 }).ToList(),
@@ -1208,6 +1209,92 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             };
         }
 
+
+        #region Manager review kra and comment
+
+        public async Task AddManagerKraAndOverallReplyAsync(ManagerKraReviewBulkDto dto, int managerId, CancellationToken ct = default)
+        {
+            Guard.NotNull(dto, nameof(dto));
+
+            if (dto.Reviews == null || dto.Reviews.Count == 0)
+                throw new ArgumentException("At least one KRA review must be included.");
+
+            var managerKraReviews = new List<GoalKrareview>();
+            var managerKraComments = new List<GoalKrareviewComment>();
+
+            var status = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
+                ?? throw new InvalidOperationException("Pending with Manager status not configured.");
+
+            foreach (var item in dto.Reviews)
+            {
+                var employeeReview = await _repo.GetEmployeeKraReviewAsync(item.KraId, dto.QuarterlyReviewId, dto.EmployeeId, ct)
+                    ?? throw new KeyNotFoundException($"Employee review not found for KRA {item.KraId}");
+
+                var managerReview = new GoalKrareview
+                {
+                    Kraid = employeeReview.Kraid,
+                    ReviewerId = managerId,
+                    EvaluationType = "Reporting Manager",
+                    RatingId = item.RatingId,
+                    SummaryComment = item.SummaryComment,
+                    QuarterlyReviewId = dto.QuarterlyReviewId,
+                    StatusId = status.StatusId,
+                    IsActive = true,
+                    CreatedBy = managerId,
+                    CreatedAt = DateTime.UtcNow,
+                };
+
+                managerKraReviews.Add(managerReview);
+            }
+
+            // Save manager reviews first (so we get ReviewIds)
+            await _repo.AddManagerKraAndOverallReplyAsync(managerKraReviews, new List<GoalKrareviewComment>(), null, ct);
+            
+            foreach (var item in dto.Reviews)
+            {
+                if (string.IsNullOrWhiteSpace(item.CommentText))
+                    continue;
+
+                var createdManagerReview = managerKraReviews.FirstOrDefault(r => r.Kraid == item.KraId);
+
+                if (createdManagerReview == null)
+                    continue;
+
+                managerKraComments.Add(new GoalKrareviewComment
+                {
+                    ReviewId = createdManagerReview.ReviewId,                    
+                    CommentText = item.CommentText,
+                    UserId = managerId,
+                    IsActive = true,
+                    CreatedBy = managerId,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+
+            // Add manager’s overall comment if provided
+            GoalKraoverallComment? managerOverallReply = null;
+
+            if (!string.IsNullOrWhiteSpace(dto.OverallReplyComment))
+            {
+                var employeeOverall = await _repo.GetEmployeeOverallCommentAsync(dto.QuarterlyReviewId, dto.EmployeeId, ct)
+                    ?? throw new InvalidOperationException("Employee overall comment not found for this review.");
+
+                managerOverallReply = new GoalKraoverallComment
+                {
+                    QuarterlyReviewId = dto.QuarterlyReviewId,
+                    CommentText = dto.OverallReplyComment,
+                    UserId = managerId,
+                    IsActive = true,
+                    CreatedBy = managerId,
+                    CreatedAt = DateTime.UtcNow
+                };
+            }
+
+            await _repo.AddManagerKraAndOverallReplyAsync(new List<GoalKrareview>(), managerKraComments, managerOverallReply, ct);
+
+        }
+
+        #endregion
 
         #endregion
 

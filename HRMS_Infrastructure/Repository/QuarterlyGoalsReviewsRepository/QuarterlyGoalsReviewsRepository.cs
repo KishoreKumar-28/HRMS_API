@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -683,6 +684,57 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
             return (reviews, employees, kraReviews, overallComments, companyName, companyId);
         }
 
+
+        #region Manager review kra and comment
+
+        public async Task<GoalKrareview?> GetEmployeeKraReviewAsync(int kraId, int quarterlyReviewId, int employeeId, CancellationToken ct = default)
+        {
+            return await _context.GoalKrareviews
+                .AsNoTracking()
+                .Include(r => r.Kra) 
+                .FirstOrDefaultAsync(r =>
+                r.Kraid == kraId &&
+                r.QuarterlyReviewId == quarterlyReviewId &&
+                r.Kra.UserId == employeeId &&   
+                r.IsActive == true,
+                ct);
+        }
+
+        public async Task<GoalKraoverallComment?> GetEmployeeOverallCommentAsync(int quarterlyReviewId, int employeeId, CancellationToken ct = default)
+        {
+            return await _context.GoalKraoverallComments
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c =>
+                    c.QuarterlyReviewId == quarterlyReviewId &&
+                    c.UserId == employeeId &&
+                    c.IsActive == true, ct);
+        }
+
+
+
+        public async Task AddManagerKraAndOverallReplyAsync(
+            List<GoalKrareview> managerKraReviews,
+            List<GoalKrareviewComment> managerKraComments,
+            GoalKraoverallComment? managerOverallReply,
+            CancellationToken ct = default)
+        {
+            Guard.NotNull(managerKraReviews, nameof(managerKraReviews));
+
+            if (managerKraReviews.Any())
+                await _context.GoalKrareviews.AddRangeAsync(managerKraReviews, ct);
+
+            await _context.SaveChangesAsync(ct);
+
+            if (managerKraComments.Any())
+                await _context.GoalKrareviewComments.AddRangeAsync(managerKraComments, ct);
+
+            if (managerOverallReply != null)
+                await _context.GoalKraoverallComments.AddAsync(managerOverallReply, ct);
+            
+            await _context.SaveChangesAsync(ct);
+        }
+
+        #endregion
 
         #endregion
 

@@ -92,6 +92,16 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
             int pageSize,
             CancellationToken ct = default);
 
+        Task<GoalKrareview?> GetEmployeeKraReviewAsync(int kraId, int quarterlyReviewId, int employeeId, CancellationToken ct = default);
+
+        Task<GoalKraoverallComment?> GetEmployeeOverallCommentAsync(int quarterlyReviewId, int employeeId, CancellationToken ct = default);
+
+        Task AddManagerKraAndOverallReplyAsync(
+            List<GoalKrareview> managerKraReviews,
+            List<GoalKrareviewComment> managerKraComments,
+            GoalKraoverallComment? managerOverallReply,
+            CancellationToken ct = default);
+
         #endregion
     }
 }
