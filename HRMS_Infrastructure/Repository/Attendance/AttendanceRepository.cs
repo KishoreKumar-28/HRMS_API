@@ -1,14 +1,16 @@
 ﻿using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Repository.Attendance
@@ -18,36 +20,33 @@ namespace HRMS_Infrastructure.Repository.Attendance
         private readonly HRMSDbContext _db;
         private readonly CurrentUserAccessor _me;
 
-        public AttendanceRepository(HRMSDbContext db, CurrentUserAccessor me) 
+        public AttendanceRepository(HRMSDbContext db, CurrentUserAccessor me)
         {
             _db = db;
             _me = me;
         }
 
+        #region Base Attendance Queries
         public Task<IQueryable<DailyAttendance>> QueryDailyAttendanceAsync(CancellationToken ct)
         {
             return Task.FromResult(
                 _db.DailyAttendances
-                   .AsNoTracking()
-                   .Include(a => a.User)
-                       .ThenInclude(u => u.AssignShiftUsers)
-                       .ThenInclude(s => s.Shift)
-                   .Include(a => a.AttendanceStatus)
-                   .Include(a => a.AttendanceRegularizations)
-                       .ThenInclude(r => r.Status)
-                   .Include(a => a.User)               
-                       .ThenInclude(u => u.LeaveTransactionEmps) 
-                   .AsQueryable()
+                    .AsNoTracking()
+                    .Include(a => a.User)
+                        .ThenInclude(u => u.AssignShiftUsers)
+                        .ThenInclude(s => s.Shift)
+                    .Include(a => a.AttendanceStatus)
+                    .Include(a => a.AttendanceRegularizations)
+                        .ThenInclude(r => r.Status)
+                    .Include(a => a.User)
+                        .ThenInclude(u => u.LeaveTransactionEmps)
+                    .AsQueryable()
             );
         }
 
         public async Task<IReadOnlyList<AssignShift>> GetAssignedShiftsAsync(
-            int userId,
-            DateOnly from,
-            DateOnly to,
-            CancellationToken ct)
+            int userId, DateOnly from, DateOnly to, CancellationToken ct)
         {
-
             return await _db.AssignShifts
                 .AsNoTracking()
                 .Include(a => a.Shift)
@@ -59,36 +58,47 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .ConfigureAwait(false);
         }
 
-        public async Task<IReadOnlyList<DailyAttendance>> GetDailyAttendanceAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct)
+        public async Task<IReadOnlyList<DailyAttendance>> GetDailyAttendanceAsync(
+            int userId, DateOnly from, DateOnly to, CancellationToken ct)
         {
             return await _db.DailyAttendances
                 .AsNoTracking()
                 .Include(d => d.AttendanceStatus)
                 .Include(d => d.User)
-                .Include(d => d.AttendanceRegularizations).ThenInclude(d => d.Status)
-                .Where(d => d.UserId == userId && d.AttendanceDate >= from && d.AttendanceDate <= to && d.IsActive)
+                .Include(d => d.AttendanceRegularizations)
+                    .ThenInclude(d => d.Status)
+                .Where(d => d.UserId == userId &&
+                            d.AttendanceDate >= from &&
+                            d.AttendanceDate <= to &&
+                            d.IsActive)
                 .ToListAsync(ct);
         }
 
-        public async Task<IReadOnlyList<Holiday>> GetHolidaysAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct)
+        public async Task<IReadOnlyList<Holiday>> GetHolidaysAsync(
+            int userId, DateOnly from, DateOnly to, CancellationToken ct)
         {
             var companyId = _me.CompanyId();
             var branchId = _me.BranchId();
             return await _db.Holidays
-                .Where(h => h.Date >= from && h.Date <= to && h.CompanyId == companyId && h.BranchId == branchId && h.IsActive == true)
+                .Where(h => h.Date >= from && h.Date <= to &&
+                            h.CompanyId == companyId &&
+                            h.BranchId == branchId &&
+                            h.IsActive == true)
                 .ToListAsync(ct);
         }
 
-        public async Task<IReadOnlyList<LeaveTransaction>> GetLeavesAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct)
+        public async Task<IReadOnlyList<LeaveTransaction>> GetLeavesAsync(
+            int userId, DateOnly from, DateOnly to, CancellationToken ct)
         {
             return await _db.LeaveTransactions
-                .Include(x=>x.LeaveType)
+                .Include(x => x.LeaveType)
                 .Where(l => l.EmpId == userId &&
                             l.IsActive &&
                             l.LeaveStatus == LeaveStatusConstants.Approved &&
                             l.FromDate <= to && l.ToDate >= from)
                 .ToListAsync(ct);
         }
+
         public async Task<UserBasicDto?> GetUserBasicAsync(int userId, CancellationToken ct)
         {
             return await _db.Users
@@ -101,10 +111,10 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     u.EmployeeCode,
                     u.Department!.DepartmentName ?? string.Empty,
                     u.Team!.TeamName ?? string.Empty,
-                    u.JoiningDate
-                ))
+                    u.JoiningDate))
                 .FirstOrDefaultAsync(ct);
         }
+
         public async Task<List<UserBasicDto>> GetUsersByCompanyBranchAsync(
             Guid companyId,
             short branchId,
@@ -128,27 +138,25 @@ namespace HRMS_Infrastructure.Repository.Attendance
             if (divisionId.HasValue)
                 qry = qry.Where(u => u.TeamId == divisionId.Value);
             if (!string.IsNullOrWhiteSpace(employeeCode))
-            {
-                var emp = employeeCode.Trim();
                 qry = qry.Where(u => u.EmployeeCode != null &&
-                                     EF.Functions.ILike(u.EmployeeCode, $"%{emp}%"));
-            }
-
+                                     EF.Functions.ILike(u.EmployeeCode, $"%{employeeCode.Trim()}%"));
             if (!string.IsNullOrWhiteSpace(searchText))
-            {
-                string search = searchText.Trim();
                 qry = qry.Where(u =>
-                    (u.UserName != null && EF.Functions.ILike(u.UserName, $"%{search}%")) ||
-                    (u.EmployeeCode != null && EF.Functions.ILike(u.EmployeeCode, $"%{search}%"))
-                );
-            }
-
-            qry = qry.OrderBy(u => u.EmployeeCode);
+                    (u.UserName != null && EF.Functions.ILike(u.UserName, $"%{searchText.Trim()}%")) ||
+                    (u.EmployeeCode != null && EF.Functions.ILike(u.EmployeeCode, $"%{searchText.Trim()}%")));
 
             return await qry
-                .Select(u => new UserBasicDto(u.UserId, u.UserName, u.EmployeeCode, u.Department!.DepartmentName ?? string.Empty, u.Team!.TeamName ?? string.Empty, u.JoiningDate))
+                .OrderBy(u => u.EmployeeCode)
+                .Select(u => new UserBasicDto(
+                    u.UserId,
+                    u.UserName,
+                    u.EmployeeCode,
+                    u.Department!.DepartmentName ?? string.Empty,
+                    u.Team!.TeamName ?? string.Empty,
+                    u.JoiningDate))
                 .ToListAsync(ct);
         }
+
         public async Task<User?> GetUserJoiningDateAsync(int userId, CancellationToken ct)
         {
             return await _db.Users
@@ -157,7 +165,116 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Select(u => new User { JoiningDate = u.JoiningDate })
                 .FirstOrDefaultAsync(ct);
         }
+        #endregion
 
-      
+        #region Custom DB Functions / Views
+
+
+        public async Task<List<VwCaptureAttendance>> GetCaptureAttendanceAsync(
+                    Guid companyId,
+                    short branchId,
+                    DateOnly from,
+                    DateOnly to,
+                    int? departmentId,
+                    int? divisionId,
+                    int? designationId,
+                    List<int>? employeeIds,
+                    string? attendanceStatus,
+                    string? regularizationStatus,
+                    int? leaveStatus,
+                    CancellationToken ct)
+        {
+            var qry = _db.Set<VwCaptureAttendance>()
+                .AsNoTracking()
+                .Where(a => a.AttendanceDate >= from && a.AttendanceDate <= to);
+
+            if (departmentId.HasValue)
+                qry = qry.Where(a => a.DepartmentId == departmentId.Value);
+            if (divisionId.HasValue)
+                qry = qry.Where(a => a.DivisionId == divisionId.Value);
+            if (designationId.HasValue)
+                qry = qry.Where(a => a.DesignationId == designationId.Value);
+            if (employeeIds is { Count: > 0 })
+                qry = qry.Where(a => employeeIds.Contains((int)a.UserId));
+            if (!string.IsNullOrWhiteSpace(attendanceStatus))
+                qry = qry.Where(a => a.AttendanceStatus == attendanceStatus);
+            if (!string.IsNullOrWhiteSpace(regularizationStatus))
+                qry = qry.Where(a => a.RegularizationStatus == regularizationStatus);
+            if (leaveStatus.HasValue)
+                qry = qry.Where(a => a.LeaveStatus == leaveStatus.Value);
+
+            return await qry
+                .OrderBy(a => a.EmployeeCode)
+                .ThenBy(a => a.AttendanceDate)
+                .ToListAsync(ct);
+        }
+
+        public async Task<List<AttendanceSummaryDto>> GetAttendanceSummaryAsync(
+            Guid companyId,
+            short branchId,
+            DateOnly from,
+            DateOnly to,
+            int? departmentId,
+            int? divisionId,
+            int? designationId,
+            List<int>? employeeIds,
+            CancellationToken ct)
+        {
+            var employeeArray = employeeIds?.Any() == true
+                ? employeeIds.ToArray()
+                : Array.Empty<int>();
+
+            var parameters = new[]
+            {
+                new NpgsqlParameter("p_company_id", companyId),
+                new NpgsqlParameter("p_branch_id", branchId),
+                new NpgsqlParameter("p_from", from),
+                new NpgsqlParameter("p_to", to),
+                new NpgsqlParameter("p_department_id", (object?)departmentId ?? DBNull.Value),
+                new NpgsqlParameter("p_division_id", (object?)divisionId ?? DBNull.Value),
+                new NpgsqlParameter("p_designation_id", (object?)designationId ?? DBNull.Value),
+                new NpgsqlParameter("p_employee_ids", employeeArray.Length > 0 ? employeeArray : DBNull.Value)
+            };
+
+            return await _db.Set<AttendanceSummaryDto>()
+                .FromSqlRaw("SELECT * FROM fn_attendance_summary(@p_company_id,@p_branch_id,@p_from,@p_to,@p_department_id,@p_division_id,@p_designation_id,@p_employee_ids)", parameters)
+                .AsNoTracking()
+                .ToListAsync(ct);
+        }
+
+        // ✅ Late/Early Report via PostgreSQL Function
+        public async Task<List<LateEarlyReportDto>> GetLateEarlyReportAsync(
+            Guid companyId,
+            short branchId,
+            DateOnly from,
+            DateOnly to,
+            int? departmentId,
+            int? designationId,
+            List<int>? employeeIds,
+            CancellationToken ct)
+        {
+            var parameters = new[]
+            {
+                new NpgsqlParameter("p_company_id", companyId),
+                new NpgsqlParameter("p_branch_id", branchId),
+                new NpgsqlParameter("p_from", from),
+                new NpgsqlParameter("p_to", to),
+                new NpgsqlParameter("p_department_id", (object?)departmentId ?? DBNull.Value),
+                new NpgsqlParameter("p_designation_id", (object?)designationId ?? DBNull.Value)
+            };
+
+            var result = await _db.Set<LateEarlyReportDto>()
+                .FromSqlRaw("SELECT * FROM fn_late_early_report(@p_company_id,@p_branch_id,@p_from,@p_to,@p_department_id,@p_designation_id)", parameters)
+                .AsNoTracking()
+                .ToListAsync(ct);
+
+            // Optional in-memory filter for employee list
+            if (employeeIds?.Count > 0)
+                result = result.Where(x => employeeIds.Contains(x.UserId)).ToList();
+
+            return result;
+        }
+
+        #endregion
     }
 }

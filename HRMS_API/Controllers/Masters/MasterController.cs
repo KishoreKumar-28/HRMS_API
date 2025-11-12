@@ -1964,30 +1964,30 @@ namespace HRMS_API.Controllers.Masters
             return StatusCode(StatusCodes.Status201Created);
         }
 
-        /// <summary>
-        /// Get all menus including inactive ones
-        /// </summary>
-        [Authorize]
-        [HttpGet("allmenus")]
-        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> GetAllMenus([FromQuery] int? menuId, CancellationToken ct)
-        {
-            AppLogger.Info($"Fetching menus. MenuId={menuId?.ToString() ?? "null"}");
+        ///// <summary>
+        ///// Get all menus including inactive ones
+        ///// </summary>
+        //[Authorize]
+        //[HttpGet("allmenus")]
+        //[EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        //[ProducesResponseType(StatusCodes.Status200OK)]
+        //[ProducesResponseType(StatusCodes.Status404NotFound)]
+        //[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        //[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        //public async Task<IActionResult> GetAllMenus([FromQuery] int? menuId, CancellationToken ct)
+        //{
+        //    AppLogger.Info($"Fetching menus. MenuId={menuId?.ToString() ?? "null"}");
 
-            var menus = await _masterService.GetMenusAsyncs(menuId, ct);
+        //    var menus = await _masterService.GetMenusAsyncs(menuId, ct);
 
-            if (menus == null || !menus.Any())
-            {
-                AppLogger.Warn("No menus found.");
-                return NotFound("No menus found.");
-            }
+        //    if (menus == null || !menus.Any())
+        //    {
+        //        AppLogger.Warn("No menus found.");
+        //        return NotFound("No menus found.");
+        //    }
 
-            return Ok(menus);
-        }
+        //    return Ok(menus);
+        //}
 
         /// <summary>
         /// Update a menu by Id
@@ -2062,9 +2062,7 @@ namespace HRMS_API.Controllers.Masters
             return NoContent();
         }
 
-        /// <summary>
-        /// Get menu transactions optionally by Id or RoleId
-        /// </summary>
+
         [Authorize]
         [HttpGet("MenuTransactions")]
         [EnableRateLimiting(PolicyNames.SlidingPerIp)]
@@ -2105,7 +2103,18 @@ namespace HRMS_API.Controllers.Masters
             AppLogger.Info($"Fetched {menuTransactions.Count()} menu transactions for Role={roleClaim}");
             return Ok(menuTransactions);
         }
-
+        /// <summary>
+        /// Get menu transactions optionally by Id or RoleId
+        /// </summary>
+        [HttpGet("role-menus")]
+        public async Task<IActionResult> GetRoleMenus(
+        [FromQuery] Guid companyId,
+        [FromQuery] int? menuId,
+        CancellationToken ct)
+        {
+            var data = await _masterService.GetRoleMenusAsync(companyId, menuId, ct);
+            return Ok(data);
+        }
 
         /// <summary>
         /// Add a new menu transaction
@@ -2119,10 +2128,16 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> AddMenuTransaction([FromBody] MenuTransactionInDto dto, CancellationToken ct)
-        {
-            if (dto == null)
+        public async Task<IActionResult> AddMenuTransaction(
+         [FromBody] List<MenuTransactionInDto> dtoList,
+         [FromHeader(Name = "CompanyId")] Guid companyId,
+         CancellationToken ct)
+            {
+            if (dtoList == null || dtoList.Count == 0)
                 return BadRequest("Invalid menu transaction data.");
+
+            if (companyId == Guid.Empty)
+                return BadRequest("CompanyId header is required.");
 
             var userId = _user.UserIdInt();
             if (userId <= 0)
@@ -2131,9 +2146,16 @@ namespace HRMS_API.Controllers.Masters
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                 throw new SecurityException("You do not have permission.");
 
-            AppLogger.Info($"Adding menu transaction for RoleId={dto.RoleId} by UserId={userId}");
-            await _masterService.AddMenuTransactionAsync(dto, userId, ct);
-            AppLogger.Info($"Menu transaction added successfully for RoleId={dto.RoleId} by UserId={userId}");
+            AppLogger.Info(
+                $"Adding menu transactions for CompanyId={companyId} by UserId={userId}. PayloadCount={dtoList.Count}"
+            );
+
+            await _masterService.AddMenuTransactionAsync(dtoList, userId, companyId, ct);
+
+            AppLogger.Info(
+                $"Menu transactions added successfully for CompanyId={companyId} by UserId={userId}"
+            );
+
             return StatusCode(StatusCodes.Status201Created);
         }
 
@@ -2142,92 +2164,88 @@ namespace HRMS_API.Controllers.Masters
         /// </summary>
         [Authorize]
         [HttpPut("MenuTransactions")]
-        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateMenuTransaction([FromQuery] short id, [FromBody] MenuTransactionInDto dto, CancellationToken ct)
-        {
-            if (dto == null)
-                return BadRequest("Invalid menu transaction data for update.");
+        public async Task<IActionResult> UpdateMenuTransaction(
+         [FromQuery] Guid companyId,             
+         [FromBody] List<MenuTransactionInDto> dtos,
+         CancellationToken ct)
+            {
+            if (dtos == null || !dtos.Any())
+                return BadRequest("Invalid request.");
 
             var userId = _user.UserIdInt();
             if (userId <= 0)
-                return Unauthorized("Invalid or missing User ID in token.");
+                return Unauthorized("Invalid User ID.");
 
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
-                throw new SecurityException("You do not have permission.");
+                throw new SecurityException("Permission denied.");
 
-            AppLogger.Info($"Updating menu transaction Id={id} by UserId={userId}");
-            var result = await _masterService.UpdateMenuTransactionAsync(id, dto, userId, ct);
+            AppLogger.Info($"Updating menu transactions for CompanyId={companyId} by UserId={userId}");
 
-            if (!result)
-            {
-                AppLogger.Warn($"Menu transaction Id={id} not found for update.");
-                return NotFound();
-            }
+            var result = await _masterService.UpdateMenuTransactionAsync(
+                dtos,
+                userId,
+                companyId,           
+                ct
+            );
 
-            AppLogger.Info($"Menu transaction Id={id} updated successfully by UserId={userId}");
-            return Ok();
+            return Ok(result);
         }
 
-        /// <summary>
-        /// Delete a menu transaction by RoleId
-        /// </summary>
-        [Authorize]
-        [HttpDelete("MenuTransactions")]
-        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> DeleteMenuTransaction([FromQuery] short roleId, CancellationToken ct)
-        {
-            if (roleId <= 0)
-                return BadRequest("RoleId must be greater than 0.");
 
-            // Extract user info
-            if (!int.TryParse(_user.UserId, out int userId))
-                return Unauthorized("Invalid or missing User ID in token.");
+        ///// <summary>
+        ///// Delete a menu transaction by RoleId
+        ///// </summary>
+        //[Authorize]
+        //[HttpDelete("MenuTransactions")]
+        //[EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        //[ProducesResponseType(StatusCodes.Status204NoContent)]
+        //[ProducesResponseType(StatusCodes.Status400BadRequest)]
+        //[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        //[ProducesResponseType(StatusCodes.Status403Forbidden)]
+        //[ProducesResponseType(StatusCodes.Status404NotFound)]
+        //[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        //public async Task<IActionResult> DeleteMenuTransaction([FromQuery] short roleId, CancellationToken ct)
+        //{
+        //    if (roleId <= 0)
+        //        return BadRequest("RoleId must be greater than 0.");
 
-            // Extract role info
-            var roleClaim = User.FindFirst("role")?.Value ??
-                            User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+        //    // Extract user info
+        //    if (!int.TryParse(_user.UserId, out int userId))
+        //        return Unauthorized("Invalid or missing User ID in token.");
 
-            var isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
+        //    // Extract role info
+        //    var roleClaim = User.FindFirst("role")?.Value ??
+        //                    User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
 
-            // Extract companyId (only if not SuperAdmin)
-            Guid companyId = Guid.Empty;
-            if (!isSuperAdmin)
-            {
-                var companyIdClaim = User.FindFirst("companyid")?.Value;
-                if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out companyId))
-                    return Unauthorized("Invalid or missing Company ID in token.");
-            }
+        //    var isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
 
-            // Permission check
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
-                throw new SecurityException("You do not have permission.");
+        //    // Extract companyId (only if not SuperAdmin)
+        //    Guid companyId = Guid.Empty;
+        //    if (!isSuperAdmin)
+        //    {
+        //        var companyIdClaim = User.FindFirst("companyid")?.Value;
+        //        if (string.IsNullOrEmpty(companyIdClaim) || !Guid.TryParse(companyIdClaim, out companyId))
+        //            return Unauthorized("Invalid or missing Company ID in token.");
+        //    }
 
-            AppLogger.Info($"[Controller] Deleting MenuTransactions → RoleId={roleId}, CompanyId={companyId}, UserId={userId}, IsSuperAdmin={isSuperAdmin}");
+        //    // Permission check
+        //    if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+        //        throw new SecurityException("You do not have permission.");
 
-            // ✅ Pass Guid.Empty for Super Admin — repo will skip filtering
-            var deleted = await _masterService.DeleteMenuTransactionsByRoleAsync(roleId, userId, companyId, ct);
+        //    AppLogger.Info($"[Controller] Deleting MenuTransactions → RoleId={roleId}, CompanyId={companyId}, UserId={userId}, IsSuperAdmin={isSuperAdmin}");
 
-            if (!deleted)
-            {
-                AppLogger.Warn($"[Controller] No active MenuTransactions found for RoleId={roleId}, CompanyId={companyId}.");
-                return NotFound($"No active MenuTransactions found for RoleId {roleId}.");
-            }
+        //    // ✅ Pass Guid.Empty for Super Admin — repo will skip filtering
+        //    var deleted = await _masterService.DeleteMenuTransactionsByRoleAsync(roleId, userId, companyId, ct);
 
-            AppLogger.Info($"[Controller] MenuTransactions deleted successfully → RoleId={roleId}, CompanyId={companyId}, UserId={userId}");
-            return NoContent();
-        }
+        //    if (!deleted)
+        //    {
+        //        AppLogger.Warn($"[Controller] No active MenuTransactions found for RoleId={roleId}, CompanyId={companyId}.");
+        //        return NotFound($"No active MenuTransactions found for RoleId {roleId}.");
+        //    }
+
+        //    AppLogger.Info($"[Controller] MenuTransactions deleted successfully → RoleId={roleId}, CompanyId={companyId}, UserId={userId}");
+        //    return NoContent();
+        //}
 
 
 

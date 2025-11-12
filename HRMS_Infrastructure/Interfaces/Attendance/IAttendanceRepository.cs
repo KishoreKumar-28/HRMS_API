@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.DTOs.Auth;
+﻿using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.Entity;
 using System;
 using System.Collections.Generic;
@@ -33,5 +34,39 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
             string? employeeCode = null,
             string? searchText = null);
         Task<User?> GetUserJoiningDateAsync(int userId, CancellationToken ct);
+        Task<List<VwCaptureAttendance>> GetCaptureAttendanceAsync(
+       Guid companyId,
+       short branchId,
+       DateOnly from,
+       DateOnly to,
+       int? departmentId,
+       int? divisionId,
+       int? designationId,
+       List<int>? employeeIds,
+       string? attendanceStatus,
+       string? regularizationStatus,
+       int? leaveStatus,
+       CancellationToken ct);
+
+        Task<List<AttendanceSummaryDto>> GetAttendanceSummaryAsync(
+            Guid companyId,
+            short branchId,
+            DateOnly from,
+            DateOnly to,
+            int? departmentId,
+            int? divisionId,
+            int? designationId,
+            List<int>? employeeIds,
+            CancellationToken ct);
+
+        Task<List<LateEarlyReportDto>> GetLateEarlyReportAsync(
+            Guid companyId,
+            short branchId,
+            DateOnly from,
+            DateOnly to,
+            int? departmentId,
+            int? designationId,
+            List<int>? employeeIds,
+            CancellationToken ct);
     }
 }

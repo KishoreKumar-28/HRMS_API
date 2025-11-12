@@ -67,33 +67,20 @@ namespace HRMS_API.Controllers.Attendance
         /// <item><description><c>401 Unauthorized</c> → If JWT is missing/invalid.</description></item>
         /// </list>
         /// </returns>
-        [HttpGet("list")]
-        [ProducesResponseType(typeof(PagedResult<AttendanceListItemDto>), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
-        public async Task<ActionResult<PagedResult<AttendanceListItemDto>>> GetAttendanceList(
-            [FromQuery] AttendanceListRequestDto req,
-            CancellationToken ct)
+        [HttpPost("list")]
+        [ProducesResponseType(typeof(PagedResult<EmployeeAttendanceGroupDto>), StatusCodes.Status200OK)]
+        public async Task<ActionResult<PagedResult<EmployeeAttendanceGroupDto>>> GetAttendanceList(
+                    [FromBody] AttendanceListRequestDto req,
+                    CancellationToken ct)
         {
             var uid = _me.UserIdInt();
 
             var canViewAll = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
             var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ViewOwn, ct);
 
-            if (!canViewAll && !canViewOwn)
-                throw new SecurityException("You do not have permission to view attendance.");
-
-            if (canViewOwn && !canViewAll)
-            {
-                if (req.UserId.HasValue && req.UserId.Value != uid)
-                    throw new SecurityException("Employees can only view their own attendance.");
-                req = req with { UserId = uid };
-            }
-
             var result = await _svc.GetAttendanceListAsync(req, _me, ct, canViewAll, canViewOwn);
             return Ok(result);
         }
-
 
         /// <summary>
         /// Retrieves a summary of attendance data based on the provided filters.
@@ -116,12 +103,12 @@ namespace HRMS_API.Controllers.Attendance
         /// <item><description><c>401 Unauthorized</c> → If JWT is missing or invalid.</description></item>
         /// </list>
         /// </returns>
-        [HttpGet("summary")]
-        [ProducesResponseType(typeof(AttendanceSummaryDto), StatusCodes.Status200OK)]
+        [HttpPost("summary")]
+        [ProducesResponseType(typeof(PagedResult<AttendanceSummaryDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
-        public async Task<ActionResult<List<AttendanceSummaryDto>>> GetSummary(
-            [FromQuery] AttendanceSummaryRequestDto req,
+        public async Task<ActionResult<PagedResult<AttendanceSummaryDto>>> GetSummary(
+            [FromBody] AttendanceSummaryRequestDto req,
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
@@ -129,18 +116,7 @@ namespace HRMS_API.Controllers.Attendance
             var canViewAll = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
             var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ViewOwn, ct);
 
-            if (!canViewAll && !canViewOwn)
-                throw new SecurityException("You do not have permission to view summary.");
-
-            if (canViewOwn && !canViewAll)
-            {
-                if (req.UserId.HasValue && req.UserId.Value != uid)
-                    throw new SecurityException("Employees can only view their own summary.");
-                req = req with { UserId = uid };
-            }
-
             var result = await _svc.GetSummaryAsync(req, _me, ct, canViewAll, canViewOwn);
-
             return Ok(result);
         }
 
@@ -250,6 +226,9 @@ namespace HRMS_API.Controllers.Attendance
         /// </remarks>
         /// <param name="fromDate">Start date for the report (inclusive).</param>
         /// <param name="toDate">End date for the report (inclusive).</param>
+        /// <param name="departmentId"></param>
+        /// <param name="designationId"></param>
+        /// <param name="employeeIds"></param>
         /// <param name="page"></param>
         /// <param name="pageSize"></param>
         /// <param name="ct">Cancellation token.</param>
@@ -259,23 +238,29 @@ namespace HRMS_API.Controllers.Attendance
         ///   <item><description><c>403 Forbidden</c> → If user lacks permission.</description></item>
         /// </list>
         /// </returns>
-        [HttpGet("late-early-report")]
+        [HttpPost("late-early-report")]
         [ProducesResponseType(typeof(PagedResult<LateEarlyReportDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<ActionResult<PagedResult<LateEarlyReportDto>>> GetLateEarlyReport(
-            [FromQuery] DateOnly fromDate,
-            [FromQuery] DateOnly toDate,
-            [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 25,
-            CancellationToken ct = default)
+       [FromQuery] DateOnly fromDate,
+       [FromQuery] DateOnly toDate,
+       [FromQuery] int? departmentId,
+       [FromQuery] int? designationId,
+       [FromBody] List<int>? employeeIds,
+       [FromQuery] int page = 1,
+       [FromQuery] int pageSize = 25,
+       CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
             var canViewAll = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
-            if (!canViewAll)
-                throw new SecurityException("You do not have permission to view late/early report.");
 
-            var result = await _svc.GetLateEarlyReportAsync(fromDate, toDate, _me, ct, page, pageSize);
+            if (!canViewAll)
+                throw new SecurityException("You do not have permission to view this report.");
+
+            var result = await _svc.GetLateEarlyReportAsync(fromDate, toDate, _me, ct,
+                departmentId, designationId, employeeIds, page, pageSize);
+
             return Ok(result);
         }
 
@@ -329,17 +314,17 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="400">Invalid parameters or missing required fields.</response>
         /// <response code="401">User is not authenticated.</response>
         /// <response code="403">User lacks permission to export attendance data.</response>
-        [HttpGet("export")]
+        [HttpPost("export")]
         [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> ExportAttendanceData(
-        [FromQuery] string type,
-        [FromQuery] string format,
-        [FromQuery] DateOnly? fromDate,
-        [FromQuery] DateOnly? toDate,
-        [FromQuery] AttendanceSummaryRequestDto req,
-        CancellationToken ct)
+                   [FromQuery] string type,
+                   [FromQuery] string format,
+                   [FromQuery] DateOnly? fromDate,
+                   [FromQuery] DateOnly? toDate,
+                   [FromBody] AttendanceSummaryRequestDto req,
+                   CancellationToken ct)
         {
             var uid = _me.UserIdInt();
             var canViewAll = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
@@ -357,23 +342,37 @@ namespace HRMS_API.Controllers.Attendance
             switch (type)
             {
                 case "list":
-                    var listReq = new AttendanceListRequestDto(
-                        1, int.MaxValue, req.UserId, req.DepartmentId, req.DivisionId,
-                        req.FromDate, req.ToDate, req.EmployeeCode, req.SearchText
-                    );
-                    var listData = await _svc.GetAttendanceListAsync(listReq, _me, ct, canViewAll, canViewOwn);
+                    var listData = await _svc.GetAttendanceListAsync(
+                        new AttendanceListRequestDto(
+                            1, int.MaxValue,
+                            null,
+                            req.DepartmentId,
+                            req.DivisionId,
+                            req.DesignationId,
+                            req.EmployeeIds,
+                            req.EmployeeCode,
+                            req.SearchText,
+                            req.FromDate,
+                            req.ToDate
+                        ),
+                        _me, ct, canViewAll, canViewOwn);
                     fileBytes = await _svc.GenerateExportFileAsync(listData.Items, format, type, ct);
                     break;
 
                 case "summary":
-                    var summaryData = await _svc.GetSummaryAsync(req with { Page = 1, PageSize = int.MaxValue }, _me, ct, canViewAll, canViewOwn);
+                    var summaryData = await _svc.GetSummaryAsync(
+                        req with { Page = 1, PageSize = int.MaxValue },
+                        _me, ct, canViewAll, canViewOwn);
                     fileBytes = await _svc.GenerateExportFileAsync(summaryData.Items, format, type, ct);
                     break;
 
                 case "lateearly":
                     if (!fromDate.HasValue || !toDate.HasValue)
                         return BadRequest("FromDate and ToDate are required for late/early report.");
-                    var lateEarlyData = await _svc.GetLateEarlyReportAsync(fromDate.Value, toDate.Value, _me, ct, 1,int.MaxValue);
+
+                    var lateEarlyData = await _svc.GetLateEarlyReportAsync(
+                        fromDate.Value, toDate.Value, _me, ct,
+                        req.DepartmentId, req.DesignationId, req.EmployeeIds, 1, int.MaxValue);
                     fileBytes = await _svc.GenerateExportFileAsync(lateEarlyData.Items, format, type, ct);
                     break;
 
@@ -381,9 +380,13 @@ namespace HRMS_API.Controllers.Attendance
                     return BadRequest("Invalid type. Allowed values: list, summary, lateearly.");
             }
 
-            fileExt = format == "csv" ? "csv" :
-                      format == "pdf" ? "pdf" :
-                      format == "xls" ? "xls" : "xlsx";
+            fileExt = format switch
+            {
+                "csv" => "csv",
+                "pdf" => "pdf",
+                "xls" => "xls",
+                _ => "xlsx"
+            };
 
             mimeType = format switch
             {
@@ -394,7 +397,6 @@ namespace HRMS_API.Controllers.Attendance
             };
 
             fileName = $"{type}_export_{DateTime.UtcNow:yyyyMMddHHmm}.{fileExt}";
-
             return File(fileBytes, mimeType, fileName);
         }
 
