@@ -311,7 +311,7 @@ namespace HRMS_Application.Services.Events
                 string? extraInfo = null;
 
                 if (!string.IsNullOrWhiteSpace(entity.Section) &&
-                    entity.Section.Contains("Wedding Anniversary", StringComparison.OrdinalIgnoreCase))
+                    entity.Section.Contains("Joining Anniversary", StringComparison.OrdinalIgnoreCase))
                 {
                     extraInfo = entity.ExtraInfo;
                 }
