@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace HRMS_Infrastructure.Interfaces.Auth
+namespace HRMS_Infrastructure.Interfaces.Permissions
 {
     public interface IPermissionRepository
     {

@@ -1,9 +1,10 @@
 ﻿using FluentAssertions;
-using HRMS_Application.Services.Auth;
+using HRMS_Application.Services.Permissions;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.Auth;
+using HRMS_Infrastructure.Repository.Permissions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 

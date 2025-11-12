@@ -1,5 +1,5 @@
-﻿using HRMS_Application.Interfaces.Auth;
-using HRMS_Application.Interfaces.Notifications;
+﻿using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.Permissions;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Notifications;
 using HRMS_Domain.Models.Entity;
