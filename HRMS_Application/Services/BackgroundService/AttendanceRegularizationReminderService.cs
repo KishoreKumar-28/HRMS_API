@@ -234,16 +234,42 @@ namespace HRMS_Application.Services.BackgroundService
             List<PendingRegularizationRowDto> rows,
             string? portalBaseUrl)
         {
+            var istZone = TimeZoneInfo.FindSystemTimeZoneById("India Standard Time");
             var sb = new StringBuilder();
+
             foreach (var r in rows)
             {
+                string? checkInIst = null;
+                string? checkOutIst = null;
+
+                // Convert string (UTC) → DateTime → IST
+                if (!string.IsNullOrWhiteSpace(r.CheckIn))
+                {
+                    if (DateTime.TryParse(r.CheckIn, out var checkInUtc))
+                    {
+                        var checkInTime = DateTime.SpecifyKind(checkInUtc, DateTimeKind.Utc);
+                        checkInIst = TimeZoneInfo.ConvertTimeFromUtc(checkInTime, istZone)
+                                                 .ToString("hh:mm tt");
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(r.CheckOut))
+                {
+                    if (DateTime.TryParse(r.CheckOut, out var checkOutUtc))
+                    {
+                        var checkOutTime = DateTime.SpecifyKind(checkOutUtc, DateTimeKind.Utc);
+                        checkOutIst = TimeZoneInfo.ConvertTimeFromUtc(checkOutTime, istZone)
+                                                  .ToString("hh:mm tt");
+                    }
+                }
+
                 sb.Append($@"
-<tr style='text-align:center;'>
-  <td style='border:1px solid #ccc;'>{r.AttendanceDate:dd-MMM-yyyy}</td>
-  <td style='border:1px solid #ccc;'>{r.CheckIn ?? ""}</td>
-  <td style='border:1px solid #ccc;'>{r.CheckOut ?? ""}</td>
-  <td style='border:1px solid #ccc;'>{r.Reason ?? "Missing Check In/Out"}</td>
-</tr>");
+                            <tr style='text-align:center;'>
+                              <td style='border:1px solid #ccc;'>{r.AttendanceDate:dd-MMM-yyyy}</td>
+                              <td style='border:1px solid #ccc;'>{checkInIst ?? ""}</td>
+                              <td style='border:1px solid #ccc;'>{checkOutIst ?? ""}</td>
+                              <td style='border:1px solid #ccc;'>{r.Reason ?? "Missing Check In/Out"}</td>
+                            </tr>");
             }
 
             return templateBodyFromDb

@@ -1,4 +1,7 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -248,6 +251,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<UserDevice> UserDevices { get; set; }
 
+    public virtual DbSet<VwCaptureAttendance> VwCaptureAttendances { get; set; }
+
     public virtual DbSet<VwWhatsNew> VwWhatsNews { get; set; }
 
     public virtual DbSet<WfhBalance> WfhBalances { get; set; }
@@ -261,6 +266,15 @@ public partial class HRMSDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<LateEarlyReportDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -3970,6 +3984,34 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.DeviceTypeId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("UserDevices_DeviceTypeId_fkey");
+        });
+
+        modelBuilder.Entity<VwCaptureAttendance>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToView("vw_CaptureAttendance");
+
+            entity.Property(e => e.AssignedShiftName).HasMaxLength(100);
+            entity.Property(e => e.AttendanceStatus).HasMaxLength(30);
+            entity.Property(e => e.BranchName).HasMaxLength(50);
+            entity.Property(e => e.CompanyName).HasMaxLength(50);
+            entity.Property(e => e.DefaultShiftName).HasMaxLength(100);
+            entity.Property(e => e.DepartmentName).HasMaxLength(50);
+            entity.Property(e => e.DesignationName).HasMaxLength(50);
+            entity.Property(e => e.DivisionName).HasMaxLength(50);
+            entity.Property(e => e.Email).HasMaxLength(200);
+            entity.Property(e => e.EmpTypeName).HasMaxLength(50);
+            entity.Property(e => e.EmployeeCode).HasMaxLength(10);
+            entity.Property(e => e.Gender).HasMaxLength(10);
+            entity.Property(e => e.LeaveTypeName).HasMaxLength(50);
+            entity.Property(e => e.PersonalEmail).HasMaxLength(200);
+            entity.Property(e => e.RegularizationStatus).HasColumnType("character varying");
+            entity.Property(e => e.ReportingManager).HasMaxLength(200);
+            entity.Property(e => e.RoleName).HasMaxLength(50);
+            entity.Property(e => e.TotalHours).HasPrecision(5, 2);
+            entity.Property(e => e.UserName).HasMaxLength(200);
+            entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
         });
 
         modelBuilder.Entity<VwWhatsNew>(entity =>
