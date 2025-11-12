@@ -24,6 +24,14 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public string? ReasonToEdit { get; set; }           // audit reason
  
     }
+
+    public class PreofferUpdateInDto
+    {
+        public Guid CompanyId { get; set; }
+        public string ReasonToEdit { get; set; } = string.Empty;
+        public List<int> DocumentTypeIds { get; set; }
+    }
+
     public class PreofferCompanyDocumentListDto
     {
         public long PreofferCompanyDocId { get; set; }
