@@ -11,6 +11,7 @@ namespace HRMS_Application.Interfaces.UserOnboarding
         Task<IEnumerable<PreofferCompanyDocument>> GetPreofferCompanyDocumentsByCompanyIdAsync(Guid companyId, CancellationToken ct);
       
         Task<IEnumerable<PreofferCompanyDocGetDto>> GetPreofferCompanyDocumentsWithMasterAsync(Guid companyId, CancellationToken ct);
+        Task<bool> UpdatePreofferCompanyDocument(PreofferUpdateInDto dto, CancellationToken ct = default);
         Task<bool> UpdatePreofferCompanyDocumentAsync(PreofferCompanyDocumentUpdateDto dto, CancellationToken ct);
     }
 }
