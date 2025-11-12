@@ -1,4 +1,4 @@
-﻿using HRMS_Application.Interfaces.Auth;
+﻿using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;

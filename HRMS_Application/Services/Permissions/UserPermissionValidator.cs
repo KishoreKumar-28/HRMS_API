@@ -1,4 +1,4 @@
-﻿using HRMS_Application.Interfaces.Auth;
+﻿using HRMS_Application.Interfaces.Permissions;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.Extensions.Options;

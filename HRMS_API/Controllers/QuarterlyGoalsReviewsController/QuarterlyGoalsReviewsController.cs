@@ -1,4 +1,4 @@
-﻿using HRMS_Application.Interfaces.Auth;
+﻿using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Application.Services.QuarterlyGoalsReview;
 using HRMS_Domain.Configuration;

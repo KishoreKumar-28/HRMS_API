@@ -1,5 +1,5 @@
-﻿using HRMS_Application.Interfaces.Auth;
-using HRMS_Application.Interfaces.Event;
+﻿using HRMS_Application.Interfaces.Event;
+using HRMS_Application.Interfaces.Permissions;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Events;
 using HRMS_Domain.Models.Entity;

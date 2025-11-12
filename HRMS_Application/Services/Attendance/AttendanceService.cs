@@ -46,7 +46,6 @@ namespace HRMS_Application.Services.Attendance
             else if (req.EmployeeIds != null && req.EmployeeIds.Any())
                 employeeIds = req.EmployeeIds.ToList();
 
-            // ✅ Enforce "upto yesterday" logic
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var from = req.FromDate ?? new DateOnly(today.Year, today.Month, 1);
             var to = req.ToDate ?? new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
@@ -529,32 +528,37 @@ namespace HRMS_Application.Services.Attendance
 
         #region Late/Early Report
         public async Task<PagedResult<LateEarlyReportDto>> GetLateEarlyReportAsync(
-            DateOnly from,
-            DateOnly to,
-            CurrentUserAccessor me,
-            CancellationToken ct,
-            int? departmentId,
-            int? designationId,
-            List<int>? employeeIds,
-            int page,
-            int pageSize)
+    DateOnly from,
+    DateOnly to,
+    CurrentUserAccessor me,
+    CancellationToken ct,
+    int? departmentId,
+    int? designationId,
+    List<int>? employeeIds,
+    int page,
+    int pageSize)
         {
             var companyId = me.CompanyId();
             var branchId = (short)me.BranchId();
 
-            var data = await _repo.GetLateEarlyReportAsync(
-                companyId, branchId, from, to,
-                departmentId, designationId, employeeIds, ct);
+            var raw = await _repo.GetLateEarlyReportAsync(
+    companyId, branchId, from, to, departmentId, designationId, employeeIds, ct);
 
-            int total = data.Count;
-            var paged = data.OrderBy(x => x.AttendanceDate)
-                            .ThenBy(x => x.EmployeeCode)
-                            .Skip((page - 1) * pageSize)
-                            .Take(pageSize)
-                            .ToList();
+            var domainList = raw.Select(r => MapToLateEarlyReportDto(r)).ToList();
+
+            int total = domainList.Count();
+            var paged = domainList
+                .OrderBy(x => x.AttendanceDate)
+                .ThenBy(x => x.EmployeeCode)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
 
             return new PagedResult<LateEarlyReportDto>(page, pageSize, total, paged);
+
         }
+
+
         #endregion
         #region Shared Helpers
 
@@ -901,6 +905,28 @@ namespace HRMS_Application.Services.Attendance
                 return null;
 
             return (effectiveFrom, to);
+        }
+        private LateEarlyReportDto MapToLateEarlyReportDto(LateEarlyReportRawDto raw)
+        {
+            return new LateEarlyReportDto(
+                raw.UserId,
+                raw.EmployeeCode,
+                raw.EmployeeName,
+                DateOnly.FromDateTime(raw.AttendanceDate),
+                TimeOnly.FromTimeSpan(raw.CheckInTime),
+                TimeOnly.FromTimeSpan(raw.CheckOutTime),
+                raw.WorkingHours,
+                raw.AttendanceStatus,
+                raw.IsLate,
+                raw.IsEarly,
+                raw.LateBy,
+                raw.LeftEarlyBy,
+                raw.RegularizationStatus,
+                raw.RegularizationReason,
+                raw.DepartmentName,
+                raw.DesignationName,
+                raw.DivisionName
+            );
         }
 
     }
