@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace HRMS_Domain.Models.Entity;
 
-public partial class HrMsAppMetadatum
+public partial class HrmsAppMetadatum
 {
     public int Id { get; set; }
 
