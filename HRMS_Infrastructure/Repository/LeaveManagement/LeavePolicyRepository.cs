@@ -291,8 +291,6 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 };
 
                 // Apply updates
-                existingLeavePolicy.EmpTypeId = leavePolicyDto.EmpTypeId;
-                existingLeavePolicy.LeaveTypeId = leavePolicyDto.LeaveTypeId;
                 existingLeavePolicy.YearlyLeaveLimit = leavePolicyDto.YearlyLeaveLimit;
                 existingLeavePolicy.CompanyId = leavePolicyDto.CompanyId;
                 existingLeavePolicy.BranchId = leavePolicyDto.BranchId;
