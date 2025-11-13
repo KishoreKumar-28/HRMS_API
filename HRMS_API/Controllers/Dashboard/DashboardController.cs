@@ -71,4 +71,5 @@ namespace HRMS_API.Controllers.Dashboard
             return Ok(result);
 
         }
+    }
 }
