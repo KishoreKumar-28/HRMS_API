@@ -46,12 +46,12 @@ namespace HRMS_Application.Services.LeaveManagement
             // Validate branch exists (if specified)
             if (leavePolicyDto.BranchId.HasValue)
             {
-                var branchExists = await _context.Branches.FindAsync(leavePolicyDto.BranchId.Value) ?? throw new KeyNotFoundException($"The branch with ID {leavePolicyDto.BranchId.Value} does not exist.");
+                var branchExists = await _context.Branches.FindAsync(leavePolicyDto.BranchId.Value) ?? throw new KeyNotFoundException($"The specified branch does not exist.");
 
                 // Optional: Validate that branch belongs to the specified company
                 if (branchExists.CompanyId != leavePolicyDto.CompanyId)
                 {
-                    throw new InvalidOperationException($"The branch with ID {leavePolicyDto.BranchId.Value} does not belong to the specified company.");
+                    throw new InvalidOperationException($"The {branchExists.BranchName} branch does not belong to the {companyExists.Name} company.");
                 }
             }
 
@@ -59,7 +59,7 @@ namespace HRMS_Application.Services.LeaveManagement
             var existingPolicy = await _repository.GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId);
             if (existingPolicy != null && existingPolicy.Any())
             {
-                throw new InvalidOperationException($"A leave policy already exists for the given employee type and leave type for this company (ID: {leavePolicyDto.CompanyId}) or branch (ID: {leavePolicyDto.BranchId})");
+                throw new InvalidOperationException($"A leave policy already exists for the given employee type and leave type for this company or branch");
             }
 
             // Validation: Check if the Marital Status exists (if specified)
@@ -71,7 +71,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 if (invalidIds.Count != 0)
                 {
-                    throw new KeyNotFoundException($"The specified marital status IDs '{string.Join(",", invalidIds)}' do not exist.");
+                    throw new KeyNotFoundException($"The specified marital statuses do not exist.");
                 }
             }
 
@@ -97,7 +97,7 @@ namespace HRMS_Application.Services.LeaveManagement
             {
                 if (!leavePolicyDto.CarryForwardExpiry.HasValue || leavePolicyDto.CarryForwardExpiry.Value <= 0)
                 {
-                    throw new Exception("Carry forward expiry must be greater than 0 when carry forward type is not 'None'");
+                    throw new Exception("Carry forward expiry must be greater than zero when carry forward type is not 'None'");
                 }
 
                 if (leavePolicyDto.CarryForwardType != LeaveConstants.ToCarryForwardDisplayText(LeaveConstants.CarryForward_None) && leavePolicyDto.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_Never))
@@ -199,12 +199,12 @@ namespace HRMS_Application.Services.LeaveManagement
             // Validate branch exists (if specified)
             if (leavePolicyDto.BranchId.HasValue)
             {
-                var branchExists = await _context.Branches.FindAsync(leavePolicyDto.BranchId.Value) ?? throw new KeyNotFoundException($"The branch with ID {leavePolicyDto.BranchId.Value} does not exist.");
+                var branchExists = await _context.Branches.FindAsync(leavePolicyDto.BranchId.Value) ?? throw new KeyNotFoundException($"The specified branch does not exist.");
 
                 // Optional: Validate that branch belongs to the specified company
                 if (branchExists.CompanyId != leavePolicyDto.CompanyId)
                 {
-                    throw new InvalidOperationException($"The branch with ID {leavePolicyDto.BranchId.Value} does not belong to the specified company.");
+                    throw new InvalidOperationException($"The {branchExists.BranchName} branch does not belong to the {companyExists.Name} company.");
                 }
             }
 
@@ -217,7 +217,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 if (invalidIds.Count != 0)
                 {
-                    throw new KeyNotFoundException($"The specified marital status IDs '{string.Join(",", invalidIds)}' do not exist.");
+                    throw new KeyNotFoundException($"The specified marital statuses do not exist.");
                 }
             }
 
@@ -230,7 +230,7 @@ namespace HRMS_Application.Services.LeaveManagement
             {
                 if (!leavePolicyDto.ExpiryPeriod.HasValue || leavePolicyDto.ExpiryPeriod.Value <= 0)
                 {
-                    throw new Exception("Leave policy expiry period must be greater than 0 when expiry type is 'In Days'");
+                    throw new Exception("Leave policy expiry period must be greater than zero when expiry type is 'In Days'");
                 }
             }
 

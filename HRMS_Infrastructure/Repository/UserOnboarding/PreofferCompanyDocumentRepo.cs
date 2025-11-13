@@ -67,6 +67,16 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 .ToListAsync(ct);
         }
 
+        public async Task<IEnumerable<PreofferCompanyDocument>> GetPreofferCompanyDocumentsByCompanyIdInActiveAsync(Guid companyId, CancellationToken ct)
+        {
+            return await _context.PreofferCompanyDocuments
+                .AsNoTracking()
+                .Include(d => d.DocumentType).ThenInclude(dt => dt.DocumentTypeMaster)
+                .Where(x => x.CompanyId == companyId && x.IsActive==false)
+                .OrderByDescending(x => x.CreatedAt)
+                .ToListAsync(ct);
+        }
+
         public async Task<IEnumerable<PreofferCompanyDocumentListDto>> GetPreofferCompanyDocumentsWithMasterAsync(Guid companyId, CancellationToken ct)
         {
             var result = await _context.PreofferCompanyDocuments
@@ -159,6 +169,9 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
         }
         #endregion
 
-        
+
+       
+
+
     }
 }
