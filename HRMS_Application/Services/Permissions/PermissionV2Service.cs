@@ -1,0 +1,144 @@
+﻿using HRMS_Application.Interfaces.Permissions;
+using HRMS_Domain.Models.DTOs.Permission;
+using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Validation;
+using HRMS_Infrastructure.Interfaces.Permissions;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace HRMS_Application.Services.Permissions
+{
+    public sealed class PermissionV2Service : IPermissionV2Service
+    {
+        private readonly IPermissionV2Repository _repo;
+
+        public PermissionV2Service(IPermissionV2Repository repo)
+        {
+            _repo = repo;
+        }
+
+        public async Task<IEnumerable<ModulePermissionListDto>> GetModulePermissionListAsync(int userId, CancellationToken ct)
+        {
+            var modules = await _repo.GetPermissionModulesAsync(ct);
+            var (permissions, _) = await _repo.GetPermissionsPagedAsync(null, null, true, 1, int.MaxValue, ct);
+
+            return modules.Select(m => new ModulePermissionListDto
+            {
+                ModuleId = m.ModuleId,
+                ModuleName = m.ModuleName,
+                Permissions = permissions
+                    .Where(p => p.ModuleId == m.ModuleId)
+                    .Select(p => new PermissionItemDto
+                    {
+                        PermissionId = p.PermissionId,
+                        PermissionName = p.PermissionName
+                    }).ToList()
+            });
+        }
+
+        public async Task<(IEnumerable<PermissionV2Dto> items, int total)> GetPermissionsPagedAsync(
+            string? search, short? moduleId, bool? isActive, int page, int pageSize, int userId, CancellationToken ct)
+        {
+            var (list, total) = await _repo.GetPermissionsPagedAsync(search, moduleId, isActive, page, pageSize, ct);
+            return (list.Select(p => new PermissionV2Dto
+            {
+                PermissionId = p.PermissionId,
+                PermissionName = p.PermissionName,
+                Description = p.Description,
+                ModuleId = p.ModuleId,
+                ModuleName = p.Module?.ModuleName,
+                IsActive = p.IsActive
+            }), total);
+        }
+
+        public async Task<PermissionV2Dto?> GetPermissionByIdAsync(int id, int userId, CancellationToken ct)
+        {
+            var p = await _repo.GetPermissionByIdAsync(id, ct);
+            return p == null ? null : new PermissionV2Dto
+            {
+                PermissionId = p.PermissionId,
+                PermissionName = p.PermissionName,
+                Description = p.Description,
+                ModuleId = p.ModuleId,
+                ModuleName = p.Module?.ModuleName,
+                IsActive = p.IsActive
+            };
+        }
+
+        public async Task<PermissionV2Dto> CreatePermissionAsync(PermissionV2CreateDto dto, int userId, CancellationToken ct)
+        {
+            var entity = new Permission
+            {
+                PermissionName = dto.PermissionName.Trim(),
+                Description = Guard.Normalize(dto.Description),
+                ModuleId = dto.ModuleId
+            };
+
+            var saved = await _repo.CreatePermissionV2Async(entity, userId, ct);
+            return new PermissionV2Dto
+            {
+                PermissionId = saved.PermissionId,
+                PermissionName = saved.PermissionName,
+                Description = saved.Description,
+                ModuleId = saved.ModuleId,
+                IsActive = saved.IsActive
+            };
+        }
+
+        public async Task<PermissionV2Dto> UpdatePermissionAsync(PermissionV2UpdateDto dto, int userId, CancellationToken ct)
+        {
+            var entity = new Permission
+            {
+                PermissionId = dto.PermissionId,
+                PermissionName = dto.PermissionName.Trim(),
+                Description = Guard.Normalize(dto.Description),
+                ModuleId = dto.ModuleId,
+                IsActive = dto.IsActive
+            };
+
+            var updated = await _repo.UpdatePermissionV2Async(entity, userId, ct);
+            return new PermissionV2Dto
+            {
+                PermissionId = updated.PermissionId,
+                PermissionName = updated.PermissionName,
+                Description = updated.Description,
+                ModuleId = updated.ModuleId,
+                IsActive = updated.IsActive
+            };
+        }
+
+        public async Task<bool> DeletePermissionAsync(int permissionId, int userId, CancellationToken ct)
+            => await _repo.DeletePermissionV2Async(permissionId, userId, ct);
+
+        public async Task<IEnumerable<ModuleRolePermissionDto>> GetModuleRolePermissionsAsync(int userId, CancellationToken ct)
+        {
+            var modules = await _repo.GetPermissionModulesAsync(ct);
+            var (permissions, _) = await _repo.GetPermissionsPagedAsync(null, null, true, 1, int.MaxValue, ct);
+            var roles = await _repo.GetAllRolesAsync(ct);
+            var rolePerms = await _repo.GetAllRolePermissionsAsync(ct);
+
+            return modules.Select(module => new ModuleRolePermissionDto
+            {
+                ModuleId = module.ModuleId,
+                ModuleName = module.ModuleName,
+                Roles = roles.Select(role => new RoleAssignedPermissionDto
+                {
+                    RoleId = role.RoleId,
+                    RoleName = role.RoleName,
+                    AssignedPermissionIds = rolePerms
+                        .Where(rp => rp.RoleId == role.RoleId &&
+                                     rp.Permission.ModuleId == module.ModuleId &&
+                                     rp.IsActive)
+                        .Select(rp => rp.PermissionId)
+                        .ToList()
+                }).ToList()
+            });
+        }
+
+        public async Task<int> SaveModuleRolePermissionsAsync(ModuleRolePermissionSaveDto dto, int userId, CancellationToken ct)
+            => await _repo.SaveModuleRolePermissionsAsync(dto, userId, ct);
+    }
+}

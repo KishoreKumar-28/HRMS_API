@@ -88,8 +88,8 @@ namespace HRMS_Application.Services.Attendance
                 {
                     // 🧮 Count logic with 0.5 days support
                     double presentDays = g.Sum(x =>
-                        x.AttendanceStatus == "FIRST_HALF" || x.AttendanceStatus == "SECOND_HALF" ? 0.5 :
-                        x.AttendanceStatus == "PRESENT" ? 1 : 0);
+                        x.AttendanceStatus == AttendanceConstants.FirstHalf || x.AttendanceStatus == AttendanceConstants.SecondHalf ? 0.5 :
+                        x.AttendanceStatus == AttendanceConstants.Present ? 1 : 0);
 
                     double leaveDays = g.Sum(x =>
                     {
