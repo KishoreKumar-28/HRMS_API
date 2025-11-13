@@ -66,7 +66,7 @@ namespace HRMS_Application.Services.Attendance
                 req.LeaveStatus,
                 ct);
 
-            // 🧩 Precalculate total days in date range (upto yesterday)
+            // Precalculate total days in date range (upto yesterday)
             double totalDays = (to.DayNumber - from.DayNumber) + 1;
 
             var grouped = data
@@ -86,7 +86,7 @@ namespace HRMS_Application.Services.Attendance
                 })
                 .Select(g =>
                 {
-                    // 🧮 Count logic with 0.5 days support
+                    // Count logic with 0.5 days support
                     double presentDays = g.Sum(x =>
                         x.AttendanceStatus == AttendanceConstants.FirstHalf || x.AttendanceStatus == AttendanceConstants.SecondHalf ? 0.5 :
                         x.AttendanceStatus == AttendanceConstants.Present ? 1 : 0);
@@ -115,7 +115,7 @@ namespace HRMS_Application.Services.Attendance
                             ? (x.FromLeaveDayPart is 1 or 2 || x.ToLeaveDayPart is 1 or 2 ? 0.5 : 1)
                             : 0);
 
-                    // ✅ Derived Absent = TotalDays - Present - Leave - WeekOff - Holiday
+                    // Derived Absent = TotalDays - Present - Leave - WeekOff - Holiday
                     double absentDays = Math.Max(totalDays - (presentDays + leaveDays + weekOffDays + holidayDays), 0);
 
                     return new EmployeeAttendanceGroupDto

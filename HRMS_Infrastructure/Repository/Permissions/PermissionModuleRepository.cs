@@ -38,7 +38,7 @@ namespace HRMS_Infrastructure.Repository.Permissions
         {
             Guard.NotEmpty(entity.ModuleName, nameof(entity.ModuleName));
 
-            // 🔹 Validate unique name
+            // Validate unique name
             bool exists = await _db.PermissionModules.AnyAsync(
                 m => m.ModuleName.ToLower() == entity.ModuleName.ToLower() && m.IsActive, ct);
             Guard.EnsureUnique(exists, $"Module name '{entity.ModuleName}' already exists.");
@@ -71,7 +71,7 @@ namespace HRMS_Infrastructure.Repository.Permissions
             var existing = await _db.PermissionModules.FindAsync(new object[] { entity.ModuleId }, ct);
             Guard.EnsureFound(existing, "Permission module not found.");
 
-            // 🔹 Validate unique name (ignore self)
+            // Validate unique name (ignore self)
             bool duplicate = await _db.PermissionModules.AnyAsync(
                 m => m.ModuleName.ToLower() == entity.ModuleName.ToLower() &&
                      m.ModuleId != entity.ModuleId && m.IsActive, ct);
