@@ -18,7 +18,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
     {
         private readonly IPanelMembersService _panelService;
         private readonly CurrentUserAccessor _user;
-        private readonly PermissionSettings _options; // Injected to access GlobalMasters permission options
+        private readonly PermissionSettings _options; 
 
         public PanelMemberController(
             IPanelMembersService panelService,
@@ -203,28 +203,27 @@ namespace HRMS_API.Controllers.Talent_Acquistion
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> GetPanelUsersByRole(
-        [FromQuery] bool isPrimary = false,
-        [FromQuery] bool isSecondary = false,
-        [FromQuery] string? searchText = null,
-        [FromQuery] int? pageNo = null,
-        [FromQuery] int? pageSize = null,
-        [FromQuery] Guid? companyId = null, 
-        CancellationToken ct = default)
+     [FromQuery] bool isPrimary = false,
+     [FromQuery] bool isSecondary = false,
+     [FromQuery] string? searchText = null,
+     [FromQuery] int? pageNo = null,
+     [FromQuery] int? pageSize = null,
+     [FromQuery] Guid? companyId = null,
+     [FromQuery] int? userId = null,             
+     CancellationToken ct = default)
         {
-            if (!int.TryParse(_user.UserId, out int userId))
+            if (!int.TryParse(_user.UserId, out int userIdFromToken))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userIdFromToken, _options.GlobalMasters.GlobalManageMasters, ct))
                 throw new SecurityException("You do not have permission.");
 
-            // Determine role from token
             var roleClaim = User.FindFirst("role")?.Value ??
                             User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
 
             var isSuperAdminUser = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
             Guid resolvedCompanyId;
 
-           
             if (isSuperAdminUser)
             {
                 if (!companyId.HasValue || companyId.Value == Guid.Empty)
@@ -234,7 +233,6 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             }
             else
             {
-               
                 if (companyId.HasValue)
                     return Forbid("You are not allowed to specify companyId manually.");
 
@@ -243,7 +241,6 @@ namespace HRMS_API.Controllers.Talent_Acquistion
                     return Unauthorized("Invalid or missing Company ID in token.");
             }
 
-            
             var result = await _panelService.GetPanelUsersByRoleAsync(
                 isPrimary,
                 isSecondary,
@@ -251,15 +248,21 @@ namespace HRMS_API.Controllers.Talent_Acquistion
                 searchText,
                 pageNo,
                 pageSize,
+                userId,   // <-- pass the userId here
                 ct
             );
 
             if (result == null || !result.Items.Any())
+            {
+                if (userId.HasValue)
+                    return NotFound($"User with id {userId.Value} not found in the specified panel roles.");
                 return NotFound("No users found for the given panel member roles.");
+            }
 
-            AppLogger.Info($"Fetched {result.TotalCount} panel users for CompanyId={resolvedCompanyId}");
+            AppLogger.Info($"Fetched {result.TotalCount} panel users for CompanyId={resolvedCompanyId}, FilterUserId={userId}");
             return Ok(result);
         }
+
 
     }
 }

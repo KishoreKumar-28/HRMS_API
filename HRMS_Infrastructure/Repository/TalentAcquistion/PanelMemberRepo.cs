@@ -50,18 +50,19 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             _context.PanelMembers.Update(panelMember);
             await _context.SaveChangesAsync(ct);
         }
+        // Repository implementation (updated)
         public async Task<(IEnumerable<object> Users, int TotalCount)> GetPanelUsersByRoleAsync(
-      bool isPrimary,
-      bool isSecondary,
-      Guid companyId,
-      string? searchText = null,
-      int? pageNo = null,
-      int? pageSize = null,
-      CancellationToken ct = default)
+            bool isPrimary,
+            bool isSecondary,
+            Guid companyId,
+            string? searchText = null,
+            int? pageNo = null,
+            int? pageSize = null,
+            int? userId = null,
+            CancellationToken ct = default)
         {
-            Console.WriteLine($"[DEBUG] Start GetPanelUsersByRoleAsync - CompanyId={companyId}, IsPrimary={isPrimary}, IsSecondary={isSecondary}, Search={searchText}");
+            Console.WriteLine($"[DEBUG] Start GetPanelUsersByRoleAsync - CompanyId={companyId}, IsPrimary={isPrimary}, IsSecondary={isSecondary}, Search={searchText}, UserId={userId}");
 
-            // 🟡 TEMP: Fetch all panels (active/inactive) for debugging
             var allPanels = await _context.PanelMembers
                 .Where(p => p.CompanyId == companyId)
                 .OrderByDescending(p => p.CreatedAt)
@@ -69,32 +70,20 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
 
             Console.WriteLine($"[DEBUG] Total Panels Found for Company: {allPanels.Count}");
 
-            foreach (var p in allPanels)
-            {
-                Console.WriteLine($"[DEBUG] Panel Id={p.Id}, IsActive={p.IsActive}, CreatedAt={p.CreatedAt}, " +
-                                  $"PrimaryMembers={(p.PrimaryMembers != null ? string.Join(',', p.PrimaryMembers) : "null")}, " +
-                                  $"SecondaryMembers={(p.SecondaryMembers != null ? string.Join(',', p.SecondaryMembers) : "null")}");
-            }
-
-           
             var latestPanel = allPanels.FirstOrDefault(p => p.IsActive);
-
             if (latestPanel == null)
             {
-                Console.WriteLine("[DEBUG] ❌ No active PanelMember found for given company. Check IsActive flag or CompanyId mismatch.");
+                Console.WriteLine("[DEBUG] ❌ No active PanelMember found for given company.");
                 return (Enumerable.Empty<object>(), 0);
             }
+
             var roleIds = new List<short>();
             if (isPrimary)
-            {
                 roleIds = latestPanel.PrimaryMembers ?? new List<short>();
-                Console.WriteLine($"[DEBUG] Primary RoleIds: {(roleIds.Any() ? string.Join(',', roleIds) : "None")}");
-            }
             else if (isSecondary)
-            {
                 roleIds = latestPanel.SecondaryMembers ?? new List<short>();
-                Console.WriteLine($"[DEBUG] Secondary RoleIds: {(roleIds.Any() ? string.Join(',', roleIds) : "None")}");
-            }
+
+            Console.WriteLine($"[DEBUG] RoleIds resolved: {(roleIds.Any() ? string.Join(',', roleIds) : "None")}");
 
             if (!roleIds.Any())
             {
@@ -102,7 +91,6 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 return (Enumerable.Empty<object>(), 0);
             }
 
-            
             var query = _context.Users
                 .Where(u => u.CompanyId == companyId &&
                             u.RoleId.HasValue &&
@@ -110,6 +98,12 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .AsQueryable();
 
             Console.WriteLine($"[DEBUG] Users matching roleIds before filter: {await query.CountAsync(ct)}");
+
+            if (userId.HasValue)
+            {
+                query = query.Where(u => u.UserId == userId.Value);
+                Console.WriteLine($"[DEBUG] Filtered by specific userId: {userId.Value}");
+            }
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
@@ -121,7 +115,6 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             var totalCount = await query.CountAsync(ct);
             Console.WriteLine($"[DEBUG] Total Users after filters: {totalCount}");
 
-          
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
                 int skip = (pageNo.Value - 1) * pageSize.Value;
@@ -143,6 +136,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
 
             return (users, totalCount);
         }
+
 
     }
 }

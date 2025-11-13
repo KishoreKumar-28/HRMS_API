@@ -21,9 +21,13 @@ public partial class Permission
 
     public DateTime? EditedAt { get; set; }
 
+    public short? ModuleId { get; set; }
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
+
+    public virtual PermissionModule? Module { get; set; }
 
     public virtual ICollection<RolePermission> RolePermissions { get; set; } = new List<RolePermission>();
 }

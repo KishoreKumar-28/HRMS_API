@@ -11,7 +11,7 @@ public partial class PreofferTemplate
 
     public short BranchId { get; set; }
 
-    public string Template { get; set; } = null!;
+    public string TemplateUrl { get; set; } = null!;
 
     public int CreatedBy { get; set; }
 
@@ -22,6 +22,8 @@ public partial class PreofferTemplate
     public DateTime? EditedAt { get; set; }
 
     public bool IsActive { get; set; }
+
+    public string? TemplateName { get; set; }
 
     public virtual Branch Branch { get; set; } = null!;
 

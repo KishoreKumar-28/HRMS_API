@@ -24,13 +24,14 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
        Task<bool> UpdatePanelMemberAsync(int id, List<short> primaryMembers, List<short> secondaryMembers, int userId, CancellationToken ct = default);
         Task<bool> DeletePanelMemberAsync(int id, int userId, CancellationToken ct = default);
         Task<PagedResult<object>> GetPanelUsersByRoleAsync(
-             bool isPrimary,
-             bool isSecondary,
-             Guid companyId,
-             string? searchText = null,
-             int? pageNo = null,
-             int? pageSize = null,
-             CancellationToken ct = default);
+            bool isPrimary,
+            bool isSecondary,
+            Guid companyId,
+            string? searchText = null,
+            int? pageNo = null,
+            int? pageSize = null,
+            int? userId = null,
+            CancellationToken ct = default);
 
 
     }
