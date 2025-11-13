@@ -62,14 +62,13 @@ namespace HRMS_API.Controllers.Dashboard
         /// <returns>An <see cref="IActionResult"/> containing the filtered dashboard data if successful; otherwise, an
         /// appropriate error response.</returns>
         [HttpPost("compare")]
-        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(DashboardResponseDto))]
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(YearlyDashboardComparisonDto))]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> GetFilteredDashboardData([FromQuery] DashboardFilterRequestDto filter, CancellationToken ct)
         {
             var result = await _service.GetFilteredDashboardDataAsync(_user, filter, ct);
             return Ok(result);
-
         }
     }
 }
