@@ -46,7 +46,6 @@ namespace HRMS_API.Controllers.Dashboard
         [HttpGet]
         public async Task<IActionResult> Get(CancellationToken ct)
         {
-
             var result = await _service.GetDashboardAsync(_user, ct);
             return Ok(result);
         }
