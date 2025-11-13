@@ -2,18 +2,24 @@
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
-using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using HRMS_Infrastructure.Interfaces.Audit;
-using System.Text.Json;
+using HRMS_Infrastructure.Interfaces.UserOnboarding;
+using HRMS_Infrastructure.Repository.UserOnboarding;
+using Microsoft.EntityFrameworkCore;
+using SendGrid.Helpers.Mail;
 using System;
 using System.Collections.Generic;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Xml.Linq;
+using static iTextSharp.text.pdf.events.IndexEvents;
 
 namespace HRMS_Application.Services.UserOnboarding
 {
     public class PreofferCompanyDocumentService :  IPreofferCompanyDocumentService
     {
+        private readonly IDocumentTypeMaster _documentTypeMasterRepo;
         private readonly IPreofferCompanyDocument _repo;
         private readonly IAuditRepository _auditRepository;
         private readonly CurrentUserAccessor _currentUser;
@@ -23,12 +29,14 @@ namespace HRMS_Application.Services.UserOnboarding
             IPreofferCompanyDocument repo,
             IAuditRepository auditRepository,
             CurrentUserAccessor currentUser,
-            IDocumentType documentTypeRepo)
+            IDocumentType documentTypeRepo,
+            IDocumentTypeMaster documentTypeMasterRepo)
         {
             _repo = repo;
             _auditRepository = auditRepository;
             _currentUser = currentUser;
             _documentTypeRepo = documentTypeRepo;
+            _documentTypeMasterRepo = documentTypeMasterRepo;
         }
 
         #region Create
@@ -167,6 +175,149 @@ namespace HRMS_Application.Services.UserOnboarding
             return true;
         }
 
+        public async Task<bool> UpdatePreofferCompanyDocument(PreofferUpdateInDto dto, CancellationToken ct = default)
+        {
+            if (dto == null) throw new ArgumentNullException(nameof(dto));
+            if (dto.CompanyId == Guid.Empty) throw new ArgumentException("CompanyId is required", nameof(dto.CompanyId));
+
+            var incomingDocTypeIds = (dto.DocumentTypeIds ?? new List<int>()).Distinct().ToList();
+            var now = DateTime.UtcNow;
+            var userId = _currentUser.UserIdInt();
+            var existingDocs = await _repo.GetPreofferCompanyDocumentsByCompanyIdAsync(dto.CompanyId, default);
+            var existingByDocType = existingDocs.ToDictionary(d => d.DocumentTypeId, d => d);
+            foreach (var existing in existingDocs)
+            {
+                ct.ThrowIfCancellationRequested();
+
+                if (!incomingDocTypeIds.Contains(existing.DocumentTypeId))
+                {
+                    if (existing.IsActive)
+                    {
+                        // Prepare audit snapshots
+                        var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(existing));
+                        // Prepare a copy representing the new state (inactive)
+                        var updatedCopy = new
+                        {
+                            existing.PreofferCompanyDocId,
+                            existing.CompanyId,
+                            existing.DocumentTypeId,
+                            IsActive = false,
+                            EditedBy = userId,
+                            EditedAt = now
+                            // include other fields that are relevant to audit
+                        };
+                        var newSnapshot = JsonSerializer.Serialize(updatedCopy);
+
+                        // Reason text
+                        string reason = string.IsNullOrWhiteSpace(dto.ReasonToEdit)
+                            ? "Deactivated Preoffer Company Document"
+                            : dto.ReasonToEdit!;
+
+                        // Create audit entry and get id
+                        var auditId = await _auditRepository.AddAsync(
+                            nameof(PreofferCompanyDocument),
+                            existing.PreofferCompanyDocId.ToString(),
+                            oldSnapshot,
+                            newSnapshot,
+                            reason,
+                            userId,
+                            ct);
+
+                        // Back-link audit id and apply change
+                        existing.ReasonId = auditId;
+                        existing.IsActive = false;
+                        existing.EditedBy = userId;
+                        existing.EditedAt = now;
+                        await _repo.UpdatePreofferCompanyDocumentAsync(existing, ct);
+                    }
+                }
+            }
+            var existingInactiveDocs = await _repo.GetPreofferCompanyDocumentsByCompanyIdAsync(dto.CompanyId, default);
+            var existingInActiveByDocType = existingInactiveDocs.ToDictionary(d => d.DocumentTypeId, d => d);
+            foreach (var docTypeId in incomingDocTypeIds)
+            {
+                ct.ThrowIfCancellationRequested();
+
+                if (existingInActiveByDocType.TryGetValue(docTypeId, out var existing))
+                {
+                    // Exists: ensure it's active
+                    if (!existing.IsActive)
+                    {
+                        var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(existing));
+
+                        var updatedCopy = new
+                        {
+                            existing.PreofferCompanyDocId,
+                            existing.CompanyId,
+                            existing.DocumentTypeId,
+                            IsActive = true,
+                            EditedBy= userId,
+                            EditedAt = now
+                        };
+                        var newSnapshot = JsonSerializer.Serialize(updatedCopy);
+
+                        string reason = string.IsNullOrWhiteSpace(dto.ReasonToEdit)
+                            ? "Re-activated Preoffer Company Document"
+                            : dto.ReasonToEdit!;
+
+                        var auditId = await _auditRepository.AddAsync(
+                            nameof(PreofferCompanyDocument),
+                            existing.PreofferCompanyDocId.ToString(),
+                            oldSnapshot,
+                            newSnapshot,
+                            reason,
+                            userId,
+                            ct);
+
+                        existing.ReasonId = auditId;
+                        existing.IsActive = true;
+                        existing.EditedBy = userId;
+                        existing.EditedAt = now;
+
+                        await _repo.UpdatePreofferCompanyDocumentAsync(existing, ct);
+                    }
+                    // else already active -> nothing to do
+                }
+                else
+                {
+                    // Not exists: create new record (active) and audit its creation
+                    var newEntity = new PreofferCompanyDocument
+                    {                  
+                        CompanyId = dto.CompanyId,
+                        DocumentTypeId = docTypeId,
+                        CreatedBy = _currentUser.UserIdInt(),
+                        CreatedAt = DateTime.UtcNow,
+                        IsActive = true
+                    };
+
+                    // Old snapshot for creation is null or empty object
+                    var oldSnapshot = JsonSerializer.Serialize((object?)null);
+                    var newSnapshot = JsonSerializer.Serialize(ToAuditObject(newEntity));
+
+                    string reason = string.IsNullOrWhiteSpace(dto.ReasonToEdit)
+                        ? "Created Preoffer Company Document"
+                        : dto.ReasonToEdit!;
+
+                    var id = await _repo.CreatePreofferCompanyDocumentAsync(newEntity, ct);
+
+                    // Audit log
+                    var auditId = await _auditRepository.AddAsync(
+                        nameof(PreofferCompanyDocument),
+                        id.ToString(),
+                        null,
+                        JsonSerializer.Serialize(ToAuditObject(newEntity)),
+                        reason,
+                        _currentUser.UserIdInt(),
+                        ct);
+
+                    newEntity.ReasonId = auditId;
+                    await _repo.UpdatePreofferCompanyDocumentAsync(newEntity, ct);
+                }
+            }
+            return true;
+        }
+
+
 
         #endregion
 
@@ -215,12 +366,37 @@ namespace HRMS_Application.Services.UserOnboarding
         #endregion
 
         #region Get by Company with Master Details
-        public async Task<IEnumerable<PreofferCompanyDocumentListDto>> GetPreofferCompanyDocumentsWithMasterAsync(Guid companyId, CancellationToken ct)
+        public async Task<IEnumerable<PreofferCompanyDocGetDto>> GetPreofferCompanyDocumentsWithMasterAsync(Guid companyId, CancellationToken ct)
         {
             if (companyId == Guid.Empty)
                 throw new ArgumentException("CompanyId is required.");
-
-            return await _repo.GetPreofferCompanyDocumentsWithMasterAsync(companyId, ct);
+            List<PreofferCompanyDocGetDto> preofferCompanyDocGetDtos = new List<PreofferCompanyDocGetDto>();
+            var docMasterIds = _documentTypeMasterRepo.GetDocumentTypeMastersIdQueryable(null, ct);
+            var items = await docMasterIds.ToListAsync(ct);
+            if (items == null || items.Count == 0)
+            {
+                return new List<PreofferCompanyDocGetDto>();
+            }
+            foreach (var item in items)
+            {
+                PreofferCompanyDocGetDto documentTypeMasterGetDto = new PreofferCompanyDocGetDto
+                {
+                    DocumentTypeMasterId = item.DocumentTypeMasterId,
+                    DocumentTypeMasterName = item.DocumentTypeMasterName,
+                    DocumentTypes = new List<PreofferCompanyDocTypeGetDto>()
+                };
+                var docItems = _repo.QueryPreofferCompanyDocumentsWithMaster(companyId, item.DocumentTypeMasterId);
+                documentTypeMasterGetDto.DocumentTypes = docItems.Select(d => new PreofferCompanyDocTypeGetDto
+    {
+        PreofferCompanyDocId = d.PreofferCompanyDocId,
+                    DocumentTypeId = d.DocumentTypeId,
+        DocumentTypeName = d.DocumentTypeName,
+        CreatedAt = d.CreatedAt
+    })
+    .ToList();
+                preofferCompanyDocGetDtos.Add(documentTypeMasterGetDto);
+            }
+          return preofferCompanyDocGetDtos;
         }
 
         /// <summary>

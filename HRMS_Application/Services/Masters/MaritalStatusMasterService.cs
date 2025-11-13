@@ -81,7 +81,7 @@ namespace HRMS_Application.Services.Masters
             // Get existing marital status
             var existingMaritalStatus = await _maritalStatusRepository.GetMaritalStatusAsync(maritalStatusDto.MaritalStatusId);
             if (existingMaritalStatus == null)
-                throw new ArgumentException($"Marital status with ID {maritalStatusDto.MaritalStatusId} not found.");
+                throw new ArgumentException($"Marital status not found.");
 
             // Only check for duplicates if the value has changed
             bool isNameDuplicate = !string.Equals(existingMaritalStatus.MaritalStatusName, maritalStatusDto.MaritalStatusName, StringComparison.OrdinalIgnoreCase) &&

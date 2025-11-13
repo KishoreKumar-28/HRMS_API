@@ -1,4 +1,4 @@
-﻿using HRMS_Application.Interfaces.Auth;
+﻿using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Application.Services.UserOnboarding;

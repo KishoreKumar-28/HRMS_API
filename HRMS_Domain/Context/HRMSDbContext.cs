@@ -1,8 +1,6 @@
 ﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -12,7 +10,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -141,8 +139,6 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<IntervalsToken> IntervalsTokens { get; set; }
 
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
-
     public virtual DbSet<Interview> Interviews { get; set; }
 
     public virtual DbSet<InterviewMode> InterviewModes { get; set; }
@@ -263,6 +259,16 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -2847,9 +2853,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsOpenForEmployeeReferral).HasDefaultValue(false);
             entity.Property(e => e.IsOpenForInternalJobPost).HasDefaultValue(false);
             entity.Property(e => e.Location).HasMaxLength(255);
-            entity.Property(e => e.Mrfnumber)
-                .HasMaxLength(50)
-                .HasColumnName("MRFNumber");
+            entity.Property(e => e.MrfNumber).HasMaxLength(50);
             entity.Property(e => e.PayrollType).HasMaxLength(100);
             entity.Property(e => e.PositionName).HasMaxLength(200);
             entity.Property(e => e.Priority)

@@ -121,6 +121,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 DepartmentName = c.Department.DepartmentName,
                 StatusId = c.StatusId,
                 Status = c.Status?.StatusAction ?? string.Empty,
+                Reason=c.Reason,
                 EmployeeSource = c.EmployeeSource,
                 OverallStatusId=c.OverallStatusId,
                 OverallStatusName = c.OverallStatus?.StatusAction ?? string.Empty,
@@ -525,6 +526,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EditedByName = c.EditedByNavigation?.UserName,
                 StatusId=c.StatusId,
                 status = c.Status?.StatusAction ?? string.Empty,
+                Reason=c.Reason,
                 Interviews = c.Interviews?.Select(i => new InterviewDto
                 {
                     InterviewId = i.InterviewId,
@@ -574,6 +576,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             candidate.StatusId = request.StatusId;
             candidate.ApprovedBy = loggedInUserId;
+            candidate.Reason = request.Reason;
             candidate.EditedAt = DateTime.UtcNow;
             candidate.EditedBy = loggedInUserId;
 
@@ -703,9 +706,9 @@ namespace HRMS_Application.Services.TalentAcquisition
             };
         }
         public async Task<bool> UpdateCandidateOverallStatusAsync(
-      int loggedInUserId,
-      UpdateCandidateOverallStatusRequest request,
-      CancellationToken ct = default)
+          int loggedInUserId,
+          UpdateCandidateOverallStatusRequest request,
+          CancellationToken ct = default)
         {
             // Validate input
             if (request == null)

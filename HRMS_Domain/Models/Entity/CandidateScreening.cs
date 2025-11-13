@@ -85,6 +85,8 @@ public partial class CandidateScreening
 
     public int? OverallStatusId { get; set; }
 
+    public string? Reason { get; set; }
+
     public virtual User? ApprovedByNavigation { get; set; }
 
     public virtual Branch? Branch { get; set; }

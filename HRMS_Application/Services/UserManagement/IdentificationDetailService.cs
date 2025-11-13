@@ -44,6 +44,7 @@ namespace HRMS_Application.Services.UserManagement.Identification
                 ElectionCardNo = dto.ElectionCardNo,
                 RationCardNo = dto.RationCardNo,
                 NationalPopulationRegister = dto.NationalPopulationRegister,
+                IsAdharVerified=dto.IsAdharVerified,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
@@ -82,6 +83,7 @@ namespace HRMS_Application.Services.UserManagement.Identification
                 entity.ElectionCardNo,
                 entity.RationCardNo,
                 entity.NationalPopulationRegister,
+                entity.IsAdharVerified,
                 entity.CreatedAt,
                 entity.EditedAt,
                 entity.EditedBy,
@@ -102,6 +104,7 @@ namespace HRMS_Application.Services.UserManagement.Identification
             entity.ElectionCardNo = dto.ElectionCardNo;
             entity.RationCardNo = dto.RationCardNo;
             entity.NationalPopulationRegister = dto.NationalPopulationRegister;
+            entity.IsAdharVerified = dto.IsAdharVerified;
             entity.EditedBy = userId;
             entity.EditedAt = DateTime.UtcNow;
 
@@ -125,6 +128,7 @@ namespace HRMS_Application.Services.UserManagement.Identification
                 entity.ElectionCardNo,
                 entity.RationCardNo,
                 entity.NationalPopulationRegister,
+                entity.IsAdharVerified,
                 entity.CreatedAt,
                 entity.EditedAt,
                 entity.EditedBy,
@@ -173,6 +177,7 @@ namespace HRMS_Application.Services.UserManagement.Identification
                 entity.ElectionCardNo,
                 entity.RationCardNo,
                 entity.NationalPopulationRegister,
+                entity.IsAdharVerified,
                 entity.IsActive,
                 entity.CreatedAt,
                 entity.EditedAt,
@@ -204,6 +209,7 @@ namespace HRMS_Application.Services.UserManagement.Identification
                 entity.ElectionCardNo,
                 entity.RationCardNo,
                 entity.NationalPopulationRegister,
+                entity.IsAdharVerified,
                 entity.IsActive,
                 entity.CreatedAt,
                 entity.EditedAt,
@@ -272,6 +278,7 @@ namespace HRMS_Application.Services.UserManagement.Identification
                 ElectionCardNo = d.ElectionCardNo,
                 RationCardNo = d.RationCardNo,
                 NationalPopulationRegister = d.NationalPopulationRegister,
+                IsAdharVerified = d.IsAdharVerified,
                 CreatedAt = d.CreatedAt,
                 EditedAt = d.EditedAt,
                 CreatedByName = d.CreatedByNavigation?.UserName,

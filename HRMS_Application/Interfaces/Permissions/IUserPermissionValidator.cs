@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace HRMS_Application.Interfaces.Auth
+namespace HRMS_Application.Interfaces.Permissions
 {
     public interface IUserPermissionValidator
     {

@@ -1,4 +1,4 @@
-﻿using HRMS_Application.Interfaces.Auth;
+﻿using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
@@ -418,9 +418,10 @@ namespace HRMS_API.Controllers.UserManagement
                     pageSize,
                     ct);
 
-                return result == null || !result.Items.Any()
-                    ? NotFound("No driving data found for your account.")
-                    : Ok(result);
+                //return result == null || !result.Items.Any()
+                //    ? NotFound("No driving data found for your account.")
+                //    : Ok(result);
+                return Ok(result);
             }
             throw new InvalidOperationException("You do not have permission to view driving data of users.");
 
@@ -446,8 +447,8 @@ namespace HRMS_API.Controllers.UserManagement
                pageSize,
                ct);
 
-            if (result == null || !result.Items.Any())
-                return NotFound("No driving data found matching criteria.");
+            //if (result == null || !result.Items.Any())
+            //    return NotFound("No driving data found matching criteria.");
 
             return Ok(result);
         }

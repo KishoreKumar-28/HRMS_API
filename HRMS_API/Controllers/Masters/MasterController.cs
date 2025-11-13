@@ -2129,15 +2129,14 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddMenuTransaction(
-         [FromBody] List<MenuTransactionInDto> dtoList,
-         [FromHeader(Name = "CompanyId")] Guid companyId,
-         CancellationToken ct)
-            {
-            if (dtoList == null || dtoList.Count == 0)
+     [FromBody] MenuTransactionRequestDto request,
+     CancellationToken ct)
+        {
+            if (request == null || request.MenuTransactions == null || !request.MenuTransactions.Any())
                 return BadRequest("Invalid menu transaction data.");
 
-            if (companyId == Guid.Empty)
-                return BadRequest("CompanyId header is required.");
+            if (request.CompanyId == Guid.Empty)
+                return BadRequest("CompanyId must be provided in body.");
 
             var userId = _user.UserIdInt();
             if (userId <= 0)
@@ -2146,18 +2145,15 @@ namespace HRMS_API.Controllers.Masters
             if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
                 throw new SecurityException("You do not have permission.");
 
-            AppLogger.Info(
-                $"Adding menu transactions for CompanyId={companyId} by UserId={userId}. PayloadCount={dtoList.Count}"
-            );
+            AppLogger.Info($"Adding menu transactions for CompanyId={request.CompanyId} by UserId={userId}. PayloadCount={request.MenuTransactions.Count}");
 
-            await _masterService.AddMenuTransactionAsync(dtoList, userId, companyId, ct);
+            await _masterService.AddMenuTransactionAsync(request.MenuTransactions, userId, request.CompanyId, ct);
 
-            AppLogger.Info(
-                $"Menu transactions added successfully for CompanyId={companyId} by UserId={userId}"
-            );
+            AppLogger.Info($"Menu transactions added successfully for CompanyId={request.CompanyId} by UserId={userId}");
 
             return StatusCode(StatusCodes.Status201Created);
         }
+
 
         /// <summary>
         /// Update an existing menu transaction

@@ -19,6 +19,7 @@ using HRMS_Application.Interfaces.Master;
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.Metadata;
 using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Application.Interfaces.QuarterMasterService;
 using HRMS_Application.Interfaces.Reimbursement;
@@ -55,6 +56,7 @@ using HRMS_Application.Services.Masters;
 using HRMS_Application.Services.Metadata;
 using HRMS_Application.Services.MRF;
 using HRMS_Application.Services.Notifications;
+using HRMS_Application.Services.Permissions;
 using HRMS_Application.Services.QuarterlyGoalsReview;
 using HRMS_Application.Services.QuarterMasterService;
 using HRMS_Application.Services.Reimbursement;
@@ -96,6 +98,7 @@ using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using HRMS_Infrastructure.Interfaces.Master;
 using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.Notifications;
+using HRMS_Infrastructure.Interfaces.Permissions;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
 using HRMS_Infrastructure.Interfaces.QuarterMasterRepository;
 using HRMS_Infrastructure.Interfaces.Reimbursement;
@@ -135,6 +138,7 @@ using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.MRF;
 using HRMS_Infrastructure.Repository.Notifications;
+using HRMS_Infrastructure.Repository.Permissions;
 using HRMS_Infrastructure.Repository.Preoffer;
 using HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository;
 using HRMS_Infrastructure.Repository.QuarterMasterRepository;
@@ -396,7 +400,7 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IDashboardRepository, DashboardRepository>();
             services.AddScoped<IDashboardService, DashboardService>();
-
+            services.AddScoped<IAadharApprovalService, AadharApprovalService>();
             return services;
         }
 

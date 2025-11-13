@@ -1,5 +1,5 @@
-﻿using HRMS_Application.Interfaces.Auth;
-using HRMS_Application.Interfaces.Event;
+﻿using HRMS_Application.Interfaces.Event;
+using HRMS_Application.Interfaces.Permissions;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Events;
 using HRMS_Domain.Models.Entity;
@@ -311,7 +311,7 @@ namespace HRMS_Application.Services.Events
                 string? extraInfo = null;
 
                 if (!string.IsNullOrWhiteSpace(entity.Section) &&
-                    entity.Section.Contains("Wedding Anniversary", StringComparison.OrdinalIgnoreCase))
+                    entity.Section.Contains("Joining Anniversary", StringComparison.OrdinalIgnoreCase))
                 {
                     extraInfo = entity.ExtraInfo;
                 }

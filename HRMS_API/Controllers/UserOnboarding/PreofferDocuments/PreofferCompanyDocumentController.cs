@@ -1,4 +1,4 @@
-﻿using HRMS_Application.Interfaces.Auth;
+﻿using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Domain.Configuration;
@@ -56,7 +56,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// Allowed for Super Admins and HR roles only.
         /// </summary>
         [HttpPost("create")]
-        public async Task<IActionResult> CreateAsync([FromBody] PreofferCompanyDocumentCreateDto dto, CancellationToken ct)
+        public async Task<IActionResult> CreateAsync([FromBody] PreOffComDocCreateDto dto, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
@@ -81,12 +81,16 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             throw new ForbiddenException("You do not have permission to create Pre-offer company documents.");
         }
 
-        private async Task<IActionResult> CreateDocumentAsync(PreofferCompanyDocumentCreateDto dto, CancellationToken ct)
+        private async Task<IActionResult> CreateDocumentAsync(PreOffComDocCreateDto dto, CancellationToken ct)
         {
-            var result = await _preofferCompanyDocumentService.CreatePreofferCompanyDocumentAsync(dto, ct);
-            return result
-                ? StatusCode(StatusCodes.Status201Created, "Pre-offer company document created successfully.")
-                : StatusCode(StatusCodes.Status500InternalServerError, "Failed to create Pre-offer company document.");
+            foreach (var docId in dto.Ids)
+            {
+                PreofferCompanyDocumentCreateDto newDto=new PreofferCompanyDocumentCreateDto();
+                newDto.CompanyId = dto.CompanyId;
+                newDto.DocumentTypeId = docId;
+                var result = await _preofferCompanyDocumentService.CreatePreofferCompanyDocumentAsync(newDto, ct);
+            }
+            return StatusCode(StatusCodes.Status201Created, "Pre-offer company document created successfully.");
         }
 
         #endregion
@@ -98,7 +102,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// Allowed for Super Admins and HR roles only.
         /// </summary>
         [HttpPut("update")]
-        public async Task<IActionResult> UpdateAsync([FromBody] PreofferCompanyDocumentUpdateDto dto, CancellationToken ct)
+        public async Task<IActionResult> UpdateAsync([FromBody] PreofferUpdateInDto dto, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
@@ -121,9 +125,9 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             throw new ForbiddenException("You do not have permission to update Pre-offer Company Documents.");
         }
 
-        private async Task<IActionResult> UpdateDocumentAsync(PreofferCompanyDocumentUpdateDto dto, CancellationToken ct)
+        private async Task<IActionResult> UpdateDocumentAsync(PreofferUpdateInDto dto, CancellationToken ct)
         {
-            var result = await _preofferCompanyDocumentService.UpdatePreofferCompanyDocumentAsync(dto, ct);
+            var result = await _preofferCompanyDocumentService.UpdatePreofferCompanyDocument(dto, ct);
             return result
                 ? Ok("Pre-offer company document updated successfully.")
                 : StatusCode(StatusCodes.Status500InternalServerError, "Failed to update Pre-offer company document.");
@@ -201,8 +205,8 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         private async Task<IActionResult> GetByCompanyAsyncInternal(Guid companyId, CancellationToken ct)
         {
             var result = await _preofferCompanyDocumentService.GetPreofferCompanyDocumentsByCompanyIdAsync(companyId, ct);
-            if (result == null || !result.Any())
-                return NotFound("No Pre-offer company documents found for this company.");
+            //if (result == null || !result.Any())
+            //    return NotFound("No Pre-offer company documents found for this company.");
             return Ok(result);
         }
 
@@ -235,8 +239,8 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         private async Task<IActionResult> GetByCompanyWithMasterAsyncInternal(Guid companyId, CancellationToken ct)
         {
             var result = await _preofferCompanyDocumentService.GetPreofferCompanyDocumentsWithMasterAsync(companyId, ct);
-            if (result == null || !result.Any())
-                return NotFound("No Pre-offer company documents with master details found.");
+            //if (result == null || !result.Any())
+            //    return NotFound("No Pre-offer company documents with master details found.");
             return Ok(result);
         }
 
