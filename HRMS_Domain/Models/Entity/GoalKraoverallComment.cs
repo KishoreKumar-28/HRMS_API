@@ -25,11 +25,15 @@ public partial class GoalKraoverallComment
 
     public int QuarterlyReviewId { get; set; }
 
+    public int? RevieweeId { get; set; }
+
     public virtual ICollection<GoalKraoverallComment> InverseParentComment { get; set; } = new List<GoalKraoverallComment>();
 
     public virtual GoalKraoverallComment? ParentComment { get; set; }
 
     public virtual QuarterlyReview QuarterlyReview { get; set; } = null!;
+
+    public virtual User? Reviewee { get; set; }
 
     public virtual User User { get; set; } = null!;
 }

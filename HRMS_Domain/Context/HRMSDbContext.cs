@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +12,9 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
+
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -262,16 +263,6 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
-        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -1990,7 +1981,12 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.QuarterlyReviewId)
                 .HasConstraintName("fk_overall_quarterlyreview");
 
-            entity.HasOne(d => d.User).WithMany(p => p.GoalKraoverallComments)
+            entity.HasOne(d => d.Reviewee).WithMany(p => p.GoalKraoverallCommentReviewees)
+                .HasForeignKey(d => d.RevieweeId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_overall_reviewee");
+
+            entity.HasOne(d => d.User).WithMany(p => p.GoalKraoverallCommentUsers)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("fk_overall_user");
         });
@@ -4106,6 +4102,8 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
+
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {

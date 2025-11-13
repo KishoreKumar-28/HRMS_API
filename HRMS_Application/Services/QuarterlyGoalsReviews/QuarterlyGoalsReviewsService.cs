@@ -957,8 +957,9 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 QuarterlyReviewId = dto.QuarterlyReviewId,
                 CommentText = dto.CommentText,
                 UserId = userId,
+                RevieweeId = dto.RevieweeId,
                 IsActive = true,
-                CreatedBy = userId,
+                CreatedBy = userId,                
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -1044,13 +1045,13 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         }
 
         public async Task<PagedResult<ManagerGoalKraReviewGetDto>> GetManagerGoalKraReviewsAsync(
-    int managerId,
-    int quarterlyReviewId,
-    int? userId,
-    string? search,
-    int pageNumber,
-    int pageSize,
-    CancellationToken ct = default)
+            int managerId,
+            int quarterlyReviewId,
+            int? userId,
+            string? search,
+            int pageNumber,
+            int pageSize,
+            CancellationToken ct = default)
         {
             var (reviews, employees, kraReviews, overallComments, companyName, companyId) =
                 await _repo.GetManagerGoalKraReviewsAsync(managerId, quarterlyReviewId, userId, search, pageNumber, pageSize, ct);
@@ -1071,8 +1072,18 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             if (userId.HasValue && userId.Value > 0)
             {
                 var emp = employees.FirstOrDefault(e => e.UserId == userId.Value);
-                var empReviews = kraReviews.Where(r => r.Kra.UserId == userId.Value).ToList();
-                var empComments = overallComments.Where(c => c.UserId == userId.Value).ToList();
+                //var empReviews = kraReviews.Where(r => r.Kra.UserId == userId.Value).ToList();
+
+                var empReviews = kraReviews
+                    .Where(r => r.Kra.UserId == userId.Value)
+                    .ToList();
+
+                //var empComments = overallComments.Where(c => c.UserId == userId.Value).ToList();
+
+                var empComments = overallComments
+                    .Where(c => c.RevieweeId == userId.Value)
+                    .OrderBy(c => c.CreatedAt)
+                    .ToList();
 
                 if (emp == null)
                 {
@@ -1146,8 +1157,19 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             // Otherwise — list all employees under this manager
             var result = employees.Select(emp =>
             {
-                var empReviews = kraReviews.Where(r => r.Kra.UserId == emp.UserId).ToList();
-                var empComments = overallComments.Where(c => c.UserId == emp.UserId).ToList();
+                //var empReviews = kraReviews.Where(r => r.Kra.UserId == emp.UserId).ToList();
+                var empReviews = kraReviews
+                .Where(r => r.Kra.UserId == emp.UserId
+                && (r.EvaluationType == "Workforce" || r.EvaluationType == "Reporting Manager"))
+                .OrderBy(r => r.Kra.KraTitle)
+                .ThenBy(r => r.EvaluationType)
+                .ToList();
+
+                //var empComments = overallComments.Where(c => c.UserId == emp.UserId).ToList();
+
+                var empComments = overallComments
+                .Where(c => c.RevieweeId == emp.UserId)
+                .ToList();
 
                 string approveStatus;
                 if (!empReviews.Any())
