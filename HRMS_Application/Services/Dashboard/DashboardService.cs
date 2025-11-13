@@ -54,5 +54,19 @@ namespace HRMS_Application.Services.Dashboard
                 BillableVsNonBillable = monthlyBillableVsNonBillable
             };
         }
+
+        /// <inheritdoc/>
+        public async Task<YearlyDashboardComparisonDto> GetFilteredDashboardDataAsync(CurrentUserAccessor user, DashboardFilterRequestDto filter, CancellationToken ct)
+        {
+           return new YearlyDashboardComparisonDto
+            {
+                Year = filter.RequestedYear,
+                CurrentData = await _dashboardRepository.GetFilteredDashboardDataAsync(user.CompanyId(), filter.RequestedYear, ct),
+                YearCompared = filter.CompareWithYear,
+                ComparisonData = filter.CompareWithYear.HasValue
+                    ? await _dashboardRepository.GetFilteredDashboardDataAsync(user.CompanyId(), filter.CompareWithYear.Value, ct)
+                    : null
+            };
+        }
     }
 }

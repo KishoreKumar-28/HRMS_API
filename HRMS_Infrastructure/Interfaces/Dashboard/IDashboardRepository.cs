@@ -90,5 +90,14 @@ namespace HRMS_Infrastructure.Interfaces.Dashboard
         /// <param name="ct">Cancellation token.</param>
         /// <returns>A list of <see cref="MonthlyBillableVsNonBillableDto"/> objects.</returns>
         Task<List<MonthlyBillableVsNonBillableDto>> GetMonthlyBillableVsNonBillablesAsync(Guid companyId, CancellationToken ct);
+
+        /// <summary>
+        /// Gets the filtered dashboard data for the specified company and year.
+        /// </summary>
+        /// <param name="companyId">The unique identifier of the company.</param>
+        /// <param name="year">The year for which to retrieve the filtered dashboard data.</param>
+        /// <param name="ct">A cancellation token for the async operation.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result contains a list of <see cref="DashboardResponseDto"/> objects.</returns>
+        Task<DashboardResponseDto> GetFilteredDashboardDataAsync(Guid companyId, int year, CancellationToken ct);
     }
 }

@@ -50,6 +50,25 @@ namespace HRMS_API.Controllers.Dashboard
             var result = await _service.GetDashboardAsync(_user, ct);
             return Ok(result);
         }
-       
-    }
+
+        /// <summary>
+        /// Retrieves dashboard data filtered according to the specified criteria.
+        /// </summary>
+        /// <remarks>Returns a 200 OK response with the filtered dashboard data if the request is
+        /// authorized. Returns 401 Unauthorized if the user is not authenticated, or 403 Forbidden if the user does not
+        /// have permission to access the data.</remarks>
+        /// <param name="filter">The filter criteria to apply to the dashboard data. Must not be null.</param>
+        /// <param name="ct">A cancellation token that can be used to cancel the operation.</param>
+        /// <returns>An <see cref="IActionResult"/> containing the filtered dashboard data if successful; otherwise, an
+        /// appropriate error response.</returns>
+        [HttpPost("compare")]
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(DashboardResponseDto))]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> GetFilteredDashboardData([FromQuery] DashboardFilterRequestDto filter, CancellationToken ct)
+        {
+            var result = await _service.GetFilteredDashboardDataAsync(_user, filter, ct);
+            return Ok(result);
+
+        }
 }

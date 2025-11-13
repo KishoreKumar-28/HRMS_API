@@ -389,5 +389,11 @@ namespace HRMS_Infrastructure.Repository.Dashboard
 
             return await Task.FromResult(mockData);
         }
+
+        /// <inheritdoc />
+        public async Task<DashboardResponseDto> GetFilteredDashboardDataAsync(Guid companyId, int year, CancellationToken ct)
+        {
+            
+        }
     }
 }
