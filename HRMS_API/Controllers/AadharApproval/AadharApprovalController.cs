@@ -63,7 +63,7 @@ namespace HRMS_API.Controllers.AadharApproval
         /// <param name="ct">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>An <see cref="IActionResult"/> containing the OTP generation response.</returns>
 
-        [HttpGet("generate-otp")]
+        [HttpPost("generate-otp")]
         public async Task<IActionResult> GenerateOTP(string aadharNumber,CancellationToken ct)
         {
             var response = await _approvalService.GenerateOTP(aadharNumber,ct);
@@ -80,7 +80,7 @@ namespace HRMS_API.Controllers.AadharApproval
         /// <param name="ct">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>An <see cref="IActionResult"/> containing the OTP verification response.</returns>
 
-        [HttpGet("verify-otp")]
+        [HttpPost("verify-otp")]
         public async Task<IActionResult> VerifyOTP(string referenceId,string otp, CancellationToken ct)
         {
             var response = await _approvalService.VerifyOTP(referenceId, otp, ct);
