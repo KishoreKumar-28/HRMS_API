@@ -1,10 +1,10 @@
-﻿using HRMS_Application.Interfaces.Auth;
-using HRMS_Application.Interfaces.StatusService;
+﻿using HRMS_Application.Interfaces.StatusService;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using HRMS_Application.Interfaces.Permissions;
 
 namespace HRMS_API.Controllers.StatusServiceController
 {

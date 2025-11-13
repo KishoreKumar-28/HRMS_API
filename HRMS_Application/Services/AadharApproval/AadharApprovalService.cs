@@ -90,14 +90,55 @@ namespace HRMS_Application.Services.AadharApproval
                 { "x-api-version", apiVersion },
                 { "Authorization", response.Data.access_token }
             };
-                var result = await _apiClientHelper.SendRequestAsync<OTPResponse>(
+            //var result = await _apiClientHelper.SendRequestAsync<OTPResponse>(
+            //    otpUrl,
+            //    HttpMethod.Post,
+            //    requestBody,
+            //    otpHeaders,
+            //    ct
+            //);
+
+            ApiResponse<OTPResponse> result = null;
+            const int maxAttempts = 5;
+            const int delayBetweenAttemptsMs = 500; // adjust or remove as needed
+
+            for (int attempt = 1; attempt <= maxAttempts; attempt++)
+            {
+                ct.ThrowIfCancellationRequested();
+
+                result = await _apiClientHelper.SendRequestAsync<OTPResponse>(
                     otpUrl,
                     HttpMethod.Post,
                     requestBody,
                     otpHeaders,
                     ct
                 );
-                return result;
+
+                // If result or data is null, we treat it as unsuccessful and retry
+                if (result?.Data != null && result.Data.data.reference_id > 0)
+                {
+                    // success — return immediately
+                    return result;
+                }
+
+                // If this was the last attempt, break and return the latest result
+                if (attempt == maxAttempts)
+                    return result;
+
+                // Optional: small delay before retrying (honoring cancellation)
+                try
+                {
+                    await Task.Delay(delayBetweenAttemptsMs, ct);
+                }
+                catch (OperationCanceledException)
+                {
+                    // Cancellation requested while waiting; propagate
+                    throw;
+                }
+            }
+
+
+            return result;
             
         }
 

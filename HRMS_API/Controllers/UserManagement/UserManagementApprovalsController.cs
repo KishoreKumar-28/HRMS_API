@@ -1,6 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Approvals;
-using HRMS_Application.Interfaces.Auth;
 using HRMS_Application.Interfaces.Masters;
+using HRMS_Application.Interfaces.Permissions;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Approvals;
 using HRMS_Domain.Models.DTOs.UserManagement;

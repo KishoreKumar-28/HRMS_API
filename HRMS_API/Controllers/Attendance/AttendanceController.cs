@@ -243,14 +243,8 @@ namespace HRMS_API.Controllers.Attendance
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<ActionResult<PagedResult<LateEarlyReportDto>>> GetLateEarlyReport(
-       [FromQuery] DateOnly fromDate,
-       [FromQuery] DateOnly toDate,
-       [FromQuery] int? departmentId,
-       [FromQuery] int? designationId,
-       [FromBody] List<int>? employeeIds,
-       [FromQuery] int page = 1,
-       [FromQuery] int pageSize = 25,
-       CancellationToken ct = default)
+            [FromBody] AttendanceSummaryRequestDto req,
+            CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
             var canViewAll = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
@@ -258,11 +252,19 @@ namespace HRMS_API.Controllers.Attendance
             if (!canViewAll)
                 throw new SecurityException("You do not have permission to view this report.");
 
-            var result = await _svc.GetLateEarlyReportAsync(fromDate, toDate, _me, ct,
-                departmentId, designationId, employeeIds, page, pageSize);
+            // Ensure date defaults
+            var from = req.FromDate ?? DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
+            var to = req.ToDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
+
+            var result = await _svc.GetLateEarlyReportAsync(
+                from, to, _me, ct,
+                req.DepartmentId, req.DesignationId, req.EmployeeIds,
+                req.Page, req.PageSize
+            );
 
             return Ok(result);
         }
+
 
         /// <summary>
         /// Exports attendance data in multiple formats (XLS, XLSX, CSV, or PDF) 

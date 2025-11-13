@@ -47,7 +47,7 @@ namespace HRMS_Application.Services.TalentAcquisition
       CancellationToken ct = default)
         {
             var (allocations, totalCount) = await _repo.GetAllocationListAsync(
-                companyId, branchId, allocationId, mrfId, allocatedTo, isActive, pageNo, pageSize, searchText, ct); // ✅ pass searchText
+                companyId, branchId, allocationId, mrfId, allocatedTo, isActive, pageNo, pageSize, searchText, ct); 
 
             var result = allocations.Select(h => new HrallocationDto
             {
@@ -296,7 +296,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                     IsActive = a.IsActive,
 
                     // 🔹 Basic MRF Info
-                    Mrfnumber = a.Mrf.Mrfnumber,
+                    MrfNumber = a.Mrf.MrfNumber,
                     ReqDate = a.Mrf.ReqDate,
                     PositionName = a.Mrf.PositionName,
                     NoOfPositions = a.Mrf.NoOfPositions,

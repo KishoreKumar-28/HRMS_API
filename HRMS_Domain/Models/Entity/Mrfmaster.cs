@@ -33,7 +33,7 @@ public partial class Mrfmaster
 
     public bool IsActive { get; set; }
 
-    public string? Mrfnumber { get; set; }
+    public string? MrfNumber { get; set; }
 
     public Guid? CompanyId { get; set; }
 

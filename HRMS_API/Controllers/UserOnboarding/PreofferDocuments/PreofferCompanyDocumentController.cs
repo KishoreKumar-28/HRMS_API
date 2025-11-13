@@ -1,4 +1,4 @@
-﻿using HRMS_Application.Interfaces.Auth;
+﻿using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Domain.Configuration;
@@ -102,7 +102,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// Allowed for Super Admins and HR roles only.
         /// </summary>
         [HttpPut("update")]
-        public async Task<IActionResult> UpdateAsync([FromBody] PreofferCompanyDocumentUpdateDto dto, CancellationToken ct)
+        public async Task<IActionResult> UpdateAsync([FromBody] PreofferUpdateInDto dto, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
@@ -125,9 +125,9 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             throw new ForbiddenException("You do not have permission to update Pre-offer Company Documents.");
         }
 
-        private async Task<IActionResult> UpdateDocumentAsync(PreofferCompanyDocumentUpdateDto dto, CancellationToken ct)
+        private async Task<IActionResult> UpdateDocumentAsync(PreofferUpdateInDto dto, CancellationToken ct)
         {
-            var result = await _preofferCompanyDocumentService.UpdatePreofferCompanyDocumentAsync(dto, ct);
+            var result = await _preofferCompanyDocumentService.UpdatePreofferCompanyDocument(dto, ct);
             return result
                 ? Ok("Pre-offer company document updated successfully.")
                 : StatusCode(StatusCodes.Status500InternalServerError, "Failed to update Pre-offer company document.");

@@ -102,6 +102,26 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         TimeOnly? CheckIn,
         TimeOnly? CheckOut,
         string Status);
+    public class LateEarlyReportRawDto
+    {
+        public int UserId { get; set; }
+        public string EmployeeCode { get; set; } = string.Empty;
+        public string EmployeeName { get; set; } = string.Empty;
+        public DateTime AttendanceDate { get; set; }
+        public TimeSpan CheckInTime { get; set; }
+        public TimeSpan CheckOutTime { get; set; }
+        public decimal WorkingHours { get; set; }
+        public string AttendanceStatus { get; set; } = string.Empty;
+        public bool IsLate { get; set; }
+        public bool IsEarly { get; set; }
+        public string? LateBy { get; set; }
+        public string? LeftEarlyBy { get; set; }
+        public string? RegularizationStatus { get; set; }
+        public string? RegularizationReason { get; set; }
+        public string DepartmentName { get; set; } = string.Empty;
+        public string DesignationName { get; set; } = string.Empty;
+        public string DivisionName { get; set; } = string.Empty;
+    }
     public record LateEarlyReportDto(
         int UserId,
         string EmployeeCode,
@@ -117,8 +137,9 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         string? LeftEarlyBy,
         string? RegularizationStatus,
         string? RegularizationReason,
-        int DepartmentId,
-        int DesignationId
+        string DepartmentName,
+        string DesignationName,
+        string DivisionName
     );
     public class EmployeeAttendanceGroupDto
     {

@@ -1,5 +1,5 @@
 ﻿using System.Security;
-using HRMS_Application.Interfaces.Auth;
+using HRMS_Application.Interfaces.Permissions;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Utilities.JWT;
@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
-namespace HRMS_API.Controllers.Auth
+namespace HRMS_API.Controllers.Permission
 {
     /// <summary>
     /// Controller responsible for managing <b>Permissions</b> and <b>Role-Permission assignments</b>.
