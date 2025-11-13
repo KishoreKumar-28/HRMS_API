@@ -39,7 +39,7 @@ namespace HRMS_Infrastructure.Interfaces.Permissions
 
         #region ===== ROLE-PERMISSION ASSIGNMENTS =====
 
-        Task<List<Role>> GetAllRolesAsync(CancellationToken ct);
+        Task<List<Role>> GetRolesByCompanyAsync(Guid companyId, CancellationToken ct);
 
         Task<List<RolePermission>> GetAllRolePermissionsAsync(CancellationToken ct);
 

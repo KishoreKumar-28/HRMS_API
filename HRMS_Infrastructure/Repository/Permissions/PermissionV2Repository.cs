@@ -194,11 +194,16 @@ namespace HRMS_Infrastructure.Repository.Permissions
 
         #region ===== ROLE PERMISSIONS =====
 
-        public async Task<List<Role>> GetAllRolesAsync(CancellationToken ct)
+        /// <summary>
+        /// Returns all active roles for the specified company.
+        /// </summary>
+        public async Task<List<Role>> GetRolesByCompanyAsync(Guid companyId, CancellationToken ct)
         {
+            AppLogger.Info($"[PermissionV2Repo] Fetching roles for Company={companyId}");
+
             return await _db.Roles
                 .AsNoTracking()
-                .Where(r => r.IsActive)
+                .Where(r => r.IsActive && r.CompanyId == companyId)
                 .OrderBy(r => r.RoleName)
                 .ToListAsync(ct);
         }
