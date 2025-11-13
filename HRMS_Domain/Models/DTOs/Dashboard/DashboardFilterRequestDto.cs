@@ -8,11 +8,11 @@
         /// <summary>
         /// Gets or sets the year for which dashboard data is requested.
         /// </summary>
-        public int Year { get; set; }
+        public int RequestedYear { get; set; }
 
         /// <summary>
         /// Gets or sets the year to compare with, if applicable.
         /// </summary>
-        public int? CompareWith { get; set; }
+        public int? CompareWithYear { get; set; }
     }
 }
