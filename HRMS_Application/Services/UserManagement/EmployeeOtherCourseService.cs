@@ -128,12 +128,10 @@ namespace HRMS_Application.Services.UserManagement
 
 
         public async Task<bool> CreateEmployeeOtherCourseAsync(
-       EmployeeOtherCourseInDto dto,
-       int loggedInUserId,
-       CancellationToken ct = default)
+     EmployeeOtherCourseInDto dto,
+     int loggedInUserId,
+     CancellationToken ct = default)
         {
-            
-
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
@@ -144,21 +142,40 @@ namespace HRMS_Application.Services.UserManagement
                 .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
                 ?? throw new InvalidOperationException("Pending status not found.");
 
-            // Deactivate existing active records
+            // Fetch all existing active records for this user
             var existingRecords = await _context.EmployeeOtherCourses
                 .Where(c => c.UserId == effectiveUserId && c.IsActive==true)
                 .ToListAsync(ct);
 
-            foreach (var record in existingRecords)
+            if (dto.IsEmployeeOtherCourse)
             {
-                record.IsActive = false;
-                record.EditedBy = loggedInUserId;
-                record.EditedAt = DateTime.UtcNow;
+                // ✅ Case 1: User selected "Yes"
+                // Deactivate any existing "No" records
+                var noRecords = existingRecords.Where(r => (bool)!r.IsOtherCourse).ToList();
+                foreach (var rec in noRecords)
+                {
+                    rec.IsActive = false;
+                    rec.EditedBy = loggedInUserId;
+                    rec.EditedAt = DateTime.UtcNow;
+                }
+
+                // Do NOT deactivate existing “Yes” records — they can coexist
+            }
+            else
+            {
+                // ❌ Case 2: User selected "No"
+                // Deactivate all existing records (both Yes & No)
+                foreach (var record in existingRecords)
+                {
+                    record.IsActive = false;
+                    record.EditedBy = loggedInUserId;
+                    record.EditedAt = DateTime.UtcNow;
+                }
             }
 
             await _context.SaveChangesAsync(ct);
 
-            // Create new entry
+            // 🆕 Create new record
             var entity = new EmployeeOtherCourse
             {
                 UserId = effectiveUserId,
@@ -175,7 +192,7 @@ namespace HRMS_Application.Services.UserManagement
 
             await _employeeOtherCourseRepo.AddAsync(entity, ct);
 
-            // Audit Log
+            // 📝 Audit Log
             var auditData = new
             {
                 entity.CourseId,
@@ -205,14 +222,14 @@ namespace HRMS_Application.Services.UserManagement
             entity.ReasonId = reasonId;
             await _employeeOtherCourseRepo.UpdateAsync(entity, ct);
 
-            // Fetch created by user details
+            // Get creator details
             var createdByUser = await _userRepo.GetUserByIdAsync(loggedInUserId, ct)
                 ?? throw new KeyNotFoundException("Creator user not found.");
 
             var companyId = createdByUser.CompanyId;
             var branchId = createdByUser.BranchId;
 
-            // Fetch HR user ids -> FIXED
+            // Notify HR users
             var hrUserIds = await _user.GetHrUserIdsAsync(companyId, ct);
 
             if (hrUserIds != null && hrUserIds.Any())
@@ -221,7 +238,7 @@ namespace HRMS_Application.Services.UserManagement
                     companyId,
                     branchId,
                     ModuleConstants.UserManagement,
-                    ModuleConstants.EmployeeOtherCourse,      
+                    ModuleConstants.EmployeeOtherCourse,
                     hrUserIds,
                     "New Employee Other Course Submitted",
                     $"{createdByUser.UserName} has submitted other course details for HR review.",
@@ -236,10 +253,8 @@ namespace HRMS_Application.Services.UserManagement
                 AppLogger.Warn("[CreateEmployeeOtherCourseAsync] No HR users found for notification.");
             }
 
-           
             return true;
         }
-
 
 
         public async Task<bool> UpdateEmployeeOtherCourseAsync(
