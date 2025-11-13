@@ -400,6 +400,50 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             return Ok(result);
         }
 
+        #region Manager review kra and comment
+
+        /// <summary>
+        /// Allows a manager to submit ratings, summary comments, and reply comments
+        /// for employee KRA (Key Result Area) reviews within a specific quarterly review cycle.
+        /// Additionally, the manager can provide an overall reply comment for the employee's
+        /// performance in that review cycle.
+        /// </summary>
+        /// <param name="dto">
+        /// Contains the list of individual KRA review ratings, comments, and optional overall comment
+        /// for a specific employee under review.
+        /// </param>
+        /// <param name="ct">Cancellation token for the async operation.</param>
+        /// <returns>
+        /// Returns a success message upon successful submission of the manager’s KRA review and comments.
+        /// </returns>
+        [HttpPost("manager/kra-reviews/reply")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> AddManagerKraAndOverallReplyAsync([FromBody] ManagerKraReviewBulkDto dto, CancellationToken ct = default)
+        {
+            int managerId = _user.UserIdInt();
+            if (managerId <= 0)
+                return Unauthorized(new { message = "Invalid or missing user identity." });
+
+            if (dto == null || dto.Reviews == null || dto.Reviews.Count == 0)
+                return BadRequest(new { message = "At least one KRA review must be provided." });
+
+            await _service.AddManagerKraAndOverallReplyAsync(dto, managerId, ct);
+
+            return Ok(new
+            {
+                message = "Manager review and comments submitted successfully.",
+                dto.QuarterlyReviewId,
+                dto.EmployeeId,
+                submittedBy = managerId
+            });
+        }
+
+        #endregion
+
 
         #endregion
 
