@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Folder Include="Context\" />
+    <Folder Include="Models\DTOs\Permissions\" />
   </ItemGroup>
 
   <ItemGroup>
