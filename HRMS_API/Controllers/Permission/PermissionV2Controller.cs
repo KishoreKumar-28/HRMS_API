@@ -94,7 +94,7 @@ namespace HRMS_API.Controllers.Permission
         /// </summary>
         [HttpPost("roles-assign")]
         [ProducesResponseType(StatusCodes.Status200OK)]
-        public async Task<ActionResult> SaveModuleRolePermissions(
+        public async Task<IActionResult> SaveModuleRolePermissions(
             [FromBody] IEnumerable<ModuleRolePermissionSaveDto> dtos,
             CancellationToken ct)
         {
