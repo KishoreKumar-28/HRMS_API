@@ -162,7 +162,6 @@ namespace HRMS_Infrastructure.Repository.Masters
                 entity.GradeCode = dto.GradeCode.Trim();
                 entity.GradeName = dto.GradeName.Trim();
                 entity.Description = dto.Description;
-                entity.CompanyId = dto.CompanyId;
                 entity.IsActive = dto.IsActive;
                 entity.EditedBy = dto.EditedBy;
                 entity.UpdatedAt = DateTime.UtcNow;
