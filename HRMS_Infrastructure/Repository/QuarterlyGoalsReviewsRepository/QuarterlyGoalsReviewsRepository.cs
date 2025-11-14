@@ -224,21 +224,31 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
 
         public async Task UpdateGoalKrasBulkAsync(IEnumerable<GoalKra> kras, CancellationToken ct = default)
         {
-            foreach (var entry in _context.ChangeTracker.Entries().ToList())
-                entry.State = EntityState.Detached;
+            await using var transaction = await _context.Database.BeginTransactionAsync(ct);
 
-            foreach (var kra in kras)
+            try
             {
-                kra.Goal = null!;
-                kra.Status = null!;
-                kra.User = null!;
-                kra.CreatedByNavigation = null!;
-                kra.EditedByNavigation = null!;
-                kra.GoalKrareviews = null!;
-            }
+                foreach (var kra in kras)
+                {
+                    var existing = await _context.GoalKras
+                        .FirstOrDefaultAsync(x => x.Kraid == kra.Kraid, ct);
 
-            _context.GoalKras.UpdateRange(kras);
-            await _context.SaveChangesAsync(ct);
+                    if (existing == null)
+                        continue;
+
+                    existing.StatusId = kra.StatusId;
+                    existing.EditedBy = kra.EditedBy;
+                    existing.EditedAt = kra.EditedAt;
+                }
+
+                await _context.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+            }
+            catch
+            {
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
         
 
