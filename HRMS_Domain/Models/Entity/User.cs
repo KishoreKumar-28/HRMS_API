@@ -293,7 +293,9 @@ public partial class User
 
     public virtual ICollection<GoalKra> GoalKraUsers { get; set; } = new List<GoalKra>();
 
-    public virtual ICollection<GoalKraoverallComment> GoalKraoverallComments { get; set; } = new List<GoalKraoverallComment>();
+    public virtual ICollection<GoalKraoverallComment> GoalKraoverallCommentReviewees { get; set; } = new List<GoalKraoverallComment>();
+
+    public virtual ICollection<GoalKraoverallComment> GoalKraoverallCommentUsers { get; set; } = new List<GoalKraoverallComment>();
 
     public virtual ICollection<GoalKrareviewComment> GoalKrareviewComments { get; set; } = new List<GoalKrareviewComment>();
 

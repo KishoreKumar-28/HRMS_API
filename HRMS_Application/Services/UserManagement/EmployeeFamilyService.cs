@@ -196,10 +196,6 @@ namespace HRMS_Application.Services.UserManagement
             return true;
         }
 
-
-
-
-
         public async Task<bool> UpdateEmployeeFamilyAsync(
       EmployeeFamilyUpdateDto dto,
       int loggedInUserId,
@@ -440,7 +436,7 @@ namespace HRMS_Application.Services.UserManagement
 
             family.ReasonId = auditId;
 
-            await _repo.UpdateAsync(family, ct);
+            await _repo.UpdateEmployeeFamilyStatus(family.FamilyId, newStatus.StatusId, userId, ct);
 
             // User who owns the record
             var familyOwner = await _userRepo.GetUserByIdAsync(family.UserId, ct)

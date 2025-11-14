@@ -266,7 +266,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IShiftChangeRequestRepo, ShiftChangeRequestRepository>();
             services.AddScoped<IHrmsAppMetadataRepository, HrMsAppMetadataRepository>();
             services.AddScoped<IHrMsAppMetadataService, HrMsAppMetadataService>();
-
+           
             services.AddScoped<ICertificateReimbursementRepository, CertificateReimbursementRepository>();
             services.AddScoped<ICertificateReimbursementService, CertificateReimbursementService>();
             services.AddScoped<IIdCardTypeService, IdCardTypeService>();
@@ -294,6 +294,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<ILeaveTransactionService, LeaveTransactionService>();
             services.AddScoped<IPermissionService, PermissionService>();
             services.AddScoped<IPermissionRepository, PermissionRepository>();
+            services.AddScoped<IPermissionV2Repository, PermissionV2Repository>();
+            services.AddScoped<IPermissionV2Service, PermissionV2Service>();
+            services.AddScoped<IPermissionModuleRepository, PermissionModuleRepository>();
+            services.AddScoped<IPermissionModuleService, PermissionModuleService>();
             services.AddScoped<IInterviewService, InterviewService>();
             services.AddScoped<IInterviewRepository, InterviewRepository>();
             services.AddScoped<InterviewModeData, InterviewModeService>();
@@ -395,6 +399,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IDashboardRepository, DashboardRepository>();
             services.AddScoped<IDashboardService, DashboardService>();
             services.AddScoped<IAadharApprovalService, AadharApprovalService>();
+            services.AddScoped<IPreOfferMasterService, PreOfferMasterService>();
+            services.AddScoped<IPreOfferMasterRepo, PreOfferMasterRepo>();
             return services;
         }
 
