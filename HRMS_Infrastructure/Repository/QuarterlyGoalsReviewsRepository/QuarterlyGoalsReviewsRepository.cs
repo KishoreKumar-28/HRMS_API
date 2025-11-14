@@ -623,7 +623,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                 .AnyAsync(r => r.QuarterlyReviewId == quarterlyReviewId
                             && r.Kra.UserId == userId
                             && r.ReviewerId == userId
-                            && r.EvaluationType == "Workforce"
+                            && r.EvaluationType == TableConstants.Workforce
                             && r.IsActive == true, ct);
 
             IQueryable<GoalKrareview> query;
@@ -642,9 +642,9 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                                 && r.IsActive == true
                                 && (
                                     // his own self review
-                                    (r.Kra.UserId == userId && r.ReviewerId == userId && r.EvaluationType == "Workforce")
+                                    (r.Kra.UserId == userId && r.ReviewerId == userId && r.EvaluationType == TableConstants.Workforce)
                                     // his manager’s review on him
-                                    || (r.Kra.UserId == userId && r.EvaluationType == "Reporting Manager")
+                                    || (r.Kra.UserId == userId && r.EvaluationType == TableConstants.ReportingManager)
                                 ));
             }
             else
@@ -660,7 +660,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                     .Where(r => r.QuarterlyReviewId == quarterlyReviewId
                                 && r.IsActive == true
                                 && r.ReviewerId == userId
-                                && r.EvaluationType == "Reporting Manager");
+                                && r.EvaluationType == TableConstants.ReportingManager);
             }
 
             var reviews = await query.OrderBy(r => r.Kra.KraTitle).ToListAsync(ct);
@@ -671,7 +671,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
             if (isSelfReview)
             {
                 var managerReviewerIds = reviews
-                    .Where(r => r.EvaluationType == "Reporting Manager")
+                    .Where(r => r.EvaluationType == TableConstants.ReportingManager)
                     .Select(r => r.ReviewerId)
                     .Distinct()
                     .ToList();
