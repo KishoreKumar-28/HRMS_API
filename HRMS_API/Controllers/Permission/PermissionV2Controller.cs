@@ -20,6 +20,12 @@ namespace HRMS_API.Controllers.Permission
         private readonly IPermissionV2Service _svc;
         private readonly CurrentUserAccessor _me;
         private readonly PermissionSettings _permissions;
+        /// <summary>  
+        /// Initializes a new instance of the <see cref="PermissionV2Controller"/> class.  
+        /// </summary>  
+        /// <param name="svc">The service for managing permissions.</param>  
+        /// <param name="me">The current user accessor.</param>  
+        /// <param name="permissions">The permission settings.</param>  
 
         public PermissionV2Controller(
             IPermissionV2Service svc,
@@ -83,21 +89,35 @@ namespace HRMS_API.Controllers.Permission
 
 
         /// <summary>
-        /// Saves role-permission mappings under a specific module.
+        /// Bulk saves role-permission mappings across multiple modules.
+        /// Each module is processed in its own transaction.
         /// </summary>
         [HttpPost("roles-assign")]
         [ProducesResponseType(StatusCodes.Status200OK)]
-        public async Task<ActionResult> SaveModuleRolePermissions([FromBody] ModuleRolePermissionSaveDto dto, CancellationToken ct)
+        public async Task<ActionResult> SaveModuleRolePermissions(
+            [FromBody] IEnumerable<ModuleRolePermissionSaveDto> dtos,
+            CancellationToken ct)
         {
             var uid = _me.UserIdInt();
+
             if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to manage role-permission assignments.");
 
-            AppLogger.Info($"[PermissionsV2] SaveModuleRolePermissions | User={uid}, Module={dto.ModuleId}");
-            var count = await _svc.SaveModuleRolePermissionsAsync(dto, uid, ct);
+            if (dtos == null || !dtos.Any())
+                return BadRequest("Module role-permission payload cannot be empty.");
 
-            return Ok(new { message = "Role-permission mappings saved successfully.", updatedCount = count });
+            AppLogger.Info($"[PermissionsV2] Bulk SaveModuleRolePermissions | User={uid}, Modules={dtos.Count()}");
+
+            var totalCount = await _svc.SaveMultipleModuleRolePermissionsAsync(dtos, uid, ct);
+
+            return Ok(new
+            {
+                message = "Role-permission mappings saved successfully for all modules.",
+                modulesProcessed = dtos.Count(),
+                totalAssignments = totalCount
+            });
         }
+
 
         #endregion
 

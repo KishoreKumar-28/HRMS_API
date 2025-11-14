@@ -44,7 +44,6 @@ namespace HRMS_Infrastructure.Interfaces.Permissions
         Task<List<RolePermission>> GetAllRolePermissionsAsync(CancellationToken ct);
 
         Task<int> SaveModuleRolePermissionsAsync(ModuleRolePermissionSaveDto dto, int userId, CancellationToken ct);
-
         #endregion
     }
 }

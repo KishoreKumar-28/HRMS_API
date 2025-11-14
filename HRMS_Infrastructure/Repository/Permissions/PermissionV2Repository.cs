@@ -217,10 +217,12 @@ namespace HRMS_Infrastructure.Repository.Permissions
                 .ToListAsync(ct);
         }
 
+        /// <summary>
+        /// Bulk saves role-permission mappings for a single module.
+        /// All existing mappings under the module are replaced with the new set.
+        /// </summary>
         public async Task<int> SaveModuleRolePermissionsAsync(ModuleRolePermissionSaveDto dto, int userId, CancellationToken ct)
         {
-            AppLogger.Info($"[PermissionV2Repo] Saving module role-permission mappings | Module={dto.ModuleId}, User={userId}");
-
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             try
             {
@@ -237,38 +239,37 @@ namespace HRMS_Infrastructure.Repository.Permissions
                 {
                     _db.RolePermissions.RemoveRange(existing);
                     await _audit.AddAsync("ModuleRolePermissions", dto.ModuleId.ToString(),
-                        new { OldCount = existing.Count }, null, "[DELETE-OLD] RolePermissions", userId, ct);
+                        new { OldCount = existing.Count }, null,
+                        "[DELETE-OLD] RolePermissions", userId, ct);
                 }
 
-                int count = 0;
-                foreach (var role in dto.Roles)
-                {
-                    foreach (var pid in role.PermissionIds)
+                var newMappings = dto.Roles
+                    .SelectMany(role => role.PermissionIds.Select(pid => new RolePermission
                     {
-                        _db.RolePermissions.Add(new RolePermission
-                        {
-                            RoleId = role.RoleId,
-                            PermissionId = pid,
-                            IsActive = true,
-                            CreatedBy = userId,
-                            CreatedAt = DateTime.UtcNow
-                        });
-                        count++;
-                    }
-                }
+                        RoleId = role.RoleId,
+                        PermissionId = pid,
+                        IsActive = true,
+                        CreatedBy = userId,
+                        CreatedAt = DateTime.UtcNow
+                    }))
+                    .ToList();
+
+                if (newMappings.Count > 0)
+                    await _db.RolePermissions.AddRangeAsync(newMappings, ct);
 
                 await _db.SaveChangesAsync(ct);
 
                 await _audit.AddAsync("ModuleRolePermissions", dto.ModuleId.ToString(),
-                    null, new { NewCount = count },
+                    null, new { NewCount = newMappings.Count },
                     "[ASSIGN] Role-Permissions", userId, ct);
 
                 await tx.CommitAsync(ct);
-                return count;
+                return newMappings.Count;
             }
-            catch
+            catch (Exception ex)
             {
                 await tx.RollbackAsync(ct);
+                AppLogger.Error($"[PermissionV2Repo] Transaction rollback | Module={dto.ModuleId} | Error={ex.Message}");
                 throw;
             }
         }

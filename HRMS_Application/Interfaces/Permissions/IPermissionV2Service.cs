@@ -12,8 +12,8 @@ namespace HRMS_Application.Interfaces.Permissions
         Task<IEnumerable<ModulePermissionListDto>> GetModulePermissionListAsync(int userId, CancellationToken ct);
         Task<IEnumerable<ModuleRolePermissionDto>> GetModuleRolePermissionsAsync(
             int userId, Guid companyId, CancellationToken ct);
-        Task<int> SaveModuleRolePermissionsAsync(ModuleRolePermissionSaveDto dto, int userId, CancellationToken ct);
-
+        Task<int> SaveMultipleModuleRolePermissionsAsync(
+                    IEnumerable<ModuleRolePermissionSaveDto> dtos, int userId, CancellationToken ct);
         // ===== PERMISSIONS CRUD =====
         Task<(IEnumerable<PermissionV2Dto> items, int total)> GetPermissionsPagedAsync(
             string? search,

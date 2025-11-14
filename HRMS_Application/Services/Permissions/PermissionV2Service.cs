@@ -140,7 +140,23 @@ namespace HRMS_Application.Services.Permissions
                 }).ToList()
             });
         }
-        public async Task<int> SaveModuleRolePermissionsAsync(ModuleRolePermissionSaveDto dto, int userId, CancellationToken ct)
-            => await _repo.SaveModuleRolePermissionsAsync(dto, userId, ct);
+        public async Task<int> SaveMultipleModuleRolePermissionsAsync(
+            IEnumerable<ModuleRolePermissionSaveDto> dtos, int userId, CancellationToken ct)
+        {
+            if (dtos == null || !dtos.Any())
+                return 0;
+
+            int totalCount = 0;
+
+            foreach (var dto in dtos)
+            {
+                AppLogger.Info($"[PermissionV2Service] Processing Module={dto.ModuleId} | User={userId}");
+                totalCount += await _repo.SaveModuleRolePermissionsAsync(dto, userId, ct);
+            }
+
+            AppLogger.Info($"[PermissionV2Service] Bulk Save Completed | User={userId}, Modules={dtos.Count()}, Total={totalCount}");
+            return totalCount;
+        }
+
     }
 }
