@@ -266,8 +266,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IShiftChangeRequestRepo, ShiftChangeRequestRepository>();
             services.AddScoped<IHrmsAppMetadataRepository, HrMsAppMetadataRepository>();
             services.AddScoped<IHrMsAppMetadataService, HrMsAppMetadataService>();
-            services.AddScoped<IPreOfferMasterService, PreOfferMasterService>();
-            services.AddScoped<IPreOfferMasterRepo, PreOfferMasterRepo>();
+           
             services.AddScoped<ICertificateReimbursementRepository, CertificateReimbursementRepository>();
             services.AddScoped<ICertificateReimbursementService, CertificateReimbursementService>();
             services.AddScoped<IIdCardTypeService, IdCardTypeService>();
@@ -396,6 +395,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IDashboardRepository, DashboardRepository>();
             services.AddScoped<IDashboardService, DashboardService>();
             services.AddScoped<IAadharApprovalService, AadharApprovalService>();
+            services.AddScoped<IPreOfferMasterService, PreOfferMasterService>();
+            services.AddScoped<IPreOfferMasterRepo, PreOfferMasterRepo>();
             return services;
         }
 

@@ -69,7 +69,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 IsActive = true,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
-                CompanyId = companyId // ✅ New field
+                CompanyId = companyId 
             };
 
             await _repository.AddAsync(newPanel, ct);

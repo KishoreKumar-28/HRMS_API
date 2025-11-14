@@ -56,11 +56,11 @@ namespace HRMS_Application.Services.UserManagement
             var (entities, _) = await _employeeOtherCourseRepo.GetEmployeeOtherCoursesAsync(
                 userId, isActive, pageNo, pageSize, companyId, branchId, ct);
 
-            
-            entities = entities.Where(c => c.IsActive==true).ToList();
+
+            entities = entities.Where(c => c.IsActive == true).ToList();
 
 
-          
+
             entities = entities.Where(c =>
                 (!string.IsNullOrWhiteSpace(c.Qualification)) ||
                 (!string.IsNullOrWhiteSpace(c.Institute)) ||
@@ -69,17 +69,17 @@ namespace HRMS_Application.Services.UserManagement
             ).ToList();
 
 
-            
+
             if (userId.HasValue)
                 entities = entities.Where(c => c.UserId == userId.Value).ToList();
             else
                 entities = entities.Where(c => c.UserId == loggedInUserId).ToList();
 
-           
+
             if (employeeOtherCourseId.HasValue)
                 entities = entities.Where(c => c.CourseId == employeeOtherCourseId.Value).ToList();
 
-           
+
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 string lower = searchText.Trim().ToLower();
@@ -128,9 +128,9 @@ namespace HRMS_Application.Services.UserManagement
 
 
         public async Task<bool> CreateEmployeeOtherCourseAsync(
-     EmployeeOtherCourseInDto dto,
-     int loggedInUserId,
-     CancellationToken ct = default)
+         EmployeeOtherCourseInDto dto,
+         int loggedInUserId,
+         CancellationToken ct = default)
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
@@ -144,12 +144,12 @@ namespace HRMS_Application.Services.UserManagement
 
             // Fetch all existing active records for this user
             var existingRecords = await _context.EmployeeOtherCourses
-                .Where(c => c.UserId == effectiveUserId && c.IsActive==true)
+                .Where(c => c.UserId == effectiveUserId && c.IsActive == true)
                 .ToListAsync(ct);
 
             if (dto.IsEmployeeOtherCourse)
             {
-                // ✅ Case 1: User selected "Yes"
+
                 // Deactivate any existing "No" records
                 var noRecords = existingRecords.Where(r => (bool)!r.IsOtherCourse).ToList();
                 foreach (var rec in noRecords)
@@ -163,7 +163,7 @@ namespace HRMS_Application.Services.UserManagement
             }
             else
             {
-                // ❌ Case 2: User selected "No"
+
                 // Deactivate all existing records (both Yes & No)
                 foreach (var record in existingRecords)
                 {
@@ -175,7 +175,7 @@ namespace HRMS_Application.Services.UserManagement
 
             await _context.SaveChangesAsync(ct);
 
-            // 🆕 Create new record
+
             var entity = new EmployeeOtherCourse
             {
                 UserId = effectiveUserId,
@@ -192,7 +192,7 @@ namespace HRMS_Application.Services.UserManagement
 
             await _employeeOtherCourseRepo.AddAsync(entity, ct);
 
-            // 📝 Audit Log
+
             var auditData = new
             {
                 entity.CourseId,
@@ -262,10 +262,8 @@ namespace HRMS_Application.Services.UserManagement
      int loggedInUserId,
      CancellationToken ct = default)
         {
-           
-
             if (dto == null)
-                throw new ArgumentNullException(nameof(dto));
+            throw new ArgumentNullException(nameof(dto));
 
             var status = await _context.Statuses
                 .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
@@ -366,7 +364,7 @@ namespace HRMS_Application.Services.UserManagement
                     "[UpdateEmployeeOtherCourseAsync] No HR users found for notification.");
             }
 
-          
+
             return true;
         }
 
@@ -405,10 +403,10 @@ namespace HRMS_Application.Services.UserManagement
             return true;
         }
         public async Task UpdateEmployeeOtherCourseStatus(
-     int courseId,
-     int statusId,
-     int userId,
-     CancellationToken ct = default)
+         int courseId,
+         int statusId,
+         int userId,
+         CancellationToken ct = default)
         {
             if (courseId <= 0)
                 throw new ArgumentException("Invalid course ID.", nameof(courseId));
