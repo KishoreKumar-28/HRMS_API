@@ -190,14 +190,13 @@ namespace HRMS_Application.Services.WFHManagement
             // Validate Leave application Backward and Forward dates
             // Backward leave requests are allowed only up to 60 days from the current date.
             // Forward leave requests are allowed only up to 180 days from the current date.
-            var backwardLimitDate = currentDate.AddDays(-60);
-            var forwardLimitDate = currentDate.AddDays(180);
-            
-            if (wfhTransaction.FromDate < backwardLimitDate)
+            var backwardLimitDate = DateOnly.FromDateTime(currentDate.AddDays(-60));
+            var forwardLimitDate = DateOnly.FromDateTime(currentDate.AddDays(180));
+            if (startDate < backwardLimitDate)
             {
                 throw new ArgumentException("Work from home cannot be applied for dates earlier than 60 days from today.");
             }
-            if (wfhTransaction.FromDate > forwardLimitDate)
+            if (startDate > forwardLimitDate)
             {
                 throw new ArgumentException("Work from home cannot be applied for dates beyond 180 days from today.");
             }
