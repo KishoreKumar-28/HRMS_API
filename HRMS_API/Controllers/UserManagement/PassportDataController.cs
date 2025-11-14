@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using SendGrid.Helpers.Errors.Model;
+using System.ComponentModel.DataAnnotations;
 using System.Drawing;
 
 namespace HRMS_API.Controllers.UserManagement
@@ -57,9 +58,10 @@ namespace HRMS_API.Controllers.UserManagement
         /// 201 Created on success, 500 InternalServerError on failure.
         /// </returns>
         [HttpPost("create")]
-        public async Task<IActionResult> CreatePassportData([FromBody] PassportDatumInDto dto, CancellationToken ct)
+        public async Task<IActionResult> CreatePassportData([FromBody]PassportDatumInDto dto, CancellationToken ct)
         {
-            
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
             var userId = _user.UserIdInt();
             if (userId <= 0)          
                 return Unauthorized("Invalid user information in token.");
@@ -121,6 +123,8 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpPut("update")]
         public async Task<IActionResult> UpdatePassportData([FromBody] PassportDatumInDto dto, CancellationToken ct)
         {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {
