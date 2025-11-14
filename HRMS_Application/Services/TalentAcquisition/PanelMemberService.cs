@@ -69,7 +69,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 IsActive = true,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow,
-                CompanyId = companyId // ✅ New field
+                CompanyId = companyId 
             };
 
             await _repository.AddAsync(newPanel, ct);
@@ -114,6 +114,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             await _repository.UpdateAsync(existing, ct);
             return true;
         }
+        // Service implementation (updated)
         public async Task<PagedResult<object>> GetPanelUsersByRoleAsync(
             bool isPrimary,
             bool isSecondary,
@@ -121,9 +122,10 @@ namespace HRMS_Application.Services.TalentAcquisition
             string? searchText = null,
             int? pageNo = null,
             int? pageSize = null,
+            int? userId = null,
             CancellationToken ct = default)
         {
-            // Fetch data from repository
+            // Fetch data from repository (note passing userId)
             var (users, totalCount) = await _repository.GetPanelUsersByRoleAsync(
                 isPrimary,
                 isSecondary,
@@ -131,18 +133,19 @@ namespace HRMS_Application.Services.TalentAcquisition
                 searchText,
                 pageNo,
                 pageSize,
+                userId,
                 ct
             );
 
-            // Prepare paginated response
             return new PagedResult<object>
             {
                 Items = users,
                 TotalCount = totalCount,
                 PageNo = pageNo ?? 1,
-                PageSize = pageSize ?? totalCount // return total count if pagination not given
+                PageSize = pageSize ?? (totalCount == 0 ? 0 : totalCount)
             };
         }
+
 
     }
 }
