@@ -505,12 +505,14 @@ namespace HRMS_Application.Services.LeaveManagement
         public async Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy)
         {
             AppLogger.Info($"ApproveLeave started for LeaveTransactionId: {LeaveTransactionId}");
-            var loggedInUserId = _user.UserIdInt();
-            var currentDate = DateOnly.FromDateTime(DateTime.UtcNow);
+            try
+            {
+                var loggedInUserId = _user.UserIdInt();
+                var currentDate = DateOnly.FromDateTime(DateTime.UtcNow);
 
-            var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
-            if (leaveTransaction == null)
-                throw new ArgumentException("Cannot approve leave request. Leave transaction not found.");
+                var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
+                if (leaveTransaction == null)
+                    throw new ArgumentException("Cannot approve leave request. Leave transaction not found.");
 
                 // Check Permission
                 if (!await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover))
@@ -525,23 +527,23 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (leaveTransaction.LeaveStatus != LeaveStatusConstants.Pending)
                     throw new ArgumentException("Cannot approve leave request. Leave already approved.");
 
-            // Validate Leave application Backward and Forward dates
-            // Backward leave requests are allowed only up to 60 days from the current date.
-            // Forward leave requests are allowed only up to 180 days from the current date.
-            var backwardLimitDate = currentDate.AddDays(-60);
-            var forwardLimitDate = currentDate.AddDays(180);
-            if (leaveTransaction.FromDate < backwardLimitDate)
-            {
-                throw new ArgumentException("Leave cannot be approved for dates earlier than 60 days from today.");
-            }
-            if (leaveTransaction.FromDate > forwardLimitDate)
-            {
-                throw new ArgumentException("Leave cannot be approved for dates beyond 180 days from today.");
-            }
+                // Validate Leave application Backward and Forward dates
+                // Backward leave requests are allowed only up to 60 days from the current date.
+                // Forward leave requests are allowed only up to 180 days from the current date.
+                var backwardLimitDate = currentDate.AddDays(-60);
+                var forwardLimitDate = currentDate.AddDays(180);
+                if (leaveTransaction.FromDate < backwardLimitDate)
+                {
+                    throw new ArgumentException("Leave cannot be approved for dates earlier than 60 days from today.");
+                }
+                if (leaveTransaction.FromDate > forwardLimitDate)
+                {
+                    throw new ArgumentException("Leave cannot be approved for dates beyond 180 days from today.");
+                }
 
-            // Get LOP Leave Type Id
-            var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
-            var lopLeaveTypeId = leaveTypes.FirstOrDefault(lt => lt.ShortCode == LeaveConstants.LeaveTypeCodeLossOfPay)?.LeaveTypeId ?? 0;
+                // Get LOP Leave Type Id
+                var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
+                var lopLeaveTypeId = leaveTypes.FirstOrDefault(lt => lt.ShortCode == LeaveConstants.LeaveTypeCodeLossOfPay)?.LeaveTypeId ?? 0;
 
                 // Get Leave entitlement details
                 var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);
