@@ -121,7 +121,15 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             var entity = await _repo.GetByIdAsync((int)dto.SkillId, ct)
                          ?? throw new KeyNotFoundException("Core Skill not found.");
 
-            var oldValue = entity;
+            var oldValue = new
+            {
+                entity.SkillId,
+                entity.SkillName,
+                entity.Notes,
+                entity.LevelOfProficiency,
+                entity.UserId,
+                entity.StatusId
+            };
 
             entity.SkillName = dto.SkillName;
             entity.Notes = dto.Notes;
@@ -137,11 +145,23 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
 
             await _repo.UpdateAsync(entity, ct);
 
+            var newValue = new
+            {
+                entity.SkillId,
+                entity.SkillName,
+                entity.Notes,
+                entity.LevelOfProficiency,
+                entity.UserId,
+                entity.StatusId,
+                entity.EditedBy,
+                entity.EditedAt
+            };
+
             var auditId = await _audit.AddAsync(
                 TableConstants.CoreSkills,
                 entity.SkillId.ToString(),
                 oldValue,
-                entity,
+                newValue,
                 dto.ReasonToEdit ?? "Core Skill Updated",
                 userId,
                 ct);

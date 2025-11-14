@@ -14,7 +14,6 @@ public partial class HRMSDbContext : DbContext
     }
 
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
-
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -3119,11 +3118,8 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.ModuleId).HasName("PermissionModules_pkey");
 
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("now()")
-                .HasColumnType("timestamp with time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.Description).HasMaxLength(255);
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp with time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.ModuleName).HasMaxLength(150);
         });
