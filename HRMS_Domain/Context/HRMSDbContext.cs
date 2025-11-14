@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -12,6 +13,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
+
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
@@ -265,6 +267,15 @@ public partial class HRMSDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<LateEarlyReportDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -3119,11 +3130,8 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.ModuleId).HasName("PermissionModules_pkey");
 
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("now()")
-                .HasColumnType("timestamp with time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.Description).HasMaxLength(255);
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp with time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.ModuleName).HasMaxLength(150);
         });
@@ -4124,6 +4132,8 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
+
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {

@@ -30,5 +30,7 @@ namespace HRMS_Domain.Constants
         public const string EventsOption = "EventsOption";
         public const string GoalKrareview = "GoalKrareview";
         public const string GoalKraoverallComment = "GoalKraoverallComment";
+        public const string Workforce = "Workforce";
+        public const string ReportingManager = "Reporting Manager";
     }
 }
