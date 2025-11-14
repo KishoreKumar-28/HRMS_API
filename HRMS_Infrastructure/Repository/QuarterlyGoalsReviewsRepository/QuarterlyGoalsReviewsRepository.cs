@@ -194,8 +194,7 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
             return (goals, reviews, kras, companyName, quarters, fiscalStart, fiscalEnd);
         }
 
-
-        // goalsKra starts here
+        
         public async Task AddGoalKraAsync(GoalKra entity, CancellationToken ct = default)
         {
             _context.GoalKras.Add(entity);
@@ -241,8 +240,7 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
             _context.GoalKras.UpdateRange(kras);
             await _context.SaveChangesAsync(ct);
         }
-
-        // list all the users goals kra list to Reporting Manager
+        
 
         public async Task<(IEnumerable<QuarterlyGoal> Goals,
                            IEnumerable<User> Employees,

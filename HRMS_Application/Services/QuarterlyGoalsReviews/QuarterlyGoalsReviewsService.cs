@@ -32,7 +32,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             _emailSender = emailSender;
         }
 
-        // add the Goal and Review for the company
+        #region addGoalAndReview
         public async Task CreateGoalAndReviewAsync(QuarterlyGoalReviewDto dto, int userId, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
@@ -88,6 +88,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             }
         }
 
+        #endregion
 
         public async Task<(IEnumerable<QuarterlyGoalGetDto> Goals,
                     IEnumerable<QuarterlyReviewGetDto> Reviews)>
@@ -565,7 +566,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             }
         }
 
-        //  approve or reject the goals
+        #region approveRemoveGoals
         public async Task ReviewGoalKraAsync(int goalId, int userId, int managerUserId, string action, CancellationToken ct = default)
         {
             // Fetch all KRAs for this goal and user
@@ -682,8 +683,9 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             await _emailSender.SendEmailAsync(employee.Email, subject, body, ct);
         }
 
+        #endregion
 
-        // list all the users goals kra list to Reporting Manager
+        #region listToReportingManager
 
         public async Task<PagedResult<ManagerGoalKraGetDto>> GetManagerGoalAndKrasAsync(
             int managerId,
@@ -845,7 +847,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 PageSize = pageSize
             };
         }
-
+        #endregion
 
         #region RatingDefinition
 
