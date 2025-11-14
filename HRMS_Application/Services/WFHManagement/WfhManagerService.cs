@@ -121,8 +121,41 @@ namespace HRMS_Application.Services.WFHManagement
 
         public async Task<bool> ApproveWfh(long wfhTransactionId, int approvedBy)
         {
+            var loggedInUserId = _user.UserIdInt();
+            var currentDate = DateOnly.FromDateTime(DateTime.UtcNow);
+
             var wfhTransaction = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
-            if (wfhTransaction == null) return false;
+            if (wfhTransaction == null)
+            {
+                throw new ArgumentException("Cannot approve work from home request. Work from home transaction not found.");
+            }
+
+            // Check Permission
+            if (!await _user.HasPermissionAsync(loggedInUserId, _permissions.WFHManagement.WfhActionApprover))
+                throw new ArgumentException("Cannot approve work from home request. User does not have permission.");
+
+            // Check is Reporting Manager
+            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, new());
+            if (!reportingTeamUserIds.Contains(wfhTransaction.EmpId))
+                throw new ArgumentException("Cannot approve work from home request. User is not a reporting manager.");
+
+            // Validate the leave application exists and is pending approval.
+            if (wfhTransaction.Status != LeaveStatusConstants.Pending)
+                throw new ArgumentException("Cannot approve work from home request. Work from home request already approved.");
+            
+            // Validate Leave application Backward and Forward dates
+            // Backward leave requests are allowed only up to 60 days from the current date.
+            // Forward leave requests are allowed only up to 180 days from the current date.
+            var backwardLimitDate = currentDate.AddDays(-60);
+            var forwardLimitDate = currentDate.AddDays(180);
+            if (wfhTransaction.FromDate < backwardLimitDate)
+            {
+                throw new ArgumentException("Work from home request cannot be approved for dates earlier than 60 days from today.");
+            }
+            if (wfhTransaction.FromDate > forwardLimitDate)
+            {
+                throw new ArgumentException("Work from home request cannot be approved for dates beyond 180 days from today.");
+            }
 
             if (wfhTransaction.Status == LeaveStatusConstants.Pending)
             {
@@ -144,6 +177,8 @@ namespace HRMS_Application.Services.WFHManagement
 
         public async Task<LeaveValidationResult> CanApplyWfh(int empId, DateOnly startDate, DateOnly endDate, decimal numberOfDays)
         {
+            var currentDate = DateTime.UtcNow.Date;
+
             if (startDate > endDate)
                 return LeaveValidationResult.Invalid("Invalid date range.");
 
@@ -151,6 +186,33 @@ namespace HRMS_Application.Services.WFHManagement
             var employee = users?.FirstOrDefault();
             if (employee == null || !(employee.IsActive ?? false))
                 return LeaveValidationResult.Invalid("Employee is invalid or inactive.");
+
+            // Validate Leave application Backward and Forward dates
+            // Backward leave requests are allowed only up to 60 days from the current date.
+            // Forward leave requests are allowed only up to 180 days from the current date.
+            var backwardLimitDate = currentDate.AddDays(-60);
+            var forwardLimitDate = currentDate.AddDays(180);
+            
+            if (wfhTransaction.FromDate < backwardLimitDate)
+            {
+                throw new ArgumentException("Work from home cannot be applied for dates earlier than 60 days from today.");
+            }
+            if (wfhTransaction.FromDate > forwardLimitDate)
+            {
+                throw new ArgumentException("Work from home cannot be applied for dates beyond 180 days from today.");
+            }
+
+            var existingTxns = await _wfhTransactionService.GetWFHTransactionsByEmployeeIdAsync(empId);
+
+            // Overlap check with existing WFH transactions (Pending or Approved)
+            bool hasOverlap = existingTxns.Any(wfh =>
+            {
+                return (startDate <= wfh.FromDate) && (endDate >= wfh.ToDate) &&
+                      (wfh.Status == LeaveStatusConstants.Approved || wfh.Status == LeaveStatusConstants.Pending);
+            });
+
+            if (hasOverlap)
+                return LeaveValidationResult.Invalid("The dates overlap with existing work from home requests.");
 
             // Work from home only for Full-Time employees
             if (!string.IsNullOrWhiteSpace(employee.EmpTypeName) &&
@@ -164,18 +226,6 @@ namespace HRMS_Application.Services.WFHManagement
 
             if (numberOfDays != expectedDays)
                 return LeaveValidationResult.Invalid("Number of days is incorrect.");
-
-            var existingTxns = await _wfhTransactionService.GetWFHTransactionsByEmployeeIdAsync(empId);
-
-            // Overlap check with existing WFH transactions (Pending or Approved)
-            bool hasOverlap = existingTxns.Any(wfh =>
-            {
-                return (startDate <= wfh.FromDate) && (endDate >= wfh.ToDate) &&
-                      (wfh.Status == LeaveStatusConstants.Approved || wfh.Status == LeaveStatusConstants.Pending);
-            });
-
-            if (hasOverlap)
-                return LeaveValidationResult.Invalid("The dates overlap with existing work from home requests.");
 
             return LeaveValidationResult.Valid();
         }
