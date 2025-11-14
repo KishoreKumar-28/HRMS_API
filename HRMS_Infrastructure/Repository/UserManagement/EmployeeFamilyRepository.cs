@@ -97,25 +97,29 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         {
             return await _context.EmployeeFamilies.FirstOrDefaultAsync(f => f.FamilyId == familyId, ct);
         }
-       
+
+        // In your repository/Db-backed data class
         public async Task UpdateEmployeeFamilyStatus(int familyId, int statusId, int userId, CancellationToken cancellationToken = default)
         {
-            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            if (familyId <= 0) throw new ArgumentException(nameof(familyId));
+            if (statusId <= 0) throw new ArgumentException(nameof(statusId));
+            if (userId <= 0) throw new ArgumentException(nameof(userId));
 
-            var family = await _context.EmployeeFamilies.FirstOrDefaultAsync(f => f.FamilyId == familyId, cancellationToken);
+            var family = await _context.EmployeeFamilies
+                .FirstOrDefaultAsync(f => f.FamilyId == familyId, cancellationToken);
 
             if (family == null)
                 throw new KeyNotFoundException("Employee family record not found.");
 
+            // Persist old values if you want audit in repository (optional)
             family.StatusId = statusId;
             family.EditedBy = userId;
             family.EditedAt = DateTime.UtcNow;
 
             _context.EmployeeFamilies.Update(family);
             await _context.SaveChangesAsync(cancellationToken);
-
-            await transaction.CommitAsync(cancellationToken);
         }
+
         public async Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken)
         {
             return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusId == statusId, cancellationToken);

@@ -401,6 +401,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IDashboardRepository, DashboardRepository>();
             services.AddScoped<IDashboardService, DashboardService>();
             services.AddScoped<IAadharApprovalService, AadharApprovalService>();
+            services.AddScoped<IPreOfferMasterService, PreOfferMasterService>();
+            services.AddScoped<IPreOfferMasterRepo, PreOfferMasterRepo>();
             return services;
         }
 

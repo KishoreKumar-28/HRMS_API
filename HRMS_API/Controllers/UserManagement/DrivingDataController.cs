@@ -63,6 +63,8 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpPost("create")]
         public async Task<IActionResult> CreateDrivingDataAsync([FromBody] DrivingDatumInDto dto, CancellationToken ct)
         {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
             var userId = _user.UserIdInt();
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
             {
@@ -125,6 +127,8 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpPut("update")]
         public async Task<IActionResult> UpdateDrivingDataAsync([FromBody] DrivingDatumInDto dto, CancellationToken ct)
         {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
             {
                 AppLogger.Warn("[Controller] Invalid or missing User ID in token.");

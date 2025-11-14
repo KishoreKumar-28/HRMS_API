@@ -8,125 +8,136 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using HRMS_Domain.Utilities.Logging;   
 
 namespace HRMS_Infrastructure.Repository.TalentAcquistion
 {
     public class PanelMemberRepo : IPanelMemberRepo
     {
         private readonly HRMSDbContext _context;
-
+       
         public PanelMemberRepo(HRMSDbContext context)
         {
             _context = context;
+          
         }
 
         public async Task<IEnumerable<PanelMember>> GetPanelMembersAsync(bool includeInactive = false, CancellationToken ct = default)
         {
+            AppLogger.Info($"[Repo] GetPanelMembersAsync(includeInactive={includeInactive})");
+
             var query = _context.PanelMembers.AsQueryable();
             if (!includeInactive)
                 query = query.Where(p => p.IsActive);
 
             return await query.ToListAsync(ct);
         }
+
         public async Task<PanelMember?> GetActivePanelMemberAsync(CancellationToken ct = default)
         {
+            AppLogger.Info("[Repo] GetActivePanelMemberAsync");
+
             return await _context.PanelMembers.FirstOrDefaultAsync(p => p.IsActive, ct);
         }
 
         public async Task<PanelMember?> GetByIdAsync(int id, CancellationToken ct = default)
         {
+            AppLogger.Info($"[Repo] GetByIdAsync(Id={id})");
             return await _context.PanelMembers.FindAsync(new object[] { id }, ct);
         }
 
         public async Task<PanelMember> AddAsync(PanelMember panelMember, CancellationToken ct = default)
         {
+            AppLogger.Info("[Repo] Adding new PanelMember");
+
             await _context.PanelMembers.AddAsync(panelMember, ct);
             await _context.SaveChangesAsync(ct);
+
+            AppLogger.Info($"[Repo] PanelMember created. Id={panelMember.Id}");
             return panelMember;
         }
 
         public async Task UpdateAsync(PanelMember panelMember, CancellationToken ct = default)
         {
+            AppLogger.Info($"[Repo] Updating PanelMember Id={panelMember.Id}");
+
             _context.PanelMembers.Update(panelMember);
             await _context.SaveChangesAsync(ct);
-        }
-        public async Task<(IEnumerable<object> Users, int TotalCount)> GetPanelUsersByRoleAsync(
-      bool isPrimary,
-      bool isSecondary,
-      Guid companyId,
-      string? searchText = null,
-      int? pageNo = null,
-      int? pageSize = null,
-      CancellationToken ct = default)
-        {
-            Console.WriteLine($"[DEBUG] Start GetPanelUsersByRoleAsync - CompanyId={companyId}, IsPrimary={isPrimary}, IsSecondary={isSecondary}, Search={searchText}");
 
-            // 🟡 TEMP: Fetch all panels (active/inactive) for debugging
+            AppLogger.Info($"[Repo] PanelMember updated. Id={panelMember.Id}");
+        }
+
+        public async Task<(IEnumerable<object> Users, int TotalCount)> GetPanelUsersByRoleAsync(
+            bool isPrimary,
+            bool isSecondary,
+            Guid companyId,
+            string? searchText = null,
+            int? pageNo = null,
+            int? pageSize = null,
+            int? userId = null,
+            CancellationToken ct = default)
+        {
+            AppLogger.Info($"[Repo] Starting GetPanelUsersByRoleAsync | CompanyId={companyId}, Primary={isPrimary}, Secondary={isSecondary}, userId={userId}, searchText={searchText}");
+
             var allPanels = await _context.PanelMembers
                 .Where(p => p.CompanyId == companyId)
                 .OrderByDescending(p => p.CreatedAt)
                 .ToListAsync(ct);
 
-            Console.WriteLine($"[DEBUG] Total Panels Found for Company: {allPanels.Count}");
+            AppLogger.Debug($"[Repo] Total panels found: {allPanels.Count}");
 
-            foreach (var p in allPanels)
-            {
-                Console.WriteLine($"[DEBUG] Panel Id={p.Id}, IsActive={p.IsActive}, CreatedAt={p.CreatedAt}, " +
-                                  $"PrimaryMembers={(p.PrimaryMembers != null ? string.Join(',', p.PrimaryMembers) : "null")}, " +
-                                  $"SecondaryMembers={(p.SecondaryMembers != null ? string.Join(',', p.SecondaryMembers) : "null")}");
-            }
-
-           
             var latestPanel = allPanels.FirstOrDefault(p => p.IsActive);
-
             if (latestPanel == null)
             {
-                Console.WriteLine("[DEBUG] ❌ No active PanelMember found for given company. Check IsActive flag or CompanyId mismatch.");
+                AppLogger.Warn("[Repo] NoActive PanelMember found for this company.");
                 return (Enumerable.Empty<object>(), 0);
             }
+
+            // Role Selection
             var roleIds = new List<short>();
             if (isPrimary)
-            {
                 roleIds = latestPanel.PrimaryMembers ?? new List<short>();
-                Console.WriteLine($"[DEBUG] Primary RoleIds: {(roleIds.Any() ? string.Join(',', roleIds) : "None")}");
-            }
             else if (isSecondary)
-            {
                 roleIds = latestPanel.SecondaryMembers ?? new List<short>();
-                Console.WriteLine($"[DEBUG] Secondary RoleIds: {(roleIds.Any() ? string.Join(',', roleIds) : "None")}");
-            }
+
+            AppLogger.Debug($"[Repo] RoleIds extracted: {(roleIds.Any() ? string.Join(',', roleIds) : "None")}");
 
             if (!roleIds.Any())
             {
-                Console.WriteLine("[DEBUG] ❌ No role IDs found in PanelMember (Primary/Secondary list is empty).");
+                AppLogger.Warn("[Repo] No roleIds found for primary/secondary configuration.");
                 return (Enumerable.Empty<object>(), 0);
             }
 
-            
             var query = _context.Users
                 .Where(u => u.CompanyId == companyId &&
                             u.RoleId.HasValue &&
                             roleIds.Contains(u.RoleId.Value))
                 .AsQueryable();
 
-            Console.WriteLine($"[DEBUG] Users matching roleIds before filter: {await query.CountAsync(ct)}");
+            AppLogger.Debug($"[Repo] User count before filters: {await query.CountAsync(ct)}");
+
+            if (userId.HasValue)
+            {
+                query = query.Where(u => u.UserId == userId.Value);
+                AppLogger.Debug($"[Repo] Filtering for UserId={userId.Value}");
+            }
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                var lowerSearch = searchText.Trim().ToLower();
-                query = query.Where(u => u.UserName.ToLower().Contains(lowerSearch));
-                Console.WriteLine($"[DEBUG] Search applied: '{searchText}'");
+                var lower = searchText.ToLower();
+                query = query.Where(u => u.UserName.ToLower().Contains(lower));
+                AppLogger.Debug($"[Repo] Applied search filter: {searchText}");
             }
 
             var totalCount = await query.CountAsync(ct);
-            Console.WriteLine($"[DEBUG] Total Users after filters: {totalCount}");
+            AppLogger.Debug($"[Repo] Total users after filters: {totalCount}");
 
-          
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
                 int skip = (pageNo.Value - 1) * pageSize.Value;
                 query = query.OrderBy(u => u.UserName).Skip(skip).Take(pageSize.Value);
-                Console.WriteLine($"[DEBUG] Pagination -> Skip={skip}, Take={pageSize}");
+
+                AppLogger.Debug($"[Repo] Pagination: Skip={skip}, Take={pageSize.Value}");
             }
 
             var users = await query
@@ -138,12 +149,9 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 })
                 .ToListAsync(ct);
 
-            Console.WriteLine($"[DEBUG] ✅ Users fetched: {users.Count}");
-            Console.WriteLine("[DEBUG] End GetPanelUsersByRoleAsync");
+            AppLogger.Info($"[Repo] Completed GetPanelUsersByRoleAsync | UsersFetched={users.Count}");
 
             return (users, totalCount);
         }
-
     }
 }
-
