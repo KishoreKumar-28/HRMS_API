@@ -355,6 +355,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public int? UserId { get; set; }
 
+        [Required]
         public bool? HasLicense { get; set; }
 
         public bool? TwoWheeler { get; set; }
@@ -378,7 +379,20 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
        public string? ReasonToEdit { get; set; }
 
     }
-
+    public class MaritalDatumDto
+    {
+        public int MaritalInfoId { get; set; }
+        public int UserId { get; set; }
+        public int? MaritalStatusId { get; set; }
+        public string? MaritalStatusName { get; set; }
+        public DateTime? WeddingDate { get; set; }
+        public bool IsActive { get; set; }
+        public int? CreatedBy { get; set; }
+        public DateTime? CreatedAt { get; set; }
+        public int? EditedBy { get; set; }
+        public DateTime? EditedAt { get; set; }
+        public long? ReasonId { get; set; }
+    }
     public partial class MedicalDataDto
     {
         public int MedicalId { get; set; }
@@ -412,7 +426,24 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public long? ReasonId { get; set; }
         public string ReasonName { get; set; } = string.Empty;
     }
-
+    public class MedicalDatumDto
+    {
+        public int MedicalId { get; set; }
+        public int UserId { get; set; }
+        public string? BloodGroup { get; set; }
+        public string? EyePowerRight { get; set; }
+        public string? EyePowerLeft { get; set; }
+        public string? Height { get; set; }
+        public string? Weight { get; set; }
+        public string? Hospitalization { get; set; }
+        public bool IsActive { get; set; }
+        public string? History { get; set; }
+        public int? CreatedBy { get; set; }
+        public int? EditedBy { get; set; }
+        public DateTime? CreatedAt { get; set; }
+        public DateTime? EditedAt { get; set; }
+        public long? ReasonId { get; set; }
+    }
     public class CustomFractionRangeAttribute : ValidationAttribute
     {
         private readonly int _minValue;
@@ -510,12 +541,13 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public long? ReasonId { get; set; }
         public string ReasonName { get; set; } = string.Empty;
     }
-    public partial class PassportDatumInDto
+    public class PassportDatumInDto
     {
         public int PassportId { get; set; }
 
         public int UserId { get; set; }
 
+        [Required]
         public bool? HasPassport { get; set; }
 
         public string? PassportNumber { get; set; }
@@ -531,10 +563,6 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public DateTime? ValidityExpired { get; set; }
 
         public bool? Ecnrstatus { get; set; }
-
-        //public int? CreatedBy { get; set; }
-
-        //public int? EditedBy { get; set; }
 
         public string? ReasonToEdit { get; set; }
     }
@@ -661,7 +689,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
     public partial class MembershipInDto
     {
         public int MembershipId { get; set; }
-      
+
+        [Required]
         public bool? IsMember { get; set; }
 
         public string? Name { get; set; }

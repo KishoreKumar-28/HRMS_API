@@ -61,6 +61,8 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpPost("create")]
         public async Task<IActionResult> CreateMembershipAsync([FromBody] MembershipInDto dto, CancellationToken ct)
         {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
             if (dto == null) return BadRequest("Invalid membership data.");
             var userId = _user.UserIdInt();
             if (userId <= 0) return Unauthorized("Invalid user information in token.");
@@ -112,6 +114,8 @@ namespace HRMS_API.Controllers.UserManagement
         [HttpPut("update")]
         public async Task<IActionResult> UpdateMembershipAsync([FromBody] MembershipInDto dto, CancellationToken ct)
         {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
             if (dto == null) return BadRequest("Invalid membership data.");
             var userId = _user.UserIdInt();
             if (userId <= 0) return Unauthorized("Invalid user information in token.");
