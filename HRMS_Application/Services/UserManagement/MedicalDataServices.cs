@@ -9,6 +9,7 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
+using static iTextSharp.text.pdf.events.IndexEvents;
 
 namespace HRMS_Application.Services.UserManagement
 {
@@ -75,7 +76,7 @@ namespace HRMS_Application.Services.UserManagement
                 TableConstants.MedicalData,
                 entity.MedicalId.ToString(),
                 null,
-                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                ToDto(entity),
                 dto.ReasonToEdit ?? "Created new medical data",
                 userId,
                 ct);
@@ -97,7 +98,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _medicalData.GetByIdAsync(dto.MedicalId, ct)
                          ?? throw new KeyNotFoundException($"Medical record with ID {dto.MedicalId} not found.");
 
-            var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+            var oldValue = ToDto(entity);
 
             entity.BloodGroup = dto.BloodGroup;
             entity.EyePowerRight = dto.EyePowerRight;
@@ -115,7 +116,7 @@ namespace HRMS_Application.Services.UserManagement
                 TableConstants.MedicalData,
                 entity.MedicalId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                ToDto(entity),
                 dto.ReasonToEdit ?? "Updated medical data",
                 userId,
                 ct);
@@ -128,6 +129,30 @@ namespace HRMS_Application.Services.UserManagement
             return true;
         }
 
+        public MedicalDatumDto ToDto(MedicalDatum e)
+        {
+            if (e == null)
+                throw new ArgumentNullException(nameof(e));
+            return new MedicalDatumDto
+            {
+                MedicalId = e.MedicalId,
+                UserId = e.UserId,
+                BloodGroup = e.BloodGroup?.Trim(),
+                EyePowerRight = e.EyePowerRight?.Trim(),
+                EyePowerLeft = e.EyePowerLeft?.Trim(),
+                Height = e.Height?.Trim(),
+                Weight = e.Weight?.Trim(),
+                Hospitalization = e.Hospitalization?.Trim(),
+                IsActive = e.IsActive ?? true,
+                History = e.History?.Trim(),
+                CreatedBy = e.CreatedBy,
+                EditedBy = e.EditedBy,
+                CreatedAt = e.CreatedAt,
+                EditedAt = e.EditedAt,
+                ReasonId = e.ReasonId
+            };
+        }
+
         public async Task<bool> DeleteMedicalDataAsync(int medicalId, int deletedBy, CancellationToken ct = default)
         {
             Guard.Positive(medicalId, nameof(medicalId));
@@ -136,7 +161,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _medicalData.GetByIdAsync(medicalId, ct)
                          ?? throw new KeyNotFoundException($"Medical record with ID {medicalId} not found.");
 
-            var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+            var oldValue = ToDto(entity);
 
             entity.IsActive = false;
             entity.EditedBy = deletedBy;
@@ -148,7 +173,7 @@ namespace HRMS_Application.Services.UserManagement
                 TableConstants.MedicalData,
                 entity.MedicalId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                ToDto(entity),
                 "Soft deleted medical data",
                 deletedBy,
                 ct);

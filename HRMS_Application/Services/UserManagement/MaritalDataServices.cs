@@ -80,7 +80,7 @@ namespace HRMS_Application.Services.UserManagement
                 TableConstants.MaritalData,
                 entity.MaritalInfoId.ToString(),
                 null,
-                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                ToDto(entity),
                 dto.ReasonToEdit ??"Created new marital data",
                 userId,
                 ct);
@@ -92,7 +92,25 @@ namespace HRMS_Application.Services.UserManagement
 
             return true;
         }
+        public MaritalDatumDto ToDto(MaritalDatum entity)
+        {
+            if (entity == null) throw new ArgumentNullException(nameof(entity));
 
+            return new MaritalDatumDto
+            {
+                MaritalInfoId = entity.MaritalInfoId,
+                UserId = entity.UserId,
+                MaritalStatusId = entity.MaritalStatusId,
+              //  MaritalStatusName = entity.MaritalStatus?.MaritalStatusName?.Trim(), // assuming StatusName in master
+                WeddingDate = entity.WeddingDate,
+                IsActive = entity.IsActive ?? true,
+                CreatedBy = entity.CreatedBy,
+                CreatedAt = entity.CreatedAt,
+                EditedBy = entity.EditedBy,
+                EditedAt = entity.EditedAt,
+                ReasonId = entity.ReasonId
+            };
+        }
         public async Task<bool> UpdateMaritalDataAsync(MaritalDatumInDto dto, int userId, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
@@ -102,7 +120,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _maritalData.GetByIdAsync(dto.MaritalInfoId, ct)
                          ?? throw new KeyNotFoundException($"Marital record with ID {dto.MaritalInfoId} not found.");
 
-            var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+            var oldValue = ToDto(entity);
 
             var maritalStatus = await _maritalStatusService.GetMaritalStatusByIdAsync(dto.MaritalStatusId);
             if (maritalStatus == null)
@@ -123,7 +141,7 @@ namespace HRMS_Application.Services.UserManagement
                 TableConstants.MaritalData,
                 entity.MaritalInfoId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                ToDto(entity),
                 dto.ReasonToEdit ?? "Updated marital data",
                 userId,
                 ct);
@@ -144,7 +162,7 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _maritalData.GetByIdAsync(maritalInfoId, ct)
                          ?? throw new KeyNotFoundException($"Marital record with ID {maritalInfoId} not found.");
 
-            var oldValue = JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true });
+            var oldValue = ToDto(entity);
 
             entity.IsActive = false;
             entity.EditedAt = DateTime.UtcNow;
@@ -156,7 +174,7 @@ namespace HRMS_Application.Services.UserManagement
                 TableConstants.MaritalData,
                 entity.MaritalInfoId.ToString(),
                 oldValue,
-                JsonSerializer.Serialize(entity, new JsonSerializerOptions { WriteIndented = true }),
+                ToDto(entity),
                 "Soft deleted marital data",
                 deletedBy,
                 ct);
