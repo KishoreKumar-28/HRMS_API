@@ -68,14 +68,12 @@ namespace HRMS_Application.Services.TalentAcquisition
                 HighestQualification = c.HighestQualification,
                 Specialization = c.Specialization,
                 Institution = c.Institution,
-                StartDate = c.StartDate,
-                EndDate = c.EndDate,
+               PreviousExperience=c.PreviousExperience,
                 EducationStartDate = c.EducationStartDate,
                 EducationEndDate = c.EducationEndDate,
                 Percentage = c.Percentage,
                 CurrentCtc = c.CurrentCtc,
-                ExpectedCtc = c.ExpectedCtc,
-                CompanyName = c.CompanyName,
+                ExpectedCtc = c.ExpectedCtc,  
                 NoticePeriod = c.NoticePeriod,
                 Location = c.Location,
                 Hrremark = c.Hrremark,
@@ -184,7 +182,6 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             await _repo.SaveAsync(entity, ct);
 
-            // ✅ Step 5: Audit log
             var auditData = new
             {
                 entity.InterviewId,
@@ -214,7 +211,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
 
-            // ✅ Step 6: Send email notifications
+          
             var candidateInfo = await _repo.GetCandidateEmailAsync(dto.CandidateScreeningId, ct);
             var interviewerInfo = await _repo.GetUserEmailAsync(dto.PrimaryInterviewer, ct);
             var interviewMode = await _repo.GetInterviewModeNameAsync(dto.InterviewModeId, ct);
@@ -336,7 +333,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                     throw new InvalidOperationException("Secondary interviewer is already assigned to another interview at this time.");
             }
 
-            // Capture old snapshot for audit
+           
             var oldSnapshot = JsonSerializer.Serialize(new
             {
                 entity.InterviewId,
@@ -356,7 +353,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.UpdatedAt
             });
 
-            // Update details
+            
             entity.CandidateScreeningId = dto.CandidateScreeningId;
             entity.InterviewModeId = dto.InterviewModeId;
             entity.ScheduledDate = dto.ScheduledDate;
@@ -401,10 +398,6 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
-
-            // --- EMAIL LOGIC BELOW ---
-
-            // Fetch new and old users
             var newPrimaryUser = await _userRepo.GetUserByIdAsync(dto.PrimaryInterviewer, ct);
             var newSecondaryUser = dto.SecondaryInterviewer.HasValue
                 ? await _userRepo.GetUserByIdAsync(dto.SecondaryInterviewer.Value, ct)
@@ -441,8 +434,6 @@ namespace HRMS_Application.Services.TalentAcquisition
 
                     await _emailSender.SendEmailAsync(newPrimaryUser.Email, subject, body, ct);
                 }
-
-                // --- Old Primary (replaced) ---
                 if (oldPrimaryUser?.Email is not null)
                 {
                     string body = $@"
@@ -454,8 +445,6 @@ namespace HRMS_Application.Services.TalentAcquisition
 
                     await _emailSender.SendEmailAsync(oldPrimaryUser.Email, subject, body, ct);
                 }
-
-                // --- New Secondary ---
                 if (newSecondaryUser?.Email is not null)
                 {
                     string body = $@"
@@ -467,8 +456,6 @@ namespace HRMS_Application.Services.TalentAcquisition
 
                     await _emailSender.SendEmailAsync(newSecondaryUser.Email, subject, body, ct);
                 }
-
-                // --- Old Secondary (replaced) ---
                 if (oldSecondaryUser?.Email is not null)
                 {
                     string body = $@"
@@ -579,8 +566,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                         EmailId = candidate.EmailId,
                         ContactNumber = candidate.ContactNumber,
                         Institution=candidate.Institution,
-                        StartDate=candidate.StartDate,
-                        EndDate=candidate.EndDate,
+                        
                         CurrentCtc=candidate.CurrentCtc,
                         ExpectedCtc=candidate.CurrentCtc,
                         NoticePeriod=candidate.NoticePeriod,

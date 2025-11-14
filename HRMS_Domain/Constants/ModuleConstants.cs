@@ -41,7 +41,8 @@
         public const string MRFApproval = "MRFApproval";
         public const string MRFHRApproval = "MRFHRApproval";
         public const string HRAllocations = "HRAllocations";
-
+        public const string CanidateScreening = "CanidateScreening";
+        public const string CanidateApprove = "CanidateApprove";
         public const string WFHManagement = "WFHManagement";
         public const string WFHResponse = "WFHResponse";
         public const string WFHRequestReview = "WFHRequestReview";

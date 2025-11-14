@@ -1,6 +1,8 @@
 ﻿using Azure.Core;
+using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
@@ -30,8 +32,9 @@ namespace HRMS_Application.Services.TalentAcquisition
         private readonly IUserManagementService _userManagementService;
         private readonly IEmailSender _emailSender;
         private readonly IEmployeePrefix _employeePrefixRepo;
-
-        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender,IEmployeePrefix employeePrefix)
+        private readonly INotificationService _notificationService;
+       
+        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender,IEmployeePrefix employeePrefix, INotificationService notificationService)
         {
             _candidateRepo = candidateRepo;
             _auditRepo = auditRepo;
@@ -39,6 +42,7 @@ namespace HRMS_Application.Services.TalentAcquisition
              _employeePrefixRepo = employeePrefix;
             _userManagementService = userManagementService;
             _emailSender = emailSender;
+            _notificationService = notificationService;
         }
 
         public async Task<PagedResult<CandidateScreeningDto>> GetCandidateListAsync(
@@ -433,10 +437,10 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             entity.EditedBy = loggedInUserId;
 
-            // 5️⃣ Update entity
+            
             await _candidateRepo.UpdateAsync(entity, ct);
 
-            // 6️⃣ New snapshot (safe - limited fields)
+           
             var newSnapshot = JsonSerializer.Serialize(new
             {
                 entity.CandidateId,
@@ -447,7 +451,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.EditedAt
             });
 
-            // 7️⃣ Audit entry
+            
             await _auditRepo.AddAsync(
                 nameof(CandidateScreening),
                 entity.CandidateId.ToString(),
@@ -566,14 +570,15 @@ namespace HRMS_Application.Services.TalentAcquisition
 
 
         public async Task<bool> ApproveCandidateAsync(
-      int loggedInUserId,
-      CandidateApprovalRequest request,
-      CancellationToken ct = default)
+    int loggedInUserId,
+    CandidateApprovalRequest request,
+    CancellationToken ct = default)
         {
             var candidate = await _candidateRepo.GetByIdAsync(request.CandidateId, ct);
             if (candidate == null)
                 return false;
 
+            // update candidate
             candidate.StatusId = request.StatusId;
             candidate.ApprovedBy = loggedInUserId;
             candidate.Reason = request.Reason;
@@ -605,6 +610,46 @@ namespace HRMS_Application.Services.TalentAcquisition
                 loggedInUserId,
                 ct
             );
+
+            // ----------------------------
+            // Notification: send to creator
+            // ----------------------------
+
+            // 1) Fetch the user who created the candidate (owner)
+            var createdByUser = await _userManagementService.GetUserByIdAsync(candidate.CreatedBy, ct)
+                ?? throw new KeyNotFoundException("Creator of candidate not found.");
+
+            // 2) Fetch the user who performed the approval (optional — to show name)
+            var updatedByUser = await _userManagementService.GetUserByIdAsync(loggedInUserId, ct)
+                ?? throw new KeyNotFoundException("Approving user not found.");
+
+            // 3) Resolve company & branch for notification routing (use creator's company/branch)
+            var companyId = createdByUser.CompanyId;
+            var branchId = createdByUser.BranchId;
+
+            // 4) Prepare notification content
+            var statusText = $"StatusId {request.StatusId}"; // fallback text
+                                                             // If you have a Status repo, replace above with resolved status action/name.
+            string title = $"Candidate {statusText}";
+            string message = $"{updatedByUser.UserName} has updated the candidate (MRF: '{candidate.Mrfid}') status to {statusText}.";
+
+            // 5) Send notification to the creator only
+            var recipientIds = new List<int> { createdByUser.UserId };
+
+            await _notificationService.SendNotificationsAsync(
+                companyId,
+                branchId,
+                ModuleConstants.CanidateScreening,        // adjust if your module constant is different
+                ModuleConstants.CanidateApprove,      // adjust if different
+                recipientIds,
+                title,
+                message,
+                NotificationActions.VIEW_PROFILE,        // adjust action if you have a specific one for candidate
+                candidate.CandidateId.ToString(),
+                ct
+            );
+
+            AppLogger.Info($"[ApproveCandidateAsync] Notification sent to UserId={createdByUser.UserId} for CandidateId={candidate.CandidateId}");
 
             return true;
         }

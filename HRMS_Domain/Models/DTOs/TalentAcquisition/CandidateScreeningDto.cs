@@ -71,6 +71,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public decimal? Percentage { get; set; }
         public string CurrentCtc { get; set; } = null!;
         public string ExpectedCtc { get; set; } = null!;
+        public string? PreviousExperience { get; set; }
         public string CompanyName { get; set; } = null!;
         public string NoticePeriod { get; set; } = null!;
         public string Location { get; set; } = null!;
