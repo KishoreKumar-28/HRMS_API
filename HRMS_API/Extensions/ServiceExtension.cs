@@ -294,6 +294,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<ILeaveTransactionService, LeaveTransactionService>();
             services.AddScoped<IPermissionService, PermissionService>();
             services.AddScoped<IPermissionRepository, PermissionRepository>();
+            services.AddScoped<IPermissionV2Repository, PermissionV2Repository>();
+            services.AddScoped<IPermissionV2Service, PermissionV2Service>();
+            services.AddScoped<IPermissionModuleRepository, PermissionModuleRepository>();
+            services.AddScoped<IPermissionModuleService, PermissionModuleService>();
             services.AddScoped<IInterviewService, InterviewService>();
             services.AddScoped<IInterviewRepository, InterviewRepository>();
             services.AddScoped<InterviewModeData, InterviewModeService>();
