@@ -59,41 +59,54 @@ namespace HRMS_Application.Services.UserManagement
                             $"UserId={userId}, CompanyId={companyId}, BranchId={branchId}, QualificationId={qualificationId}, " +
                             $"IsActive={isActive}, SearchText={searchText}, PageNo={pageNo}, PageSize={pageSize}");
 
-            var (entities, totalCount) = await _repo.GetAsync(
-                userId, isActive, pageNo, pageSize, companyId, branchId, ct);
+            // fetch base set from repo (repo should return all matching for company/branch/isActive)
+            var (entities, repoTotal) = await _repo.GetAsync(userId, isActive, pageNo, pageSize, companyId, branchId, ct);
 
+            // Apply user-scoped filtering:
             if (userId.HasValue)
             {
+                // If caller explicitly asked for a particular user, use that filter
                 entities = entities.Where(q => q.UserId == userId.Value).ToList();
-                totalCount = entities.Count();
             }
             else
             {
-                entities = entities.Where(q => q.UserId == loggedInUserId || q.UserId != 0).ToList();
-                totalCount = entities.Count();
+                // No explicit user filter -> return only records for the logged-in user
+                entities = entities.Where(q => q.UserId == loggedInUserId).ToList();
             }
 
+            // Qualification filter (if provided)
             if (qualificationId.HasValue)
             {
                 entities = entities.Where(q => q.QualificationId == qualificationId.Value).ToList();
-                totalCount = entities.Count();
             }
 
+            // Text search (if provided)
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 string lowerSearch = searchText.Trim().ToLower();
                 entities = entities.Where(q =>
-                    (q.Qualification != null && q.Qualification.ToLower().Contains(lowerSearch)) ||
-                    (q.Specialization != null && q.Specialization.ToLower().Contains(lowerSearch)) ||
-                    (q.University != null && q.University.ToLower().Contains(lowerSearch)) ||
-                    (q.Institute != null && q.Institute.ToLower().Contains(lowerSearch)) ||
+                    (!string.IsNullOrEmpty(q.Qualification) && q.Qualification.ToLower().Contains(lowerSearch)) ||
+                    (!string.IsNullOrEmpty(q.Specialization) && q.Specialization.ToLower().Contains(lowerSearch)) ||
+                    (!string.IsNullOrEmpty(q.University) && q.University.ToLower().Contains(lowerSearch)) ||
+                    (!string.IsNullOrEmpty(q.Institute) && q.Institute.ToLower().Contains(lowerSearch)) ||
                     (q.CreatedByNavigation?.UserName != null && q.CreatedByNavigation.UserName.ToLower().Contains(lowerSearch)) ||
                     (q.EditedByNavigation?.UserName != null && q.EditedByNavigation.UserName.ToLower().Contains(lowerSearch))
                 ).ToList();
-                totalCount = entities.Count();
             }
 
-            var result = entities.Select(q => new EmployeeQualificationDto
+            // Compute total after all filtering
+            var totalCount = entities.Count();
+
+            // Apply pagination server-side
+            if (pageNo <= 0) pageNo = 1;
+            if (pageSize <= 0) pageSize = 10;
+
+            var pagedEntities = entities
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            var resultItems = pagedEntities.Select(q => new EmployeeQualificationDto
             {
                 QualificationId = q.QualificationId,
                 UserId = q.UserId,
@@ -115,18 +128,20 @@ namespace HRMS_Application.Services.UserManagement
                 CreatedAt = q.CreatedAt,
                 EditedAt = q.EditedAt,
                 ReasonId = q.ReasonId
-            });
 
-            AppLogger.Debug($"[Service] Retrieved {result.Count()} employee qualifications. TotalCount={totalCount}");
+            }).ToList();
+
+            AppLogger.Debug($"[Service] Retrieved {resultItems.Count} employee qualifications (paged). TotalCount={totalCount}");
 
             return new PagedResult<EmployeeQualificationDto>
             {
-                Items = result,
+                Items = resultItems,
                 TotalCount = totalCount,
                 PageNo = pageNo,
                 PageSize = pageSize
             };
         }
+
 
 
 
