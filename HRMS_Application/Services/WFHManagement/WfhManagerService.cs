@@ -28,6 +28,7 @@ namespace HRMS_Application.Services.WFHManagement
         private readonly IWfhEmailService _wfhEmailService;
         private readonly INotificationService _notificationService;
         private readonly IWfhNotificationService _wfhNotificationService;
+        private readonly IWfhPolicyService _wfhPolicyService;
 
         public WfhManagerService(
             IUserManagementService userManagementService,
@@ -38,7 +39,8 @@ namespace HRMS_Application.Services.WFHManagement
             IOptions<PermissionSettings> permissions,
             IWfhEmailService wfhEmailService,
             INotificationService notificationService,
-            IWfhNotificationService wfhNotificationService)
+            IWfhNotificationService wfhNotificationService,
+            IWfhPolicyService wfhPolicyService)
         {
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(wfhTransactionService));
@@ -49,6 +51,7 @@ namespace HRMS_Application.Services.WFHManagement
             _wfhEmailService = wfhEmailService ?? throw new ArgumentNullException(nameof(wfhEmailService));
             _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
             _wfhNotificationService = wfhNotificationService ?? throw new ArgumentNullException(nameof(wfhNotificationService));
+            _wfhPolicyService = wfhPolicyService ?? throw new ArgumentNullException(nameof(wfhPolicyService));
         }
 
         public async Task<LeaveValidationResult> ApplyWfh(ApplyWfhRequest applyWfhRequest, int createdBy)
@@ -63,7 +66,7 @@ namespace HRMS_Application.Services.WFHManagement
             var canApply = await CanApplyWfh(applyWfhRequest.EmpId, applyWfhRequest.FromDate, applyWfhRequest.ToDate, applyWfhRequest.NumberOfDays);
             if (!canApply.CanApply)
                 return canApply;
-
+            
             // Validate medical document requirement
             if (applyWfhRequest.IsMedical && string.IsNullOrWhiteSpace(applyWfhRequest.WfhReasonDocument))
                 return LeaveValidationResult.Invalid("Work from home supporting document is required for medical request.");
@@ -152,7 +155,42 @@ namespace HRMS_Application.Services.WFHManagement
             if (employee == null || !(employee.IsActive ?? false))
                 return LeaveValidationResult.Invalid("Employee is invalid or inactive.");
 
-            // Work from home only for Full-Time employees
+            // Validate work from home policy
+            var wfhPolicies = await _wfhPolicyService.GetWfhPolicyAsync(employee.CompanyId, 0);
+            var wfhPolicy = wfhPolicies?.FirstOrDefault();
+            if (wfhPolicy == null || !wfhPolicy.IsActive)
+            {
+                return LeaveValidationResult.Invalid("No active work from home policy found");
+            }
+
+            // Validate wfhpolicy max days per year
+            var currentYear = DateTime.UtcNow.Year;
+            var wfhTransactions = await _wfhTransactionService.GetWFHTransactionsByEmployeeIdAsync(empId);
+            var approvedWfhThisYear = wfhTransactions
+                .Where(wfh => wfh.Status == LeaveStatusConstants.Approved &&
+                              wfh.FromDate.Year == currentYear)
+                .ToList();
+            decimal totalApprovedDaysThisYear = approvedWfhThisYear.Sum(wfh => wfh.NumberOfDays);
+            decimal projectedTotalDays = totalApprovedDaysThisYear + numberOfDays;
+            if (projectedTotalDays > wfhPolicy.MaxWfhPerYear)
+            {
+                return LeaveValidationResult.Invalid($"Applying for these work from home days would exceed the maximum allowed days per year ({wfhPolicy.MaxWfhPerYear} days).");
+            }
+
+            // Validate wfhpolicy max days per month
+            var approvedWfhThisMonth = wfhTransactions
+                .Where(wfh => wfh.Status == LeaveStatusConstants.Approved &&
+                              wfh.FromDate.Year == currentYear &&
+                              wfh.FromDate.Month == startDate.Month)
+                .ToList();
+            decimal totalApprovedDaysThisMonth = approvedWfhThisMonth.Sum(wfh => wfh.NumberOfDays);
+            decimal projectedTotalDaysMonth = totalApprovedDaysThisMonth + numberOfDays;
+            if (projectedTotalDaysMonth > wfhPolicy.MaxWfhPerMonth)
+            {
+                return LeaveValidationResult.Invalid($"Applying for these work from home days would exceed the maximum allowed days per month ({wfhPolicy.MaxWfhPerMonth} days).");
+            }
+
+
             if (!string.IsNullOrWhiteSpace(employee.EmpTypeName) &&
                 !employee.EmpTypeName.Equals("Full Time", StringComparison.OrdinalIgnoreCase))
             {
