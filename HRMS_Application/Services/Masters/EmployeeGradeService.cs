@@ -1,5 +1,8 @@
-﻿using HRMS_Application.Interfaces.Masters;
+﻿using HRMS_Application.Interfaces.ICompanyService;
+using HRMS_Application.Interfaces.Masters;
+using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Models.DTOs.Masters;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.Masters;
 
 namespace HRMS_Application.Services.Masters
@@ -8,10 +11,12 @@ namespace HRMS_Application.Services.Masters
     public class EmployeeGradeService : IEmployeeGradeService
     {
         private readonly IEmployeeGradeRepository _repository;
+        private readonly ICompanyService _companyService;
 
-        public EmployeeGradeService(IEmployeeGradeRepository repository)
+        public EmployeeGradeService(IEmployeeGradeRepository repository, ICompanyService companyService)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+            _companyService = companyService ?? throw new ArgumentNullException(nameof(companyService));
         }
 
         public async Task<EmployeeGradeDto> CreateEmployeeGradeAsync(EmployeeGradeDto employeeGradeDto)
@@ -22,9 +27,15 @@ namespace HRMS_Application.Services.Masters
             if (string.IsNullOrWhiteSpace(employeeGradeDto.GradeCode))
                 throw new ArgumentException("Employee grade code cannot be empty or whitespace.", nameof(employeeGradeDto));
 
-            var existing = await _repository.GetAllEmployeeGradesAsync();
-            bool isNameDuplicate = existing.Any(x => x.GradeName.Equals(employeeGradeDto.GradeName, StringComparison.OrdinalIgnoreCase));
-            bool isCodeDuplicate = existing.Any(x => x.GradeCode.Equals(employeeGradeDto.GradeCode, StringComparison.OrdinalIgnoreCase));
+            // Validation: Validate Company exists in the system
+            var companyExists = await _companyService.GetCompanies(employeeGradeDto.CompanyId) ?? throw new KeyNotFoundException("The specified company does not exist.");
+            var company = companyExists.Items.FirstOrDefault(c => c.CompanyId == employeeGradeDto.CompanyId) ?? null;
+            if (company == null)
+                throw new KeyNotFoundException("The specified company does not exist.");
+
+            var allGradesCompany = await GetByCompanyIdAsync(company.CompanyId);
+            bool isNameDuplicate = allGradesCompany.Any(x => x.GradeName.Equals(employeeGradeDto.GradeName, StringComparison.OrdinalIgnoreCase));
+            bool isCodeDuplicate = allGradesCompany.Any(x => x.GradeCode.Equals(employeeGradeDto.GradeCode, StringComparison.OrdinalIgnoreCase));
             if (isNameDuplicate)
                 throw new ArgumentException("Employee grade name already exists.");
             if (isCodeDuplicate)
@@ -66,15 +77,21 @@ namespace HRMS_Application.Services.Masters
             if (string.IsNullOrWhiteSpace(employeeGradeDto.GradeCode))
                 throw new ArgumentException("Employee grade code cannot be empty or whitespace.", nameof(employeeGradeDto));
             
+            // Validation: Validate Company exists in the system
+            var companyExists = await _companyService.GetCompanies(employeeGradeDto.CompanyId) ?? throw new KeyNotFoundException("The specified company does not exist.");
+            var company = companyExists.Items.FirstOrDefault(c => c.CompanyId == employeeGradeDto.CompanyId) ?? null;
+            if (company == null)
+                throw new KeyNotFoundException("The specified company does not exist.");
+
             var existingGrade = await _repository.GetEmployeeGradeAsync((int)employeeGradeDto.GradeId);
             if (existingGrade == null)
-                throw new ArgumentException($"Employee grade with ID {employeeGradeDto.GradeId} not found.");
+                throw new ArgumentException($"Employee grade not found.");
 
-            var allGrades = await _repository.GetAllEmployeeGradesAsync();
+            var allGradesCompany = await GetByCompanyIdAsync(company.CompanyId);
             bool isNameDuplicate = !string.Equals(existingGrade.GradeName, employeeGradeDto.GradeName, StringComparison.OrdinalIgnoreCase) &&
-                allGrades.Any(x => x.GradeId != employeeGradeDto.GradeId && x.GradeName.Equals(employeeGradeDto.GradeName, StringComparison.OrdinalIgnoreCase));
+                allGradesCompany.Any(x => x.GradeId != employeeGradeDto.GradeId && x.GradeName.Equals(employeeGradeDto.GradeName, StringComparison.OrdinalIgnoreCase));
             bool isCodeDuplicate = !string.Equals(existingGrade.GradeCode, employeeGradeDto.GradeCode, StringComparison.OrdinalIgnoreCase) &&
-                allGrades.Any(x => x.GradeId != employeeGradeDto.GradeId && x.GradeCode.Equals(employeeGradeDto.GradeCode, StringComparison.OrdinalIgnoreCase));
+                allGradesCompany.Any(x => x.GradeId != employeeGradeDto.GradeId && x.GradeCode.Equals(employeeGradeDto.GradeCode, StringComparison.OrdinalIgnoreCase));
             if (isNameDuplicate)
                 throw new ArgumentException("Employee grade name already exists.");
             if (isCodeDuplicate)
