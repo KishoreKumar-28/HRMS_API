@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Context;
+﻿using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
@@ -194,8 +195,6 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
         }
 
 
-
-
         // goalsKra starts here
         public async Task AddGoalKraAsync(GoalKra entity, CancellationToken ct = default)
         {
@@ -361,8 +360,57 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
         }
 
 
-        #region master which is list all the quarters q1 to q4 master's of that cycle of that year
-        // master which is list all the quarters q1 to q4 master's of that cycle of that year
+        #region Quaters1to4
+
+        /// <summary>
+        /// Retrieves all quarterly goals, reviews, and quarter master configuration 
+        /// for a manager based on their company and the dynamically calculated fiscal year.
+        /// </summary>
+        /// <param name="managerId">
+        /// The user ID of the manager for whom the data is retrieved.
+        /// </param>
+        /// <param name="cancellationToken">
+        /// A token to cancel the asynchronous operation.
+        /// </param>
+        /// <returns>
+        /// A tuple containing:
+        /// <list type="bullet">
+        ///   <item>
+        ///     <description><see cref="IEnumerable{QuarterlyGoal}"/> - All goals within the fiscal year.</description>
+        ///   </item>
+        ///   <item>
+        ///     <description><see cref="IEnumerable{QuarterlyReview}"/> - All reviews within the fiscal year.</description>
+        ///   </item>
+        ///   <item>
+        ///     <description><see cref="List{QuarterMaster}"/> - Quarter master configuration (Q1–Q4) for the manager's company.</description>
+        ///   </item>
+        ///   <item>
+        ///     <description><see cref="string"/> - The name of the company.</description>
+        ///   </item>
+        ///   <item>
+        ///     <description><see cref="Guid"/> - The unique CompanyId.</description>
+        ///   </item>
+        ///   <item>
+        ///     <description><see cref="DateTime"/> - The calculated fiscal year start date.</description>
+        ///   </item>
+        ///   <item>
+        ///     <description><see cref="DateTime"/> - The calculated fiscal year end date.</description>
+        ///   </item>
+        /// </list>
+        /// If no manager or company is found, an empty result is returned.
+        /// If no quarter master configuration exists, an <see cref="InvalidOperationException"/> is thrown.
+        /// </returns>
+        /// <remarks>
+        /// This method:
+        /// <list type="number">
+        ///   <item>Fetches the manager and their associated company details.</item>
+        ///   <item>Retrieves all quarter master records for the company.</item>
+        ///   <item>Dynamically calculates fiscal year start and end based on Q1 and Q4 definitions.</item>
+        ///   <item>Retrieves goals and reviews that fall within the fiscal year and match the company's configuration.</item>
+        /// </list>
+        /// The fiscal year supports both same-year and cross-year configurations (e.g., July–June).
+        /// </remarks>
+
 
         public async Task<(IEnumerable<QuarterlyGoal> Goals,
                    IEnumerable<QuarterlyReview> Reviews,
@@ -443,7 +491,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
             int fiscalStartYear = fiscalStart.Year;
             int fiscalEndYear = fiscalEnd.Year;
 
-            // 4️⃣ Get Goals for current fiscal (no next year)
+            // Get Goals for current fiscal (no next year)
             var goals = await _context.QuarterlyGoals
                 .AsNoTracking()
                 .Include(g => g.QidNavigation)
@@ -458,7 +506,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                 .OrderBy(g => g.Qid)
                 .ToListAsync(cancellationToken);
 
-            // 5️⃣ Get Reviews for same fiscal
+            // Get Reviews for same fiscal
             var reviews = await _context.QuarterlyReviews
                 .AsNoTracking()
                 .Include(r => r.QidNavigation)
@@ -481,7 +529,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
 
 
 
-        #region Master for list Rating Definition
+        #region RatingDefinition
         public async Task AddRatingDefinitionAsync(RatingDefinition entity, CancellationToken ct = default)
         {
             _context.RatingDefinitions.Add(entity);
@@ -507,7 +555,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
 
 
 
-        #region Goal Kra review methods 
+        #region GoalKrareview 
         public async Task AddKraReviewAsync(GoalKrareview entity, CancellationToken ct = default)
         {
             _context.GoalKrareviews.Add(entity);
@@ -747,7 +795,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                 .Where(r => r.QuarterlyReviewId == quarterlyReviewId
                 && r.IsActive == true
                 && employeeIds.Contains(r.Kra.UserId)
-                && (r.EvaluationType == "Workforce" || r.EvaluationType == "Reporting Manager"))
+                && (r.EvaluationType == TableConstants.Workforce || r.EvaluationType == TableConstants.ReportingManager))
                 .OrderBy(r => r.Kra.KraTitle)
                 .ToListAsync(ct);
 
