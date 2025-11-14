@@ -215,5 +215,10 @@ namespace HRMS_Domain.Configuration
     {
         public string GoalsReviewsManage { get; set; } = string.Empty;
     }
+    public class IntervalsApiSettings
+    {
+        public string BaseUrl { get; set; } = string.Empty;
+    }
+
 }
 
