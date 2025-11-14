@@ -51,19 +51,36 @@ namespace HRMS_API.Controllers.Permission
 
         /// <summary>
         /// Retrieves all roles and their assigned permissions grouped by module.
+        /// Only Super Admins can query any company; others are restricted to their own company.
         /// </summary>
+        /// <param name="companyId">The company ID to filter roles (required).</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Modules with role-permission mappings filtered by company.</returns>
         [HttpGet("roles")]
         [ProducesResponseType(typeof(IEnumerable<ModuleRolePermissionDto>), StatusCodes.Status200OK)]
-        public async Task<ActionResult<IEnumerable<ModuleRolePermissionDto>>> GetModuleRolePermissions(CancellationToken ct)
+        public async Task<ActionResult<IEnumerable<ModuleRolePermissionDto>>> GetModuleRolePermissions(
+            [FromQuery] Guid companyId,
+            CancellationToken ct)
         {
             var uid = _me.UserIdInt();
+
+            // Permission check
             if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to view role-permission mappings.");
 
-            AppLogger.Info($"[PermissionsV2] GetModuleRolePermissions | User={uid}");
-            var result = await _svc.GetModuleRolePermissionsAsync(uid, ct);
+            // Access control
+            bool isSuperAdmin = _me.IsSuperAdmin();
+            var currentCompany = _me.CompanyId();
+
+            if (!isSuperAdmin && companyId != currentCompany)
+                throw new SecurityException("You are not authorized to view other company data.");
+
+            AppLogger.Info($"[PermissionsV2] GetModuleRolePermissions | User={uid}, Company={companyId}");
+
+            var result = await _svc.GetModuleRolePermissionsAsync(uid, companyId, ct);
             return Ok(result);
         }
+
 
         /// <summary>
         /// Saves role-permission mappings under a specific module.

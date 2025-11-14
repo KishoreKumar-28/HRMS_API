@@ -10,7 +10,8 @@ namespace HRMS_Application.Interfaces.Permissions
     {
         // ===== MODULE & ROLE-PERMISSIONS =====
         Task<IEnumerable<ModulePermissionListDto>> GetModulePermissionListAsync(int userId, CancellationToken ct);
-        Task<IEnumerable<ModuleRolePermissionDto>> GetModuleRolePermissionsAsync(int userId, CancellationToken ct);
+        Task<IEnumerable<ModuleRolePermissionDto>> GetModuleRolePermissionsAsync(
+            int userId, Guid companyId, CancellationToken ct);
         Task<int> SaveModuleRolePermissionsAsync(ModuleRolePermissionSaveDto dto, int userId, CancellationToken ct);
 
         // ===== PERMISSIONS CRUD =====

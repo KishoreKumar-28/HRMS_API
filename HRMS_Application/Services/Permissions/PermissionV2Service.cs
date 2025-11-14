@@ -113,12 +113,15 @@ namespace HRMS_Application.Services.Permissions
         public async Task<bool> DeletePermissionAsync(int permissionId, int userId, CancellationToken ct)
             => await _repo.DeletePermissionV2Async(permissionId, userId, ct);
 
-        public async Task<IEnumerable<ModuleRolePermissionDto>> GetModuleRolePermissionsAsync(int userId, CancellationToken ct)
+        public async Task<IEnumerable<ModuleRolePermissionDto>> GetModuleRolePermissionsAsync(
+            int userId, Guid companyId, CancellationToken ct)
         {
+            AppLogger.Info($"[PermissionV2Service] GetModuleRolePermissions | Company={companyId}");
+
             var modules = await _repo.GetPermissionModulesAsync(ct);
-            var (permissions, _) = await _repo.GetPermissionsPagedAsync(null, null, true, 1, int.MaxValue, ct);
-            var roles = await _repo.GetAllRolesAsync(ct);
+            var roles = await _repo.GetRolesByCompanyAsync(companyId, ct);
             var rolePerms = await _repo.GetAllRolePermissionsAsync(ct);
+            var (permissions, _) = await _repo.GetPermissionsPagedAsync(null, null, true, 1, int.MaxValue, ct);
 
             return modules.Select(module => new ModuleRolePermissionDto
             {
@@ -137,7 +140,6 @@ namespace HRMS_Application.Services.Permissions
                 }).ToList()
             });
         }
-
         public async Task<int> SaveModuleRolePermissionsAsync(ModuleRolePermissionSaveDto dto, int userId, CancellationToken ct)
             => await _repo.SaveModuleRolePermissionsAsync(dto, userId, ct);
     }
