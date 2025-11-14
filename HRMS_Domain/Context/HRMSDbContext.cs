@@ -266,6 +266,15 @@ public partial class HRMSDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<LateEarlyReportDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -291,6 +300,15 @@ public partial class HRMSDbContext : DbContext
         });
 
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<LateEarlyReportDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
         modelBuilder.Entity<AttendanceSummaryDto>(entity =>
         {
             entity.HasNoKey();

@@ -13,8 +13,10 @@ using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Repository.Permissions
 {
+    /// <inheritdoc cref="IPermissionV2Repository"/>
     /// <summary>
-    /// Repository for PermissionV2 operations with audit logging and transactional safety.
+    /// Repository implementation for PermissionV2 operations.
+    /// Provides database-level CRUD and role-permission management with audit logging and transactional integrity.
     /// </summary>
     public sealed class PermissionV2Repository : IPermissionV2Repository
     {
@@ -29,6 +31,7 @@ namespace HRMS_Infrastructure.Repository.Permissions
 
         #region ===== MODULES =====
 
+        /// <inheritdoc />
         public async Task<List<PermissionModule>> GetPermissionModulesAsync(CancellationToken ct)
         {
             AppLogger.Info("[PermissionV2Repo] Fetching Permission Modules");
@@ -43,9 +46,12 @@ namespace HRMS_Infrastructure.Repository.Permissions
 
         #region ===== PERMISSIONS CRUD =====
 
+        /// <inheritdoc />
         public async Task<(List<Permission> items, int totalCount)> GetPermissionsPagedAsync(
             string? search, short? moduleId, bool? isActive, int page, int pageSize, CancellationToken ct)
         {
+            AppLogger.Info("[PermissionV2Repo] Fetching paginated permission list");
+
             var query = _db.Permissions
                 .AsNoTracking()
                 .Include(p => p.Module)
@@ -69,16 +75,21 @@ namespace HRMS_Infrastructure.Repository.Permissions
             return (items, total);
         }
 
+        /// <inheritdoc />
         public async Task<Permission?> GetPermissionByIdAsync(int permissionId, CancellationToken ct)
         {
+            AppLogger.Info($"[PermissionV2Repo] Fetching Permission by ID={permissionId}");
             return await _db.Permissions
                 .Include(p => p.Module)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.PermissionId == permissionId, ct);
         }
 
+        /// <inheritdoc />
         public async Task<Permission> CreatePermissionV2Async(Permission entity, int userId, CancellationToken ct)
         {
+            AppLogger.Info("[PermissionV2Repo] Creating new Permission");
+
             Guard.NotEmpty(entity.PermissionName, nameof(entity.PermissionName));
             Guard.Positive(entity.ModuleId ?? 0, nameof(entity.ModuleId));
 
@@ -109,12 +120,16 @@ namespace HRMS_Infrastructure.Repository.Permissions
             catch
             {
                 await tx.RollbackAsync(ct);
+                AppLogger.Error("[PermissionV2Repo] Transaction rollback during permission creation");
                 throw;
             }
         }
 
+        /// <inheritdoc />
         public async Task<Permission> UpdatePermissionV2Async(Permission entity, int userId, CancellationToken ct)
         {
+            AppLogger.Info($"[PermissionV2Repo] Updating Permission ID={entity.PermissionId}");
+
             var existing = await _db.Permissions.FindAsync(new object[] { entity.PermissionId }, ct);
             Guard.EnsureFound(existing, "Permission not found.");
 
@@ -148,12 +163,16 @@ namespace HRMS_Infrastructure.Repository.Permissions
             catch
             {
                 await tx.RollbackAsync(ct);
+                AppLogger.Error($"[PermissionV2Repo] Transaction rollback during update ID={entity.PermissionId}");
                 throw;
             }
         }
 
+        /// <inheritdoc />
         public async Task<bool> DeletePermissionV2Async(int permissionId, int userId, CancellationToken ct)
         {
+            AppLogger.Info($"[PermissionV2Repo] Deleting Permission ID={permissionId}");
+
             var entity = await _db.Permissions
                 .Include(p => p.RolePermissions)
                 .FirstOrDefaultAsync(p => p.PermissionId == permissionId, ct);
@@ -185,6 +204,7 @@ namespace HRMS_Infrastructure.Repository.Permissions
             catch
             {
                 await tx.RollbackAsync(ct);
+                AppLogger.Error($"[PermissionV2Repo] Transaction rollback during delete ID={permissionId}");
                 throw;
             }
         }
@@ -193,9 +213,7 @@ namespace HRMS_Infrastructure.Repository.Permissions
 
         #region ===== ROLE PERMISSIONS =====
 
-        /// <summary>
-        /// Returns all active roles for the specified company.
-        /// </summary>
+        /// <inheritdoc />
         public async Task<List<Role>> GetRolesByCompanyAsync(Guid companyId, CancellationToken ct)
         {
             AppLogger.Info($"[PermissionV2Repo] Fetching roles for Company={companyId}");
@@ -207,8 +225,11 @@ namespace HRMS_Infrastructure.Repository.Permissions
                 .ToListAsync(ct);
         }
 
+        /// <inheritdoc />
         public async Task<List<RolePermission>> GetAllRolePermissionsAsync(CancellationToken ct)
         {
+            AppLogger.Info("[PermissionV2Repo] Fetching all Role-Permission mappings");
+
             return await _db.RolePermissions
                 .AsNoTracking()
                 .Include(rp => rp.Permission)
@@ -216,9 +237,10 @@ namespace HRMS_Infrastructure.Repository.Permissions
                 .ToListAsync(ct);
         }
 
+        /// <inheritdoc />
         public async Task<int> SaveModuleRolePermissionsAsync(ModuleRolePermissionSaveDto dto, int userId, CancellationToken ct)
         {
-            AppLogger.Info($"[PermissionV2Repo] Saving module role-permission mappings | Module={dto.ModuleId}, User={userId}");
+            AppLogger.Info($"[PermissionV2Repo] Saving Role-Permission mappings for Module={dto.ModuleId}");
 
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             try
@@ -236,38 +258,38 @@ namespace HRMS_Infrastructure.Repository.Permissions
                 {
                     _db.RolePermissions.RemoveRange(existing);
                     await _audit.AddAsync("ModuleRolePermissions", dto.ModuleId.ToString(),
-                        new { OldCount = existing.Count }, null, "[DELETE-OLD] RolePermissions", userId, ct);
+                        new { OldCount = existing.Count }, null,
+                        "[DELETE-OLD] RolePermissions", userId, ct);
                 }
 
-                int count = 0;
-                foreach (var role in dto.Roles)
-                {
-                    foreach (var pid in role.PermissionIds)
+                var newMappings = dto.Roles
+                    .SelectMany(role => role.PermissionIds.Select(pid => new RolePermission
                     {
-                        _db.RolePermissions.Add(new RolePermission
-                        {
-                            RoleId = role.RoleId,
-                            PermissionId = pid,
-                            IsActive = true,
-                            CreatedBy = userId,
-                            CreatedAt = DateTime.UtcNow
-                        });
-                        count++;
-                    }
-                }
+                        RoleId = role.RoleId,
+                        PermissionId = pid,
+                        IsActive = true,
+                        CreatedBy = userId,
+                        CreatedAt = DateTime.UtcNow
+                    }))
+                    .ToList();
+
+                if (newMappings.Count > 0)
+                    await _db.RolePermissions.AddRangeAsync(newMappings, ct);
 
                 await _db.SaveChangesAsync(ct);
 
                 await _audit.AddAsync("ModuleRolePermissions", dto.ModuleId.ToString(),
-                    null, new { NewCount = count },
+                    null, new { NewCount = newMappings.Count },
                     "[ASSIGN] Role-Permissions", userId, ct);
 
                 await tx.CommitAsync(ct);
-                return count;
+                AppLogger.Info($"[PermissionV2Repo] Successfully saved {newMappings.Count} Role-Permission mappings");
+                return newMappings.Count;
             }
-            catch
+            catch (Exception ex)
             {
                 await tx.RollbackAsync(ct);
+                AppLogger.Error($"[PermissionV2Repo] Transaction rollback | Module={dto.ModuleId} | Error={ex.Message}");
                 throw;
             }
         }
