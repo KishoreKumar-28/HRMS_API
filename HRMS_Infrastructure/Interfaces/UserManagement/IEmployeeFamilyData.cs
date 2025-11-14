@@ -24,7 +24,7 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task DeleteAsync(EmployeeFamily entity, CancellationToken ct = default);
         Task<EmployeeFamily?> GetByIdAsync(int familyId, CancellationToken ct = default);
         Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken);
-        
+
         Task UpdateEmployeeFamilyStatus(int familyId, int statusId, int userId, CancellationToken cancellationToken = default);
         Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken);
     }
