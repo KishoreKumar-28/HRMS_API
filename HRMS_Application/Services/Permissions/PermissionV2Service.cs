@@ -150,18 +150,21 @@ namespace HRMS_Application.Services.Permissions
 
             AppLogger.Info($"[PermissionV2Service] Bulk Save Started | User={userId} | Modules={dtos.Count()}");
 
-            var tasks = dtos.Select(async dto =>
+            int totalCount = 0;
+
+            // Process modules sequentially to avoid DbContext transaction conflicts
+            foreach (var dto in dtos)
             {
                 AppLogger.Info($"[PermissionV2Service] Processing Module={dto.ModuleId} | User={userId}");
-                return await _repo.SaveModuleRolePermissionsAsync(dto, userId, ct);
-            });
 
-            var results = await Task.WhenAll(tasks);
-            var totalCount = results.Sum();
+                var count = await _repo.SaveModuleRolePermissionsAsync(dto, userId, ct);
+                totalCount += count;
 
-            AppLogger.Info($"[PermissionV2Service] Bulk Save Completed | User={userId}, Modules={dtos.Count()}, Total={totalCount}");
+                AppLogger.Info($"[PermissionV2Service] Completed Module={dto.ModuleId} | Count={count}");
+            }
+
+            AppLogger.Info($"[PermissionV2Service] Bulk Save Completed | User={userId}, Modules={dtos.Count()}, TotalAssigned={totalCount}");
             return totalCount;
-
         }
 
     }
