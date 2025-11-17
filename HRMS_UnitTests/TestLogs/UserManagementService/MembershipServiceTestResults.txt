@@ -580,3 +580,35 @@ Timestamp   : 2025-11-16 11:01:57
 Input Data  : {"MembershipId":0,"IsMember":true,"Name":"Test Member","MembershipNo":"M6437","Category":"HealthTest","SubCategory":"Fitness","Status":true,"MembershipFrom":"2024-11-16T05:28:14.8216089Z","MembershipTenureYears":1,"MembershipTenureMonths":0,"Notes":"Initial subscription","UserId":7,"IsActive":null,"ReasonToEdit":null}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-17 12:39:45
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-17 12:39:46
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMembershipAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-17 12:39:47
+Input Data  : {"membershipId":1,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMembershipAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-11-17 12:39:50
+Input Data  : {"MembershipId":0,"IsMember":true,"Name":"Test Member","MembershipNo":"M9241","Category":"HealthTest","SubCategory":"Fitness","Status":true,"MembershipFrom":"2024-11-17T07:09:27.2770888Z","MembershipTenureYears":1,"MembershipTenureMonths":0,"Notes":"Initial subscription","UserId":7,"IsActive":null,"ReasonToEdit":null}
+--------------------------------------------------
+

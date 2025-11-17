@@ -84,7 +84,7 @@ namespace HRMS_UnitTests.API.UserManagement
             FirebaseApp fbApp;
             if (FirebaseApp.DefaultInstance == null)
             {
-                var credPath = "C:\\Program Files\\Firebase\\kryptos-infosys-hrms-firebase-adminsdk-fbsvc-fb24884e8d.json";
+                var credPath = config.GetSection("Firebase:CredentialsPath").Value;
                 if (string.IsNullOrEmpty(credPath) || !File.Exists(credPath))
                     throw new FileNotFoundException($"Firebase credentials not found at: {credPath}");
 
