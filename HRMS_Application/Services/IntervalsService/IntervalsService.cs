@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.IIntervals;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Intervals;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.IIntervalsRepo;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -16,18 +17,15 @@ namespace HRMS_Application.Services.Intervals
         private readonly HttpClient _httpClient;
         private readonly IIntervalsRepository _repository;
         private readonly string _baseUrl;
-        private readonly ILogger<IntervalsService> _logger;
 
         public IntervalsService(
             HttpClient httpClient,
             IIntervalsRepository repository,
-            IOptions<IntervalsApiSettings> settings,
-            ILogger<IntervalsService> logger)
+            IOptions<IntervalsApiSettings> settings)
         {
             _httpClient = httpClient;
             _repository = repository;
             _baseUrl = settings.Value.BaseUrl?.TrimEnd('/') + "/";
-            _logger = logger;
         }
 
         private async Task SetAuthHeaderAsync(Guid companyId, short branchId, CancellationToken cancellationToken)
@@ -53,7 +51,7 @@ namespace HRMS_Application.Services.Intervals
         {
             await SetAuthHeaderAsync(companyId, branchId, cancellationToken);
 
-            _logger.LogInformation("Fetching dashboard data from Intervals API...");
+            AppLogger.Info("Fetching dashboard data from Intervals API...");
 
             var activeProjectsTask = _httpClient.GetAsync($"{_baseUrl}project?active=true", cancellationToken);
             var billableProjectsTask = _httpClient.GetAsync($"{_baseUrl}project?active=true&billable=true", cancellationToken);
@@ -63,7 +61,7 @@ namespace HRMS_Application.Services.Intervals
 
             await Task.WhenAll(activeProjectsTask, billableProjectsTask, nonBillableProjectsTask, activeClientsTask, timeEntriesTask);
 
-            _logger.LogInformation("All API responses received.");
+            AppLogger.Info("All API responses received.");
 
             var activeProjectsResp = await activeProjectsTask;
             var billableProjectsResp = await billableProjectsTask;
@@ -121,7 +119,7 @@ namespace HRMS_Application.Services.Intervals
                 }
             }
 
-            _logger.LogInformation($"Billable Users: {billableUsers.Count}, Non-Billable Users: {nonBillableUsers.Count}");
+            AppLogger.Info($"Billable Users: {billableUsers.Count}, Non-Billable Users: {nonBillableUsers.Count}");
 
             var dashboard = new IntervalsDashboardDto
             {
@@ -133,7 +131,7 @@ namespace HRMS_Application.Services.Intervals
                 NonBillableUsers = nonBillableUsers.Count
             };
 
-            _logger.LogInformation("Dashboard data processing completed.");
+            AppLogger.Info("Dashboard data processing completed.");
 
             return dashboard;
         }
