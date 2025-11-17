@@ -1,0 +1,115 @@
+--------------------------------------------------
+Test Method : UpdateDrivingDataAsync_ShouldReturn200
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-17 11:01:21
+Input Data  : {"Dlid":0,"UserId":7,"HasLicense":true,"TwoWheeler":false,"FourWheeler":true,"National":true,"International":false,"LicenseNo":"asdas","IsActive":null,"PlaceOfIssue":"asda","ValidMonth":"JAN","ValidYear":"2040","ReasonToEdit":null}
+Error       : Dlid is required. (Parameter 'Dlid')
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteDrivingDatAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-17 11:01:27
+Input Data  : {"dlId":2,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetDrivingDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-17 11:01:30
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetDrivingDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-17 11:01:30
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateDrivingDataAsync_ShouldReturn200
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-17 11:03:40
+Input Data  : {"Dlid":7,"UserId":7,"HasLicense":true,"TwoWheeler":false,"FourWheeler":true,"National":true,"International":false,"LicenseNo":"asdas","IsActive":null,"PlaceOfIssue":"asda","ValidMonth":"JAN","ValidYear":"2040","ReasonToEdit":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteDrivingDatAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-17 11:03:40
+Input Data  : {"dlId":2,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetDrivingDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-17 11:03:41
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetDrivingDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-17 11:03:42
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateDrivingDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-11-17 11:03:42
+Input Data  : {"Dlid":0,"UserId":7,"HasLicense":true,"TwoWheeler":false,"FourWheeler":true,"National":true,"International":false,"LicenseNo":"TN01-2025-0001","IsActive":null,"PlaceOfIssue":"Ramanathapuram","ValidMonth":"Jan","ValidYear":"2030","ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteDrivingDatAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-17 11:07:28
+Input Data  : {"dlId":2,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetDrivingDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-17 11:07:28
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetDrivingDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-17 11:07:28
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateDrivingDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-11-17 11:07:28
+Input Data  : {"Dlid":0,"UserId":7,"HasLicense":true,"TwoWheeler":false,"FourWheeler":true,"National":true,"International":false,"LicenseNo":"TN01-2025-0002","IsActive":null,"PlaceOfIssue":"Ramanathapuram","ValidMonth":"FEB","ValidYear":"2030","ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateDrivingDataAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-17 11:07:28
+Input Data  : {"Dlid":0,"UserId":7,"HasLicense":true,"TwoWheeler":false,"FourWheeler":true,"National":true,"International":false,"LicenseNo":"TN01-2025-0001","IsActive":null,"PlaceOfIssue":"Ramanathapuram","ValidMonth":"Jan","ValidYear":"2030","ReasonToEdit":null}
+Error       : Duplicate driving license found for this user.
+--------------------------------------------------
+

@@ -239,3 +239,371 @@ Timestamp   : 2025-09-22 17:06:21
 Input Data  : {"MedicalId":0,"BloodGroup":"O\u002B","EyePowerRight":"-1.45","EyePowerLeft":"-0.95","Height":175.5,"Weight":70.2,"Hospitalization":"Yes","History":"History - Surgery in 2024"}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : DeleteMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:58:04
+Input Data  : {"medicalId":2,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:58:04
+Input Data  : {"userId":6}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:58:05
+Input Data  : {"MedicalId":1,"BloodGroup":"AB\u002B","EyePowerRight":"1.74","EyePowerLeft":"1.23","Height":"160.0","Weight":"82.2","Hospitalization":"minor surgery","History":"Updated History","UserId":0,"ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 06:58:05
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMedicalDataAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 06:58:05
+Input Data  : {"MedicalId":0,"BloodGroup":"O\u002B","EyePowerRight":"-1.45","EyePowerLeft":"-0.95","Height":"175.5","Weight":"70.2","Hospitalization":"Yes","History":"History - Surgery in 2024","UserId":0,"ReasonToEdit":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:59:58
+Input Data  : {"medicalId":2,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:59:59
+Input Data  : {"userId":6}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:59:59
+Input Data  : {"MedicalId":1,"BloodGroup":"AB\u002B","EyePowerRight":"1.74","EyePowerLeft":"1.23","Height":"160.0","Weight":"82.2","Hospitalization":"minor surgery","History":"Updated History","UserId":0,"ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 06:59:59
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMedicalDataAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 06:59:59
+Input Data  : {"MedicalId":0,"BloodGroup":"O\u002B","EyePowerRight":"-1.45","EyePowerLeft":"-0.95","Height":"175.5","Weight":"70.2","Hospitalization":"Yes","History":"History - Surgery in 2024","UserId":0,"ReasonToEdit":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:08:05
+Input Data  : {"medicalId":2,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:08:05
+Input Data  : {"userId":6}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:08:05
+Input Data  : {"MedicalId":1,"BloodGroup":"AB\u002B","EyePowerRight":"1.74","EyePowerLeft":"1.23","Height":"160.0","Weight":"82.2","Hospitalization":"minor surgery","History":"Updated History","UserId":0,"ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 07:08:05
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMedicalDataAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 07:08:05
+Input Data  : {"MedicalId":0,"BloodGroup":"O\u002B","EyePowerRight":"-1.45","EyePowerLeft":"-0.95","Height":"175.5","Weight":"70.2","Hospitalization":"Yes","History":"History - Surgery in 2024","UserId":0,"ReasonToEdit":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:09:46
+Input Data  : {"medicalId":2,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:09:46
+Input Data  : {"userId":6}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:09:48
+Input Data  : {"MedicalId":1,"BloodGroup":"AB\u002B","EyePowerRight":"1.74","EyePowerLeft":"1.23","Height":"160.0","Weight":"82.2","Hospitalization":"minor surgery","History":"Updated History","UserId":0,"ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 07:09:48
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMedicalDataAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 07:09:49
+Input Data  : {"MedicalId":0,"BloodGroup":"O\u002B","EyePowerRight":"-1.45","EyePowerLeft":"-0.95","Height":"175.5","Weight":"70.2","Hospitalization":"Yes","History":"History - Surgery in 2024","UserId":7,"ReasonToEdit":null}
+Error       : Duplicate active medical record found for this user.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMedicalDataAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 07:11:30
+Input Data  : {"MedicalId":0,"BloodGroup":"A1B\u002B","EyePowerRight":"-1.45","EyePowerLeft":"-0.95","Height":"173.5","Weight":"70.2","Hospitalization":"Yes","History":"History - Surgery in 2024","UserId":7,"ReasonToEdit":null}
+Error       : Duplicate active medical record found for this user.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:11:30
+Input Data  : {"medicalId":2,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:11:31
+Input Data  : {"userId":6}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:11:31
+Input Data  : {"MedicalId":1,"BloodGroup":"AB\u002B","EyePowerRight":"1.74","EyePowerLeft":"1.23","Height":"160.0","Weight":"82.2","Hospitalization":"minor surgery","History":"Updated History","UserId":0,"ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 07:11:31
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMedicalDataAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 07:13:08
+Input Data  : {"MedicalId":0,"BloodGroup":"A1B\u002B","EyePowerRight":"-1.45","EyePowerLeft":"-0.95","Height":"173.5","Weight":"70.2","Hospitalization":"Yes","History":"History - Surgery in 2024","UserId":74,"ReasonToEdit":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:13:09
+Input Data  : {"medicalId":2,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:13:09
+Input Data  : {"userId":6}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:13:09
+Input Data  : {"MedicalId":1,"BloodGroup":"AB\u002B","EyePowerRight":"1.74","EyePowerLeft":"1.23","Height":"160.0","Weight":"82.2","Hospitalization":"minor surgery","History":"Updated History","UserId":0,"ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 07:13:09
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMedicalDataAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 07:16:46
+Input Data  : {"MedicalId":0,"BloodGroup":"A\u002B","EyePowerRight":"1.45","EyePowerLeft":"0.95","Height":"173.5","Weight":"70.2","Hospitalization":"Yes","History":"History - Surgery in 2024","UserId":7,"ReasonToEdit":null}
+Error       : Duplicate active medical record found for this user.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:16:47
+Input Data  : {"medicalId":2,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:16:48
+Input Data  : {"userId":6}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:16:48
+Input Data  : {"MedicalId":1,"BloodGroup":"AB\u002B","EyePowerRight":"1.74","EyePowerLeft":"1.23","Height":"160.0","Weight":"82.2","Hospitalization":"minor surgery","History":"Updated History","UserId":0,"ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 07:16:48
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMedicalDataAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 07:17:48
+Input Data  : {"MedicalId":0,"BloodGroup":"AB\u002B","EyePowerRight":"1.45","EyePowerLeft":"0.95","Height":"173.5","Weight":"70.2","Hospitalization":"Yes","History":"History - Surgery in 2024","UserId":7,"ReasonToEdit":null}
+Error       : Duplicate active medical record found for this user.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:17:49
+Input Data  : {"medicalId":2,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:17:50
+Input Data  : {"userId":6}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:17:50
+Input Data  : {"MedicalId":1,"BloodGroup":"AB\u002B","EyePowerRight":"1.74","EyePowerLeft":"1.23","Height":"160.0","Weight":"82.2","Hospitalization":"minor surgery","History":"Updated History","UserId":0,"ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 07:17:50
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:19:14
+Input Data  : {"medicalId":2,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMedicalDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-11-16 07:19:14
+Input Data  : {"MedicalId":0,"BloodGroup":"AB\u002B","EyePowerRight":"1.45","EyePowerLeft":"0.95","Height":"173.5","Weight":"70.2","Hospitalization":"Yes","History":"History - Surgery in 2024","UserId":7,"ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:19:14
+Input Data  : {"userId":6}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMedicalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:19:15
+Input Data  : {"MedicalId":1,"BloodGroup":"AB\u002B","EyePowerRight":"1.74","EyePowerLeft":"1.23","Height":"160.0","Weight":"82.2","Hospitalization":"minor surgery","History":"Updated History","UserId":0,"ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMedicalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 07:19:15
+Input Data  : {"userId":99999}
+--------------------------------------------------
+

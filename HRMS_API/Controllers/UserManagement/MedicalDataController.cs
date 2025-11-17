@@ -395,8 +395,8 @@ namespace HRMS_API.Controllers.UserManagement
                pageSize,
                ct);
 
-            if (result == null || !result.Items.Any())
-                return NotFound("No medical data found matching criteria.");
+            //if (result == null || !result.Items.Any())
+            //    return NotFound("No medical data found matching criteria.");
 
             return Ok(result);
         }
