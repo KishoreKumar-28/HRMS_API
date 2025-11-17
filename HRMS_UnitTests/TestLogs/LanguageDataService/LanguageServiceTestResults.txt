@@ -284,3 +284,84 @@ Timestamp   : 2025-09-22 17:06:17
 Input Data  : {"LanguageDataId":6,"UserId":4,"LanguageId":6,"Read":true,"Write":true,"Speak":true,"CreatedBy":null,"EditedBy":null,"IsActive":false,"ReasonToEdit":"Updated via integration test"}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : GetLanguageDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 10:51:57
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateLanguageDataAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 10:51:57
+Input Data  : {"LanguageDataId":0,"UserId":7,"LanguageId":6,"Read":true,"Write":true,"Speak":false,"ReasonToEdit":null}
+Error       : Language data for this language already exists for the user.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetLanguageDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 10:51:58
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteLanguageDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 10:51:59
+Input Data  : {"languageDataId":6,"deletedBy":7,"reasonText":"Soft delete via test"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateLanguageDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 10:52:01
+Input Data  : {"LanguageDataId":6,"UserId":5,"LanguageId":6,"Read":true,"Write":true,"Speak":true,"ReasonToEdit":"Updated via integration test"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetLanguageDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 10:54:21
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateLanguageDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-11-16 10:54:23
+Input Data  : {"LanguageDataId":0,"UserId":7,"LanguageId":6,"Read":true,"Write":true,"Speak":false,"ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetLanguageDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 10:54:23
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteLanguageDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 10:54:24
+Input Data  : {"languageDataId":6,"deletedBy":7,"reasonText":"Soft delete via test"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateLanguageDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 10:54:24
+Input Data  : {"LanguageDataId":6,"UserId":5,"LanguageId":6,"Read":true,"Write":true,"Speak":true,"ReasonToEdit":"Updated via integration test"}
+--------------------------------------------------
+
