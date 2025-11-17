@@ -391,7 +391,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IWfhNotificationService, WfhNotificationService>();
 
             services.AddScoped<IPreofferApprovalService, PreofferApprovalService>();
-           
+
             services.AddScoped<IWfhPolicyRepository, WfhPolicyRepository>();
             services.AddScoped<IWfhPolicyService, WfhPolicyService>();
 

@@ -15,7 +15,10 @@
         // Events Modules
         public const string Events = "Events";
         public const string Greetings = "Greetings";
+
+        // User Management Modules
         public const string UserManagement = "UserManagement";
+        public const string UserCreation = "UserCreation";
         public const string CertificationCourseHrApprove = "CertificationCourseHrApprove";
         public const string CertificationCourse = "CertificationCourse";
         public const string EmployeeFamily = "EmployeeFamily";
@@ -40,8 +43,15 @@
         public const string MRF= "MRF";
         public const string MRFApproval = "MRFApproval";
         public const string MRFHRApproval = "MRFHRApproval";
+        public const string Interview = "Interview";
+        public const string InterviewSchedule = "InterviewSchedule";
+        public const string InterviewReschedule = "InterviewReschedule";
+        public const string InterviewScheduleReplaced = "InterviewScheduleReplaced";
+        public const string CandidateInterviewRescheduled = "CandidateInterviewRescheduled";
+        public const string CandidateInterviewSchedule = "CandidateInterviewSchedule";
         public const string HRAllocations = "HRAllocations";
-
+        public const string CanidateScreening = "CanidateScreening";
+        public const string CanidateApprove = "CanidateApprove";
         public const string WFHManagement = "WFHManagement";
         public const string WFHResponse = "WFHResponse";
         public const string WFHRequestReview = "WFHRequestReview";
@@ -56,6 +66,6 @@
         public const string AssignShift = "AssignShift";
         public const string ShiftManagement = "ShiftManagement";
 
-
+        
     }
 }

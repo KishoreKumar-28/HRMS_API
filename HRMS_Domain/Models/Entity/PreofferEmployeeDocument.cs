@@ -27,6 +27,8 @@ public partial class PreofferEmployeeDocument
 
     public long? ReasonId { get; set; }
 
+    public string? FileName { get; set; }
+
     public virtual User? CreatedByNavigation { get; set; }
 
     public virtual Status? DocStatus { get; set; }

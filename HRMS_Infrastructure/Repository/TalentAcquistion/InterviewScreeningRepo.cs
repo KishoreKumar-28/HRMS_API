@@ -28,8 +28,9 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
                     .ThenInclude(i => i.Status)             
                 .Include(c => c.Interviews)
                     .ThenInclude(i => i.InterviewMode)     
-                .AsQueryable();
-
+                .AsQueryable()
+            .Include(c => c.CandidateExperiences)
+    .AsQueryable();
             // Filter by company & branch
             query = query.Where(c => c.CompanyId == companyId && c.BranchId == branchId);
 
@@ -44,8 +45,8 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
                 searchText = searchText.ToLower();
                 query = query.Where(c =>
                     c.CandidateName.ToLower().Contains(searchText) ||
-                    c.EmailId.ToLower().Contains(searchText) ||
-                    c.JobTitle.ToLower().Contains(searchText));
+                    c.EmailId.ToLower().Contains(searchText) 
+                   );
             }
 
             // Optional filter by Interview Status
@@ -163,6 +164,9 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             var query = _dbContext.Interviews
                 .Include(i => i.Status)
                 .Include(i => i.InterviewMode)
+                .Include(i => i.CandidateScreening)
+            .ThenInclude(cs => cs.CandidateExperiences)
+
                 .Include(i => i.CandidateScreening)
                     .ThenInclude(cs => cs.Status)
                 .Include(i => i.CandidateScreening)
