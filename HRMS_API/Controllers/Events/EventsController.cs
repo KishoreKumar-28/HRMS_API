@@ -93,7 +93,7 @@ namespace HRMS_API.Controllers
         {
             var userId = _user.UserIdInt();
 
-            if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ViewUsers, cancellationToken))
+            if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ViewOwn, cancellationToken))
                 throw new SecurityException("You do not have permission to view events.");
 
             var ev = await _service.GetEventById(id, cancellationToken);
