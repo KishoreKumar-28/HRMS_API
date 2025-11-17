@@ -401,6 +401,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAadharApprovalService, AadharApprovalService>();
             services.AddScoped<IPreOfferMasterService, PreOfferMasterService>();
             services.AddScoped<IPreOfferMasterRepo, PreOfferMasterRepo>();
+            services.AddScoped<INotificationPendingCount, NotificationPendingCountRepo>();
+            services.AddScoped<INotificationPendngCountServices, NotificationPendingCountService>();
             return services;
         }
 

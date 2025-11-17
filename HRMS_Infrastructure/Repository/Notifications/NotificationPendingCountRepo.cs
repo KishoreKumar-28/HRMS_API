@@ -19,8 +19,8 @@ namespace HRMS_Infrastructure.Repository.Notifications
 
         public async Task<int> GetPendingAttendanceRegularizationCount(int reportingToId, CancellationToken cancellationToken = default)
         {
-            int statusId = await _hRMSDbContext.Statuses
-                .Where(ars => ars.StatusAction == AttendanceConstants.Pending)
+            int statusId = await _hRMSDbContext.AttendanceStatusMasters
+                .Where(ars => ars.StatusCode == AttendanceConstants.Pending)
                 .Select(ars => ars.StatusId)
                 .FirstOrDefaultAsync();
             var count =await _hRMSDbContext.AttendanceRegularizations

@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.Notifications;
+using HRMS_Domain.Models.DTOs.Notifications;
 using HRMS_Infrastructure.Interfaces.Notifications;
 using System;
 using System.Collections.Generic;
@@ -16,9 +17,12 @@ namespace HRMS_Application.Services.Notifications
             _notificationPendingCount = notificationPendingCount;
         }
 
-        public async Task<int> GetPendingAttendanceRegularizationCount(int reportingToId, CancellationToken cancellationToken = default)
+        public async Task<NotificationPendingCountDto> GetPendingAttendanceRegularizationCount(int reportingToId, CancellationToken cancellationToken = default)
         {
-            return await _notificationPendingCount.GetPendingAttendanceRegularizationCount(reportingToId, cancellationToken);
+            int regularizeCount= await _notificationPendingCount.GetPendingAttendanceRegularizationCount(reportingToId, cancellationToken);
+            NotificationPendingCountDto dto = new NotificationPendingCountDto();
+            dto.AttendanceRegularizationPendingCount= regularizeCount;
+            return dto;
         }
     }
 }
