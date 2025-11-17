@@ -710,9 +710,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
 
             return (goal, reviews, overallComments);
         }
-
-
-
+      
 
 
         public async Task<(IEnumerable<QuarterlyReview> Reviews,
@@ -816,6 +814,29 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                 .ToListAsync(ct);
 
             return (reviews, employees, kraReviews, overallComments, companyName, companyId);
+        }
+
+        public async Task<List<GoalKrareview>> GetGoalKraReviewsByQuarterAndUserAsync(int quarterlyReviewId, int employeeUserId, int managerUserId, CancellationToken ct)
+        {
+            return await _context.GoalKrareviews
+                .Where(r => r.QuarterlyReviewId == quarterlyReviewId
+                 && r.IsActive == true
+                 && (r.ReviewerId == employeeUserId || r.ReviewerId == managerUserId))
+                .ToListAsync(ct);
+        }
+
+        public async Task UpdateGoalKraReviewsBulkAsync(List<GoalKrareview> reviews, CancellationToken ct)
+        {
+            _context.GoalKrareviews.UpdateRange(reviews);
+            await _context.SaveChangesAsync(ct);
+        }
+
+        public async Task<bool> HasEmployeeSubmittedOverallCommentForQuarterlyReview(int quarterlyReviewId, int userId, CancellationToken ct)
+        {
+            return await _context.GoalKraoverallComments
+                .AnyAsync(x => x.QuarterlyReviewId == quarterlyReviewId
+                            && x.UserId == userId
+                            && x.IsActive == true, ct);
         }
 
 

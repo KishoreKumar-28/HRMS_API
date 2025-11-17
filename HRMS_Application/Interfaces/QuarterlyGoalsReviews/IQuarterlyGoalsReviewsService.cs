@@ -55,7 +55,12 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
     int pageNumber,
     int pageSize,
     CancellationToken ct = default);
-
+        Task ReviewQuarterlyReviewAsync(
+            int quarterlyReviewId,
+            int userId,
+            int managerUserId,
+            string action,
+            CancellationToken ct = default);
         Task AddManagerKraAndOverallReplyAsync(ManagerKraReviewBulkDto dto, int managerId, CancellationToken ct = default);
         #endregion
 

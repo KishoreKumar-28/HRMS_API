@@ -266,7 +266,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IShiftChangeRequestRepo, ShiftChangeRequestRepository>();
             services.AddScoped<IHrmsAppMetadataRepository, HrMsAppMetadataRepository>();
             services.AddScoped<IHrMsAppMetadataService, HrMsAppMetadataService>();
-           
+
             services.AddScoped<ICertificateReimbursementRepository, CertificateReimbursementRepository>();
             services.AddScoped<ICertificateReimbursementService, CertificateReimbursementService>();
             services.AddScoped<IIdCardTypeService, IdCardTypeService>();
@@ -389,7 +389,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IWfhNotificationService, WfhNotificationService>();
 
             services.AddScoped<IPreofferApprovalService, PreofferApprovalService>();
-           
+
             services.AddScoped<IWfhPolicyRepository, WfhPolicyRepository>();
             services.AddScoped<IWfhPolicyService, WfhPolicyService>();
 

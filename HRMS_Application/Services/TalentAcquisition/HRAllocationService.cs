@@ -24,14 +24,14 @@ namespace HRMS_Application.Services.TalentAcquisition
         private readonly INotificationService _notification;
         private readonly INotificationConfigurationService _notificationConfigurationService;
 
-        public HRAllocationService(IHRAllocationRepo repo, IAuditRepository auditRepository, IOptions<PasswordResetOptions> resetOpt, CurrentUserAccessor user, INotificationService notification, INotificationConfigurationService notificationConfigurationService,IMRFRepo mRFRepo)
+        public HRAllocationService(IHRAllocationRepo repo, IAuditRepository auditRepository, IOptions<PasswordResetOptions> resetOpt, CurrentUserAccessor user, INotificationService notification, INotificationConfigurationService notificationConfigurationService, IMRFRepo mRFRepo)
         {
             _repo = repo;
             _auditRepository = auditRepository;
             _user = user;
             _notification = notification;
             _notificationConfigurationService = notificationConfigurationService;
-           _mrfrepo = mRFRepo;
+            _mrfrepo = mRFRepo;
         }
 
         public async Task<PagedResult<HrallocationDto>> GetAllocationListAsync(
@@ -43,11 +43,11 @@ namespace HRMS_Application.Services.TalentAcquisition
       int? mrfId = null,
       int? allocatedTo = null,
       bool? isActive = null,
-      string? searchText = null, 
+      string? searchText = null,
       CancellationToken ct = default)
         {
             var (allocations, totalCount) = await _repo.GetAllocationListAsync(
-                companyId, branchId, allocationId, mrfId, allocatedTo, isActive, pageNo, pageSize, searchText, ct); 
+                companyId, branchId, allocationId, mrfId, allocatedTo, isActive, pageNo, pageSize, searchText, ct);
 
             var result = allocations.Select(h => new HrallocationDto
             {
@@ -62,7 +62,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CreatedAt = h.CreatedAt,
                 EditedAt = h.EditedAt,
                 IsActive = h.IsActive,
-                IsAssigned=h.IsAssigned,
+                IsAssigned = h.IsAssigned,
             }).ToList();
 
             return new PagedResult<HrallocationDto>
@@ -73,7 +73,6 @@ namespace HRMS_Application.Services.TalentAcquisition
                 PageSize = pageSize
             };
         }
-
 
 
         public async Task<bool> CreateAllocationAsync(HrallocationInDto dto, int loggedInUserId, CancellationToken ct = default)
@@ -128,7 +127,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
                     notifMessage = notifMessage
                         .Replace("{AllocatedTo}", allocatedUserName);
-                       
+
 
                     if (entity.AllocatedTo > 0)
                     {
@@ -153,7 +152,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             {
                 AppLogger.Error($"[HR Allocation] Notification error: {ex}");
             }
-          
+
 
             return true;
         }
@@ -169,7 +168,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             if (entity == null)
                 throw new KeyNotFoundException($"AllocationId {dto.AllocationId.Value} not found.");
 
-          
+
             if (entity.AllocatedTo > 0)
             {
                 bool hasCandidates = await _repo.ExistsByMrfAndCreatedByAsync(
@@ -217,7 +216,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             if (entity == null)
                 throw new KeyNotFoundException($"AllocationId {allocationId} not found.");
 
-           
+
             if (entity.AllocatedTo > 0)
             {
                 bool hasCandidates = await _repo.ExistsByMrfAndCreatedByAsync(
@@ -235,7 +234,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             var oldSnapshot = JsonSerializer.Serialize(entity);
 
-          
+
             entity.IsActive = false;
             entity.EditedBy = loggedInUserId;
             entity.EditedAt = DateTime.UtcNow;
@@ -279,8 +278,6 @@ namespace HRMS_Application.Services.TalentAcquisition
                     .Count(c => c.IsActive && c.IsAddCandidate == true && c.StatusId != 5) ?? 0;
 
                 var remaining = a.Mrf.NoOfPositions - addedCandidates;
-
-                // 🔹 Latest CEO Status (optional)
                 var latestCeoStatus = a.Mrf.MrfstatusHistories?
                     .Where(h => h.IsActive && h.ApprovedByNavigation?.Role?.RoleName == "CEO")
                     .OrderByDescending(h => h.CreatedAt)
@@ -294,8 +291,6 @@ namespace HRMS_Application.Services.TalentAcquisition
                     IsAssigned = a.IsAssigned,
                     CreatedAt = a.CreatedAt,
                     IsActive = a.IsActive,
-
-                    // 🔹 Basic MRF Info
                     MrfNumber = a.Mrf.MrfNumber,
                     ReqDate = a.Mrf.ReqDate,
                     PositionName = a.Mrf.PositionName,
@@ -306,12 +301,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                     RequestedByName = a.Mrf.RequestedByNavigation?.UserName,
                     CreatedByName = a.Mrf.CreatedByNavigation?.UserName,
                     EditedByName = a.Mrf.EditedByNavigation?.UserName,
-
-                    // 🔹 Computed fields
                     AddedCandidates = addedCandidates,
                     RemainingPositions = remaining,
-
-                    // 🔹 Additional MRF fields
                     BranchId = a.Mrf.BranchId,
                     BranchName = a.Mrf.Branch?.BranchName,
                     TeamId = a.Mrf.TeamId,
