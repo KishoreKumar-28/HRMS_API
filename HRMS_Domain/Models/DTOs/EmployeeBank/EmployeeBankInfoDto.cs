@@ -9,7 +9,7 @@ namespace HRMS_Domain.Models.DTOs.EmployeeBank
     public class EmployeeBankInfoDto
     {
         public int? BankInfoId { get; set; }
-        public DateTime EffectiveDate { get; set; }
+        public DateOnly EffectiveDate { get; set; }
         public string PaymentTransaction { get; set; } = null!;
         public string Ifsccode { get; set; } = null!;
         public string BranchName { get; set; } = null!;

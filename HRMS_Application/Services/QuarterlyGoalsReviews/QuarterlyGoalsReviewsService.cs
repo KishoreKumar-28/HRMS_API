@@ -32,7 +32,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             _emailSender = emailSender;
         }
 
-        // add the Goal and Review for the company
+        #region addGoalAndReview
         public async Task CreateGoalAndReviewAsync(QuarterlyGoalReviewDto dto, int userId, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
@@ -88,6 +88,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             }
         }
 
+        #endregion
 
         public async Task<(IEnumerable<QuarterlyGoalGetDto> Goals,
                     IEnumerable<QuarterlyReviewGetDto> Reviews)>
@@ -307,9 +308,66 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         }
 
 
-        #region master which is list all the quarters q1 to q4 master's of that cycle of that year
+        #region quarters1to4
 
-        // master which is list all the quarters q1 to q4 master's of that cycle of that year
+        /// <summary>
+        /// Retrieves quarterly goals and reviews for a manager based on the active fiscal quarter
+        /// and quarter master configuration. Filters, aggregates, and maps all valid goals
+        /// and reviews into DTOs for consumption by the UI.
+        /// </summary>
+        /// <param name="managerId">
+        /// The unique ID of the manager whose quarter goals and reviews must be retrieved.
+        /// </param>
+        /// <param name="cancellationToken">
+        /// A token that can be used to cancel the asynchronous operation.
+        /// </param>
+        /// <returns>
+        /// A tuple containing:
+        /// <list type="bullet">
+        ///     <item>
+        ///         <description>
+        ///             <see cref="IEnumerable{QuarterlyGoalGetDto}"/> - All cumulative quarterly goals
+        ///             up to and including the active quarter.
+        ///         </description>
+        ///     </item>
+        ///     <item>
+        ///         <description>
+        ///             <see cref="IEnumerable{QuarterlyReviewGetDto}"/> - All cumulative quarterly reviews
+        ///             up to and including the active quarter, including annual reviews if Q4 has started.
+        ///         </description>
+        ///     </item>
+        /// </list>
+        /// </returns>
+        /// <remarks>
+        /// <para>
+        /// This method performs the following steps:
+        /// </para>
+        /// <list type="number">
+        ///     <item>
+        ///         Retrieves the manager’s associated goals, reviews, quarter masters, and fiscal year details
+        ///         using the repository.
+        ///     </item>
+        ///     <item>
+        ///         Determines the active quarter based on the current month and quarter definitions
+        ///         (supports quarters that cross calendar years).
+        ///     </item>
+        ///     <item>
+        ///         Aggregates all quarters up to and including the active one, forming a cumulative view.
+        ///     </item>
+        ///     <item>
+        ///         Filters goals and reviews that belong to the cumulative quarter IDs.
+        ///     </item>
+        ///     <item>
+        ///         Adds annual reviews when Q4 becomes active within the fiscal year.
+        ///     </item>
+        ///     <item>
+        ///         Maps all relevant entities into lightweight DTOs for API response.
+        ///     </item>
+        /// </list>
+        /// <para>
+        /// Returns empty datasets if no quarter configuration exists or no active quarter is identified.
+        /// </para>
+        /// </remarks>
 
         public async Task<(IEnumerable<QuarterlyGoalGetDto> Goals,
                     IEnumerable<QuarterlyReviewGetDto> Reviews)>
@@ -508,7 +566,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             }
         }
 
-        //  approve or reject the goals
+        #region approveRemoveGoals
         public async Task ReviewGoalKraAsync(int goalId, int userId, int managerUserId, string action, CancellationToken ct = default)
         {
             // Fetch all KRAs for this goal and user
@@ -625,8 +683,9 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             await _emailSender.SendEmailAsync(employee.Email, subject, body, ct);
         }
 
+        #endregion
 
-        // list all the users goals kra list to Reporting Manager
+        #region listToReportingManager
 
         public async Task<PagedResult<ManagerGoalKraGetDto>> GetManagerGoalAndKrasAsync(
             int managerId,
@@ -788,9 +847,9 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 PageSize = pageSize
             };
         }
+        #endregion
 
-
-        #region  Master for list Rating Definition
+        #region RatingDefinition
 
         public async Task CreateRatingDefinitionAsync(RatingDefinitionCreateDto dto, int userId, CancellationToken ct = default)
         {
@@ -849,7 +908,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
 
 
-        #region Goal Kra review methods
+        #region GoalKraReview
 
         public async Task CreateKraReviewsBulkAsync(GoalKraReviewBulkCreateDto dto, int userId, CancellationToken ct = default)
         {
@@ -883,7 +942,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 {
                     Kraid = reviewDto.KraId,
                     ReviewerId = userId,
-                    EvaluationType = "Workforce",
+                    EvaluationType = TableConstants.Workforce,
                     RatingId = reviewDto.RatingId,
                     SummaryComment = reviewDto.SummaryComment,
                     QuarterlyReviewId = dto.QuarterlyReviewId,
@@ -957,8 +1016,9 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 QuarterlyReviewId = dto.QuarterlyReviewId,
                 CommentText = dto.CommentText,
                 UserId = userId,
+                RevieweeId = dto.RevieweeId,
                 IsActive = true,
-                CreatedBy = userId,
+                CreatedBy = userId,                
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -1044,13 +1104,13 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         }
 
         public async Task<PagedResult<ManagerGoalKraReviewGetDto>> GetManagerGoalKraReviewsAsync(
-    int managerId,
-    int quarterlyReviewId,
-    int? userId,
-    string? search,
-    int pageNumber,
-    int pageSize,
-    CancellationToken ct = default)
+            int managerId,
+            int quarterlyReviewId,
+            int? userId,
+            string? search,
+            int pageNumber,
+            int pageSize,
+            CancellationToken ct = default)
         {
             var (reviews, employees, kraReviews, overallComments, companyName, companyId) =
                 await _repo.GetManagerGoalKraReviewsAsync(managerId, quarterlyReviewId, userId, search, pageNumber, pageSize, ct);
@@ -1071,8 +1131,15 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             if (userId.HasValue && userId.Value > 0)
             {
                 var emp = employees.FirstOrDefault(e => e.UserId == userId.Value);
-                var empReviews = kraReviews.Where(r => r.Kra.UserId == userId.Value).ToList();
-                var empComments = overallComments.Where(c => c.UserId == userId.Value).ToList();
+
+                var empReviews = kraReviews
+                    .Where(r => r.Kra.UserId == userId.Value)
+                    .ToList();
+
+                var empComments = overallComments
+                    .Where(c => c.RevieweeId == userId.Value)
+                    .OrderBy(c => c.CreatedAt)
+                    .ToList();
 
                 if (emp == null)
                 {
@@ -1146,8 +1213,16 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             // Otherwise — list all employees under this manager
             var result = employees.Select(emp =>
             {
-                var empReviews = kraReviews.Where(r => r.Kra.UserId == emp.UserId).ToList();
-                var empComments = overallComments.Where(c => c.UserId == emp.UserId).ToList();
+                var empReviews = kraReviews
+                .Where(r => r.Kra.UserId == emp.UserId
+                && (r.EvaluationType == TableConstants.Workforce || r.EvaluationType == TableConstants.ReportingManager))
+                .OrderBy(r => r.Kra.KraTitle)
+                .ThenBy(r => r.EvaluationType)
+                .ToList();                
+
+                var empComments = overallComments
+                .Where(c => c.RevieweeId == emp.UserId)
+                .ToList();
 
                 string approveStatus;
                 if (!empReviews.Any())

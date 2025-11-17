@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.Permissions
 {
+    /// <inheritdoc cref="IPermissionV2Service"/>
     public sealed class PermissionV2Service : IPermissionV2Service
     {
         private readonly IPermissionV2Repository _repo;
@@ -19,7 +20,7 @@ namespace HRMS_Application.Services.Permissions
         {
             _repo = repo;
         }
-
+        /// <inheritdoc />
         public async Task<IEnumerable<ModulePermissionListDto>> GetModulePermissionListAsync(int userId, CancellationToken ct)
         {
             var modules = await _repo.GetPermissionModulesAsync(ct);
@@ -38,7 +39,7 @@ namespace HRMS_Application.Services.Permissions
                     }).ToList()
             });
         }
-
+        /// <inheritdoc />
         public async Task<(IEnumerable<PermissionV2Dto> items, int total)> GetPermissionsPagedAsync(
             string? search, short? moduleId, bool? isActive, int page, int pageSize, int userId, CancellationToken ct)
         {
@@ -53,7 +54,7 @@ namespace HRMS_Application.Services.Permissions
                 IsActive = p.IsActive
             }), total);
         }
-
+        /// <inheritdoc />
         public async Task<PermissionV2Dto?> GetPermissionByIdAsync(int id, int userId, CancellationToken ct)
         {
             var p = await _repo.GetPermissionByIdAsync(id, ct);
@@ -67,7 +68,7 @@ namespace HRMS_Application.Services.Permissions
                 IsActive = p.IsActive
             };
         }
-
+        /// <inheritdoc />
         public async Task<PermissionV2Dto> CreatePermissionAsync(PermissionV2CreateDto dto, int userId, CancellationToken ct)
         {
             var entity = new Permission
@@ -87,7 +88,7 @@ namespace HRMS_Application.Services.Permissions
                 IsActive = saved.IsActive
             };
         }
-
+        /// <inheritdoc />
         public async Task<PermissionV2Dto> UpdatePermissionAsync(PermissionV2UpdateDto dto, int userId, CancellationToken ct)
         {
             var entity = new Permission
@@ -109,10 +110,10 @@ namespace HRMS_Application.Services.Permissions
                 IsActive = updated.IsActive
             };
         }
-
+        /// <inheritdoc />
         public async Task<bool> DeletePermissionAsync(int permissionId, int userId, CancellationToken ct)
             => await _repo.DeletePermissionV2Async(permissionId, userId, ct);
-
+        /// <inheritdoc />
         public async Task<IEnumerable<ModuleRolePermissionDto>> GetModuleRolePermissionsAsync(
             int userId, Guid companyId, CancellationToken ct)
         {
@@ -140,7 +141,31 @@ namespace HRMS_Application.Services.Permissions
                 }).ToList()
             });
         }
-        public async Task<int> SaveModuleRolePermissionsAsync(ModuleRolePermissionSaveDto dto, int userId, CancellationToken ct)
-            => await _repo.SaveModuleRolePermissionsAsync(dto, userId, ct);
+        /// <inheritdoc />
+        public async Task<int> SaveMultipleModuleRolePermissionsAsync(
+            IEnumerable<ModuleRolePermissionSaveDto> dtos, int userId, CancellationToken ct)
+        {
+            if (dtos == null || !dtos.Any())
+                return 0;
+
+            AppLogger.Info($"[PermissionV2Service] Bulk Save Started | User={userId} | Modules={dtos.Count()}");
+
+            int totalCount = 0;
+
+            // Process modules sequentially to avoid DbContext transaction conflicts
+            foreach (var dto in dtos)
+            {
+                AppLogger.Info($"[PermissionV2Service] Processing Module={dto.ModuleId} | User={userId}");
+
+                var count = await _repo.SaveModuleRolePermissionsAsync(dto, userId, ct);
+                totalCount += count;
+
+                AppLogger.Info($"[PermissionV2Service] Completed Module={dto.ModuleId} | Count={count}");
+            }
+
+            AppLogger.Info($"[PermissionV2Service] Bulk Save Completed | User={userId}, Modules={dtos.Count()}, TotalAssigned={totalCount}");
+            return totalCount;
+        }
+
     }
 }
