@@ -15,7 +15,10 @@
         // Events Modules
         public const string Events = "Events";
         public const string Greetings = "Greetings";
+
+        // User Management Modules
         public const string UserManagement = "UserManagement";
+        public const string UserCreation = "UserCreation";
         public const string CertificationCourseHrApprove = "CertificationCourseHrApprove";
         public const string CertificationCourse = "CertificationCourse";
         public const string EmployeeFamily = "EmployeeFamily";
@@ -56,6 +59,6 @@
         public const string AssignShift = "AssignShift";
         public const string ShiftManagement = "ShiftManagement";
 
-
+        
     }
 }
