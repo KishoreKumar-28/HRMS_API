@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 using HRMS_Domain.Models.DTOs.Attendance;
@@ -297,6 +298,18 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
+        });
+
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
+        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<LateEarlyReportDto>(entity =>
+        {
+            entity.HasNoKey();
         });
 
         modelBuilder.Entity<ApproveCheckList>(entity =>

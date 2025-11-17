@@ -39,6 +39,8 @@ builder.Services.Configure<AttendanceRulesOptions>(builder.Configuration.GetSect
 builder.Services.Configure<PasswordResetOptions>(builder.Configuration.GetSection("PasswordReset"));
 builder.Services.Configure<SendGridOptions>(builder.Configuration.GetSection("SendGrid"));
 builder.Services.Configure<PermissionSettings>(builder.Configuration.GetSection("Permissions"));
+builder.Services.Configure<IntervalsApiSettings>(builder.Configuration.GetSection("IntervalsApi"));
+
 
 builder.Services.AddSingleton(sp =>
 {
@@ -128,7 +130,6 @@ if (app.Environment.IsDevelopment())
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "HRMS API V1");
         c.RoutePrefix = string.Empty;
     });
-    app.UseDeveloperExceptionPage();
 }
 else
 {
