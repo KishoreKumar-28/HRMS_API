@@ -1,0 +1,32 @@
+﻿using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using HRMS_Infrastructure.Interfaces.Notifications;
+using Microsoft.EntityFrameworkCore;
+namespace HRMS_Infrastructure.Repository.Notifications
+{
+    public class NotificationPendingCountRepo: INotificationPendingCount
+    {
+        private readonly HRMSDbContext _hRMSDbContext;
+        public NotificationPendingCountRepo(HRMSDbContext hRMSDbContext)
+        {
+            _hRMSDbContext = hRMSDbContext;
+        }
+
+        public async Task<int> GetPendingAttendanceRegularizationCount(int reportingToId, CancellationToken cancellationToken = default)
+        {
+            int statusId = await _hRMSDbContext.AttendanceStatusMasters
+                .Where(ars => ars.StatusCode == AttendanceConstants.Pending)
+                .Select(ars => ars.StatusId)
+                .FirstOrDefaultAsync();
+            var count =await _hRMSDbContext.AttendanceRegularizations
+                .Where(ar => ar.ReviewerUserId == reportingToId && ar.StatusId == statusId && ar.IsRead==false)
+                .CountAsync();
+           return count;
+        }
+    }
+}
