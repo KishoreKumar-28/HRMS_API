@@ -2,6 +2,7 @@
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Intervals;
 using HRMS_Infrastructure.Interfaces.IIntervalsRepo;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Net.Http.Headers;
 using System.Text;
@@ -13,19 +14,21 @@ namespace HRMS_Application.Services.Intervals
     {
         private readonly HttpClient _httpClient;
         private readonly IIntervalsRepository _repository;
-        private readonly IntervalsApiSettings _settings;
+        private readonly string _baseUrl;
+        private readonly ILogger<IntervalsService> _logger;
 
         public IntervalsService(
             HttpClient httpClient,
             IIntervalsRepository repository,
-            IOptions<IntervalsApiSettings> settings)
+            IOptions<IntervalsApiSettings> settings,
+            ILogger<IntervalsService> logger)
         {
             _httpClient = httpClient;
             _repository = repository;
-            _settings = settings.Value;
+            _baseUrl = settings.Value.BaseUrl?.TrimEnd('/') + "/";
+            _logger = logger;
         }
 
-        // ------------------ AUTH ------------------
         private async Task SetAuthHeaderAsync(Guid companyId, short branchId)
         {
             var plainToken = await _repository.GetDecodedTokenAsync(companyId, branchId);
@@ -44,188 +47,97 @@ namespace HRMS_Application.Services.Intervals
                 new MediaTypeWithQualityHeaderValue("application/json"));
         }
 
-        // ------------------ DASHBOARD ------------------
         public async Task<IntervalsDashboardDto> GetDashboardSummaryAsync(Guid companyId, short branchId)
         {
             await SetAuthHeaderAsync(companyId, branchId);
 
-            string baseUrl = _settings.BaseUrl.TrimEnd('/');
+            _logger.LogInformation("Fetching dashboard data from Intervals API...");
 
-            // Fetch all API responses
-            var projectResp = await _httpClient.GetAsync($"{baseUrl}/project?active=true");
-            var personResp = await _httpClient.GetAsync($"{baseUrl}/person/");
-            var taskResp = await _httpClient.GetAsync($"{baseUrl}/task/");
-            var clientResp = await _httpClient.GetAsync($"{baseUrl}/client?active=true");
-            var timeResp = await _httpClient.GetAsync($"{baseUrl}/time/");
+            var activeProjectsTask = _httpClient.GetAsync($"{_baseUrl}project?active=true");
+            var billableProjectsTask = _httpClient.GetAsync($"{_baseUrl}project?active=true&billable=true");
+            var nonBillableProjectsTask = _httpClient.GetAsync($"{_baseUrl}project?active=true&billable=false");
+            var activeClientsTask = _httpClient.GetAsync($"{_baseUrl}client?active=true");
+            var timeEntriesTask = _httpClient.GetAsync($"{_baseUrl}time/");
 
-            string projectJson = await projectResp.Content.ReadAsStringAsync();
-            string personJson = await personResp.Content.ReadAsStringAsync();
-            string taskJson = await taskResp.Content.ReadAsStringAsync();
-            string clientJson = await clientResp.Content.ReadAsStringAsync();
-            string timeJson = await timeResp.Content.ReadAsStringAsync();
+            await Task.WhenAll(
+                activeProjectsTask,
+                billableProjectsTask,
+                nonBillableProjectsTask,
+                activeClientsTask,
+                timeEntriesTask
+            );
 
-            using var projDoc = JsonDocument.Parse(projectJson);
-            using var personDoc = JsonDocument.Parse(personJson);
-            using var taskDoc = JsonDocument.Parse(taskJson);
-            using var clientDoc = JsonDocument.Parse(clientJson);
-            using var timeDoc = JsonDocument.Parse(timeJson);
+            _logger.LogInformation("All API responses received.");
 
-            // ---------------- PROJECT TYPES ----------------
-            var projectType = new Dictionary<long, bool>();
+            var activeProjectsResp = activeProjectsTask.Result;
+            var billableProjectsResp = billableProjectsTask.Result;
+            var nonBillableProjectsResp = nonBillableProjectsTask.Result;
+            var activeClientsResp = activeClientsTask.Result;
+            var timeEntriesResp = timeEntriesTask.Result;
 
-            if (projDoc.RootElement.TryGetProperty("project", out var projArr))
+            activeProjectsResp.EnsureSuccessStatusCode();
+            billableProjectsResp.EnsureSuccessStatusCode();
+            nonBillableProjectsResp.EnsureSuccessStatusCode();
+            activeClientsResp.EnsureSuccessStatusCode();
+            timeEntriesResp.EnsureSuccessStatusCode();
+
+            var p = JsonDocument.Parse(await activeProjectsResp.Content.ReadAsStringAsync());
+            var b = JsonDocument.Parse(await billableProjectsResp.Content.ReadAsStringAsync());
+            var nb = JsonDocument.Parse(await nonBillableProjectsResp.Content.ReadAsStringAsync());
+            var c = JsonDocument.Parse(await activeClientsResp.Content.ReadAsStringAsync());
+            var t = JsonDocument.Parse(await timeEntriesResp.Content.ReadAsStringAsync());
+
+            int GetCount(JsonDocument doc, string objName)
             {
-                foreach (var p in projArr.EnumerateArray())
-                {
-                    string idStr = p.GetProperty("id").GetString();
-                    if (!long.TryParse(idStr, out long projectId))
-                        continue;
+                if (doc.RootElement.TryGetProperty("listcount", out var count))
+                    return count.GetInt32();
 
-                    bool isBillable = p.GetProperty("billable").GetString() == "t";
-                    projectType[projectId] = isBillable;
-                }
+                return doc.RootElement.TryGetProperty(objName, out var arr)
+                    ? arr.GetArrayLength()
+                    : 0;
             }
 
-            int activeProjects = projectType.Count;
-            int billableProjects = projectType.Count(x => x.Value);
-            int nonBillableProjects = projectType.Count(x => !x.Value);
+            HashSet<string> billableUsers = new();
+            HashSet<string> nonBillableUsers = new();
 
-            // ---------------- ACTIVE PERSONS ----------------
-            var persons = new HashSet<long>();
-
-            if (personDoc.RootElement.TryGetProperty("person", out var personArr))
+            if (t.RootElement.TryGetProperty("time", out var timeArray))
             {
-                foreach (var p in personArr.EnumerateArray())
+                foreach (var entry in timeArray.EnumerateArray())
                 {
-                    if (p.GetProperty("active").GetString() == "t")
+                    string firstname = entry.GetProperty("firstname").GetString();
+                    string lastname = entry.GetProperty("lastname").GetString();
+                    string fullName = $"{firstname} {lastname}".Trim();
+
+                    string isBillable = entry.GetProperty("billable").GetString();
+
+                    if (isBillable == "t")
                     {
-                        string idStr = p.GetProperty("id").GetString();
-                        if (long.TryParse(idStr, out long personId))
-                            persons.Add(personId);
+                        billableUsers.Add(fullName);
+                        nonBillableUsers.Remove(fullName);
+                    }
+                    else
+                    {
+                        if (!billableUsers.Contains(fullName))
+                            nonBillableUsers.Add(fullName);
                     }
                 }
             }
 
-            // ---------------- TASK ASSIGNMENTS ----------------
-            var personProjects = new Dictionary<long, HashSet<long>>();
+            _logger.LogInformation($"Billable Users: {billableUsers.Count}, Non-Billable Users: {nonBillableUsers.Count}");
 
-            if (taskDoc.RootElement.TryGetProperty("task", out var taskArr))
+            var dashboard = new IntervalsDashboardDto
             {
-                foreach (var t in taskArr.EnumerateArray())
-                {
-                    if (!t.TryGetProperty("personid", out var personElem)) continue;
-                    if (!t.TryGetProperty("projectid", out var projectElem)) continue;
-
-                    string personStr = personElem.GetString();
-                    string projectStr = projectElem.GetString();
-
-                    if (!long.TryParse(personStr, out long personId)) continue;
-                    if (!long.TryParse(projectStr, out long projectId)) continue;
-
-                    if (!projectType.ContainsKey(projectId)) continue;
-
-                    if (!personProjects.ContainsKey(personId))
-                        personProjects[personId] = new HashSet<long>();
-
-                    personProjects[personId].Add(projectId);
-                }
-            }
-
-            int billableResources = 0;
-            int nonBillableResources = 0;
-
-            foreach (var personId in persons)
-            {
-                if (!personProjects.ContainsKey(personId))
-                    continue;
-
-                var assignedProjects = personProjects[personId];
-                bool isBillable = assignedProjects.Any(pid => projectType[pid]);
-
-                if (isBillable)
-                    billableResources++;
-                else
-                    nonBillableResources++;
-            }
-
-            // ---------------- ACTIVE CLIENTS ----------------
-            int activeClients = clientDoc.RootElement.TryGetProperty("listcount", out var cl)
-                ? cl.GetInt32()
-                : 0;
-
-            // ---------------- MONTHLY SUMMARY ----------------
-            var monthSummary = new Dictionary<string, MonthlySummaryDto>();
-
-            // Initialize all 12 months
-            string[] months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
-
-            foreach (var m in months)
-            {
-                monthSummary[m] = new MonthlySummaryDto
-                {
-                    Month = m,
-                    BillableCount = 0,
-                    NonBillableCount = 0
-                };
-            }
-
-            // Fill based on time entries
-            if (timeDoc.RootElement.TryGetProperty("time", out var timeArr))
-            {
-                foreach (var t in timeArr.EnumerateArray())
-                {
-                    if (!t.TryGetProperty("projectid", out var projElem)) continue;
-                    if (!t.TryGetProperty("date", out var dateElem)) continue;
-
-                    string projIdStr = projElem.GetString();
-                    string dateStr = dateElem.GetString();
-
-                    if (!long.TryParse(projIdStr, out long projectId)) continue;
-                    if (!DateTime.TryParse(dateStr, out DateTime entryDate)) continue;
-
-                    if (!projectType.ContainsKey(projectId)) continue;
-
-                    string month = entryDate.ToString("MMM");
-
-                    bool isBillable = projectType[projectId];
-
-                    if (isBillable)
-                        monthSummary[month].BillableCount++;
-                    else
-                        monthSummary[month].NonBillableCount++;
-                }
-            }
-
-            // Calculate ratios
-            foreach (var m in monthSummary.Values)
-            {
-                int total = m.BillableCount + m.NonBillableCount;
-
-                if (total == 0)
-                {
-                    m.BillableRatio = 0;
-                    m.NonBillableRatio = 0;
-                }
-                else
-                {
-                    m.BillableRatio = (m.BillableCount * 100) / total;
-                    m.NonBillableRatio = (m.NonBillableCount * 100) / total;
-                }
-            }
-
-            // ---------------- RETURN ----------------
-            return new IntervalsDashboardDto
-            {
-                ActiveProjects = activeProjects,
-                BillableProjects = billableProjects,
-                NonBillableProjects = nonBillableProjects,
-                ActiveClients = activeClients,
-                ResourcesInProjects = persons.Count,
-                BillableResources = billableResources,
-                NonBillableResources = nonBillableResources,
-                PerMonthResourceSummary = monthSummary
+                ActiveProjects = GetCount(p, "project"),
+                BillableCount = GetCount(b, "project"),
+                NonBillableCount = GetCount(nb, "project"),
+                ActiveClients = GetCount(c, "client"),
+                BillableUsers = billableUsers.Count,
+                NonBillableUsers = nonBillableUsers.Count
             };
+
+            _logger.LogInformation("Dashboard data processing completed.");
+
+            return dashboard;
         }
     }
 }
