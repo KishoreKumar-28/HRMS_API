@@ -35,6 +35,8 @@ builder.Services.AddGlobalExceptionHandling();
 builder.Services.AddHrmsRateLimiting();
 builder.Services.AddHostedService<LogSyncService>();
 builder.Services.AddHostedService<DailyRegularizationReminderService>();
+builder.Services.AddHostedService<AttendanceDayShiftScheduler>();
+builder.Services.AddHostedService<AttendanceNightShiftScheduler>();
 builder.Services.Configure<AttendanceRulesOptions>(builder.Configuration.GetSection("AttendanceRules"));
 builder.Services.Configure<PasswordResetOptions>(builder.Configuration.GetSection("PasswordReset"));
 builder.Services.Configure<SendGridOptions>(builder.Configuration.GetSection("SendGrid"));

@@ -80,6 +80,7 @@ using HRMS_Infrastructure.Interfaces.AssignShiftUser;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Auth;
+using HRMS_Infrastructure.Interfaces.Biometric;
 using HRMS_Infrastructure.Interfaces.CompanyBranchWithAddressRepository;
 using HRMS_Infrastructure.Interfaces.Dashboard;
 using HRMS_Infrastructure.Interfaces.Email;
@@ -150,6 +151,7 @@ using HRMS_Infrastructure.Repository.UserManagement.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Repository.UserManagement.IdentificationRepository;
 using HRMS_Infrastructure.Repository.UserOnboarding;
 using HRMS_Infrastructure.Repository.WFHManagement;
+using HRMS_Infrastructure.Services.Biometric;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 
@@ -401,6 +403,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAadharApprovalService, AadharApprovalService>();
             services.AddScoped<IPreOfferMasterService, PreOfferMasterService>();
             services.AddScoped<IPreOfferMasterRepo, PreOfferMasterRepo>();
+
+            services.AddScoped<IBiometricRepository, BiometricRepository>();
             return services;
         }
 
