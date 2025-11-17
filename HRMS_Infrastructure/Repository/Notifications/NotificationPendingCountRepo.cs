@@ -22,10 +22,10 @@ namespace HRMS_Infrastructure.Repository.Notifications
             int statusId = await _hRMSDbContext.AttendanceStatusMasters
                 .Where(ars => ars.StatusCode == AttendanceConstants.Pending)
                 .Select(ars => ars.StatusId)
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(cancellationToken);
             var count =await _hRMSDbContext.AttendanceRegularizations
                 .Where(ar => ar.ReviewerUserId == reportingToId && ar.StatusId == statusId && ar.IsRead==false)
-                .CountAsync();
+                .CountAsync(cancellationToken);
            return count;
         }
 
@@ -34,10 +34,10 @@ namespace HRMS_Infrastructure.Repository.Notifications
             int statusId = await _hRMSDbContext.AttendanceStatusMasters
                 .Where(ars => ars.StatusCode == AttendanceConstants.Pending)
                 .Select(ars => ars.StatusId)
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(cancellationToken);
             var count = await _hRMSDbContext.CompOffMasters
                 .Where(ar => ar.ApprovedBy == reportingToId && ar.StatusId == statusId && ar.IsRead == false)
-                .CountAsync();
+                .CountAsync(cancellationToken);
             return count;
         }
 
