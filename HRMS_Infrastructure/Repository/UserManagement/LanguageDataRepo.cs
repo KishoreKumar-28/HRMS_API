@@ -112,7 +112,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                     // User fields
                     (l.User != null && !string.IsNullOrEmpty(l.User.UserName) && l.User.UserName.ToLower().Contains(searchText)) ||
                     (l.User != null && !string.IsNullOrEmpty(l.User.EmployeeCode) && l.User.EmployeeCode.ToLower().Contains(searchText)) ||
-                    (l.User != null && !string.IsNullOrEmpty(l.User.Email) && l.User.Email.ToLower().Contains(searchText))
+                    (l.User != null && !string.IsNullOrEmpty(l.User.Email) && l.User.Email.ToLower().Contains(searchText)) ||
+                    (l.Language != null && !string.IsNullOrEmpty(l.Language.LanguageName) && l.Language.LanguageName.ToLower().Contains(searchText)) 
                 );
             }
 
