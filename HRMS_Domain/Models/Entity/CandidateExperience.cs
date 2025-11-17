@@ -9,6 +9,8 @@ public partial class CandidateExperience
 
     public string? Experience { get; set; }
 
+    public string? JobTitle { get; set; }
+
     public string? CompanyName { get; set; }
 
     public DateOnly? StartDate { get; set; }
@@ -32,4 +34,6 @@ public partial class CandidateExperience
     public bool IsActive { get; set; }
 
     public virtual CandidateScreening Candidate { get; set; } = null!;
+
+    public virtual ICollection<CandidateScreening> CandidateScreenings { get; set; } = new List<CandidateScreening>();
 }

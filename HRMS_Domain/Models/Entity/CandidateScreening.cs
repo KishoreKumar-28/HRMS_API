@@ -89,9 +89,13 @@ public partial class CandidateScreening
 
     public string? CompanyName { get; set; }
 
+    public int? ExperienceId { get; set; }
+
     public virtual User? ApprovedByNavigation { get; set; }
 
     public virtual Branch? Branch { get; set; }
+
+    public virtual ICollection<CandidateExperience> CandidateExperiences { get; set; } = new List<CandidateExperience>();
 
     public virtual Company? Company { get; set; }
 
@@ -100,6 +104,8 @@ public partial class CandidateScreening
     public virtual Department? Department { get; set; }
 
     public virtual User? EditedByNavigation { get; set; }
+
+    public virtual CandidateExperience? ExperienceNavigation { get; set; }
 
     public virtual ICollection<Interview> Interviews { get; set; } = new List<Interview>();
 

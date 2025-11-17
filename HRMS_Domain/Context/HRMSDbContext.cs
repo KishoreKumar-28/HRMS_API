@@ -42,6 +42,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<BranchAddress> BranchAddresses { get; set; }
 
+    public virtual DbSet<CandidateExperience> CandidateExperiences { get; set; }
+
     public virtual DbSet<CandidateScreening> CandidateScreenings { get; set; }
 
     public virtual DbSet<CategoryMaster> CategoryMasters { get; set; }
@@ -261,12 +263,7 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<WfhTransaction> WfhTransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals
-    {
-        get; set;
-    }
-
-
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
@@ -710,6 +707,26 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_branchaddress_state");
         });
 
+        modelBuilder.Entity<CandidateExperience>(entity =>
+        {
+            entity.HasKey(e => e.ExperienceId).HasName("CandidateExperience_pkey");
+
+            entity.ToTable("CandidateExperience");
+
+            entity.Property(e => e.Address).HasMaxLength(300);
+            entity.Property(e => e.CompanyName).HasMaxLength(200);
+            entity.Property(e => e.ContactInfo).HasMaxLength(150);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.Experience).HasMaxLength(200);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.JobTitle).HasMaxLength(200);
+
+            entity.HasOne(d => d.Candidate).WithMany(p => p.CandidateExperiences)
+                .HasForeignKey(d => d.CandidateId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_candidate");
+        });
+
         modelBuilder.Entity<CandidateScreening>(entity =>
         {
             entity.HasKey(e => e.CandidateId).HasName("CandidateScreening_pkey");
@@ -770,6 +787,10 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.CandidateScreeningEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_editedby");
+
+            entity.HasOne(d => d.ExperienceNavigation).WithMany(p => p.CandidateScreenings)
+                .HasForeignKey(d => d.ExperienceId)
+                .HasConstraintName("fk_experience");
 
             entity.HasOne(d => d.Mrf).WithMany(p => p.CandidateScreenings)
                 .HasForeignKey(d => d.Mrfid)
@@ -3266,6 +3287,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.PreofferEmpDocId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.EditedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.FileName).HasMaxLength(500);
             entity.Property(e => e.FilePath).HasMaxLength(500);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
