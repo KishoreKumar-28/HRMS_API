@@ -49,6 +49,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public bool IsActive { get; set; }
 
         public List<InterviewDto> Interviews { get; set; } = new();
+        public IList<CandidateExperienceDto> Experiences { get; set; } = new List<CandidateExperienceDto>();
+
     }
     public class InterviewDto
     {

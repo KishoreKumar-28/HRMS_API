@@ -94,6 +94,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public bool IsActive { get; set; }
         public bool? IsAddCandidate { get; set; }
         public ICollection<InterviewDto> Interviews { get; set; } = new List<InterviewDto>();
+        public IList<CandidateExperienceDto> Experiences { get; set; } = new List<CandidateExperienceDto>();
+
 
 
     }
@@ -146,6 +148,9 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string status { get; set; }
         public string? Reason { get; set; }
         public ICollection<InterviewDto> Interviews { get; set; } = new List<InterviewDto>();
+        public IList<CandidateExperienceDto> Experiences { get; set; } = new List<CandidateExperienceDto>();
+
+
     }
     public class CandidateApprovalRequest
     {

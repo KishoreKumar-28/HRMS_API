@@ -40,6 +40,12 @@
         public const string MRF= "MRF";
         public const string MRFApproval = "MRFApproval";
         public const string MRFHRApproval = "MRFHRApproval";
+        public const string Interview = "Interview";
+        public const string InterviewSchedule = "InterviewSchedule";
+        public const string InterviewReschedule = "InterviewReschedule";
+        public const string InterviewScheduleReplaced = "InterviewScheduleReplaced";
+        public const string CandidateInterviewRescheduled = "CandidateInterviewRescheduled";
+        public const string CandidateInterviewSchedule = "CandidateInterviewSchedule";
         public const string HRAllocations = "HRAllocations";
         public const string CanidateScreening = "CanidateScreening";
         public const string CanidateApprove = "CanidateApprove";
