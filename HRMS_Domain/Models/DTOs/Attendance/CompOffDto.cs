@@ -48,4 +48,10 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public int Page { get; set; } = 1;
         public int PageSize { get; set; } = 10;
     }
+    public sealed class CompOffBulkReviewDto
+    {
+        public List<long> Ids { get; set; } = new();
+        public bool Approve { get; set; }
+        public string? Remarks { get; set; }
+    }
 }

@@ -173,7 +173,7 @@ namespace HRMS_Application.Services.AssignShiftUser
                     var attendanceService = _serviceProvider.GetRequiredService<IAttendancePunchService>();
                     var fromDate = assignedDates.Min();
                     var toDate = assignedDates.Max();
-                    await attendanceService.RecalculateAttendanceAsync(userId, fromDate, toDate, cancellationToken);
+                    await attendanceService.RecalculateAttendanceForShiftAssignmentAsync(userId, dto.ShiftDates, cancellationToken);
                 }
             }
 
