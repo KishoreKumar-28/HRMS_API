@@ -1,16 +1,15 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.Attendance
 {
-
-    /// <summary>  
-    /// Controller for managing Comp-Off operations.  
-    /// </summary>  
+    /// <summary>
+    /// Controller for managing Comp-Off operations.
+    /// </summary>
     [Authorize]
     [ApiController]
     [Route("api/attendance/compoff")]
@@ -19,34 +18,24 @@ namespace HRMS_API.Controllers.Attendance
         private readonly ICompOffService _svc;
         private readonly CurrentUserAccessor _me;
 
-        /// <summary>  
-        /// Initializes a new instance of the <see cref="CompOffController"/> class.  
-        /// </summary>  
-        /// <param name="svc">The service for handling Comp-Off operations.</param>  
-        /// <param name="me">The accessor for the current user.</param>  
         public CompOffController(ICompOffService svc, CurrentUserAccessor me)
         {
             _svc = svc;
             _me = me;
         }
 
-        /// <summary>  
-        /// Retrieves a paginated list of the current user's Comp-Off requests.  
-        /// </summary>  
-        /// <param name="search">Optional search term to filter the results.</param>  
-        /// <param name="status">Optional status to filter the results.</param>  
-        /// <param name="page">The page number to retrieve. Defaults to 1.</param>  
-        /// <param name="pageSize">The number of items per page. Defaults to 10.</param>  
-        /// <param name="ct">Cancellation token to cancel the operation.</param>  
-        /// <returns>A paginated list of the current user's Comp-Off requests.</returns>  
+        /// <summary>
+        /// Retrieves paginated Comp-Off list of the current user.
+        /// If id is provided, returns that single record.
+        /// </summary>
         [HttpGet("my")]
-
         public async Task<IActionResult> GetMyCompOffs(
-                   [FromQuery] string? search,
-                   [FromQuery] string? status,
-                   [FromQuery] int page = 1,
-                   [FromQuery] int pageSize = 10,
-                   CancellationToken ct = default)
+            [FromQuery] string? search,
+            [FromQuery] string? status,
+            [FromQuery] long? id,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 10,
+            CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
 
@@ -58,23 +47,21 @@ namespace HRMS_API.Controllers.Attendance
                 PageSize = pageSize
             };
 
-            var result = await _svc.GetMyCompOffsAsync(uid, filter, ct);
+            AppLogger.Info($"[CompOffController] GetMyCompOffs | User={uid} | Id={id}");
+
+            var result = await _svc.GetMyCompOffsAsync(uid, filter, id, ct);
             return Ok(result);
         }
 
-        /// <summary>  
-        /// Retrieves a paginated list of Comp-Off requests pending for approval.  
-        /// </summary>  
-        /// <param name="search">Optional search term to filter the results.</param>  
-        /// <param name="status">Optional status to filter the results.</param>  
-        /// <param name="page">The page number to retrieve. Defaults to 1.</param>  
-        /// <param name="pageSize">The number of items per page. Defaults to 10.</param>  
-        /// <param name="ct">Cancellation token to cancel the operation.</param>  
-        /// <returns>A paginated list of pending Comp-Off requests.</returns>  
+        /// <summary>
+        /// Retrieves paginated list of pending Comp-Off requests.
+        /// If id is provided, returns that specific record.
+        /// </summary>
         [HttpGet("pending")]
         public async Task<IActionResult> GetPendingForApproval(
             [FromQuery] string? search,
             [FromQuery] string? status,
+            [FromQuery] long? id,
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 10,
             CancellationToken ct = default)
@@ -89,22 +76,46 @@ namespace HRMS_API.Controllers.Attendance
                 PageSize = pageSize
             };
 
-            var result = await _svc.GetPendingApprovalsPagedAsync(reviewerId, filter, ct);
+            AppLogger.Info($"[CompOffController] GetPendingForApproval | Reviewer={reviewerId} | Id={id}");
+
+            var result = await _svc.GetPendingApprovalsPagedAsync(reviewerId, filter, id, ct);
             return Ok(result);
         }
 
-        /// <summary>  
-        /// Reviews a Comp-Off request.  
-        /// </summary>  
-        /// <param name="dto">The data transfer object containing review details.</param>  
-        /// <param name="ct">Cancellation token to cancel the operation.</param>  
-        /// <returns>A response indicating the result of the review operation.</returns>  
+        /// <summary>
+        /// Reviews a single Comp-Off request.
+        /// </summary>
         [HttpPost("review")]
         public async Task<IActionResult> Review([FromBody] CompOffReviewDto dto, CancellationToken ct)
         {
             var reviewer = _me.UserIdInt();
+            AppLogger.Info($"[CompOffController] Review | Reviewer={reviewer} | CompOffId={dto.CompOffId}");
+
             await _svc.ReviewAsync(dto, reviewer, ct);
+
             return Ok(new { message = "Comp-Off review processed successfully." });
+        }
+
+        /// <summary>
+        /// Bulk approve or reject multiple Comp-Off requests.
+        /// </summary>
+        [HttpPost("bulk-review")]
+        public async Task<IActionResult> BulkReview(
+            [FromBody] CompOffBulkReviewDto dto,
+            CancellationToken ct)
+        {
+            var reviewer = _me.UserIdInt();
+
+            AppLogger.Info($"[CompOffController] BulkReview | Reviewer={reviewer} | Count={dto.Ids.Count} | Approve={dto.Approve}");
+
+            await _svc.BulkReviewAsync(dto, reviewer, ct);
+
+            return Ok(new
+            {
+                message = dto.Approve
+                    ? "Bulk approval successful."
+                    : "Bulk rejection successful."
+            });
         }
     }
 }

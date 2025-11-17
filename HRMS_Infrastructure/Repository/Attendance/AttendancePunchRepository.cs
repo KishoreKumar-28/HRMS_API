@@ -366,6 +366,22 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     && w.FromDate <= date
                     && w.ToDate >= date, ct);
         }
-
+        public async Task<List<AttendancePunch>> ListAllPunchesForUserAsync(int userId, CancellationToken ct)
+        {
+            return await _db.AttendancePunches
+                .Include(p => p.PunchType)
+                .Include(p => p.PunchMode)
+                .Where(p => p.UserId == userId)
+                .OrderBy(p => p.PunchDateTime)
+                .ToListAsync(ct);
+        }
+        public async Task<List<int>> GetUsersByShiftTypeAsync(bool crossMidnight, DateOnly date, CancellationToken ct)
+        {
+            return await _db.AssignShifts
+                .Where(s => s.ShiftDate == date && s.Shift.CrossMidnight == crossMidnight && s.IsActive)
+                .Select(s => s.UserId)
+                .Distinct()
+                .ToListAsync(ct);
+        }
     }
 }
