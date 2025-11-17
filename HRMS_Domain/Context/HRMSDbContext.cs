@@ -1,5 +1,4 @@
-﻿using HRMS_Domain.Models.DTOs.Attendance;
-using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -13,8 +12,6 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
@@ -265,19 +262,11 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<WfhTransaction> WfhTransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-  
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
-        modelBuilder.Entity<LateEarlyReportDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -754,12 +743,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Institution).HasMaxLength(200);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsAddCandidate).HasDefaultValue(false);
-            entity.Property(e => e.JobTitle).HasMaxLength(150);
             entity.Property(e => e.Location).HasMaxLength(200);
             entity.Property(e => e.Mrfid).HasColumnName("MRFId");
             entity.Property(e => e.NoticePeriod).HasMaxLength(50);
             entity.Property(e => e.Percentage).HasPrecision(5, 2);
-            entity.Property(e => e.PreviousExperience).HasColumnType("jsonb");
             entity.Property(e => e.ResumeName).HasMaxLength(255);
             entity.Property(e => e.ResumeUrl).HasMaxLength(500);
             entity.Property(e => e.Specialization).HasMaxLength(200);
@@ -789,10 +776,6 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.CandidateScreeningEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_editedby");
-
-            entity.HasOne(d => d.ExperienceNavigation).WithMany(p => p.CandidateScreenings)
-                .HasForeignKey(d => d.ExperienceId)
-                .HasConstraintName("fk_experience");
 
             entity.HasOne(d => d.Mrf).WithMany(p => p.CandidateScreenings)
                 .HasForeignKey(d => d.Mrfid)
@@ -4156,8 +4139,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
-
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {

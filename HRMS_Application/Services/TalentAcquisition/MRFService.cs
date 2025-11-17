@@ -77,7 +77,7 @@ namespace HRMS_Application.Services.MRF
                     Mrfid = c.Mrfid,
                     DepartmentId = c.DepartmentId,
                     DepartmentName = c.Department?.DepartmentName,
-                    JobTitle = c.JobTitle,
+                  
                     CandidateName = c.CandidateName,
                     Gender = c.Gender,
                     ResumeName = c.ResumeName,
@@ -93,7 +93,7 @@ namespace HRMS_Application.Services.MRF
                     Percentage = c.Percentage,
                     CurrentCtc = c.CurrentCtc,
                     ExpectedCtc = c.ExpectedCtc,
-                    PreviousExperience=c.PreviousExperience,
+                  
                     NoticePeriod = c.NoticePeriod,
                     Location = c.Location,
                     Hrremark = c.Hrremark,

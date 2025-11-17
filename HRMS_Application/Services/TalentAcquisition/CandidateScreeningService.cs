@@ -99,16 +99,11 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CandidateName = c.CandidateName,
                 Gender = c.Gender,
                 EmailId = c.EmailId,
-                StartDate = c.StartDate,
-                EndDate = c.EndDate,
                 ReferralEmployeeId = c.ReferralEmployeeId,
                 ContactNumber = c.ContactNumber,
                 ResumeName = c.ResumeName,
                 ResumeUrl = c.ResumeUrl,
                 Dob = c.Dob,
-                JobTitle = c.JobTitle,
-                Experience = c.Experience,
-                CompanyName = c.CompanyName,
                 NoticePeriod = c.NoticePeriod,
                 EducationStartDate = c.EducationStartDate,
                 EducationEndDate = c.EducationEndDate,
@@ -207,8 +202,6 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CandidateName = entity.CandidateName,
                 Gender = entity.Gender,
                 Dob = entity.Dob,
-                Experience = entity.Experience,
-                JobTitle = entity.JobTitle,
                 EmailId = entity.EmailId,
                 EducationStartDate = entity.EducationStartDate,
                 EducationEndDate = entity.EducationEndDate,
@@ -217,11 +210,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 HighestQualification = entity.HighestQualification,
                 Specialization = entity.Specialization,
                 Institution = entity.Institution,
-                StartDate = entity.StartDate,
-                EndDate = entity.EndDate,
                 CurrentCtc = entity.CurrentCtc,
                 ExpectedCtc = entity.ExpectedCtc,
-                CompanyName = entity.CompanyName,
                 NoticePeriod = entity.NoticePeriod,
                 Location = entity.Location,
                 Hrremark = entity.Hrremark,
@@ -272,14 +262,12 @@ namespace HRMS_Application.Services.TalentAcquisition
                 HighestQualification = dto.HighestQualification,
                 Specialization = dto.Specialization,
                 Institution = dto.Institution,
-                StartDate = dto.StartDate.ToUniversalTime(),
-                EndDate = dto.EndDate.ToUniversalTime(),
+               
                 CurrentCtc = dto.CurrentCtc,
                 ExpectedCtc = dto.ExpectedCtc,
-                CompanyName = dto.CompanyName,
+               
                 NoticePeriod = dto.NoticePeriod,
-                Experience = dto.Experience,
-                JobTitle = dto.JobTitle,
+                
                 Location = dto.Location,
                 CompanyId = _currentUser.CompanyId(),
                 BranchId = (short?)_currentUser.BranchId(),
@@ -303,7 +291,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.EmailId,
                 entity.ContactNumber,
                 entity.HighestQualification,
-                entity.Experience,
+                
                 entity.IsActive,
                 entity.IsAddCandidate,
                 entity.CreatedAt,
@@ -339,8 +327,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.CandidateName,
                 entity.EmailId,
                 entity.ContactNumber,
-                entity.JobTitle,
-                entity.CompanyName,
+               
                 entity.ExpectedCtc,
                 entity.CurrentCtc,
                 entity.IsActive
@@ -350,7 +337,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.BranchId = (short?)_currentUser.BranchId();
             entity.ResumeName = dto.ResumeName;
             entity.ResumeUrl = dto.ResumeUrl;
-            entity.JobTitle = dto.JobTitle;
+           
             entity.CandidateName = dto.CandidateName;
             entity.DepartmentId = dto.DepartmentId;
             entity.Gender = dto.Gender;
@@ -363,12 +350,11 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.Percentage = dto.Percentage;
             entity.Specialization = dto.Specialization;
             entity.Institution = dto.Institution;
-            entity.StartDate = dto.StartDate.ToUniversalTime();
-            entity.EndDate = dto.EndDate.ToUniversalTime();
+           
             entity.CurrentCtc = dto.CurrentCtc;
-            entity.CompanyName = dto.CompanyName;
+            
             entity.NoticePeriod = dto.NoticePeriod;
-            entity.Experience = dto.Experience;
+           
             entity.ExpectedCtc = dto.ExpectedCtc;
             entity.Location = dto.Location;
             entity.Hrremark = dto.Hrremark;
@@ -385,8 +371,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.CandidateName,
                 entity.EmailId,
                 entity.ContactNumber,
-                entity.JobTitle,
-                entity.CompanyName,
+                
                 entity.ExpectedCtc,
                 entity.CurrentCtc,
                 entity.IsActive
@@ -484,7 +469,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EmailId = c.EmailId,
                 Dob = c.Dob,
                 Gender = c.Gender,
-                JobTitle = c.JobTitle,
+
                 Specialization = c.Specialization,
                 ResumeName = c.ResumeName,
                 ResumeUrl = c.ResumeUrl,
@@ -495,11 +480,9 @@ namespace HRMS_Application.Services.TalentAcquisition
                 Percentage = c.Percentage,
                 CurrentCtc = c.CurrentCtc,
                 ExpectedCtc = c.ExpectedCtc,
-                CompanyName = c.CompanyName,
+               
                 NoticePeriod = c.NoticePeriod,
-                StartDate = c.StartDate,
-                EndDate = c.EndDate,
-                Experience = c.Experience,
+               
                 Location = c.Location,
                 DepartmentId = c.DepartmentId,
                 DepartmentName = c.Department?.DepartmentName,

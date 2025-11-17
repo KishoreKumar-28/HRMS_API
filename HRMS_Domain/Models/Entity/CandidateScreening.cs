@@ -73,23 +73,9 @@ public partial class CandidateScreening
 
     public string? ResumeUrl { get; set; }
 
-    public string? JobTitle { get; set; }
-
     public int? OverallStatusId { get; set; }
 
     public string? Reason { get; set; }
-
-    public string? PreviousExperience { get; set; }
-
-    public string? Experience { get; set; }
-
-    public DateTime StartDate { get; set; }
-
-    public DateTime EndDate { get; set; }
-
-    public string? CompanyName { get; set; }
-
-    public int? ExperienceId { get; set; }
 
     public virtual User? ApprovedByNavigation { get; set; }
 
@@ -104,8 +90,6 @@ public partial class CandidateScreening
     public virtual Department? Department { get; set; }
 
     public virtual User? EditedByNavigation { get; set; }
-
-    public virtual CandidateExperience? ExperienceNavigation { get; set; }
 
     public virtual ICollection<Interview> Interviews { get; set; } = new List<Interview>();
 

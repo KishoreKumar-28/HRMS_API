@@ -11,9 +11,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     {
         public int? CandidateId { get; set; }
         public int Mrfid { get; set; }
-        public string Experience { get; set; } = null!;
-        public string JobTitle { get; set; } = null!;
-        public string CompanyName { get; set; } = null!;
+       
         public string NoticePeriod { get; set; } = null!;
         public short DepartmentId { get; set; }
 
@@ -32,8 +30,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public decimal? Percentage { get; set; }
         public string Specialization { get; set; } = null!;
         public string Institution { get; set; } = null!;
-        public DateTime StartDate { get; set; }
-        public DateTime EndDate { get; set; }
+       
         public string CurrentCtc { get; set; }
         public string ExpectedCtc { get; set; }
         public string Location { get; set; } = null!;
@@ -50,9 +47,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int Mrfid { get; set; }
         public short? DepartmentId { get; set; }
         public string DepartmentName { get; set; }
-        public string Experience { get; set; }
-
-        public string JobTitle { get; set; } = null!;
+        
 
         public string CandidateName { get; set; } = null!;
         public string Gender { get; set; } = null!;
@@ -64,15 +59,13 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string HighestQualification { get; set; } = null!;
         public string Specialization { get; set; } = null!;
         public string Institution { get; set; } = null!;
-        public DateTime StartDate { get; set; }
-        public DateTime EndDate { get; set; }
+       
         public DateTime? EducationStartDate { get; set; }
         public DateTime? EducationEndDate { get; set; }
         public decimal? Percentage { get; set; }
         public string CurrentCtc { get; set; } = null!;
         public string ExpectedCtc { get; set; } = null!;
-        public string? PreviousExperience { get; set; }
-        public string CompanyName { get; set; } = null!;
+       
         public string NoticePeriod { get; set; } = null!;
         public string Location { get; set; } = null!;
         public int? OverallStatusId { get; set; }
@@ -103,7 +96,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     {
         public int CandidateId { get; set; }
         public int Mrfid { get; set; }
-        public string Experience { get; set; } = null!;
+      
 
         public string ResumeName { get; set; } = null!;
         public string ResumeUrl { get; set; } = null!;
@@ -111,7 +104,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string DepartmentName { get; set; }
         public string CandidateName { get; set; } = null!;
         public string Gender { get; set; } = null!;
-        public string JobTitle { get; set; } = null!;
+       
         public DateTime Dob { get; set; }
         public string EmailId { get; set; } = null!;
         public string ContactNumber { get; set; } = null!;
@@ -121,11 +114,10 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public decimal? Percentage { get; set; }
         public string Specialization { get; set; } = null!;
         public string Institution { get; set; } = null!;
-        public DateTime StartDate { get; set; }
-        public DateTime EndDate { get; set; }
+       
         public string CurrentCtc { get; set; } = null!;
         public string ExpectedCtc { get; set; } = null!;
-        public string CompanyName { get; set; } = null!;
+       
         public string NoticePeriod { get; set; } = null!;
         public int? StatusId { get; set; }
         public string Location { get; set; } = null!;

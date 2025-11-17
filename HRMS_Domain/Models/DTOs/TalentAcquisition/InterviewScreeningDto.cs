@@ -17,8 +17,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string ContactNumber { get; set; }
         public string HighestQualification { get; set; }
         public string Institution { get; set; }
-        public DateTime StartDate { get; set; }
-        public DateTime EndDate { get; set; }
+       
         public string CurrentCtc { get; set; } = null!;
         public string ExpectedCtc { get; set; } = null!;
         public string? NoticePeriod { get; set; }
@@ -31,7 +30,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
 
         public string? ResumeUrl { get; set; }
 
-        public string? JobTitle { get; set; }
+      
 
         public string Specialization { get; set; }
         public string Location { get; set; }

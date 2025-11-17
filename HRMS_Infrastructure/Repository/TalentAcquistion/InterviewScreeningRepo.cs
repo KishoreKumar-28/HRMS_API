@@ -45,8 +45,8 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
                 searchText = searchText.ToLower();
                 query = query.Where(c =>
                     c.CandidateName.ToLower().Contains(searchText) ||
-                    c.EmailId.ToLower().Contains(searchText) ||
-                    c.JobTitle.ToLower().Contains(searchText));
+                    c.EmailId.ToLower().Contains(searchText) 
+                   );
             }
 
             // Optional filter by Interview Status

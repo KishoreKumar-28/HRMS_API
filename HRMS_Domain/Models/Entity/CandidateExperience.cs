@@ -34,6 +34,4 @@ public partial class CandidateExperience
     public bool IsActive { get; set; }
 
     public virtual CandidateScreening Candidate { get; set; } = null!;
-
-    public virtual ICollection<CandidateScreening> CandidateScreenings { get; set; } = new List<CandidateScreening>();
 }
