@@ -214,5 +214,6 @@ namespace HRMS_Domain.Configuration
     {
         public string GoalsReviewsManage { get; set; } = string.Empty;
     }
+
 }
 
