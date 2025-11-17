@@ -282,3 +282,87 @@ Timestamp   : 2025-09-22 17:06:19
 Input Data  : {"maritalInfoId":4,"deletedBy":7}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : UpdateMaritalDataAsync_ShouldReturn200
+Status      : FAIL
+Code        : 404
+Timestamp   : 2025-11-16 07:28:21
+Input Data  : {"maritalInfoId":5,"newStatusId":1}
+Error       : Marital record with ID 5 not found in Dev DB
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMaritalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 07:28:21
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMaritalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:28:21
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMaritalDataAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 07:28:21
+Input Data  : {"MaritalInfoId":0,"MaritalStatusId":2,"WeddingDate":"2023-11-16T01:58:07.8792728Z","UserId":0,"ReasonToEdit":null}
+Error       : UserId must be greater than zero.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMaritalDataAsync_ShouldReturn200
+Status      : FAIL
+Code        : 404
+Timestamp   : 2025-11-16 07:28:21
+Input Data  : {"maritalInfoId":4,"deletedBy":7}
+Error       : Marital record with ID 4 not found in Dev DB
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMaritalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 07:31:38
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMaritalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:31:38
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMaritalDataAsync_ShouldReturn200
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 07:31:38
+Input Data  : {"MaritalInfoId":14,"MaritalStatusId":3,"WeddingDate":null,"UserId":0,"ReasonToEdit":null}
+Error       : An error occurred while saving the entity changes. See the inner exception for details.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMaritalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 07:31:39
+Input Data  : {"maritalInfoId":6,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMaritalDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-11-16 07:31:40
+Input Data  : {"MaritalInfoId":0,"MaritalStatusId":2,"WeddingDate":"2023-11-16T02:01:24.7173744Z","UserId":7,"ReasonToEdit":null}
+--------------------------------------------------
+

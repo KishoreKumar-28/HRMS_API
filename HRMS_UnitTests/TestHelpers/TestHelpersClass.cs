@@ -9,13 +9,14 @@ namespace HRMS_UnitTests.TestHelpers
     {
         public HttpContext? HttpContext { get; set; }
 
-        public FakeHttpContextAccessor(int userId = 999, string userName = "TestUser", string role = "Admin")
+        public FakeHttpContextAccessor(int userId = 999, string userName = "TestUser", string role = "Admin", string companyId= "b875bb95-e2c6-4415-bdd0-da6d8b659193")
         {
             var claims = new List<Claim>
             {
                 new Claim(JwtClaims.UserId, userId.ToString()),
                 new Claim(JwtClaims.UserName, userName),
-                new Claim(ClaimTypes.Role, role)
+                new Claim(ClaimTypes.Role, role),
+                new Claim(JwtClaims.CompanyId, companyId)
             };
 
             var identity = new ClaimsIdentity(claims, "TestAuth");

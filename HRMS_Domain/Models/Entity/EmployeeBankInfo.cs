@@ -9,7 +9,7 @@ public partial class EmployeeBankInfo
 
     public int UserId { get; set; }
 
-    public DateTime EffectiveDate { get; set; }
+    public DateOnly EffectiveDate { get; set; }
 
     public string PaymentTransaction { get; set; } = null!;
 

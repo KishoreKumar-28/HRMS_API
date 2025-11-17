@@ -216,8 +216,6 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 existingPolicy.WfhPolicyName = wfhPolicyDto.WfhPolicyName;
                 existingPolicy.MaxWfhPerMonth = wfhPolicyDto.MaxWfhPerMonth;
                 existingPolicy.MaxWfhPerYear = wfhPolicyDto.MaxWfhPerYear;
-                existingPolicy.GradeId = wfhPolicyDto.GradeId;
-                existingPolicy.CompanyId = wfhPolicyDto.CompanyId;
                 existingPolicy.RequiresManagerApproval = wfhPolicyDto.RequiresManagerApproval;
                 existingPolicy.EffectiveFrom = wfhPolicyDto.EffectiveFrom;
                 existingPolicy.EffectiveTo = wfhPolicyDto.EffectiveTo;

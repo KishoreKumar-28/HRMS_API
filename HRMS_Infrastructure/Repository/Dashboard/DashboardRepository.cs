@@ -16,13 +16,12 @@ namespace HRMS_Infrastructure.Repository.Dashboard
         }
 
         /// <inheritdoc />
-        public async Task<GenderDistributionDto> GetGenderDistributionAsync(Guid companyId, CancellationToken ct, int? year = null)
+        public async Task<GenderDistributionDto> GetGenderDistributionAsync(Guid companyId, CancellationToken ct)
         {
-            var usersQuery = _context.Users
-                .Where(u => u.CompanyId == companyId && u.IsActive == true);
-            if (year.HasValue)
-                usersQuery = usersQuery.Where(u => u.JoiningDate.HasValue && u.JoiningDate.Value.Year == year.Value);
-            var users = await usersQuery.Include(u => u.Department).ToListAsync(ct);
+            var users = await _context.Users
+                .Where(u => u.CompanyId == companyId && u.IsActive == true)
+                .Include(u => u.Department)
+                .ToListAsync(ct);
 
             int totalMale = users.Count(u => u.Gender == "Male");
             int totalFemale = users.Count(u => u.Gender == "Female");
@@ -53,23 +52,20 @@ namespace HRMS_Infrastructure.Repository.Dashboard
         }
 
         /// <inheritdoc />
-        public async Task<List<DepartmentLeaveDto>> GetLeaveByDepartmentAsync(Guid companyId, CancellationToken ct, int? year = null)
+        public async Task<List<DepartmentLeaveDto>> GetLeaveByDepartmentAsync(Guid companyId, CancellationToken ct)
         {
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var weekStart = today.AddDays(-((int)today.DayOfWeek));
             var monthStart = new DateOnly(today.Year, today.Month, 1);
 
-            var departmentsQuery = _context.Departments.Where(d => d.CompanyId == companyId && d.IsActive);
-            if (year.HasValue)
-                departmentsQuery = departmentsQuery.Where(d => d.CreatedAt.Year == year.Value);
-            var departments = await departmentsQuery.ToListAsync(ct);
+            var departments = await _context.Departments.Where(d => d.CompanyId == companyId && d.IsActive).ToListAsync(ct);
             var deptNames = departments.Select(d => d.DepartmentName).ToList();
 
-            var leavesQuery = _context.LeaveTransactions
-                .Where(l => l.Emp.CompanyId == companyId && l.IsActive && l.LeaveStatus == LeaveStatusConstants.Approved);
-            if (year.HasValue)
-                leavesQuery = leavesQuery.Where(l => l.FromDate.Year == year.Value || l.ToDate.Year == year.Value);
-            var leaves = await leavesQuery.Include(l => l.Emp).ThenInclude(e => e.Department).ToListAsync(ct);
+            var leaves = await _context.LeaveTransactions
+                .Where(l => l.Emp.CompanyId == companyId && l.IsActive && l.LeaveStatus == LeaveStatusConstants.Approved)
+                .Include(l => l.Emp)
+                .ThenInclude(e => e.Department)
+                .ToListAsync(ct);
 
             var result = new List<DepartmentLeaveDto>();
             foreach (var dept in deptNames)
@@ -79,10 +75,7 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                 int onLeaveWeek = deptLeaves.Count(l => l.FromDate <= today && l.ToDate >= weekStart);
                 int onLeaveMonth = deptLeaves.Count(l => l.FromDate <= today && l.ToDate >= monthStart);
 
-                var usersQuery = _context.Users.Where(u => u.CompanyId == companyId && u.Department != null && u.Department.DepartmentName == dept && u.IsActive == true);
-                if (year.HasValue)
-                    usersQuery = usersQuery.Where(u => u.JoiningDate.HasValue && u.JoiningDate.Value.Year == year.Value);
-                int totalDeptEmployees = await usersQuery.CountAsync(ct);
+                int totalDeptEmployees = await _context.Users.CountAsync(u => u.CompanyId == companyId && u.Department != null && u.Department.DepartmentName == dept && u.IsActive == true, ct);
 
                 result.Add(new DepartmentLeaveDto
                 {
@@ -98,54 +91,16 @@ namespace HRMS_Infrastructure.Repository.Dashboard
         }
 
         /// <inheritdoc />
-        public async Task<List<ContractTypeDistributionDto>> GetContractTypeDistributionAsync(Guid companyId, CancellationToken ct, int? year = null)
-        {
-            var usersQuery = _context.Users
-                .Where(u => u.CompanyId == companyId && u.IsActive == true);
-            if (year.HasValue)
-                usersQuery = usersQuery.Where(u => u.JoiningDate.HasValue && u.JoiningDate.Value.Year == year.Value);
-            var users = await usersQuery.Include(u => u.EmpType).ToListAsync(ct);
-
-            var result = users
-                .GroupBy(u => u.EmpType?.EmpTypeName ?? "Unknown")
-                .Select(g => new ContractTypeDistributionDto
-                {
-                    ContractType = g.Key,
-                    EmployeeCount = g.Count()
-                })
-                .ToList();
-
-            return result;
-        }
-
-        /// <inheritdoc />
-        public async Task<SummaryDto> GetSummaryAsync(Guid companyId, CancellationToken ct, int? year = null)
+        public async Task<SummaryDto> GetSummaryAsync(Guid companyId, CancellationToken ct)
         {
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var usersQuery = _context.Users.Where(u => u.CompanyId == companyId && u.IsActive == true);
-            if (year.HasValue)
-                usersQuery = usersQuery.Where(u => u.JoiningDate.HasValue && u.JoiningDate.Value.Year == year.Value);
-            var totalEmployees = await usersQuery.CountAsync(ct);
-
-            var leaveQuery = _context.LeaveTransactions.Where(l => l.Emp.CompanyId == companyId && l.IsActive && l.FromDate <= today && l.ToDate >= today && l.LeaveStatus == LeaveStatusConstants.Approved);
-            if (year.HasValue)
-                leaveQuery = leaveQuery.Where(l => l.FromDate.Year == year.Value || l.ToDate.Year == year.Value);
-            var onLeaveToday = await leaveQuery.CountAsync(ct);
-
+            var totalEmployees = await _context.Users.Where(u => u.CompanyId == companyId && u.IsActive == true).CountAsync(ct);
+            var onLeaveToday = await _context.LeaveTransactions.Where(l => l.Emp.CompanyId == companyId && l.IsActive && l.FromDate <= today && l.ToDate >= today && l.LeaveStatus == LeaveStatusConstants.Approved).CountAsync(ct);
             var presentToday = totalEmployees - onLeaveToday;
-
-            var remoteQuery = _context.WfhTransactions.Where(w => w.Emp.CompanyId == companyId && w.IsActive && w.FromDate <= today && w.ToDate >= today && w.Status == LeaveStatusConstants.Approved);
-            if (year.HasValue)
-                remoteQuery = remoteQuery.Where(w => w.FromDate.Year == year.Value || w.ToDate.Year == year.Value);
-            var remoteWorkersToday = await remoteQuery.CountAsync(ct);
-
-            var deptQuery = _context.Departments.Where(d => d.CompanyId == companyId && d.IsActive);
-            if (year.HasValue)
-                deptQuery = deptQuery.Where(d => d.CreatedAt.Year == year.Value);
-            var activeDepartments = await deptQuery.CountAsync(ct);
-
-            var attritionRate = await GetAttritionRateAsync(companyId, ct, year);
-            var headcountGrowth = await GetHeadcountGrowthAsync(companyId, ct, year);
+            var remoteWorkersToday = await _context.WfhTransactions.Where(w => w.Emp.CompanyId == companyId && w.IsActive && w.FromDate <= today && w.ToDate >= today && w.Status == LeaveStatusConstants.Approved).CountAsync(ct);
+            var activeDepartments = await _context.Departments.Where(d => d.CompanyId == companyId && d.IsActive).CountAsync(ct);
+            var attritionRate = await GetAttritionRateAsync(companyId, ct);
+            var headcountGrowth = await GetHeadcountGrowthAsync(companyId, ct);
 
             // CEO Data
             var TotalMrf = await _context.Mrfmasters.CountAsync(ct);
@@ -163,7 +118,7 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                          m.MrfstatusHistories.Any(h => h.Status.StatusAction == "Closed"),
                     ct);
 
-            var monthlyBillableVsNonBillables = await GetMonthlyBillableVsNonBillablesAsync(companyId, ct, year);
+            var monthlyBillableVsNonBillables = await GetMonthlyBillableVsNonBillablesAsync(companyId, ct);
             var BillableResources = monthlyBillableVsNonBillables.Sum(s => s.BillableCount);
             var NonBillableResources = monthlyBillableVsNonBillables.Sum(s => s.NonBillableCount);
 
@@ -185,42 +140,24 @@ namespace HRMS_Infrastructure.Repository.Dashboard
         }
 
         /// <inheritdoc />
-        public async Task<decimal> GetHeadcountGrowthAsync(Guid companyId, CancellationToken ct, int? year = null)
+        public async Task<decimal> GetHeadcountGrowthAsync(Guid companyId, CancellationToken ct)
         {
-            var usersQuery = _context.Users.Where(e => e.CompanyId == companyId && (e.IsActive ?? false));
-            if (year.HasValue)
-                usersQuery = usersQuery.Where(e => e.JoiningDate.HasValue && e.JoiningDate.Value.Year == year.Value);
-            var current = await usersQuery.CountAsync(ct);
+            var current = await _context.Users.CountAsync(e => e.CompanyId == companyId && (e.IsActive ?? false), ct);
             var now = DateTime.UtcNow;
             var lastMonthDateOnly = DateOnly.FromDateTime(now.AddMonths(-1));
-            var previousQuery = _context.Users.Where(e => e.CompanyId == companyId && e.JoiningDate != null && e.JoiningDate <= lastMonthDateOnly && (e.IsActive ?? false));
-            if (year.HasValue)
-                previousQuery = previousQuery.Where(e => e.JoiningDate.HasValue && e.JoiningDate.Value.Year == year.Value);
-            var previous = await previousQuery.CountAsync(ct);
+            var previous = await _context.Users.CountAsync(e => e.CompanyId == companyId && e.JoiningDate != null && e.JoiningDate <= lastMonthDateOnly && (e.IsActive ?? false), ct);
             if (previous == 0) return 0.0m;
 
             return Math.Round(((current - previous) / (decimal)previous) * 100, 1);
         }
 
         /// <inheritdoc />
-        public async Task<decimal> GetAttritionRateAsync(Guid companyId, CancellationToken ct, int? year = null)
+        public async Task<decimal> GetAttritionRateAsync(Guid companyId, CancellationToken ct)
         {
             var oneYearAgo = DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-1));
-            var exitsQuery = _context.EmployeeOffboards.Where(x => x.EmploymentEndDate >= oneYearAgo);
-            if (year.HasValue)
-                exitsQuery = exitsQuery.Where(x => x.EmploymentEndDate.Year == year.Value);
-            var exits = await exitsQuery.CountAsync(ct);
-
-            var startingHeadcountQuery = _context.Users.Where(e => e.CompanyId == companyId && e.JoiningDate != null && e.JoiningDate < oneYearAgo);
-            if (year.HasValue)
-                startingHeadcountQuery = startingHeadcountQuery.Where(e => e.JoiningDate.HasValue && e.JoiningDate.Value.Year == year.Value);
-            var startingHeadcount = await startingHeadcountQuery.CountAsync(ct);
-
-            var currentHeadcountQuery = _context.Users.Where(e => e.CompanyId == companyId && (e.IsActive ?? false));
-            if (year.HasValue)
-                currentHeadcountQuery = currentHeadcountQuery.Where(e => e.JoiningDate.HasValue && e.JoiningDate.Value.Year == year.Value);
-            var currentHeadcount = await currentHeadcountQuery.CountAsync(ct);
-
+            var exits = await _context.EmployeeOffboards.Where(x => x.EmploymentEndDate >= oneYearAgo).CountAsync(ct);
+            var startingHeadcount = await _context.Users.Where(e => e.CompanyId == companyId && e.JoiningDate != null && e.JoiningDate < oneYearAgo).CountAsync(ct);
+            var currentHeadcount = await _context.Users.Where(e => e.CompanyId == companyId && (e.IsActive ?? false)).CountAsync(ct);
             var avgHeadcount = (startingHeadcount + currentHeadcount) / 2m;
             if (avgHeadcount <= 0) return 0.0m;
 
@@ -228,8 +165,29 @@ namespace HRMS_Infrastructure.Repository.Dashboard
         }
 
         /// <inheritdoc />
-        public async Task<List<MonthlyWorkforceFlowDto>> GetMonthlyWorkforceFlowAsync(Guid companyId, CancellationToken ct, int? year = null)
+        public async Task<List<ContractTypeDistributionDto>> GetContractTypeDistributionAsync(Guid companyId, CancellationToken ct)
         {
+            var users = await _context.Users
+                .Where(u => u.CompanyId == companyId && u.IsActive == true)
+                .Include(u => u.EmpType)
+                .ToListAsync(ct);
+
+            var result = users
+                .GroupBy(u => u.EmpType?.EmpTypeName ?? "Unknown")
+                .Select(g => new ContractTypeDistributionDto
+                {
+                    ContractType = g.Key,
+                    EmployeeCount = g.Count()
+                })
+                .ToList();
+
+            return result;
+        }
+
+        /// <inheritdoc />
+        public async Task<List<MonthlyWorkforceFlowDto>> GetMonthlyWorkforceFlowAsync(Guid companyId, CancellationToken ct)
+        {
+            // Aggregate MRF openings, hirings, and exits per month
             var now = DateTime.UtcNow;
             var months = Enumerable.Range(0, 12)
                 .Select(i => now.AddMonths(-i))
@@ -240,7 +198,6 @@ namespace HRMS_Infrastructure.Repository.Dashboard
 
             foreach (var month in months)
             {
-                if (year.HasValue && month.Year != year.Value) continue;
                 var monthName = month.ToString("MMM");
                 var openings = await _context.Mrfmasters.CountAsync(m => m.CompanyId == companyId && m.CreatedAt.Month == month.Month && m.CreatedAt.Year == month.Year, ct);
                 var hiring = await _context.Users.CountAsync(u => u.CompanyId == companyId && u.JoiningDate.HasValue && u.JoiningDate.Value.Month == month.Month && u.JoiningDate.Value.Year == month.Year, ct);
@@ -258,9 +215,11 @@ namespace HRMS_Infrastructure.Repository.Dashboard
         }
 
         /// <inheritdoc />
-        public async Task<List<MonthlyHeadcountTrendDto>> GetMonthlyHeadcountTrendAsync(Guid companyId, CancellationToken ct, int? year = null)
+        public async Task<List<MonthlyHeadcountTrendDto>> GetMonthlyHeadcountTrendAsync(Guid companyId, CancellationToken ct)
         {
             var now = DateTime.UtcNow;
+
+            // Generate the last 12 months
             var months = Enumerable.Range(0, 12)
                 .Select(i => now.AddMonths(-i))
                 .OrderBy(d => d)
@@ -270,7 +229,6 @@ namespace HRMS_Infrastructure.Repository.Dashboard
 
             foreach (var month in months)
             {
-                if (year.HasValue && month.Year != year.Value) continue;
                 var monthName = month.ToString("MMM");
                 var headcount = await _context.Users.CountAsync(u => u.CompanyId == companyId && u.JoiningDate.HasValue && u.JoiningDate.Value <= DateOnly.FromDateTime(month) && (u.IsActive ?? true), ct);
                 result.Add(new MonthlyHeadcountTrendDto
@@ -284,20 +242,16 @@ namespace HRMS_Infrastructure.Repository.Dashboard
         }
 
         /// <inheritdoc/>
-        public async Task<List<SkillCountDto>> GetSkillsMatrixAsync(Guid companyId, CancellationToken ct, int? year = null)
+        public async Task<List<SkillCountDto>> GetSkillsMatrixAsync(Guid companyId, CancellationToken ct)
         {
-            var usersQuery = _context.Users
-                .Where(u => u.CompanyId == companyId && u.IsActive == true);
-            if (year.HasValue)
-                usersQuery = usersQuery.Where(u => u.JoiningDate.HasValue && u.JoiningDate.Value.Year == year.Value);
-            var companyUsers = await usersQuery
+            // Get EmployeeIds for the given company
+            var companyUsers = await _context.Users
+                .Where(u => u.CompanyId == companyId && u.IsActive == true)
                 .Select(u => u.UserId)
                 .ToListAsync(ct);
 
-            var skillsQuery = _context.CoreSkills.Where(s => companyUsers.Contains(s.UserId));
-            if (year.HasValue)
-                skillsQuery = skillsQuery.Where(s => s.CreatedAt.Year == year.Value);
-            var skills = await skillsQuery
+            var skills = await _context.CoreSkills
+                .Where(s => companyUsers.Contains(s.UserId))
                 .GroupBy(s => s.SkillName)
                 .Select(g => new SkillCountDto
                 {
@@ -323,15 +277,16 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                 });
             }
 
+            // Just provide distinct skills even if count is zero and only top 10 and preferably those with highest counts
             result = result.OrderByDescending(s => s.EmployeesCount).Take(10).ToList();
 
             return result;
         }
 
         /// <inheritdoc/>
-        public async Task<List<MonthlyBillableVsNonBillableDto>> GetMonthlyBillableVsNonBillablesAsync(Guid companyId, CancellationToken ct, int? year = null)
+        public async Task<List<MonthlyBillableVsNonBillableDto>> GetMonthlyBillableVsNonBillablesAsync(Guid companyId, CancellationToken ct)
         {
-            // Return mock data for now, filter by year if provided
+            // Return mock data for now
             var mockData = new List<MonthlyBillableVsNonBillableDto>
             {
                 new MonthlyBillableVsNonBillableDto
@@ -432,11 +387,6 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                 }
             };
 
-            if (year.HasValue)
-            {
-                // TODO: filter by year
-                // For mock, just return all
-            }
             return await Task.FromResult(mockData);
         }
     }

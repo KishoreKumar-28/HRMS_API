@@ -121,7 +121,15 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             var entity = await _repo.GetByIdAsync((int)dto.SkillId, ct)
                          ?? throw new KeyNotFoundException("Core Skill not found.");
 
-            var oldValue = entity;
+            var oldValue = new
+            {
+                entity.SkillId,
+                entity.SkillName,
+                entity.Notes,
+                entity.LevelOfProficiency,
+                entity.UserId,
+                entity.StatusId
+            };
 
             entity.SkillName = dto.SkillName;
             entity.Notes = dto.Notes;
@@ -137,11 +145,23 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
 
             await _repo.UpdateAsync(entity, ct);
 
+            var newValue = new
+            {
+                entity.SkillId,
+                entity.SkillName,
+                entity.Notes,
+                entity.LevelOfProficiency,
+                entity.UserId,
+                entity.StatusId,
+                entity.EditedBy,
+                entity.EditedAt
+            };
+
             var auditId = await _audit.AddAsync(
                 TableConstants.CoreSkills,
                 entity.SkillId.ToString(),
                 oldValue,
-                entity,
+                newValue,
                 dto.ReasonToEdit ?? "Core Skill Updated",
                 userId,
                 ct);
@@ -212,7 +232,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             AppLogger.Warn($"CoreSkillsService.DeleteCoreSkill | Id={skillId} User={userId}");
         }
 
-        // hr
+
         public async Task UpdateCoreSkillStatus(int skillId, int statusId, int userId, CancellationToken ct = default)
         {
             if (skillId <= 0)
@@ -231,22 +251,15 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             var approvedStatus = await _repo.GetStatusByActionAsync("Approved", ct);
             var rejectedStatus = await _repo.GetStatusByActionAsync("Rejected", ct);
 
-            if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
+            bool isValidTransition =
+                skill.StatusId == pendingStatus.StatusId &&
+                (newStatus.StatusId == approvedStatus.StatusId || newStatus.StatusId == rejectedStatus.StatusId);
+
+            if (!isValidTransition)
             {
-                throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");
-            }
-            
-            if (skill.StatusId == pendingStatus.StatusId &&
-                (newStatus.StatusId == approvedStatus.StatusId || newStatus.StatusId == rejectedStatus.StatusId))
-            {
-                // Pending → Approved / Rejected (valid)
-            }
-            else if (skill.StatusId == newStatus.StatusId)
-            {
-                throw new InvalidOperationException("The skill is already in the requested status.");
-            }
-            else
-            {
+                if (skill.StatusId == newStatus.StatusId)
+                    throw new InvalidOperationException("The skill is already in the requested status.");
+
                 throw new InvalidOperationException(
                     $"Invalid status transition from {skill.StatusId} to {newStatus.StatusId}.");
             }
@@ -299,8 +312,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             AppLogger.Info($"[UpdateCoreSkillStatus] SkillId={skill.SkillId}, Status={newStatus.StatusAction}, UpdatedBy={userId}");
         }
 
-
-        // hr       
+        
         public async Task<PagedResult<CoreSkillsGetDto>> GetCoreSkillsAsync(
         int userId,
         int? skillId = null,
