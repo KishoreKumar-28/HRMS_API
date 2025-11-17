@@ -190,7 +190,8 @@ namespace HRMS_Application.Services.Attendance
                 ReviewerUserId = reviewerId,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow,
-                IsActive = true
+                IsActive = true,
+                IsRead= false
             };
 
             entity = await _repo.CreateAsync(entity, ct);
