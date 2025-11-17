@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 
 namespace HRMS_Application.Services.Intervals
 {
@@ -29,7 +30,7 @@ namespace HRMS_Application.Services.Intervals
             _logger = logger;
         }
 
-        private async Task SetAuthHeaderAsync(Guid companyId, short branchId)
+        private async Task SetAuthHeaderAsync(Guid companyId, short branchId, CancellationToken cancellationToken)
         {
             var plainToken = await _repository.GetDecodedTokenAsync(companyId, branchId);
 
@@ -47,33 +48,28 @@ namespace HRMS_Application.Services.Intervals
                 new MediaTypeWithQualityHeaderValue("application/json"));
         }
 
-        public async Task<IntervalsDashboardDto> GetDashboardSummaryAsync(Guid companyId, short branchId)
+        /// <inheritdoc />
+        public async Task<IntervalsDashboardDto> GetDashboardSummaryAsync(Guid companyId, short branchId, CancellationToken cancellationToken = default)
         {
-            await SetAuthHeaderAsync(companyId, branchId);
+            await SetAuthHeaderAsync(companyId, branchId, cancellationToken);
 
             _logger.LogInformation("Fetching dashboard data from Intervals API...");
 
-            var activeProjectsTask = _httpClient.GetAsync($"{_baseUrl}project?active=true");
-            var billableProjectsTask = _httpClient.GetAsync($"{_baseUrl}project?active=true&billable=true");
-            var nonBillableProjectsTask = _httpClient.GetAsync($"{_baseUrl}project?active=true&billable=false");
-            var activeClientsTask = _httpClient.GetAsync($"{_baseUrl}client?active=true");
-            var timeEntriesTask = _httpClient.GetAsync($"{_baseUrl}time/");
+            var activeProjectsTask = _httpClient.GetAsync($"{_baseUrl}project?active=true", cancellationToken);
+            var billableProjectsTask = _httpClient.GetAsync($"{_baseUrl}project?active=true&billable=true", cancellationToken);
+            var nonBillableProjectsTask = _httpClient.GetAsync($"{_baseUrl}project?active=true&billable=false", cancellationToken);
+            var activeClientsTask = _httpClient.GetAsync($"{_baseUrl}client?active=true", cancellationToken);
+            var timeEntriesTask = _httpClient.GetAsync($"{_baseUrl}time/", cancellationToken);
 
-            await Task.WhenAll(
-                activeProjectsTask,
-                billableProjectsTask,
-                nonBillableProjectsTask,
-                activeClientsTask,
-                timeEntriesTask
-            );
+            await Task.WhenAll(activeProjectsTask, billableProjectsTask, nonBillableProjectsTask, activeClientsTask, timeEntriesTask);
 
             _logger.LogInformation("All API responses received.");
 
-            var activeProjectsResp = activeProjectsTask.Result;
-            var billableProjectsResp = billableProjectsTask.Result;
-            var nonBillableProjectsResp = nonBillableProjectsTask.Result;
-            var activeClientsResp = activeClientsTask.Result;
-            var timeEntriesResp = timeEntriesTask.Result;
+            var activeProjectsResp = await activeProjectsTask;
+            var billableProjectsResp = await billableProjectsTask;
+            var nonBillableProjectsResp = await nonBillableProjectsTask;
+            var activeClientsResp = await activeClientsTask;
+            var timeEntriesResp = await timeEntriesTask;
 
             activeProjectsResp.EnsureSuccessStatusCode();
             billableProjectsResp.EnsureSuccessStatusCode();
@@ -81,11 +77,11 @@ namespace HRMS_Application.Services.Intervals
             activeClientsResp.EnsureSuccessStatusCode();
             timeEntriesResp.EnsureSuccessStatusCode();
 
-            var p = JsonDocument.Parse(await activeProjectsResp.Content.ReadAsStringAsync());
-            var b = JsonDocument.Parse(await billableProjectsResp.Content.ReadAsStringAsync());
-            var nb = JsonDocument.Parse(await nonBillableProjectsResp.Content.ReadAsStringAsync());
-            var c = JsonDocument.Parse(await activeClientsResp.Content.ReadAsStringAsync());
-            var t = JsonDocument.Parse(await timeEntriesResp.Content.ReadAsStringAsync());
+            var p = JsonDocument.Parse(await activeProjectsResp.Content.ReadAsStringAsync(cancellationToken));
+            var b = JsonDocument.Parse(await billableProjectsResp.Content.ReadAsStringAsync(cancellationToken));
+            var nb = JsonDocument.Parse(await nonBillableProjectsResp.Content.ReadAsStringAsync(cancellationToken));
+            var c = JsonDocument.Parse(await activeClientsResp.Content.ReadAsStringAsync(cancellationToken));
+            var t = JsonDocument.Parse(await timeEntriesResp.Content.ReadAsStringAsync(cancellationToken));
 
             int GetCount(JsonDocument doc, string objName)
             {
@@ -104,6 +100,8 @@ namespace HRMS_Application.Services.Intervals
             {
                 foreach (var entry in timeArray.EnumerateArray())
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
+
                     string firstname = entry.GetProperty("firstname").GetString();
                     string lastname = entry.GetProperty("lastname").GetString();
                     string fullName = $"{firstname} {lastname}".Trim();
