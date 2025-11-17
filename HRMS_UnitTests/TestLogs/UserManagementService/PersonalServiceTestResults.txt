@@ -361,3 +361,200 @@ Timestamp   : 2025-09-22 17:06:19
 Input Data  : {"PersonalId":0,"UserId":7,"Name":"Murali Kumar","ShortName":"MK","Dob":"1990-01-01T00:00:00","OfficialEmail":"murali.official@test.com","PersonalEmail":"murali.personal@test.com","CountryOfBirth":"India","DomicileState":"Tamil Nadu","PlaceOfBirth":"Chennai","HighQualification":"B.Tech","IsSpeciallyAbled":false,"Religion":"Hindu","CreatedBy":7,"EditedBy":null,"ReasonToEdit":null,"IsActive":true}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : DeletePersonalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 05:48:55
+Input Data  : {"personalId":10,"deletedBy":7,"reasonText":"Test delete personal"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPersonalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 05:48:57
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPersonalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 05:48:57
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPersonalDataListPagedAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 05:48:58
+Input Data  : {"searchText":null,"userId":null,"personalId":null,"isActive":true,"pageNo":1,"pageSize":2}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePersonalDataAsync_ShouldReturn200
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 05:48:58
+Input Data  : {"PersonalId":10,"UserId":37,"Name":"Updated Name","ShortName":null,"Dob":"2025-10-05T18:30:00Z","OfficialEmail":"UpdatedEmail@test.com","PersonalEmail":"updated_b1951cc4a12748b1bb0216d4f98e523f@test.com","CountryOfBirth":"UpdatedCountry","DomicileState":null,"PlaceOfBirth":null,"HighQualification":null,"IsSpeciallyAbled":null,"Religion":null,"ReasonToEdit":"Running Test through Test project","IsActive":true,"ContactNumber":null,"AlternateContactNumber":null,"EmergencyContactName":null}
+Error       : CompanyId claim missing.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePersonalDataAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 05:48:58
+Input Data  : {"PersonalId":0,"UserId":7,"Name":"Murali Kumar","ShortName":"MK","Dob":"1990-01-01T00:00:00","OfficialEmail":"murali.official@test.com","PersonalEmail":"murali.personal@test.com","CountryOfBirth":"India","DomicileState":"Tamil Nadu","PlaceOfBirth":"Chennai","HighQualification":"B.Tech","IsSpeciallyAbled":false,"Religion":"Hindu","ReasonToEdit":null,"IsActive":true,"ContactNumber":null,"AlternateContactNumber":null,"EmergencyContactName":null}
+Error       : CompanyId claim missing.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePersonalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 05:54:39
+Input Data  : {"personalId":10,"deletedBy":7,"reasonText":"Test delete personal"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPersonalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 05:54:41
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPersonalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 05:54:42
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPersonalDataListPagedAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 05:54:42
+Input Data  : {"searchText":null,"userId":null,"personalId":null,"isActive":true,"pageNo":1,"pageSize":2}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePersonalDataAsync_ShouldReturn200
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 05:54:42
+Input Data  : {"PersonalId":10,"UserId":37,"Name":"Updated Name","ShortName":null,"Dob":"2025-10-05T18:30:00Z","OfficialEmail":"UpdatedEmail@test.com","PersonalEmail":"updated_b1951cc4a12748b1bb0216d4f98e523f@test.com","CountryOfBirth":"UpdatedCountry","DomicileState":null,"PlaceOfBirth":null,"HighQualification":null,"IsSpeciallyAbled":null,"Religion":null,"ReasonToEdit":"Running Test through Test project","IsActive":true,"ContactNumber":null,"AlternateContactNumber":null,"EmergencyContactName":null}
+Error       : CompanyId claim missing.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePersonalDataAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 05:54:42
+Input Data  : {"PersonalId":0,"UserId":7,"Name":"Murali Kumar","ShortName":"MK","Dob":"1990-01-01T00:00:00","OfficialEmail":"murali.official@test.com","PersonalEmail":"murali.personal@test.com","CountryOfBirth":"India","DomicileState":"Tamil Nadu","PlaceOfBirth":"Chennai","HighQualification":"B.Tech","IsSpeciallyAbled":false,"Religion":"Hindu","ReasonToEdit":null,"IsActive":true,"ContactNumber":null,"AlternateContactNumber":null,"EmergencyContactName":null}
+Error       : CompanyId claim missing.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePersonalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:03:05
+Input Data  : {"personalId":10,"deletedBy":7,"reasonText":"Test delete personal"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPersonalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:03:06
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPersonalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 06:03:06
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPersonalDataListPagedAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:03:07
+Input Data  : {"searchText":null,"userId":null,"personalId":null,"isActive":true,"pageNo":1,"pageSize":2}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePersonalDataAsync_ShouldReturn200
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 06:03:07
+Input Data  : {"PersonalId":10,"UserId":37,"Name":"Updated Name","ShortName":null,"Dob":"2025-10-05T18:30:00Z","OfficialEmail":"UpdatedEmail@test.com","PersonalEmail":"updated_b1951cc4a12748b1bb0216d4f98e523f@test.com","CountryOfBirth":"UpdatedCountry","DomicileState":null,"PlaceOfBirth":null,"HighQualification":null,"IsSpeciallyAbled":null,"Religion":null,"ReasonToEdit":"Running Test through Test project","IsActive":true,"ContactNumber":null,"AlternateContactNumber":null,"EmergencyContactName":null}
+Error       : Employee must be at least 18 years old.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePersonalDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-11-16 06:03:07
+Input Data  : {"PersonalId":0,"UserId":7,"Name":"Murali Kumar","ShortName":"MK","Dob":"1990-01-01T00:00:00","OfficialEmail":"murali.official@test.com","PersonalEmail":"murali.personal@test.com","CountryOfBirth":"India","DomicileState":"Tamil Nadu","PlaceOfBirth":"Chennai","HighQualification":"B.Tech","IsSpeciallyAbled":false,"Religion":"Hindu","ReasonToEdit":null,"IsActive":true,"ContactNumber":null,"AlternateContactNumber":null,"EmergencyContactName":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeletePersonalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:05:55
+Input Data  : {"personalId":10,"deletedBy":7,"reasonText":"Test delete personal"}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPersonalDataListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:05:56
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPersonalDataListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 06:05:56
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetPersonalDataListPagedAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:05:57
+Input Data  : {"searchText":null,"userId":null,"personalId":null,"isActive":true,"pageNo":1,"pageSize":2}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdatePersonalDataAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:05:57
+Input Data  : {"PersonalId":10,"UserId":37,"Name":"Updated Name","ShortName":null,"Dob":"2001-10-05T18:30:00Z","OfficialEmail":"UpdatedEmail@test.com","PersonalEmail":"updated_b1951cc4a12748b1bb0216d4f98e523f@test.com","CountryOfBirth":"UpdatedCountry","DomicileState":null,"PlaceOfBirth":null,"HighQualification":null,"IsSpeciallyAbled":null,"Religion":null,"ReasonToEdit":"Running Test through Test project","IsActive":true,"ContactNumber":null,"AlternateContactNumber":null,"EmergencyContactName":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreatePersonalDataAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-11-16 06:05:57
+Input Data  : {"PersonalId":0,"UserId":7,"Name":"Murali Kumar","ShortName":"MK","Dob":"1990-01-01T00:00:00","OfficialEmail":"murali.official@test.com","PersonalEmail":"murali.personal@test.com","CountryOfBirth":"India","DomicileState":"Tamil Nadu","PlaceOfBirth":"Chennai","HighQualification":"B.Tech","IsSpeciallyAbled":false,"Religion":"Hindu","ReasonToEdit":null,"IsActive":true,"ContactNumber":null,"AlternateContactNumber":null,"EmergencyContactName":null}
+--------------------------------------------------
+

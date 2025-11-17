@@ -331,7 +331,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return await GetReportToListAsync(companyId, loggedUserId, ct);
             }
 
-                throw new ForbiddenException("You do not have permission to view users.");
+            throw new ForbiddenException("You do not have permission to view users.");
         }
 
         private async Task<IActionResult> GetReportToListAsync(Guid companyId,int UserId,CancellationToken ct)

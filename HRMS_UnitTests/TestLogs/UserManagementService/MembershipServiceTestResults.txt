@@ -280,3 +280,335 @@ Timestamp   : 2025-09-22 17:06:17
 Input Data  : {"MembershipId":0,"IsMember":null,"Name":"Gym Membership","MembershipNo":"M4182","Category":"Health","SubCategory":"Fitness","Status":true,"MembershipFrom":"2024-09-22T11:36:09.3855566Z","MembershipTenureYears":1,"MembershipTenureMonths":0,"Notes":"Initial subscription","CreatedBy":null,"EditedBy":null,"ReasonId":null,"UserId":7,"IsActive":null,"ReasonToEdit":""}
 --------------------------------------------------
 
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 06:45:55
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:45:56
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMembershipAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:45:57
+Input Data  : {"membershipId":1,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMembershipAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 06:45:58
+Input Data  : {"MembershipId":0,"IsMember":false,"Name":null,"MembershipNo":null,"Category":null,"SubCategory":null,"Status":null,"MembershipFrom":null,"MembershipTenureYears":null,"MembershipTenureMonths":null,"Notes":null,"UserId":7,"IsActive":null,"ReasonToEdit":null}
+Error       : Expected inserted not to be <null>.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 06:49:44
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:49:45
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMembershipAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:49:49
+Input Data  : {"membershipId":1,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMembershipAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-11-16 06:49:54
+Input Data  : {"MembershipId":0,"IsMember":true,"Name":"Gym Membership","MembershipNo":"M1132","Category":"Health","SubCategory":"Fitness","Status":true,"MembershipFrom":"2024-11-16T01:19:27.513986Z","MembershipTenureYears":1,"MembershipTenureMonths":0,"Notes":"Initial subscription","UserId":7,"IsActive":null,"ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMembershipAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:50:40
+Input Data  : {"MembershipId":1,"IsMember":true,"Name":"UPDATED_NAME","MembershipNo":"M9222","Category":"UPDATED_CATEGORY","SubCategory":"Fitness","Status":true,"MembershipFrom":"2024-09-19T09:39:11.696783Z","MembershipTenureYears":1,"MembershipTenureMonths":0,"Notes":"Initial subscription","UserId":7,"IsActive":null,"ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 06:50:40
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:50:41
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMembershipAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:50:41
+Input Data  : {"membershipId":1,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMembershipAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 06:50:41
+Input Data  : {"MembershipId":0,"IsMember":true,"Name":"Gym Membership","MembershipNo":"M1132","Category":"Health","SubCategory":"Fitness","Status":true,"MembershipFrom":"2024-11-16T01:19:27.513986Z","MembershipTenureYears":1,"MembershipTenureMonths":0,"Notes":"Initial subscription","UserId":7,"IsActive":null,"ReasonToEdit":null}
+Error       : Duplicate membership found for this user.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 06:51:58
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:51:58
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMembershipAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:51:59
+Input Data  : {"membershipId":1,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMembershipAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 06:51:59
+Input Data  : {"MembershipId":0,"IsMember":true,"Name":"Gym Membership","MembershipNo":"M1132","Category":"Health","SubCategory":"Fitness","Status":true,"MembershipFrom":"2024-11-16T01:19:27.513986Z","MembershipTenureYears":1,"MembershipTenureMonths":0,"Notes":"Initial subscription","UserId":7,"IsActive":null,"ReasonToEdit":null}
+Error       : Duplicate membership found for this user.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 06:53:05
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:53:06
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMembershipAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:53:07
+Input Data  : {"membershipId":1,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMembershipAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-11-16 06:53:09
+Input Data  : {"MembershipId":0,"IsMember":true,"Name":"Gym Membership","MembershipNo":"M9070","Category":"Health","SubCategory":"Fitness","Status":true,"MembershipFrom":"2024-11-16T01:22:51.7056835Z","MembershipTenureYears":1,"MembershipTenureMonths":0,"Notes":"Initial subscription","UserId":7,"IsActive":null,"ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 06:53:45
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:53:45
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMembershipAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 06:53:46
+Input Data  : {"membershipId":1,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMembershipAsync_ShouldStoreInDevDb
+Status      : FAIL
+Code        : 500
+Timestamp   : 2025-11-16 06:53:46
+Input Data  : {"MembershipId":0,"IsMember":true,"Name":"Gym Membership","MembershipNo":"M9070","Category":"Health","SubCategory":"Fitness","Status":true,"MembershipFrom":"2024-11-16T01:22:51.7056835Z","MembershipTenureYears":1,"MembershipTenureMonths":0,"Notes":"Initial subscription","UserId":7,"IsActive":null,"ReasonToEdit":null}
+Error       : Duplicate membership found for this user.
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMembershipAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 10:58:30
+Input Data  : {"MembershipId":1,"IsMember":true,"Name":"UPDATED_NAME","MembershipNo":"M9222","Category":"UPDATED_CATEGORY","SubCategory":"Fitness","Status":true,"MembershipFrom":"2024-09-19T09:39:11.696783Z","MembershipTenureYears":1,"MembershipTenureMonths":0,"Notes":"Initial subscription","UserId":7,"IsActive":null,"ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 10:58:30
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 10:58:30
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMembershipAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 10:58:31
+Input Data  : {"membershipId":1,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : UpdateMembershipAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 10:58:59
+Input Data  : {"MembershipId":1,"IsMember":true,"Name":"UPDATED_NAME","MembershipNo":"M9222","Category":"UPDATED_CATEGORY","SubCategory":"Fitness","Status":true,"MembershipFrom":"2024-09-19T09:39:11.696783Z","MembershipTenureYears":1,"MembershipTenureMonths":0,"Notes":"Initial subscription","UserId":7,"IsActive":null,"ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 10:58:59
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 10:58:59
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMembershipAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 10:58:59
+Input Data  : {"membershipId":1,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-16 11:01:54
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 11:01:54
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMembershipAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-16 11:01:55
+Input Data  : {"membershipId":1,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMembershipAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-11-16 11:01:57
+Input Data  : {"MembershipId":0,"IsMember":true,"Name":"Test Member","MembershipNo":"M6437","Category":"HealthTest","SubCategory":"Fitness","Status":true,"MembershipFrom":"2024-11-16T05:28:14.8216089Z","MembershipTenureYears":1,"MembershipTenureMonths":0,"Notes":"Initial subscription","UserId":7,"IsActive":null,"ReasonToEdit":null}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Negative_ShouldReturn404
+Status      : PASS
+Code        : 404
+Timestamp   : 2025-11-17 12:39:45
+Input Data  : {"userId":99999}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : GetMembershipListAsync_Positive_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-17 12:39:46
+Input Data  : {"userId":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : DeleteMembershipAsync_ShouldReturn200
+Status      : PASS
+Code        : 200
+Timestamp   : 2025-11-17 12:39:47
+Input Data  : {"membershipId":1,"deletedBy":7}
+--------------------------------------------------
+
+--------------------------------------------------
+Test Method : CreateMembershipAsync_ShouldStoreInDevDb
+Status      : PASS
+Code        : 201
+Timestamp   : 2025-11-17 12:39:50
+Input Data  : {"MembershipId":0,"IsMember":true,"Name":"Test Member","MembershipNo":"M9241","Category":"HealthTest","SubCategory":"Fitness","Status":true,"MembershipFrom":"2024-11-17T07:09:27.2770888Z","MembershipTenureYears":1,"MembershipTenureMonths":0,"Notes":"Initial subscription","UserId":7,"IsActive":null,"ReasonToEdit":null}
+--------------------------------------------------
+
