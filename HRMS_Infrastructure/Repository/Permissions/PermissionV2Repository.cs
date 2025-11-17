@@ -238,7 +238,8 @@ namespace HRMS_Infrastructure.Repository.Permissions
         }
 
         /// <inheritdoc />
-        public async Task<int> SaveModuleRolePermissionsAsync(ModuleRolePermissionSaveDto dto, int userId, CancellationToken ct)
+        public async Task<int> SaveModuleRolePermissionsAsync(
+            ModuleRolePermissionSaveDto dto, int userId, CancellationToken ct)
         {
             AppLogger.Info($"[PermissionV2Repo] Saving Role-Permission mappings for Module={dto.ModuleId}");
 
@@ -257,7 +258,8 @@ namespace HRMS_Infrastructure.Repository.Permissions
                 if (existing.Any())
                 {
                     _db.RolePermissions.RemoveRange(existing);
-                    await _audit.AddAsync("ModuleRolePermissions", dto.ModuleId.ToString(),
+
+                    await _audit.AddAsync(nameof(existing), dto.ModuleId.ToString(),
                         new { OldCount = existing.Count }, null,
                         "[DELETE-OLD] RolePermissions", userId, ct);
                 }
@@ -278,12 +280,14 @@ namespace HRMS_Infrastructure.Repository.Permissions
 
                 await _db.SaveChangesAsync(ct);
 
-                await _audit.AddAsync("ModuleRolePermissions", dto.ModuleId.ToString(),
+                await _audit.AddAsync(nameof(newMappings), dto.ModuleId.ToString(),
                     null, new { NewCount = newMappings.Count },
                     "[ASSIGN] Role-Permissions", userId, ct);
 
                 await tx.CommitAsync(ct);
-                AppLogger.Info($"[PermissionV2Repo] Successfully saved {newMappings.Count} Role-Permission mappings");
+
+                AppLogger.Info($"[PermissionV2Repo] Successfully saved {newMappings.Count} Role-Permission mappings for Module={dto.ModuleId}");
+
                 return newMappings.Count;
             }
             catch (Exception ex)
