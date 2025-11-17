@@ -409,6 +409,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<INotificationPendngCountServices, NotificationPendingCountService>();
 
             services.AddScoped<IBiometricRepository, BiometricRepository>();
+            services.AddScoped<IPermissionV2Repository, PermissionV2Repository>();
+            services.AddScoped<IPermissionV2Service, PermissionV2Service>();
+
+
             return services;
         }
 
