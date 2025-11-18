@@ -21,9 +21,12 @@ namespace HRMS_Application.Services.Notifications
         {
             int regularizeCount= await _notificationPendingCount.GetPendingAttendanceRegularizationCount(reportingToId, cancellationToken);
             int compOffCount= await _notificationPendingCount.GetPendingCompOffCount(reportingToId, cancellationToken);
+            int leaveCount= await _notificationPendingCount.GetPendingLeaveApproveCount(reportingToId, cancellationToken);
+            int wfhCount= await _notificationPendingCount.GetPendingWFHCount(reportingToId, cancellationToken);
             NotificationPendingCountDto dto = new NotificationPendingCountDto();
             dto.AttendanceRegularizationPendingCount= regularizeCount;
             dto.CompOffPendingCount= compOffCount;
+            dto.LeaveRequestPendingCount= leaveCount;
             return dto;
         }
     }
