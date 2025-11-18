@@ -103,11 +103,25 @@ namespace HRMS_Infrastructure.Repository.Preoffer
                 .Where(p => p.UserId == userId && p.IsActive == true)
                 .Include(p => p.CreatedByNavigation)
                 .Include(p => p.EditedByNavigation)
-                .Include(p => p.PreofferCompanyDoc).ThenInclude(p=>p.DocumentType)
+                .Include(p => p.PreofferCompanyDoc).ThenInclude(p=>p.DocumentType).ThenInclude(p=>p.DocumentTypeMaster)
                 .Include(p => p.DocStatus)
                 .Include(p => p.Reason)
                 .ToListAsync(ct);
         }
+
+        public async Task<IEnumerable<PreofferEmployeeDocument>> GetByUserWithDocumentsAsync(int userId,int docMasterId, CancellationToken ct = default)
+        {
+            return await _dbContext.PreofferEmployeeDocuments
+                .AsNoTracking()
+                .Where(p => p.UserId == userId && p.IsActive == true && p.PreofferCompanyDoc.DocumentType.DocumentTypeMasterId == docMasterId)
+                .Include(p => p.CreatedByNavigation)
+                .Include(p => p.EditedByNavigation)
+                .Include(p => p.PreofferCompanyDoc).ThenInclude(p => p.DocumentType).ThenInclude(p => p.DocumentTypeMaster)
+                .Include(p => p.DocStatus)
+                .Include(p => p.Reason)
+                .ToListAsync(ct);
+        }
+
 
         #endregion
 

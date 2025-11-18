@@ -14,7 +14,7 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
 
         public string FilePath { get; set; } = null!;
 
-      
+        public string FileName { get; set; } = null!;
 
     }
 
@@ -26,7 +26,7 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public int UserId { get; set; }
 
         public string FilePath { get; set; } = null!;
-
+        public string FileName { get; set; } = null!;
         public int? DocStatusId { get; set; }
         public string? ReasonToEdit { get; set; }
     }
@@ -36,13 +36,14 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public long PreofferEmpDocId { get; set; }
 
         public long PreofferCompanyDocId { get; set; }
-
+        public int DocumentTypeId { get; set; }
+        public int DocumentTypMastereId { get; set; }
         public int UserId { get; set; }
 
         public string? UserName { get; set; }
 
         public string FilePath { get; set; } = null!;
-
+        public string FileName { get; set; } = null!;
         public int? DocStatusId { get; set; }
 
         public string? DocStatusName { get; set; }
@@ -67,4 +68,13 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
 
         public string? Reason { get; set; }
     }
+
+    public class PreofferEmployeeDocGetDto
+    {
+        public int DocumentTypeMasterId { get; set; }
+        public string DocumentTypeMasterName { get; set; } = string.Empty;
+        public List<PreofferEmployeeDocumentDataDto> DocumentTypes { get; set; } = new List<PreofferEmployeeDocumentDataDto>();
+    }
+
+ 
 }

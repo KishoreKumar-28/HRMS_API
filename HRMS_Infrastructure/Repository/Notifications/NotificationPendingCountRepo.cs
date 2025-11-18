@@ -35,24 +35,23 @@ namespace HRMS_Infrastructure.Repository.Notifications
                 .Where(ars => ars.StatusCode == AttendanceConstants.Pending)
                 .Select(ars => ars.StatusId)
                 .FirstOrDefaultAsync(cancellationToken);
-            var count = await _hRMSDbContext.CompOffMasters
-                .Where(ar => ar.ApprovedBy == reportingToId && ar.StatusId == statusId && ar.IsRead == false && ar.IsActive==true)
+            var count = await _hRMSDbContext.CompOffMasters.Include(co=>co.User)
+                .Where(ar => ar.User.ReportingTo == reportingToId && ar.StatusId == statusId && ar.IsRead == false && ar.IsActive==true)
                 .CountAsync(cancellationToken);
             return count;
         }
         public async Task<int> GetPendingLeaveApproveCount(int reportingToId, CancellationToken cancellationToken = default)
         {
    
-            var count = await _hRMSDbContext.LeaveTransactions
-                .Where(ar => ar.StatusChangedBy == reportingToId && ar.LeaveStatus == LeaveStatusConstants.Pending && ar.IsRead == false && ar.IsActive==true)
+            var count = await _hRMSDbContext.LeaveTransactions.Include(lt=>lt.Emp)
+                .Where(ar => ar.Emp.ReportingTo == reportingToId && ar.LeaveStatus == LeaveStatusConstants.Pending && ar.IsRead == false && ar.IsActive==true)
                 .CountAsync(cancellationToken);
             return count;
         }
         public async Task<int> GetPendingWFHCount(int reportingToId, CancellationToken cancellationToken = default)
-        {
-
-            var count = await _hRMSDbContext.WfhTransactions
-                .Where(ar => ar.StatusChangedBy == reportingToId && ar.Status == LeaveStatusConstants.Pending && ar.IsRead == false && ar.IsActive == true)
+        {      
+            var count = await _hRMSDbContext.WfhTransactions.Include(wt=>wt.Emp)
+                .Where(ar => ar.Emp.ReportingTo == reportingToId && ar.Status == LeaveStatusConstants.Pending && ar.IsRead == false && ar.IsActive == true)
                 .CountAsync(cancellationToken);
             return count;
         }
