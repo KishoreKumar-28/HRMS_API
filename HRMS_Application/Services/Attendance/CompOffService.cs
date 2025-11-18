@@ -82,7 +82,7 @@ namespace HRMS_Application.Services.Attendance
             CancellationToken ct)
         {
             Guard.Positive(userId, "UserId");
-            Guard.NotNull<CompOffFilterDto>(filter, "filter");
+            Guard.NotNull(filter, "filter");
             Guard.Positive(filter.Page, "Page");
             Guard.Positive(filter.PageSize, "PageSize");
 
