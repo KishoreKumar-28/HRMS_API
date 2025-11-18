@@ -313,7 +313,8 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                 result.Add(new SkillCountDto
                 {
                     SkillName = skill.ToUpper(),
-                    EmployeesCount = skillEntry?.EmployeesCount ?? 0
+                    EmployeesCount = skillEntry?.EmployeesCount ?? 0,
+                    EmployeesPercentage = companyUsers.Count > 0 ? Math.Round((skillEntry?.EmployeesCount ?? 0) / (decimal)companyUsers.Count * 100, 2) : 0
                 });
             }
 
