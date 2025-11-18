@@ -59,6 +59,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(u => u.EditedByNavigation)
                 .Include(u => u.EmpType)
                 //.Include(u => u.ReasonId) 
+                .Include(u => u.Grade)
                 .ToListAsync(ct);
         }
 
@@ -74,6 +75,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(u => u.Team)
                 .Include(u => u.Branch!).ThenInclude(u => u.BranchAddresses)
                 .Include(u => u.EmpType)
+                .Include(u => u.Grade)
                 //.AsNoTracking()
                 .FirstOrDefaultAsync(u => u.UserId == userId, ct);
             if (user == null)
@@ -258,6 +260,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(u => u.EditedByNavigation)
                 .Include(u=>u.EmpType)
                 .Include(u => u.ReportingToNavigation)
+                .Include(u=> u.Grade)
                 .AsQueryable();
 
             if (companyId.HasValue && companyId != Guid.Empty)
@@ -298,7 +301,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                     u.UserName.ToLower().Contains(searchText) ||
                     u.Email.ToLower().Contains(searchText) ||
                     (u.PersonalEmail!=null && u.PersonalEmail.ToLower().Contains(searchText)) ||
-                    (u.EmployeeCode != null && u.EmployeeCode.ToLower().Contains(searchText))
+                    (u.EmployeeCode != null && u.EmployeeCode.ToLower().Contains(searchText)) 
                 );
             }
 

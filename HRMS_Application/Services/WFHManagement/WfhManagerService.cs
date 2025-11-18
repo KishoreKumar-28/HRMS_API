@@ -121,13 +121,8 @@ namespace HRMS_Application.Services.WFHManagement
                 if (managerDetails == null) return LeaveValidationResult.Invalid("Manager not found.");
 
                 // Notify the employee's reporting manager on the work from home application.
-                await _notificationService.SendNotificationAsync(
-                                managerDetails.UserId,
-                                "Work from Home Request Pending Review",
-                                $"A work from home request has been submitted by {employeeDetails.UserName} for {wfhTransaction.FromDate} {wfhTransaction.ToDate}.",
-                                NotificationActions.APPROVE_WFH,
-                                wfhTransaction.WfhTransactionId.ToString(),
-                                new CancellationToken());
+                await _wfhNotificationService.NotifyWfhApplicationReview(wfhTransaction);
+                await _wfhEmailService.SendForApproval(wfhTransaction);
 
                 AppLogger.Info($"Notification sent to manager {managerDetails.UserId} for work from home request {wfhTransaction.WfhTransactionId}");
                 AppLogger.Info($"WFH transaction created for EmpId: {applyWfhRequest?.EmpId}");
