@@ -27,6 +27,7 @@ namespace HRMS_Application.Services.Notifications
             dto.AttendanceRegularizationPendingCount= regularizeCount;
             dto.CompOffPendingCount= compOffCount;
             dto.LeaveRequestPendingCount= leaveCount;
+            dto.WFHPendingCount= wfhCount;
             return dto;
         }
     }
