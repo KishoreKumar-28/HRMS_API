@@ -1,8 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Dashboard;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Dashboard;
-using HRMS_Domain.Models.Entity;
-using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
