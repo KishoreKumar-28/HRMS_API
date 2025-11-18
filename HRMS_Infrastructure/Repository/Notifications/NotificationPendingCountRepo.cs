@@ -22,11 +22,24 @@ namespace HRMS_Infrastructure.Repository.Notifications
             int statusId = await _hRMSDbContext.AttendanceStatusMasters
                 .Where(ars => ars.StatusCode == AttendanceConstants.Pending)
                 .Select(ars => ars.StatusId)
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(cancellationToken);
             var count =await _hRMSDbContext.AttendanceRegularizations
                 .Where(ar => ar.ReviewerUserId == reportingToId && ar.StatusId == statusId && ar.IsRead==false)
-                .CountAsync();
+                .CountAsync(cancellationToken);
            return count;
         }
+
+        public async Task<int> GetPendingCompOffCount(int reportingToId, CancellationToken cancellationToken = default)
+        {
+            int statusId = await _hRMSDbContext.AttendanceStatusMasters
+                .Where(ars => ars.StatusCode == AttendanceConstants.Pending)
+                .Select(ars => ars.StatusId)
+                .FirstOrDefaultAsync(cancellationToken);
+            var count = await _hRMSDbContext.CompOffMasters
+                .Where(ar => ar.ApprovedBy == reportingToId && ar.StatusId == statusId && ar.IsRead == false)
+                .CountAsync(cancellationToken);
+            return count;
+        }
+
     }
 }

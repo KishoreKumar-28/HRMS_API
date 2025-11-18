@@ -39,6 +39,8 @@ public partial class CompOffMaster
 
     public DateTime? EditedAt { get; set; }
 
+    public bool? IsRead { get; set; }
+
     public virtual Branch Branch { get; set; } = null!;
 
     public virtual Company Company { get; set; } = null!;

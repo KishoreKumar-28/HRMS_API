@@ -9,6 +9,6 @@ namespace HRMS_Application.Interfaces.Notifications
 {
     public interface INotificationPendngCountServices
     {
-        Task<NotificationPendingCountDto> GetPendingAttendanceRegularizationCount(int reportingToId, CancellationToken cancellationToken = default);
+        Task<NotificationPendingCountDto> GetNotificationPendingCount(int reportingToId, CancellationToken cancellationToken = default);
     }
 }

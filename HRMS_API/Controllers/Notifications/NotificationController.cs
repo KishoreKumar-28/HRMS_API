@@ -109,9 +109,9 @@ namespace HRMS_API.Controllers.Notifications
         }
 
         [HttpGet("pending-count/{reportingToId}")]
-        public async Task<IActionResult> GetPendingAttendanceRegularizationCount(int reportingToId, CancellationToken ct)
+        public async Task<IActionResult> GetNotificationPendingCount(int reportingToId, CancellationToken ct)
         {
-            var count = await _notificationPendingCountServices.GetPendingAttendanceRegularizationCount(reportingToId, ct);
+            var count = await _notificationPendingCountServices.GetNotificationPendingCount(reportingToId, ct);
             return Ok(count);
         }
     }
