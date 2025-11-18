@@ -18,7 +18,7 @@ namespace HRMS_Infrastructure.Repository.Permissions
             _db = db;
             _audit = audit;
         }
-
+        /// <inheritdoc/>
         public async Task<List<PermissionModule>> GetAllAsync(CancellationToken ct)
         {
             return await _db.PermissionModules
@@ -27,13 +27,13 @@ namespace HRMS_Infrastructure.Repository.Permissions
                 .OrderBy(m => m.ModuleName)
                 .ToListAsync(ct);
         }
-
+        /// <inheritdoc/>
         public async Task<PermissionModule?> GetByIdAsync(short moduleId, CancellationToken ct)
         {
             return await _db.PermissionModules.AsNoTracking()
                 .FirstOrDefaultAsync(m => m.ModuleId == moduleId, ct);
         }
-
+        /// <inheritdoc/>
         public async Task<PermissionModule> CreateAsync(PermissionModule entity, int userId, CancellationToken ct)
         {
             Guard.NotEmpty(entity.ModuleName, nameof(entity.ModuleName));
@@ -53,7 +53,7 @@ namespace HRMS_Infrastructure.Repository.Permissions
                 _db.PermissionModules.Add(entity);
                 await _db.SaveChangesAsync(ct);
 
-                await _audit.AddAsync("PermissionModules", entity.ModuleId.ToString(),
+                await _audit.AddAsync(nameof(entity), entity.ModuleId.ToString(),
                     null, entity, "[CREATE] Module", userId, ct);
 
                 await tx.CommitAsync(ct);
@@ -65,7 +65,7 @@ namespace HRMS_Infrastructure.Repository.Permissions
                 throw;
             }
         }
-
+        /// <inheritdoc/>
         public async Task<PermissionModule> UpdateAsync(PermissionModule entity, int userId, CancellationToken ct)
         {
             var existing = await _db.PermissionModules.FindAsync(new object[] { entity.ModuleId }, ct);
@@ -88,7 +88,7 @@ namespace HRMS_Infrastructure.Repository.Permissions
 
                 await _db.SaveChangesAsync(ct);
 
-                await _audit.AddAsync("PermissionModules", existing.ModuleId.ToString(),
+                await _audit.AddAsync(nameof(existing), existing.ModuleId.ToString(),
                     null, existing, "[UPDATE] Module", userId, ct);
 
                 await tx.CommitAsync(ct);
@@ -100,7 +100,7 @@ namespace HRMS_Infrastructure.Repository.Permissions
                 throw;
             }
         }
-
+        /// <inheritdoc/>
         public async Task<bool> DeleteAsync(short moduleId, int userId, CancellationToken ct)
         {
             var module = await _db.PermissionModules
@@ -123,7 +123,7 @@ namespace HRMS_Infrastructure.Repository.Permissions
 
                 await _db.SaveChangesAsync(ct);
 
-                await _audit.AddAsync("PermissionModules", moduleId.ToString(),
+                await _audit.AddAsync(nameof(module), moduleId.ToString(),
                     new { Status = "Active" },
                     new { Status = "Deleted" },
                     "[DELETE] Module", userId, ct);

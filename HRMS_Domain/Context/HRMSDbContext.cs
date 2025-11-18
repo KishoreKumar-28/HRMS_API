@@ -1,9 +1,9 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-
+using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.DTOs.Attendance;
 namespace HRMS_Domain.Context;
 
 public partial class HRMSDbContext : DbContext
@@ -12,7 +12,6 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
@@ -41,6 +40,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<Branch> Branches { get; set; }
 
     public virtual DbSet<BranchAddress> BranchAddresses { get; set; }
+
+    public virtual DbSet<CandidateExperience> CandidateExperiences { get; set; }
 
     public virtual DbSet<CandidateScreening> CandidateScreenings { get; set; }
 
@@ -261,9 +262,18 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<WfhTransaction> WfhTransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
@@ -696,6 +706,26 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_branchaddress_state");
         });
 
+        modelBuilder.Entity<CandidateExperience>(entity =>
+        {
+            entity.HasKey(e => e.ExperienceId).HasName("CandidateExperience_pkey");
+
+            entity.ToTable("CandidateExperience");
+
+            entity.Property(e => e.Address).HasMaxLength(300);
+            entity.Property(e => e.CompanyName).HasMaxLength(200);
+            entity.Property(e => e.ContactInfo).HasMaxLength(150);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.Experience).HasMaxLength(200);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.JobTitle).HasMaxLength(200);
+
+            entity.HasOne(d => d.Candidate).WithMany(p => p.CandidateExperiences)
+                .HasForeignKey(d => d.CandidateId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_candidate");
+        });
+
         modelBuilder.Entity<CandidateScreening>(entity =>
         {
             entity.HasKey(e => e.CandidateId).HasName("CandidateScreening_pkey");
@@ -704,7 +734,6 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.CandidateId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CandidateName).HasMaxLength(200);
-            entity.Property(e => e.CompanyName).HasMaxLength(200);
             entity.Property(e => e.ContactNumber).HasMaxLength(20);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.CurrentCtc)
@@ -716,16 +745,12 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.ExpectedCtc)
                 .HasMaxLength(50)
                 .HasColumnName("ExpectedCTC");
-            entity.Property(e => e.Experience)
-                .HasMaxLength(50)
-                .HasDefaultValueSql("3");
             entity.Property(e => e.Gender).HasMaxLength(20);
             entity.Property(e => e.HighestQualification).HasMaxLength(200);
             entity.Property(e => e.Hrremark).HasColumnName("HRRemark");
             entity.Property(e => e.Institution).HasMaxLength(200);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsAddCandidate).HasDefaultValue(false);
-            entity.Property(e => e.JobTitle).HasMaxLength(150);
             entity.Property(e => e.Location).HasMaxLength(200);
             entity.Property(e => e.Mrfid).HasColumnName("MRFId");
             entity.Property(e => e.NoticePeriod).HasMaxLength(50);
@@ -3119,11 +3144,8 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.ModuleId).HasName("PermissionModules_pkey");
 
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("now()")
-                .HasColumnType("timestamp with time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.Description).HasMaxLength(255);
-            entity.Property(e => e.EditedAt).HasColumnType("timestamp with time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.ModuleName).HasMaxLength(150);
         });
@@ -3258,6 +3280,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.PreofferEmpDocId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.EditedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.FileName).HasMaxLength(500);
             entity.Property(e => e.FilePath).HasMaxLength(500);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 

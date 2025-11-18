@@ -20,6 +20,7 @@ namespace HRMS_API.Controllers.Permission
     /// - <c>permissions.manage</c> → Allows creating, updating, deleting permissions and assigning them to roles.<br/>
     /// </para>
     /// </summary>
+    [Obsolete("This controller is deprecated and will be removed in future versions. Please use the new PermissionV2Controller instead.")]
     [ApiController]
     [Route("api/auth/permissions")]
     public sealed class PermissionController : ControllerBase
