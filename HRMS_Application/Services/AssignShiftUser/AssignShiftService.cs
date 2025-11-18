@@ -42,7 +42,6 @@ namespace HRMS_Application.Services.AssignShiftUser
     int createdByUserId,
     CancellationToken cancellationToken = default)
         {
-            // ✅ Validation
             if (dto == null) throw new ArgumentNullException(nameof(dto));
             if (dto.UserIds == null || !dto.UserIds.Any())
                 throw new ArgumentException("UserIds list cannot be empty.");
@@ -53,10 +52,8 @@ namespace HRMS_Application.Services.AssignShiftUser
 
             var result = new ShiftAssignmentResultDto();
 
-            // ✅ Get shift name
             var shiftName = await _repo.GetShiftNameAsync(dto.ShiftId, cancellationToken) ?? "Shift";
 
-            // ✅ Fetch all users once
             var users = await _repo.GetActiveUsersByIdsAsync(dto.UserIds, cancellationToken);
             var userDict = users.ToDictionary(u => u.UserId);
 
@@ -73,7 +70,6 @@ namespace HRMS_Application.Services.AssignShiftUser
 
                 foreach (var shiftDate in dto.ShiftDates)
                 {
-                    // ✅ Deactivate any existing active shift for that date
                     var existingShift = await _repo.GetActiveShiftByUserAndDateAsync(userId, shiftDate, cancellationToken);
                     if (existingShift != null)
                     {
@@ -99,7 +95,6 @@ namespace HRMS_Application.Services.AssignShiftUser
                         await _repo.AddAuditLogAsync(deactivateAudit, cancellationToken);
                     }
 
-                    // ✅ Assign new shift
                     var newShift = new AssignShift
                     {
                         UserId = userId,
@@ -134,21 +129,18 @@ namespace HRMS_Application.Services.AssignShiftUser
                     assignedDates.Add(shiftDate);
                 }
 
-                // ✅ Send Email if user got assigned shifts
                 if (assignedDates.Any())
                 {
-                    // Fetch email configuration dynamically (like Forgot Password)
                     var emailConfig = await _userAccessor.GetEmailConfigurationAsync(
                         _userAccessor.CompanyId(),
                         (short?)_userAccessor.BranchId(),
-                        ModuleConstants.AssignShift,         // Module name (parent)
-                        ModuleConstants.ShiftManagement, // Event name (email config type)
+                        ModuleConstants.AssignShift,        
+                        ModuleConstants.ShiftManagement, 
                         cancellationToken);
 
                     if (emailConfig == null)
                         throw new InvalidOperationException("Email configuration for Shift Assignment not found.");
 
-                    // Prepare placeholders for email body
                     var shiftDatesFormatted = string.Join(", ", assignedDates.Select(d => d.ToString("dd-MMM-yyyy")));
 
                     var htmlBody = emailConfig.Body
@@ -158,19 +150,17 @@ namespace HRMS_Application.Services.AssignShiftUser
                         .Replace("{{ShiftDates}}", shiftDatesFormatted)
                         .Replace("{{CurrentYear}}", DateTime.UtcNow.Year.ToString());
 
-                    // Send email with configuration
                     await _emailSender.SendEmail(
-                        user.Email,                 // To
+                        user.Email,                 
                         emailConfig.Subject ?? "New Shift Assignment",
-                        htmlBody,                   // Body
-                        emailConfig.ToAddress,      // To (additional)
-                        emailConfig.CcAddress,      // CC
-                        emailConfig.BccAddress,     // BCC
-                        emailConfig.FromAddress,    // From
-                        emailConfig.FromName,       // From name
+                        htmlBody,                   
+                        emailConfig.ToAddress,     
+                        emailConfig.CcAddress,     
+                        emailConfig.BccAddress,     
+                        emailConfig.FromAddress,    
+                        emailConfig.FromName,      
                         cancellationToken);
 
-                    // Log audit for email sent
                     await _audit.AddAsync(
                         "AssignShift",
                         user.UserId.ToString(),
@@ -180,11 +170,10 @@ namespace HRMS_Application.Services.AssignShiftUser
                         createdByUserId,
                         cancellationToken);
 
-                    // ✅ Recalculate attendance for all affected dates
                     var attendanceService = _serviceProvider.GetRequiredService<IAttendancePunchService>();
                     var fromDate = assignedDates.Min();
                     var toDate = assignedDates.Max();
-                    await attendanceService.RecalculateAttendanceAsync(userId, fromDate, toDate, cancellationToken);
+                    await attendanceService.RecalculateAttendanceForShiftAssignmentAsync(userId, dto.ShiftDates, cancellationToken);
                 }
             }
 

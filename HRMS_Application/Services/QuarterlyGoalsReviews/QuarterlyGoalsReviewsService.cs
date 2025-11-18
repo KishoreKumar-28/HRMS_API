@@ -566,6 +566,54 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             }
         }
 
+        public async Task SubmitSignOffAsync(
+        WorkforceSignOffCreateDto dto,
+        int employeeUserId,
+        CancellationToken ct)
+        {
+            Guard.NotNull(dto, nameof(dto));
+
+            bool exists = await _repo.IsSignOffExistsAsync(dto.QuarterlyReviewId, employeeUserId, ct);
+            if (exists)
+                throw new InvalidOperationException(
+                    "You have already submitted your sign-off for this quarterly review.");
+
+            bool isCompleted = await _repo.IsQuarterlyReviewCompletedByManagerAsync(dto.QuarterlyReviewId, employeeUserId, ct);
+            if (isCompleted)
+                throw new InvalidOperationException(
+                    "The Quarterly Review has already been approved by your manager. "
+                    + "You cannot submit a sign-off comment now.");
+
+
+            var signoff = new WorkforceSignOffComment
+            {
+                QuarterlyReviewId = dto.QuarterlyReviewId,
+                UserId = employeeUserId,
+                CommentText = dto.CommentText,
+                IsActive = true,
+                CreatedBy = employeeUserId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _repo.AddSignOffAsync(signoff, ct);
+
+            await _audit.AddAsync(
+                TableConstants.WorkforceSignOffComment,
+                signoff.SignOffId.ToString(),
+                null,
+                new
+                {
+                    signoff.SignOffId,
+                    signoff.QuarterlyReviewId,
+                    signoff.UserId,
+                    signoff.CommentText
+                },
+                "Employee submitted workforce sign-off comment",
+                employeeUserId,
+                ct
+            );
+        }
+
         #region approveRemoveGoals
         public async Task ReviewGoalKraAsync(int goalId, int userId, int managerUserId, string action, CancellationToken ct = default)
         {
@@ -1288,6 +1336,96 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
         #region Manager review kra and comment
 
+
+        public async Task ReviewQuarterlyReviewAsync(
+            int quarterlyReviewId,
+            int userId,
+            int managerUserId,
+            string action,
+            CancellationToken ct = default)
+        {
+
+            bool hasOverallComment = await _repo.HasEmployeeSubmittedOverallCommentForQuarterlyReview(
+                quarterlyReviewId, userId, ct);
+
+            if (!hasOverallComment)
+                throw new InvalidOperationException(
+                    "The employee must submit an overall comment before the manager can approve or reject the Quarterly Review.");
+
+
+            var reviews = await _repo.GetGoalKraReviewsByQuarterAndUserAsync(
+                quarterlyReviewId, userId, managerUserId, ct);
+
+            if (!reviews.Any())
+                throw new KeyNotFoundException(
+                    $"No KRA reviews found for QuarterlyReviewId={quarterlyReviewId}.");
+
+            var employee = await _repo.GetUserWithManagerAsync(userId, ct)
+                ?? throw new KeyNotFoundException($"User {userId} not found.");
+
+            if (employee.ReportingTo != managerUserId)
+                throw new UnauthorizedAccessException(
+                    "Only the reporting manager can review this quarterly review.");
+
+            var pendingStatus = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
+                ?? throw new InvalidOperationException("Pending with Manager status missing.");
+
+            if (!reviews.All(r => r.StatusId == pendingStatus.StatusId))
+                throw new InvalidOperationException(
+                    "Some reviews are not in 'Pending with Manager' state.");
+
+            Status newStatus;
+            string auditMessage;
+            string decisionText;
+
+            if (action.Equals("Approve", StringComparison.OrdinalIgnoreCase))
+            {
+                newStatus = await _repo.GetStatusByActionAsync("Completed", ct)
+                    ?? throw new InvalidOperationException("Completed status missing.");
+
+                auditMessage = $"Quarterly Review {quarterlyReviewId} approved.";
+                decisionText = "approved";
+            }
+            else if (action.Equals("Reject", StringComparison.OrdinalIgnoreCase))
+            {
+                newStatus = await _repo.GetStatusByActionAsync("Rejected by Manager", ct)
+                    ?? throw new InvalidOperationException("Rejected status missing.");
+
+                auditMessage = $"Quarterly Review {quarterlyReviewId} rejected.";
+                decisionText = "rejected";
+            }
+            else
+                throw new ArgumentException("Action must be Approve or Reject.");
+           
+            foreach (var review in reviews)
+            {
+                review.StatusId = newStatus.StatusId;
+                review.EditedBy = managerUserId;
+                review.EditedAt = DateTime.UtcNow;
+            }
+
+            await _repo.UpdateGoalKraReviewsBulkAsync(reviews, ct);
+
+            await _audit.AddAsync(
+                TableConstants.GoalKrareview,
+                $"QuarterlyReviewId={quarterlyReviewId}-UserId={userId}",
+                null,
+                reviews.Select(r => new {
+                    r.ReviewId,
+                    r.Kraid,
+                    r.StatusId,
+                    r.EditedBy,
+                    r.EditedAt
+                }),
+                auditMessage,
+                managerUserId,
+                ct
+            );
+
+        }
+
+
+
         public async Task AddManagerKraAndOverallReplyAsync(ManagerKraReviewBulkDto dto, int managerId, CancellationToken ct = default)
         {
             Guard.NotNull(dto, nameof(dto));
@@ -1369,6 +1507,8 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             await _repo.AddManagerKraAndOverallReplyAsync(new List<GoalKrareview>(), managerKraComments, managerOverallReply, ct);
 
         }
+
+
 
         #endregion
 

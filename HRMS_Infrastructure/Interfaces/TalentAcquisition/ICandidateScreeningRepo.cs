@@ -48,7 +48,15 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         Task<int> GetActiveCandidateCountByMrfIdAsync(int mrfId, CancellationToken ct = default);
         Task<bool> UpdateOverallStatusAsync(CancellationToken ct = default);
 
+       
+        Task<CandidateExperience?> GetByExperienceIdAsync(int experienceId, CancellationToken ct = default);
+        Task<IEnumerable<CandidateExperience>> GetByCandidateIdAsync(int candidateId, CancellationToken ct = default);
 
+      
+        Task AddRangeAsync(IEnumerable<CandidateExperience> entities, CancellationToken ct = default);
+
+        Task UpdateAsync(CandidateExperience entity, CancellationToken ct = default);
+        Task SaveChangesAsync(CancellationToken ct = default);
 
     }
 }

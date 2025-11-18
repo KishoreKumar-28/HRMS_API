@@ -18,12 +18,12 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         }
 
         public async Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsync(
-     int? candidateId = null,
-     int? mrfId = null,
-     bool isActive = true,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default)
+    int? candidateId = null,
+    int? mrfId = null,
+    bool isActive = true,
+    int pageNo = 1,
+    int pageSize = 10,
+    CancellationToken ct = default)
         {
             var query = _dbContext.CandidateScreenings
                 .Include(c => c.CreatedByNavigation)
@@ -35,8 +35,10 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.Interviews)
                     .ThenInclude(i => i.Status)
                 .Include(c => c.Interviews)
-                    .ThenInclude(i => i.InterviewMode) 
+                    .ThenInclude(i => i.InterviewMode)
                 .Include(c => c.Department)
+                // <-- include candidate experiences
+                .Include(c => c.CandidateExperiences)
                 .AsQueryable();
 
             query = query.Where(c => c.IsActive == isActive);
@@ -57,7 +59,6 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
 
             return (data, totalCount);
         }
-
 
 
 
@@ -139,7 +140,9 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.Interviews)
                     .ThenInclude(i => i.EditedByNavigation)
                 .Include(c => c.Interviews)
-                    .ThenInclude(i => i.InterviewMode) 
+                    .ThenInclude(i => i.InterviewMode)
+                // <-- add experiences include
+                .Include(c => c.CandidateExperiences)
                 .Where(c => c.CompanyId == companyId && c.BranchId == branchId);
 
             if (isActive.HasValue)
@@ -231,6 +234,39 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             return true;
         }
 
+        
+        public async Task<CandidateExperience?> GetByExperienceIdAsync(int experienceId, CancellationToken ct = default)
+        {
+            return await _dbContext.CandidateExperiences
+                .FirstOrDefaultAsync(e => e.ExperienceId == experienceId && e.IsActive, ct);
+        }
 
+        public async Task<IEnumerable<CandidateExperience>> GetByCandidateIdAsync(int candidateId,
+                                                                                 CancellationToken ct = default)
+        {
+            return await _dbContext.CandidateExperiences
+                .AsNoTracking()
+                .Where(e => e.CandidateId == candidateId && e.IsActive)
+                .OrderBy(e => e.StartDate)
+                .ToListAsync(ct);
+        }
+
+       
+
+        public async Task AddRangeAsync(IEnumerable<CandidateExperience> entities, CancellationToken ct = default)
+        {
+            await _dbContext.CandidateExperiences.AddRangeAsync(entities, ct);
+        }
+
+        public async Task UpdateAsync(CandidateExperience entity, CancellationToken ct = default)
+        {
+            _dbContext.CandidateExperiences.Update(entity);
+            await Task.CompletedTask;
+        }
+
+        public async Task SaveChangesAsync(CancellationToken ct = default)
+        {
+            await _dbContext.SaveChangesAsync(ct);
+        }
     }
 }

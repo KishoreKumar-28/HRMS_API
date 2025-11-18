@@ -1,5 +1,6 @@
-﻿/*using FluentAssertions;
+﻿using FluentAssertions;
 using HRMS_Application.Services.UserManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
@@ -8,6 +9,7 @@ using HRMS_Infrastructure.Repository.UserManagement;
 using HRMS_UnitTests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using System;
 using System.IO;
 using System.Linq;
@@ -66,7 +68,11 @@ namespace HRMS_UnitTests.Application.UserManagement
             var repo = new PassportDataRepo(_dbContext);
             var auditRepo = new AuditRepository(_dbContext);
             var fakeHttpContext = new FakeHttpContextAccessor(7, "Muralitharan", "Admin");
-            var currentUser = new CurrentUserAccessor(fakeHttpContext, _dbContext);
+            var permissionSettings = new PermissionSettings();
+            if (!config.GetSection("Permissions:UserManagement").Exists())
+                config.GetSection("UserManagement").Bind(permissionSettings.UserManagement);
+            var optionsval = Options.Create(permissionSettings);
+            var currentUser = new CurrentUserAccessor(fakeHttpContext, _dbContext, optionsval);
 
             _passportDataService = new PassportDataServices(repo, auditRepo, currentUser);
         }
@@ -273,4 +279,3 @@ namespace HRMS_UnitTests.Application.UserManagement
         }
     }
 }
-*/

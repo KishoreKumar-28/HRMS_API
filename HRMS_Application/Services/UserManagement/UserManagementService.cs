@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.CertificationCourse;
@@ -21,12 +22,14 @@ using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Org.BouncyCastle.Cms;
 using SendGrid.Helpers.Errors.Model;
 using SendGrid.Helpers.Mail;
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.Design;
 using System.IO;
+using System.Reflection.Metadata.Ecma335;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -465,14 +468,45 @@ namespace HRMS_Application.Services.UserManagement
                 throw new InvalidOperationException("Failed to create user.");
            if(dto.EmpTypeId!=null)
               await _employeePrefixRepo.UpdateSequenceAsync(dto.CompanyId,(int)dto.EmpTypeId, nextNumber, _currentUser.UserIdInt(), ct);
-            var emailBody = EmailTemplates.BuildUserCreationEmail(
-                      userName: user.UserName, ToUpper(normalizedEmployeeCode),user.Email, plainPassword, _resetOpt.BaseUrl
-                  );
+            
+            //var emailBody = EmailTemplates.BuildUserCreationEmail(
+            //          userName: user.UserName, ToUpper(normalizedEmployeeCode),user.Email, plainPassword, _resetOpt.BaseUrl
+            //      );
+            //await _emailSender.SendEmailAsync(user.PersonalEmail, "New user created", emailBody, ct);
 
-            await _emailSender.SendEmailAsync(user.PersonalEmail, "New user created", emailBody, ct);
             var auditId = await _auditRepository.AddAsync(nameof(User), userId.ToString(), null, ToDto(user), "Created new user", loogedUserId, ct);
             user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
+
+            var emailConfig = await _currentUser.GetEmailConfigurationAsync(
+               dto.CompanyId,
+               null,
+               ModuleConstants.UserManagement,
+               ModuleConstants.UserCreation,
+               ct);
+
+            if (emailConfig == null)
+                return userId;
+            string htmlBody = emailConfig.Body
+                   .Replace("{userName}", user.UserName)
+                   .Replace("{employeeCode}", ToUpper(normalizedEmployeeCode) ?? string.Empty)
+                   .Replace("{email}", user.Email ?? string.Empty)
+                   .Replace("{tempPassword}", plainPassword?? string.Empty)
+                   .Replace("{loginUrl}", _resetOpt.BaseUrl ?? string.Empty)
+                   .Replace("{DateTime.UtcNow.Year}", DateTime.UtcNow.Year.ToString());
+            string subject = emailConfig.Subject;
+            await _emailSender.SendEmail(
+                    user.PersonalEmail,
+                    subject,
+                    htmlBody,
+                    emailConfig.ToAddress,
+                    emailConfig.CcAddress,
+                    emailConfig.BccAddress,
+                    emailConfig.FromAddress,
+                    emailConfig.FromName,
+                    ct);
+
+
             return userId;
         }
      

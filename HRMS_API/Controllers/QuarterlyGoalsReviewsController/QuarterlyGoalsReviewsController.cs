@@ -211,6 +211,35 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             return StatusCode(StatusCodes.Status201Created, "Goal KRA created successfully (Pending with Manager).");
         }
 
+        /// <summary>
+        /// Allows an employee to submit their final sign-off comment for the quarterly review.
+        /// </summary>
+        /// <param name="dto">Sign-off comment and quarterly review reference.</param>
+        /// <param name="ct">Cancellation token</param>
+        /// <returns>Success message.</returns>
+        [HttpPost("workforce/signoff")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> SubmitWorkforceSignOffAsync(
+            [FromBody] WorkforceSignOffCreateDto dto,
+            CancellationToken ct)
+        {
+            int employeeUserId = _user.UserIdInt();
+
+            await _service.SubmitSignOffAsync(dto, employeeUserId, ct);
+
+            return Ok(new
+            {
+                message = "Sign-off comment submitted successfully.",
+                dto.QuarterlyReviewId,
+                submittedBy = employeeUserId
+            });
+        }
+
+
 
 
         /// <summary>
@@ -441,6 +470,43 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
                 submittedBy = managerId
             });
         }
+
+        /// <summary>
+        /// Allows the Reporting Manager to approve or reject the employee’s Quarterly Review.
+        /// </summary>
+        /// <param name="quarterlyReviewId">Quarterly Review ID.</param>
+        /// <param name="userId">Employee UserId under review.</param>
+        /// <param name="action">Approve or Reject.</param>
+        /// <param name="ct">Cancellation token.</param>
+        [HttpPost("{quarterlyReviewId:int}/review")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> ReviewQuarterlyReview(
+            int quarterlyReviewId,
+            [FromQuery] int userId,
+            [FromQuery] string action,
+            CancellationToken ct)
+        {
+            var managerUserId = _user.UserIdInt();
+            if (managerUserId <= 0)
+                return Unauthorized(new { message = "Invalid or missing user identity." });
+
+            await _service.ReviewQuarterlyReviewAsync(
+                quarterlyReviewId,
+                userId,
+                managerUserId,
+                action,
+                ct);
+
+            return Ok(new
+            {
+                Message = $"Quarterly Review {action} successfully."
+            });
+        }
+
 
         #endregion
 

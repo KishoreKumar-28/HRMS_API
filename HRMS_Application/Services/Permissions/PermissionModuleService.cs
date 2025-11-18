@@ -12,9 +12,7 @@ using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.Permissions
 {
-    /// <summary>
-    /// Handles business logic for Permission Module Master CRUD operations.
-    /// </summary>
+    /// <inheritdoc/>
     public sealed class PermissionModuleService : IPermissionModuleService
     {
         private readonly IPermissionModuleRepository _repo;
@@ -28,12 +26,7 @@ namespace HRMS_Application.Services.Permissions
             _repo = repo;
         }
 
-        /// <summary>
-        /// Retrieves all permission modules in the system.
-        /// </summary>
-        /// <param name="userId">The ID of the user performing the action.</param>
-        /// <param name="ct">Cancellation token for async operations.</param>
-        /// <returns>A collection of <see cref="PermissionModuleDto"/>.</returns>
+        /// <inheritdoc/>
         public async Task<IEnumerable<PermissionModuleDto>> GetAllAsync(int userId, CancellationToken ct)
         {
             AppLogger.Info($"[PermissionModules] GET ALL | User={userId}");
@@ -48,13 +41,7 @@ namespace HRMS_Application.Services.Permissions
             });
         }
 
-        /// <summary>
-        /// Retrieves a specific permission module by its ID.
-        /// </summary>
-        /// <param name="moduleId">The module ID.</param>
-        /// <param name="userId">The user performing the action.</param>
-        /// <param name="ct">Cancellation token for async operations.</param>
-        /// <returns>The <see cref="PermissionModuleDto"/> if found; otherwise, null.</returns>
+        /// <inheritdoc/>
         public async Task<PermissionModuleDto?> GetByIdAsync(short moduleId, int userId, CancellationToken ct)
         {
             Guard.Positive(moduleId, nameof(moduleId));
@@ -72,13 +59,7 @@ namespace HRMS_Application.Services.Permissions
                 };
         }
 
-        /// <summary>
-        /// Creates a new permission module.
-        /// </summary>
-        /// <param name="dto">The details of the permission module to create.</param>
-        /// <param name="userId">The ID of the user performing the action.</param>
-        /// <param name="ct">Cancellation token for async operations.</param>
-        /// <returns>The newly created <see cref="PermissionModuleDto"/>.</returns>
+        /// <inheritdoc/>
         public async Task<PermissionModuleDto> CreateAsync(PermissionModuleCreateDto dto, int userId, CancellationToken ct)
         {
             Guard.NotEmpty(dto.ModuleName, nameof(dto.ModuleName), 150);
@@ -104,13 +85,7 @@ namespace HRMS_Application.Services.Permissions
             };
         }
 
-        /// <summary>
-        /// Updates an existing permission module.
-        /// </summary>
-        /// <param name="dto">The updated module details.</param>
-        /// <param name="userId">The user performing the action.</param>
-        /// <param name="ct">Cancellation token for async operations.</param>
-        /// <returns>The updated <see cref="PermissionModuleDto"/>.</returns>
+        /// <inheritdoc/>
         public async Task<PermissionModuleDto> UpdateAsync(PermissionModuleUpdateDto dto, int userId, CancellationToken ct)
         {
             Guard.Positive(dto.ModuleId, nameof(dto.ModuleId));
@@ -138,13 +113,7 @@ namespace HRMS_Application.Services.Permissions
             };
         }
 
-        /// <summary>
-        /// Soft-deletes a permission module (marks as inactive).
-        /// </summary>
-        /// <param name="moduleId">The module ID to delete.</param>
-        /// <param name="userId">The user performing the action.</param>
-        /// <param name="ct">Cancellation token for async operations.</param>
-        /// <returns><c>true</c> if deleted successfully; otherwise <c>false</c>.</returns>
+        /// <inheritdoc/>
         public async Task<bool> DeleteAsync(short moduleId, int userId, CancellationToken ct)
         {
             Guard.Positive(moduleId, nameof(moduleId));

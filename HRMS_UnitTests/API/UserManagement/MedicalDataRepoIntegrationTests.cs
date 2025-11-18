@@ -1,5 +1,6 @@
 ﻿using FluentAssertions;
 using HRMS_Application.Services.UserManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
@@ -8,6 +9,7 @@ using HRMS_Infrastructure.Repository.UserManagement;
 using HRMS_UnitTests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using System;
 using System.IO;
 using System.Linq;
@@ -37,10 +39,10 @@ namespace HRMS_UnitTests.Application.UserManagement
                 new object[]
                 {
                     7, // userId
-                    "O+", // blood group
-                    -1.45m, // EyePowerRight
-                    -0.95m, // EyePowerLeft
-                    175.5m, // Height
+                    "AB+", // blood group
+                    1.45m, // EyePowerRight
+                    0.95m, // EyePowerLeft
+                    173.5m, // Height
                     70.2m, // Weight
                     "Yes", // Hospitalization
                     "History - Surgery in 2024", // History
@@ -65,7 +67,12 @@ namespace HRMS_UnitTests.Application.UserManagement
 
             var repo = new MedicalDataRepo(_dbContext);
             var auditRepo = new AuditRepository(_dbContext);
-
+            var fakeHttpContext = new FakeHttpContextAccessor(7, "Muralitharan", "Admin");
+            var permissionSettings = new PermissionSettings();
+            if (!config.GetSection("Permissions:UserManagement").Exists())
+                config.GetSection("UserManagement").Bind(permissionSettings.UserManagement);
+            var optionsval = Options.Create(permissionSettings);
+            var currentUser = new CurrentUserAccessor(fakeHttpContext, _dbContext, optionsval);
             _medicalDataService = new MedicalDataServices(repo, auditRepo);
         }
 
@@ -113,6 +120,7 @@ namespace HRMS_UnitTests.Application.UserManagement
         {
             var dto = new MedicalDatumInDto
             {
+                UserId = userId,
                 BloodGroup = bloodGroup,
                 EyePowerRight = eyeRight.ToString(),
                 EyePowerLeft = eyeLeft.ToString(),

@@ -1,0 +1,53 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace HRMS_Domain.Models.Entity;
+
+public partial class TempUser
+{
+    public int TempUserId { get; set; }
+
+    public string EmployeeCode { get; set; } = null!;
+
+    public string UserName { get; set; } = null!;
+
+    public string Email { get; set; } = null!;
+
+    public short? DepartmentId { get; set; }
+
+    public string PasswordHash { get; set; } = null!;
+
+    public int? EmpTypeId { get; set; }
+
+    public Guid CompanyId { get; set; }
+
+    public short? BranchId { get; set; }
+
+    public bool IsConfirmed { get; set; }
+
+    public bool IsProbation { get; set; }
+
+    public DateOnly JoiningDate { get; set; }
+
+    public string? Gender { get; set; }
+
+    public bool FirstLogin { get; set; }
+
+    public int CreatedBy { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public int? EditedBy { get; set; }
+
+    public DateTime? EditedAt { get; set; }
+
+    public bool IsActive { get; set; }
+
+    public virtual Branch? Branch { get; set; }
+
+    public virtual Company Company { get; set; } = null!;
+
+    public virtual Department? Department { get; set; }
+
+    public virtual EmployeeType? EmpType { get; set; }
+}

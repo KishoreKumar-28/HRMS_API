@@ -32,4 +32,6 @@ public partial class QuarterlyReview
     public virtual ICollection<GoalKrareview> GoalKrareviews { get; set; } = new List<GoalKrareview>();
 
     public virtual QuarterMaster QidNavigation { get; set; } = null!;
+
+    public virtual ICollection<WorkforceSignOffComment> WorkforceSignOffComments { get; set; } = new List<WorkforceSignOffComment>();
 }

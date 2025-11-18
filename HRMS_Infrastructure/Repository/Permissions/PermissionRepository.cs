@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Repository.Permissions
 {
+    [Obsolete("This repository is deprecated and will be removed in future versions. Please use the new PermissionV2Repository instead.")]
     public sealed class PermissionRepository : IPermissionRepository
     {
         private readonly HRMSDbContext _db;

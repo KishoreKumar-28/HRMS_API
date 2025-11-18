@@ -25,10 +25,6 @@ public partial class CandidateScreening
 
     public string Institution { get; set; } = null!;
 
-    public DateTime StartDate { get; set; }
-
-    public DateTime EndDate { get; set; }
-
     public DateTime CreatedAt { get; set; }
 
     public int CreatedBy { get; set; }
@@ -55,8 +51,6 @@ public partial class CandidateScreening
 
     public int? ApprovedBy { get; set; }
 
-    public string Experience { get; set; } = null!;
-
     public bool? IsOfferReleased { get; set; }
 
     public short? DepartmentId { get; set; }
@@ -64,8 +58,6 @@ public partial class CandidateScreening
     public Guid? CompanyId { get; set; }
 
     public short? BranchId { get; set; }
-
-    public string? CompanyName { get; set; }
 
     public string? NoticePeriod { get; set; }
 
@@ -81,8 +73,6 @@ public partial class CandidateScreening
 
     public string? ResumeUrl { get; set; }
 
-    public string? JobTitle { get; set; }
-
     public int? OverallStatusId { get; set; }
 
     public string? Reason { get; set; }
@@ -90,6 +80,10 @@ public partial class CandidateScreening
     public virtual User? ApprovedByNavigation { get; set; }
 
     public virtual Branch? Branch { get; set; }
+
+    public virtual ICollection<CandidateExperience> CandidateExperiences { get; set; } = new List<CandidateExperience>();
+
+    public virtual ICollection<CandidateOfferStatus> CandidateOfferStatuses { get; set; } = new List<CandidateOfferStatus>();
 
     public virtual Company? Company { get; set; }
 

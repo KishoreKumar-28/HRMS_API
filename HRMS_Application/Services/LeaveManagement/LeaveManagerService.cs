@@ -17,8 +17,7 @@ using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.Extensions.Options;
-using System.Linq;
-using static iTextSharp.text.pdf.events.IndexEvents;
+
 
 namespace HRMS_Application.Services.LeaveManagement
 {
@@ -67,223 +66,244 @@ namespace HRMS_Application.Services.LeaveManagement
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
         {
-            if (creditLeaveRequest == null)
+            AppLogger.Info($"CreditEmployeeLeave started for EmpId: {creditLeaveRequest?.EmpId}");
+            try
             {
-                throw new ArgumentNullException(nameof(creditLeaveRequest), "CreditLeaveRequest cannot be null.");
-            }
-            if (creditLeaveRequest.EmpId <= 0)
-            {
-                throw new Exception("Invalid Employee ID.");
-            }
-
-            // 1. Fetch employee details using employeeId.
-            var employee = await _userManagementService.GetUserListAsync(userId: creditLeaveRequest.EmpId);
-            var employeeDetails = employee.FirstOrDefault() ?? throw new Exception("Employee not found");
-
-            // Get Employee Marital Status from MaritalDataService
-            var maritalStatus = await _maritalDataService.GetMaritalDataListAsync(userId: employeeDetails.UserId);
-            var maritalData = maritalStatus?.FirstOrDefault() ?? new();
-
-            if (!(employeeDetails.IsActive ?? false))
-            {
-                throw new Exception("Employee is inactive and not eligible for leave crediting");
-            }
-
-            // Check if employee type exists
-            if (!employeeDetails.EmpTypeId.HasValue || employeeDetails.EmpTypeId.Value <= 0)
-            {
-                throw new Exception("Employee type not found or not assigned");
-            }
-
-            // Check if employee type has associated leave policies
-            var leavePolicy = await _leavePolicyService.GetLeavePolicyAsync(companyId: employeeDetails.CompanyId, branchId: employeeDetails.BranchId, empTypeId: employeeDetails.EmpTypeId.Value);
-
-            if (leavePolicy == null || !leavePolicy.Any())
-            {
-                throw new Exception("No leave policies found for this employee type");
-            }
-
-            // Check if the employee already has all leave entitlements for the current year based on the leave policies associated.
-            var existingEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
-                empId: employeeDetails.UserId,
-                year: (short)DateTime.UtcNow.Year
-            );
-
-            // 3. For Each Leave Policy for the EmployeeType Create or update leave entitlement records in the database.
-            foreach (var policy in leavePolicy)
-            {
-                // Skip if this leave type already has an active entitlement for the current year
-                if (existingEntitlements?.Any(e => e.LeaveTypeId == policy.LeaveTypeId && e.Year == DateTime.UtcNow.Year && e.IsActive) == true)
+                if (creditLeaveRequest == null)
                 {
-                    continue;
+                    throw new ArgumentNullException(nameof(creditLeaveRequest), "CreditLeaveRequest cannot be null.");
+                }
+                if (creditLeaveRequest.EmpId <= 0)
+                {
+                    throw new Exception("Invalid Employee ID.");
                 }
 
-                // Skip if the policy is for a different employee type
-                if (employeeDetails.EmpTypeId.HasValue)
+                // 1. Fetch employee details using employeeId.
+                var employee = await _userManagementService.GetUserListAsync(userId: creditLeaveRequest.EmpId);
+                var employeeDetails = employee.FirstOrDefault() ?? throw new Exception("Employee not found");
+
+                // Get Employee Marital Status from MaritalDataService
+                var maritalStatus = await _maritalDataService.GetMaritalDataListAsync(userId: employeeDetails.UserId);
+                var maritalData = maritalStatus?.FirstOrDefault() ?? new();
+
+                if (!(employeeDetails.IsActive ?? false))
                 {
-                    if (policy.EmpTypeId != employeeDetails.EmpTypeId.Value)
+                    throw new Exception("Employee is inactive and not eligible for leave crediting");
+                }
+
+                // Check if employee type exists
+                if (!employeeDetails.EmpTypeId.HasValue || employeeDetails.EmpTypeId.Value <= 0)
+                {
+                    throw new Exception("Employee type not found or not assigned");
+                }
+
+                // Check if employee type has associated leave policies
+                var leavePolicy = await _leavePolicyService.GetLeavePolicyAsync(companyId: employeeDetails.CompanyId, branchId: employeeDetails.BranchId, empTypeId: employeeDetails.EmpTypeId.Value);
+
+                if (leavePolicy == null || !leavePolicy.Any())
+                {
+                    throw new Exception("No leave policies found for this employee type");
+                }
+
+                // Check if the employee already has all leave entitlements for the current year based on the leave policies associated.
+                var existingEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
+                    empId: employeeDetails.UserId,
+                    year: (short)DateTime.UtcNow.Year
+                );
+
+                // 3. For Each Leave Policy for the EmployeeType Create or update leave entitlement records in the database.
+                foreach (var policy in leavePolicy)
+                {
+                    // Skip if this leave type already has an active entitlement for the current year
+                    if (existingEntitlements?.Any(e => e.LeaveTypeId == policy.LeaveTypeId && e.Year == DateTime.UtcNow.Year && e.IsActive) == true)
                     {
                         continue;
                     }
-                }
 
-                // Filter Gender and Marital Status and employee type and leave type wide policies according to the employee details
-                // Skip if the policy has gender restrictions and doesn't match the employee's gender
-                if (!string.IsNullOrEmpty(policy.Gender) && policy.Gender != employeeDetails.Gender)
-                {
-                    continue;
-                }
+                    // Skip if the policy is for a different employee type
+                    if (employeeDetails.EmpTypeId.HasValue)
+                    {
+                        if (policy.EmpTypeId != employeeDetails.EmpTypeId.Value)
+                        {
+                            continue;
+                        }
+                    }
 
-                // Skip if the policy has marital status restrictions and doesn't match the employee's marital status
-                var maritalStatusList = policy.MaritalStatusIds;
-                if (maritalStatusList != null && maritalStatusList.Count > 0 && maritalData != null)
-                {
-                    if (!maritalStatusList.Contains(maritalData.MaritalStatusId))
+                    // Filter Gender and Marital Status and employee type and leave type wide policies according to the employee details
+                    // Skip if the policy has gender restrictions and doesn't match the employee's gender
+                    if (!string.IsNullOrEmpty(policy.Gender) && policy.Gender != employeeDetails.Gender)
                     {
                         continue;
                     }
-                }
 
-                // EXPIRY policies implementation.
-                DateTime? leaveExpiresOn = null;
-
-                if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_Never))
-                {
-                    leaveExpiresOn = null;
-                }
-                else
-                {
-                    if (!policy.ExpiryPeriod.HasValue || policy.ExpiryPeriod.Value <= 0)
+                    // Skip if the policy has marital status restrictions and doesn't match the employee's marital status
+                    var maritalStatusList = policy.MaritalStatusIds;
+                    if (maritalStatusList != null && maritalStatusList.Count > 0 && maritalData != null)
                     {
-                        throw new Exception("Leave policy expiry period must be greater than 0 when expiry type is 'In Days'");
+                        if (!maritalStatusList.Contains(maritalData.MaritalStatusId))
+                        {
+                            continue;
+                        }
                     }
 
-                    if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_InDays))
+                    // EXPIRY policies implementation.
+                    DateTime? leaveExpiresOn = null;
+
+                    if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_Never))
                     {
-                        // Add with current date in UTC with timezone
-                        var leaveExpiryDate = DateTime.UtcNow.AddDays(policy.ExpiryPeriod.Value);
-                        leaveExpiresOn = new DateTime(DateTime.UtcNow.Year, leaveExpiryDate.Month, leaveExpiryDate.Day, 23, 59, 59, DateTimeKind.Utc);
+                        leaveExpiresOn = null;
+                    }
+                    else
+                    {
+                        if (!policy.ExpiryPeriod.HasValue || policy.ExpiryPeriod.Value <= 0)
+                        {
+                            throw new Exception("Leave policy expiry period must be greater than 0 when expiry type is 'In Days'");
+                        }
+
+                        if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_InDays))
+                        {
+                            // Add with current date in UTC with timezone
+                            var leaveExpiryDate = DateTime.UtcNow.AddDays(policy.ExpiryPeriod.Value);
+                            leaveExpiresOn = new DateTime(DateTime.UtcNow.Year, leaveExpiryDate.Month, leaveExpiryDate.Day, 23, 59, 59, DateTimeKind.Utc);
+                        }
+
+                        if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_EndOfYear))
+                        {
+                            // Add with current year end date in UTC with timezone
+                            leaveExpiresOn = new DateTime(DateTime.UtcNow.Year, 12, 31, 23, 59, 59, DateTimeKind.Utc);
+                        }
                     }
 
-                    if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_EndOfYear))
+                    // Set Monthly Allocation if applicable
+                    decimal? monthlyAllocation = null;
+                    if (policy.IsMonthlyCredit)
                     {
-                        // Add with current year end date in UTC with timezone
-                        leaveExpiresOn = new DateTime(DateTime.UtcNow.Year, 12, 31, 23, 59, 59, DateTimeKind.Utc);
+                        monthlyAllocation = policy.MonthlyCredit;
                     }
+
+                    // Create new entitlement
+                    var newEntitlementDto = new LeaveEntitlementDto
+                    {
+                        EmpId = employeeDetails.UserId,
+                        EmpTypeId = employeeDetails.EmpTypeId ?? 0,
+                        LeaveTypeId = policy.LeaveTypeId,
+                        Year = (short)DateTime.UtcNow.Year,
+                        TotalAllocated = policy.YearlyLeaveLimit,
+                        MonthAllocation = monthlyAllocation,
+                        LastCreditedMonth = (short)DateTime.UtcNow.Month,
+                        TotalUsed = 0.0m,
+                        Balance = 0.0m,
+                        IsExpired = false,
+                        ExpiresOn = leaveExpiresOn,
+                        IsCarryForwardExpired = null,
+                        CarryForward = null,
+                        CarryForwardExpiry = null,
+                        CreatedBy = createdBy,
+                        CreatedAt = DateTime.UtcNow,
+                        IsActive = true
+                    };
+
+                    // Set leave balance
+                    newEntitlementDto.Balance = await _leaveEntitlementService.GetLeaveBalance(newEntitlementDto);
+
+                    await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlementDto);
                 }
 
-                // Set Monthly Allocation if applicable
-                decimal? monthlyAllocation = null;
-                if (policy.IsMonthlyCredit)
-                {
-                    monthlyAllocation = policy.MonthlyCredit;
-                }
-
-                // Create new entitlement
-                var newEntitlementDto = new LeaveEntitlementDto
-                {
-                    EmpId = employeeDetails.UserId,
-                    EmpTypeId = employeeDetails.EmpTypeId ?? 0,
-                    LeaveTypeId = policy.LeaveTypeId,
-                    Year = (short)DateTime.UtcNow.Year,
-                    TotalAllocated = policy.YearlyLeaveLimit,
-                    MonthAllocation = monthlyAllocation,
-                    LastCreditedMonth = (short)DateTime.UtcNow.Month,
-                    TotalUsed = 0.0m,
-                    Balance = 0.0m,
-                    IsExpired = false,
-                    ExpiresOn = leaveExpiresOn,
-                    IsCarryForwardExpired = null,
-                    CarryForward = null,
-                    CarryForwardExpiry = null,
-                    CreatedBy = createdBy,
-                    CreatedAt = DateTime.UtcNow,
-                    IsActive = true
-                };
-
-                // Set leave balance
-                newEntitlementDto.Balance = await _leaveEntitlementService.GetLeaveBalance(newEntitlementDto);
-
-                await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlementDto);
+                // 4. Return the leave entitlement details
+                var employeeEntitlement = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId: employeeDetails.UserId);
+                AppLogger.Info($"CreditEmployeeLeave completed for EmpId: {creditLeaveRequest?.EmpId}");
+                return [.. employeeEntitlement];
             }
-
-            // 4. Return the leave entitlement details
-            var employeeEntitlement = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId: employeeDetails.UserId);
-            return [.. employeeEntitlement];
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error in CreditEmployeeLeave: {ex.Message}", ex);
+                throw;
+            }
         }
 
         public async Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest, int createdBy)
         {
-            ArgumentNullException.ThrowIfNull(applyLeaveRequest, nameof(applyLeaveRequest));
-
-            var leaveDocumentUrl = string.Empty;
-
-            LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.NumberOfDays, applyLeaveRequest.ToLeaveDayPart);
-
-            // 2. Create a new leave transaction record.
-            if (!canApply.CanApply)
-                return canApply;
-
-            // Calculate number of days including both start and end dates with leave day parts
-            var leaveDaysResponse = await CalculateLeaveDays(applyLeaveRequest.EmpId, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
-
-            // Validate Leave document.
-            if (applyLeaveRequest.IsMedicalLeave)
+            AppLogger.Info($"ApplyLeave started for EmpId: {applyLeaveRequest?.EmpId}");
+            try
             {
-                if (applyLeaveRequest.LeaveDocument == null && applyLeaveRequest.LeaveDocument?.Length == 0)
+                var leaveDocumentUrl = string.Empty;
+
+                LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.NumberOfDays, applyLeaveRequest.ToLeaveDayPart);
+
+                // 2. Create a new leave transaction record.
+                if (!canApply.CanApply)
+                    return canApply;
+
+                // Calculate number of days including both start and end dates with leave day parts
+                var leaveDaysResponse = await CalculateLeaveDays(applyLeaveRequest.EmpId, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
+
+                // Validate Leave document.
+                if (applyLeaveRequest.IsMedicalLeave)
                 {
-                    return LeaveValidationResult.Invalid("Leave document is required for medical leave.");
+                    if (applyLeaveRequest.LeaveDocument == null && applyLeaveRequest.LeaveDocument?.Length == 0)
+                    {
+                        return LeaveValidationResult.Invalid("Leave document is required for medical leave.");
+                    }
                 }
+
+                // Upload Leave Document to Blob Storage if exists.
+                if (applyLeaveRequest.LeaveDocument != null && applyLeaveRequest.LeaveDocument.Length > 0)
+                {
+                    var documentUrl = await _leaveTransactionService.UploadLeaveDocumentAsync(applyLeaveRequest.LeaveDocument, applyLeaveRequest.EmpId);
+                    leaveDocumentUrl = documentUrl;
+                }
+
+                LeaveTransactionDto leaveTransaction = new()
+                {
+                    EmpId = applyLeaveRequest.EmpId,
+                    LeaveTypeId = applyLeaveRequest.LeaveTypeId,
+                    FromDate = applyLeaveRequest.FromDate,
+                    FromLeaveDayPart = applyLeaveRequest.FromLeaveDayPart,
+                    ToDate = applyLeaveRequest.ToDate,
+                    ToLeaveDayPart = applyLeaveRequest.ToLeaveDayPart,
+                    NumberOfDays = leaveDaysResponse.TotalLeaveDays,
+                    LeaveReason = applyLeaveRequest.LeaveReason,
+                    Remarks = applyLeaveRequest.Remarks,
+                    LeaveStatus = LeaveStatusConstants.Pending,
+                    EmergencyContact = applyLeaveRequest.EmergencyContact,
+                    CreatedBy = createdBy,
+                    CreatedAt = DateTime.UtcNow,
+                    IsActive = true,
+                    IsMedicalLeave = applyLeaveRequest.IsMedicalLeave,
+                    LeaveDocument = leaveDocumentUrl
+                };
+
+                await _leaveTransactionService.CreateLeaveTransactionAsync(leaveTransaction);
+
+                // 4. Return success or failure status.
+                var result = LeaveValidationResult.Valid();
+
+                await _leaveNotificationService.NotifyLeaveApplicationReview(leaveTransaction);
+                await _leaveEmailService.SendForApproval(leaveTransaction);
+
+                AppLogger.Info($"ApplyLeave completed for EmpId: {applyLeaveRequest?.EmpId}");
+                return result;
             }
-
-            // Upload Leave Document to Blob Storage if exists.
-            if (applyLeaveRequest.LeaveDocument != null && applyLeaveRequest.LeaveDocument.Length > 0)
+            catch (Exception ex)
             {
-                var documentUrl = await _leaveTransactionService.UploadLeaveDocumentAsync(applyLeaveRequest.LeaveDocument, applyLeaveRequest.EmpId);
-                leaveDocumentUrl = documentUrl;
+                AppLogger.Error($"Error in ApplyLeave: {ex.Message}", ex);
+                throw;
             }
-
-            LeaveTransactionDto leaveTransaction = new()
-            {
-                EmpId = applyLeaveRequest.EmpId,
-                LeaveTypeId = applyLeaveRequest.LeaveTypeId,
-                FromDate = applyLeaveRequest.FromDate,
-                FromLeaveDayPart = applyLeaveRequest.FromLeaveDayPart,
-                ToDate = applyLeaveRequest.ToDate,
-                ToLeaveDayPart = applyLeaveRequest.ToLeaveDayPart,
-                NumberOfDays = leaveDaysResponse.TotalLeaveDays,
-                LeaveReason = applyLeaveRequest.LeaveReason,
-                Remarks = applyLeaveRequest.Remarks,
-                LeaveStatus = LeaveStatusConstants.Pending,
-                EmergencyContact = applyLeaveRequest.EmergencyContact,
-                CreatedBy = createdBy,
-                CreatedAt = DateTime.UtcNow,
-                IsActive = true,
-                IsMedicalLeave = applyLeaveRequest.IsMedicalLeave,
-                LeaveDocument = leaveDocumentUrl
-            };
-
-            await _leaveTransactionService.CreateLeaveTransactionAsync(leaveTransaction);
-
-            // 4. Return success or failure status.
-            var result = LeaveValidationResult.Valid();
-
-            await _leaveNotificationService.NotifyLeaveApplicationReview(leaveTransaction);
-            await _leaveEmailService.SendForApproval(leaveTransaction);
-
-            return result;
         }
 
         public async Task<LeaveValidationResult> CanApplyLeave(int empId, DateOnly startDate, int fromLeaveDayPart, DateOnly endDate, int leaveTypeId, decimal numberOfDays, int? toLeaveDayPart)
         {
-            var loggedInUserId = _user.UserIdInt();
-
-            var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionSelf, new CancellationToken());
-
-            if (!canPerformActionSelf)
+            AppLogger.Info($"CanApplyLeave started for EmpId: {empId}");
+            try
             {
-                return LeaveValidationResult.Invalid("You do not have permission to apply for leave.");
-            }
+                var loggedInUserId = _user.UserIdInt();
+
+                var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionSelf, new CancellationToken());
+
+                if (!canPerformActionSelf)
+                {
+                    return LeaveValidationResult.Invalid("You do not have permission to apply for leave.");
+                }
 
             DateTime startDateTime = startDate.ToDateTime(TimeOnly.MinValue);
             DateTime endDateTime = endDate.ToDateTime(TimeOnly.MinValue);
@@ -291,48 +311,48 @@ namespace HRMS_Application.Services.LeaveManagement
             var leaveDaysResponse = await CalculateLeaveDays(empId, leaveTypeId, startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
             decimal requestedDays = leaveDaysResponse.TotalLeaveDays;
 
-            #region FetchRequiredData
-            IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
-            UserDto? employee = employeeList.FirstOrDefault() ?? new();
+                #region FetchRequiredData
+                IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
+                UserDto? employee = employeeList.FirstOrDefault() ?? new();
 
-            IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
-            LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId) ?? new();
+                IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
+                LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId) ?? new();
 
-            var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
-            var optedLeaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeId == leaveTypeId) ?? new();
+                var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
+                var optedLeaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeId == leaveTypeId) ?? new();
 
-            IEnumerable<LeaveEntitlementDto>? leaveEntitlementsForType = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
-            LeaveEntitlementDto? leaveEntitlementForType = leaveEntitlementsForType?.FirstOrDefault(le => le.LeaveTypeId == leaveTypeId && le.Year == DateTime.UtcNow.Year);
+                IEnumerable<LeaveEntitlementDto>? leaveEntitlementsForType = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: leaveTypeId);
+                LeaveEntitlementDto? leaveEntitlementForType = leaveEntitlementsForType?.FirstOrDefault(le => le.LeaveTypeId == leaveTypeId && le.Year == DateTime.UtcNow.Year);
 
-            IEnumerable<LeaveTransactionDto>? existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
-            #endregion
+                IEnumerable<LeaveTransactionDto>? existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(empId);
+                #endregion
 
-            // Perform validation checks:
-            // Check if the employee exists and is active.
-            if (employee == null || !(employee.IsActive ?? false))
-                return LeaveValidationResult.Invalid("Employee is invalid or inactive.");
+                // Perform validation checks:
+                // Check if the employee exists and is active.
+                if (employee == null || !(employee.IsActive ?? false))
+                    return LeaveValidationResult.Invalid("Employee is invalid or inactive.");
 
-            // Check if employee type exists
-            if (!employee.EmpTypeId.HasValue || employee.EmpTypeId.Value <= 0)
-                return LeaveValidationResult.Invalid("Employee type not found or not assigned.");
+                // Check if employee type exists
+                if (!employee.EmpTypeId.HasValue || employee.EmpTypeId.Value <= 0)
+                    return LeaveValidationResult.Invalid("Employee type not found or not assigned.");
 
-            // Check if the leave type is valid
-            if (optedLeaveType == null || optedLeaveType.LeaveTypeId <= 0)
-                return LeaveValidationResult.Invalid("Invalid leave type.");
+                // Check if the leave type is valid
+                if (optedLeaveType == null || optedLeaveType.LeaveTypeId <= 0)
+                    return LeaveValidationResult.Invalid("Invalid leave type.");
 
-            // Check if employee type has associated leave policies
-            if (leavePolicies == null || !leavePolicies.Any())
-                return LeaveValidationResult.Invalid("Leave type not applicable for this employee.");
+                // Check if employee type has associated leave policies
+                if (leavePolicies == null || !leavePolicies.Any())
+                    return LeaveValidationResult.Invalid("Leave type not applicable for this employee.");
 
-            // Check if the leave entitlement is expiredOn or not active
-            if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
-                return LeaveValidationResult.Invalid("Leave entitlement is expired or inactive.");
+                // Check if the leave entitlement is expiredOn or not active
+                if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
+                    return LeaveValidationResult.Invalid("Leave entitlement is expired or inactive.");
 
-            #region LeaveDatesValidation
+                #region LeaveDatesValidation
 
-            // Validate the leave request dates.
-            if (startDateTime > endDateTime)
-                return LeaveValidationResult.Invalid("Invalid leave range.");
+                // Validate the leave request dates.
+                if (startDateTime > endDateTime)
+                    return LeaveValidationResult.Invalid("Invalid leave range.");
 
             // Validate Leave application Backward and Forward dates
             // Backward leave requests are allowed only up to 60 days from the current date.
@@ -354,454 +374,509 @@ namespace HRMS_Application.Services.LeaveManagement
                 return LeaveValidationResult.Invalid($"{optedLeaveType.LeaveTypeName} type cannot be applied for future dates.");
             }
 
-            // Ensure the leave dates do not overlap with any existing leaves.
-            bool hasOverlap = existingLeaves.Any(leave =>
-            {
-                DateTime leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
-                DateTime leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
-                return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) &&
-                      (leave.LeaveStatus == LeaveStatusConstants.Approved || leave.LeaveStatus == LeaveStatusConstants.Pending);
-            });
-            if (hasOverlap)
-                return LeaveValidationResult.Invalid("Leave dates overlap with existing leave requests.");
-
-            // Validate LeaveDayPart
-            // If FromLeaveDayPart is FirstHalf the startDate and endDate date should be the same
-            if (fromLeaveDayPart == LeaveDayPartConstants.FirstHalf && startDate != endDate)
-            {
-                return LeaveValidationResult.Invalid("FirstHalf leave must be taken on the same day.");
-            }
-
-            // If FromLeaveDayPart is SecondHalf the toLeaveDayPart must be FirstHalf or Full Day when startDate is less than endDate
-            if (fromLeaveDayPart == LeaveDayPartConstants.SecondHalf && toLeaveDayPart.HasValue && toLeaveDayPart != LeaveDayPartConstants.FirstHalf && toLeaveDayPart != LeaveDayPartConstants.FullDay && startDate < endDate)
-            {
-                return LeaveValidationResult.Invalid("SecondHalf leave must be followed by FirstHalf or FullDay leave.");
-            }
-
-            // If FromLeaveDayPart is FullDay the toLeaveDayPart must be FirstHalf or FullDay
-            if (fromLeaveDayPart == LeaveDayPartConstants.FullDay && toLeaveDayPart.HasValue && toLeaveDayPart != LeaveDayPartConstants.FirstHalf && toLeaveDayPart != LeaveDayPartConstants.FullDay)
-            {
-                return LeaveValidationResult.Invalid("FullDay leave must be followed by FirstHalf or FullDay leave.");
-            }
-
-            // Validate number of days including both start and end dates with leave day parts
-            if (numberOfDays != requestedDays)
-            {
-                return LeaveValidationResult.Invalid("Number of days is incorrect.");
-            }
-
-            #endregion
-
-
-            // Check if the requested leave days exceed the available balance and no loss of pay entitlement
-            if (requestedDays > leaveEntitlementForType.Balance)
-            {
-                // Get LOP Leave Type Id
-                var lopLeaveTypeId = leaveTypes.FirstOrDefault(lt => lt.ShortCode == LeaveConstants.LeaveTypeCodeLossOfPay)?.LeaveTypeId ?? 0;
-                // Check if the employee has LOP entitlement for the current year
-                var lopEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: lopLeaveTypeId);
-                var lopEntitlementForType = lopEntitlements?.FirstOrDefault(le => le.LeaveTypeId == lopLeaveTypeId && le.Year == DateTime.UtcNow.Year);
-                if (lopEntitlementForType == null)
+                // Ensure the leave dates do not overlap with any existing leaves.
+                bool hasOverlap = existingLeaves.Any(leave =>
                 {
-                    return LeaveValidationResult.Invalid("Insufficient leave balance and no Loss of Pay entitlement available.");
-                }
-            }
+                    DateTime leaveStart = leave.FromDate.ToDateTime(TimeOnly.MinValue);
+                    DateTime leaveEnd = leave.ToDate.ToDateTime(TimeOnly.MinValue);
+                    return (startDateTime <= leaveEnd) && (endDateTime >= leaveStart) &&
+                          (leave.LeaveStatus == LeaveStatusConstants.Approved || leave.LeaveStatus == LeaveStatusConstants.Pending);
+                });
+                if (hasOverlap)
+                    return LeaveValidationResult.Invalid("Leave dates overlap with existing leave requests.");
 
-            // All checks passed
-            return LeaveValidationResult.Valid();
+                // Validate LeaveDayPart
+                // If FromLeaveDayPart is FirstHalf the startDate and endDate date should be the same
+                if (fromLeaveDayPart == LeaveDayPartConstants.FirstHalf && startDate != endDate)
+                {
+                    return LeaveValidationResult.Invalid("FirstHalf leave must be taken on the same day.");
+                }
+
+                // If FromLeaveDayPart is SecondHalf the toLeaveDayPart must be FirstHalf or Full Day when startDate is less than endDate
+                if (fromLeaveDayPart == LeaveDayPartConstants.SecondHalf && toLeaveDayPart.HasValue && toLeaveDayPart != LeaveDayPartConstants.FirstHalf && toLeaveDayPart != LeaveDayPartConstants.FullDay && startDate < endDate)
+                {
+                    return LeaveValidationResult.Invalid("SecondHalf leave must be followed by FirstHalf or FullDay leave.");
+                }
+
+                // If FromLeaveDayPart is FullDay the toLeaveDayPart must be FirstHalf or FullDay
+                if (fromLeaveDayPart == LeaveDayPartConstants.FullDay && toLeaveDayPart.HasValue && toLeaveDayPart != LeaveDayPartConstants.FirstHalf && toLeaveDayPart != LeaveDayPartConstants.FullDay)
+                {
+                    return LeaveValidationResult.Invalid("FullDay leave must be followed by FirstHalf or FullDay leave.");
+                }
+
+                // Validate number of days including both start and end dates with leave day parts
+                if (numberOfDays != requestedDays)
+                {
+                    return LeaveValidationResult.Invalid("Number of days is incorrect.");
+                }
+
+                #endregion
+
+
+                // Check if the requested leave days exceed the available balance and no loss of pay entitlement
+                if (requestedDays > leaveEntitlementForType.Balance)
+                {
+                    // Get LOP Leave Type Id
+                    var lopLeaveTypeId = leaveTypes.FirstOrDefault(lt => lt.ShortCode == LeaveConstants.LeaveTypeCodeLossOfPay)?.LeaveTypeId ?? 0;
+                    // Check if the employee has LOP entitlement for the current year
+                    var lopEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId, leaveTypeId: lopLeaveTypeId);
+                    var lopEntitlementForType = lopEntitlements?.FirstOrDefault(le => le.LeaveTypeId == lopLeaveTypeId && le.Year == DateTime.UtcNow.Year);
+                    if (lopEntitlementForType == null)
+                    {
+                        return LeaveValidationResult.Invalid("Insufficient leave balance and no Loss of Pay entitlement available.");
+                    }
+                }
+
+                // All checks passed
+                AppLogger.Info($"CanApplyLeave completed for EmpId: {empId}");
+                return LeaveValidationResult.Valid();
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error in CanApplyLeave: {ex.Message}", ex);
+                throw;
+            }
         }
 
         public async Task<PagedResult<LeaveTransactionDto>> GetLeaveHistory(LeaveHistoryQuery query)
         {
-            // Get Current Logged in User ID
-            int loggedInUserId = _user.UserIdInt();
-            Guid loggedInUserCompanyId = _user.CompanyId();
-
-            bool canViewSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewSelf);
-            bool canViewTeam = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewTeam);
-            bool canViewCompany = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewCompany);
-
-            // If ViewLeaveSelf is true, set EmpId to the current user's ID
-            if (canViewSelf && !canViewTeam)
+            AppLogger.Info($"GetLeaveHistory started for EmpId: {query?.EmpId}");
+            try
             {
-                query.EmpId = loggedInUserId;
-                query.ReportingManagerId = null;
-            }
+                // Get Current Logged in User ID
+                int loggedInUserId = _user.UserIdInt();
+                Guid loggedInUserCompanyId = _user.CompanyId();
 
-            // If ViewLeaveTeam is true, fetch leave records for all team members under the current user's supervision
-            else if (canViewTeam)
-            {
-                // Get all team member user IDs reporting to current user
-                var teamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, CancellationToken.None);
-                // If no team members, fallback to self
-                if (teamUserIds == null || teamUserIds.Count == 0)
+                bool canViewSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewSelf);
+                bool canViewTeam = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewTeam);
+                bool canViewCompany = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewCompany);
+
+                // If ViewLeaveSelf is true, set EmpId to the current user's ID
+                if (canViewSelf && !canViewTeam)
                 {
                     query.EmpId = loggedInUserId;
                     query.ReportingManagerId = null;
                 }
+
+                // If ViewLeaveTeam is true, fetch leave records for all team members under the current user's supervision
+                else if (canViewTeam)
+                {
+                    // Get all team member user IDs reporting to current user
+                    var teamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, CancellationToken.None);
+                    // If no team members, fallback to self
+                    if (teamUserIds == null || teamUserIds.Count == 0)
+                    {
+                        query.EmpId = loggedInUserId;
+                        query.ReportingManagerId = null;
+                    }
+                    else
+                    {
+                        // If EmpId is not set, show all team members
+                        query.EmpId = null;
+                        query.ReportingManagerId = loggedInUserId;
+                    }
+                }
+
+                else if (canViewCompany)
+                {
+                    // Company-wide access, no need to filter by EmpId or ReportingManagerId
+                    query.EmpId = null;
+                    query.ReportingManagerId = null;
+                    query.CompanyId = loggedInUserCompanyId;
+                }
                 else
                 {
-                    // If EmpId is not set, show all team members
-                    query.EmpId = null;
-                    query.ReportingManagerId = loggedInUserId;
+                    // No permissions to view leave records
+                    return new PagedResult<LeaveTransactionDto>();
                 }
-            }
 
-            else if (canViewCompany)
+                var leaveHistory = await _leaveTransactionService.GetLeaveTransactionsAsync(query);
+
+                AppLogger.Info($"GetLeaveHistory completed for EmpId: {query?.EmpId}");
+                return leaveHistory ?? new PagedResult<LeaveTransactionDto>();
+            }
+            catch (Exception ex)
             {
-                // Company-wide access, no need to filter by EmpId or ReportingManagerId
-                query.EmpId = null;
-                query.ReportingManagerId = null;
-                query.CompanyId = loggedInUserCompanyId;
+                AppLogger.Error($"Error in GetLeaveHistory: {ex.Message}", ex);
+                throw;
             }
-            else
-            {
-                // No permissions to view leave records
-                return new PagedResult<LeaveTransactionDto>();
-            }
-
-            var leaveHistory = await _leaveTransactionService.GetLeaveTransactionsAsync(query);
-
-            return leaveHistory ?? new PagedResult<LeaveTransactionDto>();
         }
 
         public async Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy)
         {
-            var loggedInUserId = _user.UserIdInt();
-            var currentDate = DateOnly.FromDateTime(DateTime.UtcNow);
-
-            var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
-            if (leaveTransaction == null)
-                throw new ArgumentException("Cannot approve leave request. Leave transaction not found.");
-
-            // Check Permission
-            if (!await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover))
-                throw new ArgumentException("Cannot approve leave request. User does not have permission.");
-
-            // Check is Reporting Manager
-            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, new());
-            if (!reportingTeamUserIds.Contains(leaveTransaction.EmpId))
-                throw new ArgumentException("Cannot approve leave request. User is not a reporting manager.");
-
-            // Validate the leave application exists and is pending approval.
-            if (leaveTransaction.LeaveStatus != LeaveStatusConstants.Pending)
-                throw new ArgumentException("Cannot approve leave request. Leave already approved.");
-
-            // Validate Leave application Backward and Forward dates
-            // Backward leave requests are allowed only up to 60 days from the current date.
-            // Forward leave requests are allowed only up to 180 days from the current date.
-            var backwardLimitDate = currentDate.AddDays(-60);
-            var forwardLimitDate = currentDate.AddDays(180);
-            if (leaveTransaction.FromDate < backwardLimitDate)
+            AppLogger.Info($"ApproveLeave started for LeaveTransactionId: {LeaveTransactionId}");
+            try
             {
-                throw new ArgumentException("Leave cannot be approved for dates earlier than 60 days from today.");
-            }
-            if (leaveTransaction.FromDate > forwardLimitDate)
-            {
-                throw new ArgumentException("Leave cannot be approved for dates beyond 180 days from today.");
-            }
+                var loggedInUserId = _user.UserIdInt();
+                var currentDate = DateOnly.FromDateTime(DateTime.UtcNow);
 
-            // Get LOP Leave Type Id
-            var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
-            var lopLeaveTypeId = leaveTypes.FirstOrDefault(lt => lt.ShortCode == LeaveConstants.LeaveTypeCodeLossOfPay)?.LeaveTypeId ?? 0;
+                var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
+                if (leaveTransaction == null)
+                    throw new ArgumentException("Cannot approve leave request. Leave transaction not found.");
 
-            // Get Leave entitlement details
-            var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);
-            var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
-            if (entitlement == null)
-                throw new ArgumentException("Cannot approve leave request. Leave entitlement not found.");
+                // Check Permission
+                if (!await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover))
+                    throw new ArgumentException("Cannot approve leave request. User does not have permission.");
 
-            // Get LOP Entitlement for the user
-            var lopEntitlementUser = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == lopLeaveTypeId);
+                // Check is Reporting Manager
+                var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, new());
+                if (!reportingTeamUserIds.Contains(leaveTransaction.EmpId))
+                    throw new ArgumentException("Cannot approve leave request. User is not a reporting manager.");
 
-            // Get Calculated Leave Days
-            var leaveDaysResponse = await CalculateLeaveDays(
-                leaveTransaction.EmpId,
-                leaveTransaction.LeaveTypeId,
-                leaveTransaction.FromDate,
-                leaveTransaction.FromLeaveDayPart,
-                leaveTransaction.ToDate,
-                leaveTransaction.ToLeaveDayPart
-            );
+                // Validate the leave application exists and is pending approval.
+                if (leaveTransaction.LeaveStatus != LeaveStatusConstants.Pending)
+                    throw new ArgumentException("Cannot approve leave request. Leave already approved.");
 
-            // Check and Assign LOP leave when the leave balance is insufficient
-            if (entitlement.Balance < leaveTransaction.NumberOfDays)
-            {
-                decimal approvedDays = entitlement.Balance;
-                decimal remainingDays = leaveDaysResponse.ExceedingDays;
-
-                if (approvedDays <= 0)
+                // Validate Leave application Backward and Forward dates
+                // Backward leave requests are allowed only up to 60 days from the current date.
+                // Forward leave requests are allowed only up to 180 days from the current date.
+                var backwardLimitDate = currentDate.AddDays(-60);
+                var forwardLimitDate = currentDate.AddDays(180);
+                if (leaveTransaction.FromDate < backwardLimitDate)
                 {
-                    // LOSS OF PAY LEAVE ONLY 
-
-                    // No balance available. So by default all days will be treated as LOP
-                    // Check if this User has LOP Entitlement for the current year
-                    if (lopEntitlementUser == null)
-                        throw new ArgumentException("Cannot approve leave request. Loss of Pay Entitlement not found for the employee.");
-
-                    entitlement = null;
-
-                    // Update LOP entitlement for all days
-                    lopEntitlementUser.TotalUsed += leaveTransaction.NumberOfDays;
-                    lopEntitlementUser.Balance = await _leaveEntitlementService.GetLeaveBalance(lopEntitlementUser);
-
-                    await _leaveEntitlementService.UpdateLeaveEntitlementAsync(lopEntitlementUser);
-
-                    // If no balance left, approve all days as LOP so change the leave type of the current request to LOP
-                    // Update the leave transaction record to mark it as approved for LOP
-                    leaveTransaction.LeaveTypeId = lopLeaveTypeId;
-                    leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
-                    leaveTransaction.NumberOfDays = approvedDays;
-                    leaveTransaction.StatusChangedBy = loggedInUserId;
-                    leaveTransaction.UpdatedAt = DateTime.UtcNow;
-                    leaveTransaction.EditedBy = loggedInUserId;
-
-                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                    throw new ArgumentException("Leave cannot be approved for dates earlier than 60 days from today.");
                 }
-                else
+                if (leaveTransaction.FromDate > forwardLimitDate)
                 {
-                    // THE REQUESTED LEAVE TYPE + LOSS OF PAY LEAVE
+                    throw new ArgumentException("Leave cannot be approved for dates beyond 180 days from today.");
+                }
 
-                    // Update entitlement for approved days
-                    entitlement.TotalUsed += approvedDays;
-                    entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
+                // Get LOP Leave Type Id
+                var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
+                var lopLeaveTypeId = leaveTypes.FirstOrDefault(lt => lt.ShortCode == LeaveConstants.LeaveTypeCodeLossOfPay)?.LeaveTypeId ?? 0;
 
-                    await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
+                // Get Leave entitlement details
+                var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);
+                var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
+                if (entitlement == null)
+                    throw new ArgumentException("Cannot approve leave request. Leave entitlement not found.");
 
-                    // Update the leave transaction record to mark it as approved for the approved days.
-                    // Reduce from and to dates based on approved days
-                    DateOnly newToDate = leaveTransaction.FromDate;
-                    int newToLeaveDayPart = leaveTransaction.FromLeaveDayPart;
-                    decimal daysCounted = 0.0m;
-                    for (DateOnly date = leaveTransaction.FromDate; date <= leaveTransaction.ToDate; date = date.AddDays(1))
+                // Get LOP Entitlement for the user
+                var lopEntitlementUser = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == lopLeaveTypeId);
+
+                // Get Calculated Leave Days
+                var leaveDaysResponse = await CalculateLeaveDays(
+                    leaveTransaction.EmpId,
+                    leaveTransaction.LeaveTypeId,
+                    leaveTransaction.FromDate,
+                    leaveTransaction.FromLeaveDayPart,
+                    leaveTransaction.ToDate,
+                    leaveTransaction.ToLeaveDayPart
+                );
+
+                // Check and Assign LOP leave when the leave balance is insufficient
+                if (entitlement.Balance < leaveTransaction.NumberOfDays)
+                {
+                    decimal approvedDays = entitlement.Balance;
+                    decimal remainingDays = leaveDaysResponse.ExceedingDays;
+
+                    if (approvedDays <= 0)
                     {
-                        if (daysCounted >= approvedDays)
-                            break;
-                        // Determine the leave day part for the current date
-                        int dayPart = LeaveDayPartConstants.FullDay;
-                        if (date == leaveTransaction.FromDate)
-                            dayPart = leaveTransaction.FromLeaveDayPart;
-                        else if (date == leaveTransaction.ToDate)
-                            dayPart = leaveTransaction.ToLeaveDayPart ?? LeaveDayPartConstants.FullDay;
-                        // Calculate the number of leave days for the current date
-                        decimal dailyLeaveDays = dayPart == LeaveDayPartConstants.FullDay ? 1.0m : 0.5m;
-                        if (daysCounted + dailyLeaveDays > approvedDays)
-                        {
-                            // If adding this day's leave exceeds approved days, adjust the day part
-                            if (approvedDays - daysCounted == 0.5m)
-                            {
-                                newToLeaveDayPart = LeaveDayPartConstants.FirstHalf;
-                            }
-                            else
-                            {
-                                newToLeaveDayPart = LeaveDayPartConstants.FullDay;
-                            }
-                            break;
-                        }
-                        else
-                        {
-                            newToDate = date;
-                            newToLeaveDayPart = dayPart;
-                            daysCounted += dailyLeaveDays;
-                        }
-                    }
+                        // LOSS OF PAY LEAVE ONLY 
 
-                    leaveTransaction.ToDate = newToDate;
-                    leaveTransaction.ToLeaveDayPart = newToLeaveDayPart;
-                    leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
-                    leaveTransaction.NumberOfDays = approvedDays;
-                    leaveTransaction.StatusChangedBy = loggedInUserId;
-                    leaveTransaction.UpdatedAt = DateTime.UtcNow;
-                    leaveTransaction.EditedBy = loggedInUserId;
+                        // No balance available. So by default all days will be treated as LOP
+                        // Check if this User has LOP Entitlement for the current year
+                        if (lopEntitlementUser == null)
+                            throw new ArgumentException("Cannot approve leave request. Loss of Pay Entitlement not found for the employee.");
 
-                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                        entitlement = null;
 
-                    if (lopEntitlementUser != null)
-                    {
-                        // Update LOP entitlement for remaining days
-                        lopEntitlementUser.TotalUsed += remainingDays;
+                        // Update LOP entitlement for all days
+                        lopEntitlementUser.TotalUsed += leaveTransaction.NumberOfDays;
                         lopEntitlementUser.Balance = await _leaveEntitlementService.GetLeaveBalance(lopEntitlementUser);
 
                         await _leaveEntitlementService.UpdateLeaveEntitlementAsync(lopEntitlementUser);
 
-                        // Create a Loss of Pay leave transaction for the remaining days if applicable.
-                        var lopTransaction = new LeaveTransactionDto
-                        {
-                            EmpId = leaveTransaction.EmpId,
-                            LeaveTypeId = lopLeaveTypeId,
-                            FromDate = leaveTransaction.FromDate,
-                            FromLeaveDayPart = leaveTransaction.FromLeaveDayPart,
-                            ToDate = leaveTransaction.ToDate,
-                            ToLeaveDayPart = leaveTransaction.ToLeaveDayPart,
-                            NumberOfDays = remainingDays,
-                            LeaveReason = leaveTransaction.LeaveReason,
-                            Remarks = leaveTransaction.Remarks,
-                            LeaveStatus = LeaveStatusConstants.Pending,
-                            EmergencyContact = leaveTransaction.EmergencyContact,
-                            CreatedBy = leaveTransaction.CreatedBy,
-                            CreatedAt = DateTime.UtcNow,
-                            IsActive = true,
-                            IsMedicalLeave = leaveTransaction.IsMedicalLeave,
-                            LeaveDocument = leaveTransaction.LeaveDocument
-                        };
+                        // If no balance left, approve all days as LOP so change the leave type of the current request to LOP
+                        // Update the leave transaction record to mark it as approved for LOP
+                        leaveTransaction.LeaveTypeId = lopLeaveTypeId;
+                        leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
+                        leaveTransaction.NumberOfDays = approvedDays;
+                        leaveTransaction.StatusChangedBy = loggedInUserId;
+                        leaveTransaction.UpdatedAt = DateTime.UtcNow;
+                        leaveTransaction.EditedBy = loggedInUserId;
 
-                        await _leaveTransactionService.CreateLeaveTransactionAsync(lopTransaction);
-
-                        // Update LOP transaction to approved directly
-                        lopTransaction.LeaveStatus = LeaveStatusConstants.Approved;
-                        lopTransaction.StatusChangedBy = loggedInUserId;
-                        lopTransaction.UpdatedAt = DateTime.UtcNow;
-                        lopTransaction.EditedBy = loggedInUserId;
-
-                        await _leaveTransactionService.UpdateLeaveTransactionAsync(lopTransaction);
+                        await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
                     }
+                    else
+                    {
+                        // THE REQUESTED LEAVE TYPE + LOSS OF PAY LEAVE
+
+                        // Update entitlement for approved days
+                        entitlement.TotalUsed += approvedDays;
+                        entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
+
+                        await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
+
+                        // Update the leave transaction record to mark it as approved for the approved days.
+                        // Reduce from and to dates based on approved days
+                        DateOnly newToDate = leaveTransaction.FromDate;
+                        int newToLeaveDayPart = leaveTransaction.FromLeaveDayPart;
+                        decimal daysCounted = 0.0m;
+                        for (DateOnly date = leaveTransaction.FromDate; date <= leaveTransaction.ToDate; date = date.AddDays(1))
+                        {
+                            if (daysCounted >= approvedDays)
+                                break;
+                            // Determine the leave day part for the current date
+                            int dayPart = LeaveDayPartConstants.FullDay;
+                            if (date == leaveTransaction.FromDate)
+                                dayPart = leaveTransaction.FromLeaveDayPart;
+                            else if (date == leaveTransaction.ToDate)
+                                dayPart = leaveTransaction.ToLeaveDayPart ?? LeaveDayPartConstants.FullDay;
+                            // Calculate the number of leave days for the current date
+                            decimal dailyLeaveDays = dayPart == LeaveDayPartConstants.FullDay ? 1.0m : 0.5m;
+                            if (daysCounted + dailyLeaveDays > approvedDays)
+                            {
+                                // If adding this day's leave exceeds approved days, adjust the day part
+                                if (approvedDays - daysCounted == 0.5m)
+                                {
+                                    newToLeaveDayPart = LeaveDayPartConstants.FirstHalf;
+                                }
+                                else
+                                {
+                                    newToLeaveDayPart = LeaveDayPartConstants.FullDay;
+                                }
+                                break;
+                            }
+                            else
+                            {
+                                newToDate = date;
+                                newToLeaveDayPart = dayPart;
+                                daysCounted += dailyLeaveDays;
+                            }
+                        }
+
+                        leaveTransaction.ToDate = newToDate;
+                        leaveTransaction.ToLeaveDayPart = newToLeaveDayPart;
+                        leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
+                        leaveTransaction.NumberOfDays = approvedDays;
+                        leaveTransaction.StatusChangedBy = loggedInUserId;
+                        leaveTransaction.UpdatedAt = DateTime.UtcNow;
+                        leaveTransaction.EditedBy = loggedInUserId;
+
+                        await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
+                        if (lopEntitlementUser != null)
+                        {
+                            // Update LOP entitlement for remaining days
+                            lopEntitlementUser.TotalUsed += remainingDays;
+                            lopEntitlementUser.Balance = await _leaveEntitlementService.GetLeaveBalance(lopEntitlementUser);
+
+                            await _leaveEntitlementService.UpdateLeaveEntitlementAsync(lopEntitlementUser);
+
+                            // Create a Loss of Pay leave transaction for the remaining days if applicable.
+                            var lopTransaction = new LeaveTransactionDto
+                            {
+                                EmpId = leaveTransaction.EmpId,
+                                LeaveTypeId = lopLeaveTypeId,
+                                FromDate = leaveTransaction.FromDate,
+                                FromLeaveDayPart = leaveTransaction.FromLeaveDayPart,
+                                ToDate = leaveTransaction.ToDate,
+                                ToLeaveDayPart = leaveTransaction.ToLeaveDayPart,
+                                NumberOfDays = remainingDays,
+                                LeaveReason = leaveTransaction.LeaveReason,
+                                Remarks = leaveTransaction.Remarks,
+                                LeaveStatus = LeaveStatusConstants.Pending,
+                                EmergencyContact = leaveTransaction.EmergencyContact,
+                                CreatedBy = leaveTransaction.CreatedBy,
+                                CreatedAt = DateTime.UtcNow,
+                                IsActive = true,
+                                IsMedicalLeave = leaveTransaction.IsMedicalLeave,
+                                LeaveDocument = leaveTransaction.LeaveDocument
+                            };
+
+                            await _leaveTransactionService.CreateLeaveTransactionAsync(lopTransaction);
+
+                            // Update LOP transaction to approved directly
+                            lopTransaction.LeaveStatus = LeaveStatusConstants.Approved;
+                            lopTransaction.StatusChangedBy = loggedInUserId;
+                            lopTransaction.UpdatedAt = DateTime.UtcNow;
+                            lopTransaction.EditedBy = loggedInUserId;
+
+                            await _leaveTransactionService.UpdateLeaveTransactionAsync(lopTransaction);
+                        }
+                    }
+
+                    // Get employee details
+                    var employeeDetails = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
+                    if (employeeDetails == null) return false;
+
+                    // Get manager details
+                    var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
+                    if (managerDetails == null) return false;
+
+                    // Notify the employee on the leave application approval.
+                    await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
+                    await _leaveEmailService.SendLeaveResponse(leaveTransaction);
+
+                    AppLogger.Info($"ApproveLeave completed for LeaveTransactionId: {LeaveTransactionId}");
+                    return true;
                 }
-
-                // Get employee details
-                var employeeDetails = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
-                if (employeeDetails == null) return false;
-
-                // Get manager details
-                var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
-                if (managerDetails == null) return false;
-
-                // Notify the employee on the leave application approval.
-                await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
-                await _leaveEmailService.SendLeaveResponse(leaveTransaction);
-
-                return true;
             }
-
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error in ApproveLeave: {ex.Message}", ex);
+                throw;
+            }
             return false;
         }
-
+        
         public async Task<bool> RejectLeave(long leaveTransactionId, int rejectedBy)
         {
-            var loggedInUserId = _user.UserIdInt();
-
-            var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(leaveTransactionId);
-            if (leaveTransaction == null)
-                return false;
-
-            // Check Permission
-            var canApprove = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover);
-            if (!canApprove)
+            AppLogger.Info($"RejectLeave started for LeaveTransactionId: {leaveTransactionId}");
+            try
             {
-                return false;
-            }
+                var loggedInUserId = _user.UserIdInt();
 
-            // Check is Reporting Manager
-            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, new());
+                var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(leaveTransactionId);
+                if (leaveTransaction == null)
+                    return false;
 
-            if (!reportingTeamUserIds.Contains(leaveTransaction.EmpId))
-            {
-                return false;
-            }
+                // Check Permission
+                var canApprove = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover);
+                if (!canApprove)
+                {
+                    return false;
+                }
 
-            if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Pending)
-            {
-                leaveTransaction.LeaveStatus = LeaveStatusConstants.Rejected;
-                leaveTransaction.StatusChangedBy = rejectedBy;
-                await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                // Check is Reporting Manager
+                var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, new());
 
+                if (!reportingTeamUserIds.Contains(leaveTransaction.EmpId))
+                {
+                    return false;
+                }
+
+                if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Pending)
+                {
+                    leaveTransaction.LeaveStatus = LeaveStatusConstants.Rejected;
+                    leaveTransaction.StatusChangedBy = rejectedBy;
+                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
+                    await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
+                    await _leaveEmailService.SendLeaveResponse(leaveTransaction);
+
+                    AppLogger.Info($"RejectLeave completed for LeaveTransactionId: {leaveTransactionId}");
+                    return true;
+                }
+
+                // Notify the employee on the leave application rejected.
                 await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
                 await _leaveEmailService.SendLeaveResponse(leaveTransaction);
 
-                return true;
+                return false;
             }
-
-            // Notify the employee on the leave application rejected.
-            await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
-            await _leaveEmailService.SendLeaveResponse(leaveTransaction);
-
-            return false;
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error in RejectLeave: {ex.Message}", ex);
+                throw;
+            }
         }
 
         public async Task<bool> RevokeLeave(long LeaveTransactionId, int cancelledBy)
         {
-            var loggedInUserId = _user.UserIdInt();
-
-            // 1. Validate the leave application exists and is pending approval.
-            LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
-            if (leaveTransaction == null)
-                return false;
-
-            // Check Permission
-            var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionSelf, new CancellationToken());
-            var canPerformActionApprover = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover, new CancellationToken());
-
-            if (!canPerformActionSelf && !canPerformActionApprover)
+            AppLogger.Info($"RevokeLeave started for LeaveTransactionId: {LeaveTransactionId}");
+            try
             {
-                return false;
-            }
+                var loggedInUserId = _user.UserIdInt();
 
-            // 2. If the leave is approved, Revokes the leave transaction.
-            if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Approved)
-            {
-                leaveTransaction.LeaveStatus = LeaveStatusConstants.Revoked;
-                leaveTransaction.StatusChangedBy = cancelledBy;
-                await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                // 1. Validate the leave application exists and is pending approval.
+                LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
+                if (leaveTransaction == null)
+                    return false;
 
-                // RevokeLeave should restore used leave
-                var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);
-                var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
-                if (entitlement == null)
+                // Check Permission
+                var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionSelf, new CancellationToken());
+                var canPerformActionApprover = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover, new CancellationToken());
+
+                if (!canPerformActionSelf && !canPerformActionApprover)
                 {
                     return false;
                 }
-                else
+
+                // 2. If the leave is approved, Revokes the leave transaction.
+                if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Approved)
                 {
-                    entitlement.TotalUsed -= leaveTransaction.NumberOfDays;
-                    entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
-                    await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
+                    leaveTransaction.LeaveStatus = LeaveStatusConstants.Revoked;
+                    leaveTransaction.StatusChangedBy = cancelledBy;
+                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
+                    // RevokeLeave should restore used leave
+                    var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);
+                    var entitlement = leaveEntitlements.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == leaveTransaction.LeaveTypeId);
+                    if (entitlement == null)
+                    {
+                        return false;
+                    }
+                    else
+                    {
+                        entitlement.TotalUsed -= leaveTransaction.NumberOfDays;
+                        entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
+                        await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
+                    }
+
+                    AppLogger.Info($"RevokeLeave completed for LeaveTransactionId: {LeaveTransactionId}");
+                    return true;
                 }
 
-                return true;
+                return false;
             }
-
-            return false;
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error in RevokeLeave: {ex.Message}", ex);
+                throw;
+            }
         }
 
         public async Task<bool> WithdrawLeave(long LeaveTransactionId, int withdrawnBy)
         {
-            var loggedInUserId = _user.UserIdInt();
-
-            // 1. Validate the leave application exists and is pending approval.
-            LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
-            if (leaveTransaction == null)
-                return false;
-
-            // Check Permission
-            var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionSelf, new CancellationToken());
-
-            if (!canPerformActionSelf)
+            AppLogger.Info($"WithdrawLeave started for LeaveTransactionId: {LeaveTransactionId}");
+            try
             {
+                var loggedInUserId = _user.UserIdInt();
+
+                // 1. Validate the leave application exists and is pending approval.
+                LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
+                if (leaveTransaction == null)
+                    return false;
+
+                // Check Permission
+                var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionSelf, new CancellationToken());
+
+                if (!canPerformActionSelf)
+                {
+                    return false;
+                }
+
+                // 2. If the leave is not approved, withraw the leave transaction.
+                if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Pending)
+                {
+                    leaveTransaction.LeaveStatus = LeaveStatusConstants.Withdrawn;
+                    leaveTransaction.StatusChangedBy = withdrawnBy;
+                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                    AppLogger.Info($"WithdrawLeave completed for LeaveTransactionId: {LeaveTransactionId}");
+                    return true;
+                }
+
+                // TODO: 3. Notify the employee about the leave cancellation.
                 return false;
             }
-
-            // 2. If the leave is not approved, withraw the leave transaction.
-            if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Pending)
+            catch (Exception ex)
             {
-                leaveTransaction.LeaveStatus = LeaveStatusConstants.Withdrawn;
-                leaveTransaction.StatusChangedBy = withdrawnBy;
-                await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
-                return true;
+                AppLogger.Error($"Error in WithdrawLeave: {ex.Message}", ex);
+                throw;
             }
-
-            // TODO: 3. Notify the employee about the leave cancellation.
-            return false;
         }
 
         /// <inheritdoc/>
         public async Task ProcessMonthlyCreditsAsync(int year, short month, CancellationToken cancellationToken)
         {
+            AppLogger.Info($"Starting monthly leave credit processing for {month}/{year}");
             if (cancellationToken.IsCancellationRequested)
                 return;
 
             try
             {
-                AppLogger.Info($"Starting monthly leave credit processing for {month}/{year}");
-
                 // Get all active employees
                 var employees = await _userManagementService.GetUserListAsync(ct: cancellationToken);
                 if (!employees.Any())
@@ -878,6 +953,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         else
                         {
                             // Update existing entitlement
+                            entitlement.LastCreditedMonth = month;
                             entitlement.MonthAllocation += policy.MonthlyCredit ?? 0.0m;
                             entitlement.LastCreditedMonth = month;
                             entitlement.EditedBy = 1; // System user ID
@@ -904,6 +980,7 @@ namespace HRMS_Application.Services.LeaveManagement
         /// <inheritdoc/>
         public async Task ProcessMonthlyCarryForwardAsync(int year, short month, CancellationToken cancellationToken)
         {
+            AppLogger.Info($"ProcessMonthlyCarryForwardAsync started for {month}/{year}");
             if (cancellationToken.IsCancellationRequested)
                 return;
 
@@ -1008,14 +1085,14 @@ namespace HRMS_Application.Services.LeaveManagement
             }
             catch (Exception ex)
             {
-                // Log exception
-                System.Diagnostics.Debug.WriteLine($"Error in ProcessMonthlyCarryForwardAsync: {ex.Message}");
+                AppLogger.Error($"Error in ProcessMonthlyCarryForwardAsync: {ex.Message}", ex);
             }
         }
 
         /// <inheritdoc/>
         public async Task ProcessYearlyCarryForwardAsync(int year, CancellationToken cancellationToken)
         {
+            AppLogger.Info($"ProcessYearlyCarryForwardAsync started for {year}");
             if (cancellationToken.IsCancellationRequested)
                 return;
 
@@ -1113,304 +1190,326 @@ namespace HRMS_Application.Services.LeaveManagement
                         }
                     }
                 }
+
+                AppLogger.Info($"ProcessYearlyCarryForwardAsync completed for {year}");
             }
             catch (Exception ex)
             {
-                // Log exception
-                System.Diagnostics.Debug.WriteLine($"Error in ProcessYearlyCarryForwardAsync: {ex.Message}");
+                AppLogger.Error($"Error in ProcessYearlyCarryForwardAsync: {ex.Message}", ex);
             }
         }
 
-        /// <inheritdoc/>
         public async Task<LeaveDaysResponse> CalculateLeaveDays(int employeeId, int leaveTypeId, DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
         {
-            // Validations
-            if (fromDate > toDate)
-                throw new ArgumentException("FromDate cannot be later than ToDate.");
-            if (fromLeaveDayPart < LeaveDayPartConstants.FirstHalf || fromLeaveDayPart > LeaveDayPartConstants.FullDay)
-                throw new ArgumentOutOfRangeException(nameof(fromLeaveDayPart), "Invalid FromLeaveDayPart value.");
-            if (toLeaveDayPart.HasValue && (toLeaveDayPart < LeaveDayPartConstants.FirstHalf || toLeaveDayPart > LeaveDayPartConstants.FullDay))
-                throw new ArgumentOutOfRangeException(nameof(toLeaveDayPart), "Invalid ToLeaveDayPart value.");
-            if (fromDate == toDate && fromLeaveDayPart == LeaveDayPartConstants.FirstHalf && toLeaveDayPart.HasValue && toLeaveDayPart != LeaveDayPartConstants.FirstHalf && toLeaveDayPart != LeaveDayPartConstants.FullDay)
-                throw new ArgumentException("For single day leave with FromLeaveDayPart as FirstHalf, ToLeaveDayPart must be FirstHalf or FullDay.");
-
-            bool isSandwichLeave = false;
-            decimal leaveBalance = 0.0m;
-            bool isExceedingBalance = false;
-            decimal exceedingDays = 0.0m;
-
-            // Get LeaveTypeName
-            var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
-            var leaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeId == leaveTypeId) ?? new();
-
-            // Get Employee Details
-            var userList = await _userManagementService.GetUserListAsync(userId: employeeId);
-            var employeeDetails = userList.FirstOrDefault() ?? throw new Exception("Employee not found.");
-
-            // Get List of Shifts to determine weekly off days
-            var pListOfShifts = await _masterService.GetShiftsAsync(employeeDetails.CompanyId);
-            var listOfShifts = pListOfShifts?.Items.ToList() ?? [];
-
-            // Get ShiftId for WeekOff
-            var shiftWO = (listOfShifts?.FirstOrDefault(s => s.ShiftCode == "WO") ?? null)
-                ?? throw new KeyNotFoundException("WeekOff shift not defined in the system.");
-
-            // Get AssignShifts for the Employee to determine weekly off days
-            var (empShiftData, TotalCount) = await _assignShiftService.GetAssignShifts(
-                employeeId: employeeId,
-                fromDate: fromDate,
-                toDate: toDate
-            );
-
-            // Get Holidays for the Company and Branch to determine holidays
-            var holidays = await _holidayService.GetHolidays(
-                                                 employeeDetails.CompanyId,
-                                                 employeeDetails.BranchId ?? 0,
-                                                 year: fromDate.Year,
-                                                 fromDate: fromDate.ToString("yyyy-MM-dd"),
-                                                 toDate: toDate.ToString("yyyy-MM-dd")
-                                             );
-
-            // Get Leave Entitlement for the Employee
-            var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
-                empId: employeeId,
-                leaveTypeId: leaveTypeId,
-                year: (short)fromDate.Year);
-            var leaveEntitlement = leaveEntitlements.FirstOrDefault();
-
-            if (leaveEntitlement == null)
+            AppLogger.Info($"CalculateLeaveDays started for EmpId: {employeeId}, LeaveTypeId: {leaveTypeId}");
+            try
             {
-                leaveBalance = 0.0m;
-            }
+                // Validations
+                if (fromDate > toDate)
+                    throw new ArgumentException("FromDate cannot be later than ToDate.");
+                if (fromLeaveDayPart < LeaveDayPartConstants.FirstHalf || fromLeaveDayPart > LeaveDayPartConstants.FullDay)
+                    throw new ArgumentOutOfRangeException(nameof(fromLeaveDayPart), "Invalid FromLeaveDayPart value.");
+                if (toLeaveDayPart.HasValue && (toLeaveDayPart < LeaveDayPartConstants.FirstHalf || toLeaveDayPart > LeaveDayPartConstants.FullDay))
+                    throw new ArgumentOutOfRangeException(nameof(toLeaveDayPart), "Invalid ToLeaveDayPart value.");
+                if (fromDate == toDate && fromLeaveDayPart == LeaveDayPartConstants.FirstHalf && toLeaveDayPart.HasValue && toLeaveDayPart != LeaveDayPartConstants.FirstHalf && toLeaveDayPart != LeaveDayPartConstants.FullDay)
+                    throw new ArgumentException("For single day leave with FromLeaveDayPart as FirstHalf, ToLeaveDayPart must be FirstHalf or FullDay.");
 
-            // Countings
-            var weekoffDaysCount = empShiftData?.Count(s => s.ShiftId == shiftWO.ShiftId) ?? 0;
-            var holidayCount = holidays.Count(h => h.Date >= fromDate && h.Date <= toDate);
-            var excludedDays = weekoffDaysCount + holidayCount;
-            decimal totalCalendarDays = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
-            decimal totalLeaveDays = 0.0m;
+                bool isSandwichLeave = false;
+                decimal leaveBalance = 0.0m;
+                bool isExceedingBalance = false;
+                decimal exceedingDays = 0.0m;
 
-            // If leave is for a single day
-            if (fromDate == toDate)
-            {
-                if (fromLeaveDayPart == LeaveDayPartConstants.FullDay)
-                    totalLeaveDays = 1.0m;
-                else if (fromLeaveDayPart == LeaveDayPartConstants.FirstHalf || fromLeaveDayPart == LeaveDayPartConstants.SecondHalf)
-                    totalLeaveDays = 0.5m;
-            }
-            else
-            {
-                // Multiple days
-                decimal days = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
+                // Get LeaveTypeName
+                var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
+                var leaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeId == leaveTypeId) ?? new();
 
-                // Subtract excluded days
-                days -= excludedDays;
+                // Get Employee Details
+                var userList = await _userManagementService.GetUserListAsync(userId: employeeId);
+                var employeeDetails = userList.FirstOrDefault() ?? throw new Exception("Employee not found.");
 
-                // If Sandwich Leave is applicable,
-                isSandwichLeave = await IsSandwichLeave(employeeId, leaveTypeId, fromDate, toDate);
-                if (isSandwichLeave)
-                    days = totalCalendarDays;
+                // Get List of Shifts to determine weekly off days
+                var pListOfShifts = await _masterService.GetShiftsAsync(employeeDetails.CompanyId);
+                var listOfShifts = pListOfShifts?.Items.ToList() ?? [];
 
-                // Adjust for leave day parts
-                decimal firstDay = (fromLeaveDayPart == LeaveDayPartConstants.FullDay) ? 1.0m : 0.5m;
-                decimal lastDay = 1.0m;
-                if (toLeaveDayPart.HasValue)
+                // Get ShiftId for WeekOff
+                var shiftWO = (listOfShifts?.FirstOrDefault(s => s.ShiftCode == "WO") ?? null)
+                    ?? throw new KeyNotFoundException("WeekOff shift not defined in the system.");
+
+                // Get AssignShifts for the Employee to determine weekly off days
+                var (empShiftData, TotalCount) = await _assignShiftService.GetAssignShifts(
+                    employeeId: employeeId,
+                    fromDate: fromDate,
+                    toDate: toDate
+                );
+
+                // Get Holidays for the Company and Branch to determine holidays
+                var holidays = await _holidayService.GetHolidays(
+                                                     employeeDetails.CompanyId,
+                                                     employeeDetails.BranchId ?? 0,
+                                                     year: fromDate.Year,
+                                                     fromDate: fromDate.ToString("yyyy-MM-dd"),
+                                                     toDate: toDate.ToString("yyyy-MM-dd")
+                                                 );
+
+                // Get Leave Entitlement for the Employee
+                var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
+                    empId: employeeId,
+                    leaveTypeId: leaveTypeId,
+                    year: (short)fromDate.Year);
+                var leaveEntitlement = leaveEntitlements.FirstOrDefault();
+
+                if (leaveEntitlement == null)
                 {
-                    if (toLeaveDayPart.Value == LeaveDayPartConstants.FullDay)
-                        lastDay = 1.0m;
-                    else if (toLeaveDayPart.Value == LeaveDayPartConstants.FirstHalf || toLeaveDayPart.Value == LeaveDayPartConstants.SecondHalf)
-                        lastDay = 0.5m;
+                    leaveBalance = 0.0m;
                 }
-                // Subtract 2 (first and last day) and add their calculated values
-                if (days > 2)
-                    totalLeaveDays = (days - 2) + firstDay + lastDay;
+
+                // Countings
+                var weekoffDaysCount = empShiftData?.Count(s => s.ShiftId == shiftWO.ShiftId) ?? 0;
+                var holidayCount = holidays.Count(h => h.Date >= fromDate && h.Date <= toDate);
+                var excludedDays = weekoffDaysCount + holidayCount;
+                decimal totalCalendarDays = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
+                decimal totalLeaveDays = 0.0m;
+
+                // If leave is for a single day
+                if (fromDate == toDate)
+                {
+                    if (fromLeaveDayPart == LeaveDayPartConstants.FullDay)
+                        totalLeaveDays = 1.0m;
+                    else if (fromLeaveDayPart == LeaveDayPartConstants.FirstHalf || fromLeaveDayPart == LeaveDayPartConstants.SecondHalf)
+                        totalLeaveDays = 0.5m;
+                }
                 else
-                    totalLeaveDays = firstDay + lastDay;
-            }
+                {
+                    // Multiple days
+                    decimal days = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
 
-            // Fetch the leave balance once (handle null entitlement as 0 balance)
-            if (leaveEntitlement != null)
-            {
-                leaveBalance = await _leaveEntitlementService.GetLeaveBalance(leaveEntitlement);
-            }
+                    // Subtract excluded days
+                    days -= excludedDays;
 
-            // Validate that totalLeaveDays is non-negative
-            if (totalLeaveDays < 0)
-            {
-                throw new InvalidOperationException("Calculated totalLeaveDays cannot be negative. Check input parameters or day part calculations.");
-            }
+                    // If Sandwich Leave is applicable,
+                    isSandwichLeave = await IsSandwichLeave(employeeId, leaveTypeId, fromDate, toDate);
+                    if (isSandwichLeave)
+                        days = totalCalendarDays;
 
-            // Check if the requested leave days exceed the available balance
-            if (totalLeaveDays > leaveBalance)
-            {
-                isExceedingBalance = true;
-                exceedingDays = totalLeaveDays - leaveBalance;
-            }
-            else
-            {
-                isExceedingBalance = false;
-                exceedingDays = 0.0m;
-            }
+                    // Adjust for leave day parts
+                    decimal firstDay = (fromLeaveDayPart == LeaveDayPartConstants.FullDay) ? 1.0m : 0.5m;
+                    decimal lastDay = 1.0m;
+                    if (toLeaveDayPart.HasValue)
+                    {
+                        if (toLeaveDayPart.Value == LeaveDayPartConstants.FullDay)
+                            lastDay = 1.0m;
+                        else if (toLeaveDayPart.Value == LeaveDayPartConstants.FirstHalf || toLeaveDayPart.Value == LeaveDayPartConstants.SecondHalf)
+                            lastDay = 0.5m;
+                    }
+                    // Subtract 2 (first and last day) and add their calculated values
+                    if (days > 2)
+                        totalLeaveDays = (days - 2) + firstDay + lastDay;
+                    else
+                        totalLeaveDays = firstDay + lastDay;
+                }
 
-            return new LeaveDaysResponse
-            {
-                EmpId = employeeId,
-                EmployeeName = employeeDetails.UserName,
-                LeaveTypeId = leaveTypeId,
-                LeaveTypeName = leaveType?.LeaveTypeName ?? string.Empty,
-                FromDate = fromDate,
-                FromLeaveDayPart = fromLeaveDayPart,
-                FromLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(fromLeaveDayPart),
-                ToDate = toDate,
-                ToLeaveDayPart = toLeaveDayPart,
-                ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(toLeaveDayPart),
-                TotalCalendarDays = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1),
-                TotalLeaveDays = totalLeaveDays,
-                IsSandwichLeave = isSandwichLeave,
-                IsExceedingBalance = isExceedingBalance,
-                ExceedingDays = exceedingDays
+                // Fetch the leave balance once (handle null entitlement as 0 balance)
+                if (leaveEntitlement != null)
+                {
+                    leaveBalance = await _leaveEntitlementService.GetLeaveBalance(leaveEntitlement);
+                }
 
-            };
+                // Validate that totalLeaveDays is non-negative
+                if (totalLeaveDays < 0)
+                {
+                    throw new InvalidOperationException("Calculated totalLeaveDays cannot be negative. Check input parameters or day part calculations.");
+                }
+
+                // Check if the requested leave days exceed the available balance
+                if (totalLeaveDays > leaveBalance)
+                {
+                    isExceedingBalance = true;
+                    exceedingDays = totalLeaveDays - leaveBalance;
+                }
+                else
+                {
+                    isExceedingBalance = false;
+                    exceedingDays = 0.0m;
+                }
+
+                AppLogger.Info($"CalculateLeaveDays completed for EmpId: {employeeId}, LeaveTypeId: {leaveTypeId}");
+                return new LeaveDaysResponse
+                {
+                    EmpId = employeeId,
+                    EmployeeName = employeeDetails.UserName,
+                    LeaveTypeId = leaveTypeId,
+                    LeaveTypeName = leaveType?.LeaveTypeName ?? string.Empty,
+                    FromDate = fromDate,
+                    FromLeaveDayPart = fromLeaveDayPart,
+                    FromLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(fromLeaveDayPart),
+                    ToDate = toDate,
+                    ToLeaveDayPart = toLeaveDayPart,
+                    ToLeaveDayPartName = LeaveDayPartConstants.ToDisplayText(toLeaveDayPart),
+                    TotalCalendarDays = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1),
+                    TotalLeaveDays = totalLeaveDays,
+                    IsSandwichLeave = isSandwichLeave,
+                    IsExceedingBalance = isExceedingBalance,
+                    ExceedingDays = exceedingDays
+
+                };
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error in CalculateLeaveDays: {ex.Message}", ex);
+                throw;
+            }
         }
 
         /// <inheritdoc />
         public async Task<bool> IsSandwichLeave(int employeeId, int leaveTypeId, DateOnly fromDate, DateOnly toDate)
         {
-            // Step 1: Fetch employee details
-            var userList = await _userManagementService.GetUserListAsync(userId: employeeId);
-            var employeeDetails = userList.FirstOrDefault() ?? throw new Exception("Employee not found.");
-
-            // Step 2: Fetch shifts and week-off shift
-            var pListOfShifts = await _masterService.GetShiftsAsync(employeeDetails.CompanyId);
-            var listOfShifts = pListOfShifts?.Items.ToList() ?? [];
-            var shiftWO = listOfShifts.FirstOrDefault(s => s.ShiftCode == "WO")
-                ?? throw new KeyNotFoundException("WeekOff shift not defined in the system.");
-
-            // Step 3: Fetch assigned shifts for the employee in the date range
-            var (empShiftData, _) = await _assignShiftService.GetAssignShifts(
-                employeeId: employeeId,
-                fromDate: fromDate,
-                toDate: toDate
-            );
-
-            // Step 4: Fetch holidays for the company/branch in the date range
-            var holidays = await _holidayService.GetHolidays(
-                employeeDetails.CompanyId,
-                employeeDetails.BranchId ?? 0,
-                year: fromDate.Year,
-                fromDate: fromDate.ToString("yyyy-MM-dd"),
-                toDate: toDate.ToString("yyyy-MM-dd")
-            );
-
-            // Step 5: Fetch leave policy for the leave type
-            var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(
-                companyId: employeeDetails.CompanyId,
-                branchId: employeeDetails.BranchId,
-                empTypeId: employeeDetails.EmpTypeId ?? 0
-            );
-            var leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId);
-            if (leavePolicy == null || !leavePolicy.IsSandwichCheck)
-                return false;
-
-            // Step 6: Fetch all approved leaves for the employee
-            var existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(employeeId);
-
-            // Step 7: Prepare sets for quick lookup
-            var holidayDates = holidays.Select(h => h.Date).ToHashSet();
-            var weekOffDates = empShiftData?.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.ShiftDate).ToHashSet() ?? [];
-
-            // Step 8: Iterate through the leave period and check for sandwich violation
-            for (var date = fromDate; date <= toDate; date = date.AddDays(1))
+            AppLogger.Info($"IsSandwichLeave started for EmpId: {employeeId}, LeaveTypeId: {leaveTypeId}");
+            try
             {
-                // Check if this working day is covered by an approved leave (including the current leave period)
-                bool isLeaveDay = existingLeaves.Any(leave =>
-                    leave.LeaveStatus == LeaveStatusConstants.Approved &&
-                    date >= leave.FromDate && date <= leave.ToDate)
-                    || (date >= fromDate && date <= toDate);
+                // Step 1: Fetch employee details
+                var userList = await _userManagementService.GetUserListAsync(userId: employeeId);
+                var employeeDetails = userList.FirstOrDefault() ?? throw new Exception("Employee not found.");
 
-                if (!isLeaveDay)
-                    return true; // Sandwich rule violated
+                // Step 2: Fetch shifts and week-off shift
+                var pListOfShifts = await _masterService.GetShiftsAsync(employeeDetails.CompanyId);
+                var listOfShifts = pListOfShifts?.Items.ToList() ?? [];
+                var shiftWO = listOfShifts.FirstOrDefault(s => s.ShiftCode == "WO")
+                    ?? throw new KeyNotFoundException("WeekOff shift not defined in the system.");
+
+                // Step 3: Fetch assigned shifts for the employee in the date range
+                var (empShiftData, _) = await _assignShiftService.GetAssignShifts(
+                    employeeId: employeeId,
+                    fromDate: fromDate,
+                    toDate: toDate
+                );
+
+                // Step 4: Fetch holidays for the company/branch in the date range
+                var holidays = await _holidayService.GetHolidays(
+                    employeeDetails.CompanyId,
+                    employeeDetails.BranchId ?? 0,
+                    year: fromDate.Year,
+                    fromDate: fromDate.ToString("yyyy-MM-dd"),
+                    toDate: toDate.ToString("yyyy-MM-dd")
+                );
+
+                // Step 5: Fetch leave policy for the leave type
+                var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(
+                    companyId: employeeDetails.CompanyId,
+                    branchId: employeeDetails.BranchId,
+                    empTypeId: employeeDetails.EmpTypeId ?? 0
+                );
+                var leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId);
+                if (leavePolicy == null || !leavePolicy.IsSandwichCheck)
+                    return false;
+
+                // Step 6: Fetch all approved leaves for the employee
+                var existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(employeeId);
+
+                // Step 7: Prepare sets for quick lookup
+                var holidayDates = holidays.Select(h => h.Date).ToHashSet();
+                var weekOffDates = empShiftData?.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.ShiftDate).ToHashSet() ?? [];
+
+                // Step 8: Iterate through the leave period and check for sandwich violation
+                for (var date = fromDate; date <= toDate; date = date.AddDays(1))
+                {
+                    // Check if this working day is covered by an approved leave (including the current leave period)
+                    bool isLeaveDay = existingLeaves.Any(leave =>
+                        leave.LeaveStatus == LeaveStatusConstants.Approved &&
+                        date >= leave.FromDate && date <= leave.ToDate)
+                        || (date >= fromDate && date <= toDate);
+
+                    if (!isLeaveDay)
+                        return true; // Sandwich rule violated
+                }
+
+                AppLogger.Info($"IsSandwichLeave completed for EmpId: {employeeId}, LeaveTypeId: {leaveTypeId}");
+                return false;
             }
-
-            return false;
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error in IsSandwichLeave: {ex.Message}", ex);
+                throw;
+            }
         }
 
         public async Task<LeaveEntitlementDto> ValidateAndCreditCompOff(CompOffMaster compOff, CancellationToken ct)
         {
-            ArgumentNullException.ThrowIfNull(compOff);
-
-            // Fetch employee details using UserId from compOff
-            IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: compOff.UserId);
-            UserDto? employee = employeeList.FirstOrDefault() ?? throw new Exception("Employee not found.");
-
-            // Check if employee has comp off leave policy
-            IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
-            LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveShortCode == LeaveConstants.LeaveTypeCodeCompOff);
-            if (leavePolicy == null)
-                throw new ArgumentException("Compensatory Off leave policy not defined for the employee.");
-
-            // Fetch the full comp off entity
-            var compOffEntity = await _compOffRepository.GetByIdWithUserAsync(compOff.CompOffId, ct) ?? throw new InvalidOperationException("Comp-Off record not found.");
-
-            // Validate if comp off is pending
-            var pendingStatusId = await _compOffRepository.GetStatusIdByCodeAsync(AttendanceConstants.Pending, ct);
-            if (compOffEntity.StatusId != pendingStatusId)
-                return new LeaveEntitlementDto();
-
-            // Get current year's entitlement for comp off
-            var currentEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
-                empId: employee.UserId,
-                leaveTypeId: leavePolicy.LeaveTypeId,
-                year: (short)DateTime.UtcNow.Year);
-
-            var currentEntitlement = currentEntitlements.FirstOrDefault();
-
-            if (currentEntitlement != null)
+            AppLogger.Info($"ValidateAndCreditCompOff started for CompOffId: {compOff?.CompOffId}");
+            try
             {
-                // Update existing entitlement
-                currentEntitlement.TotalAllocated += 1;
-                currentEntitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(currentEntitlement);
-                currentEntitlement.EditedBy = 1; // System user ID
-                currentEntitlement.UpdatedAt = DateTime.UtcNow;
-                await _leaveEntitlementService.UpdateLeaveEntitlementAsync(currentEntitlement);
-                return currentEntitlement;
-            }
-            else
-            {
-                // Create new entitlement for comp off
-                var newEntitlement = new LeaveEntitlementDto
+                // Fetch employee details using UserId from compOff
+                IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: compOff.UserId);
+                UserDto? employee = employeeList.FirstOrDefault() ?? throw new Exception("Employee not found.");
+
+                // Check if employee has comp off leave policy
+                IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
+                LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveShortCode == LeaveConstants.LeaveTypeCodeCompOff);
+                if (leavePolicy == null)
+                    throw new ArgumentException("Compensatory Off leave policy not defined for the employee.");
+
+                // Fetch the full comp off entity
+                var compOffEntity = await _compOffRepository.GetByIdWithUserAsync(compOff.CompOffId, ct) ?? throw new InvalidOperationException("Comp-Off record not found.");
+
+                // Validate if comp off is pending
+                var pendingStatusId = await _compOffRepository.GetStatusIdByCodeAsync(AttendanceConstants.Pending, ct);
+                if (compOffEntity.StatusId != pendingStatusId)
+                    return new LeaveEntitlementDto();
+
+                // Get current year's entitlement for comp off
+                var currentEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
+                    empId: employee.UserId,
+                    leaveTypeId: leavePolicy.LeaveTypeId,
+                    year: (short)DateTime.UtcNow.Year);
+
+                var currentEntitlement = currentEntitlements.FirstOrDefault();
+
+                if (currentEntitlement != null)
                 {
-                    EmpId = employee.UserId,
-                    EmpTypeId = employee.EmpTypeId ?? 0,
-                    LeaveTypeId = leavePolicy.LeaveTypeId,
-                    Year = (short)DateTime.UtcNow.Year,
-                    TotalAllocated = 1,
-                    TotalUsed = 0.0m,
-                    Balance = 1.0m,
-                    IsExpired = false,
-                    ExpiresOn = null,
-                    IsCarryForwardExpired = null,
-                    CarryForward = null,
-                    CarryForwardExpiry = null,
-                    CreatedBy = 1, // System user ID
-                    CreatedAt = DateTime.UtcNow,
-                    IsActive = true
-                };
+                    // Update existing entitlement
+                    currentEntitlement.TotalAllocated += 1;
+                    currentEntitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(currentEntitlement);
+                    currentEntitlement.EditedBy = 1; // System user ID
+                    currentEntitlement.UpdatedAt = DateTime.UtcNow;
+                    await _leaveEntitlementService.UpdateLeaveEntitlementAsync(currentEntitlement);
+                    return currentEntitlement;
+                }
+                else
+                {
+                    // Create new entitlement for comp off
+                    var newEntitlement = new LeaveEntitlementDto
+                    {
+                        EmpId = employee.UserId,
+                        EmpTypeId = employee.EmpTypeId ?? 0,
+                        LeaveTypeId = leavePolicy.LeaveTypeId,
+                        Year = (short)DateTime.UtcNow.Year,
+                        TotalAllocated = 1,
+                        TotalUsed = 0.0m,
+                        Balance = 1.0m,
+                        IsExpired = false,
+                        ExpiresOn = null,
+                        IsCarryForwardExpired = null,
+                        CarryForward = null,
+                        CarryForwardExpiry = null,
+                        CreatedBy = 1, // System user ID
+                        CreatedAt = DateTime.UtcNow,
+                        IsActive = true
+                    };
 
-                await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlement);
-                return newEntitlement;
+                    await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlement);
+                    return newEntitlement;
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error in ValidateAndCreditCompOff: {ex.Message}", ex);
+                throw;
             }
         }
 
         public async Task<BulkLeaveActionResponse> BulkLeaveAction(List<long> LeaveTransactionIds, int status, int approvedBy)
         {
-            if (status != LeaveStatusConstants.Approved && status != LeaveStatusConstants.Rejected)
-            {
-                throw new ArgumentException("Invalid status for bulk leave action. Approve or Reject bulk action is only allowed.");
-            }
-
+            AppLogger.Info($"BulkLeaveAction started for status: {status}, approvedBy: {approvedBy}");
             var response = new BulkLeaveActionResponse();
-
             foreach (var leaveTransactionId in LeaveTransactionIds)
             {
                 try
@@ -1444,11 +1543,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     response.FailedIds.Add(leaveTransactionId);
                 }
             }
-
-            response.Success = response.ProcessedIds.Count >= 1;
-            response.Message = $"All {response.ProcessedIds.Count} leave transactions processed successfully." +
-                              $"{response.ProcessedIds.Count} processed, {response.FailedIds.Count} failed out of {LeaveTransactionIds.Count}.";
-
+            AppLogger.Info($"BulkLeaveAction completed for status: {status}, approvedBy: {approvedBy}");
             return response;
         }
     }

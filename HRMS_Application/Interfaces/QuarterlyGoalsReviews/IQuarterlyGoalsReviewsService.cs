@@ -40,6 +40,7 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
         Task CreateRatingDefinitionAsync(RatingDefinitionCreateDto dto, int userId, CancellationToken ct = default);
         Task<IEnumerable<RatingDefinitionGetDto>> GetRatingDefinitionsAsync(short? id = null, CancellationToken ct = default);
 
+        Task SubmitSignOffAsync(WorkforceSignOffCreateDto dto, int employeeUserId, CancellationToken ct);
 
         #region Goal Kra review methods interface
         Task CreateKraReviewsBulkAsync(GoalKraReviewBulkCreateDto dto, int userId, CancellationToken ct = default);
@@ -55,7 +56,12 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
     int pageNumber,
     int pageSize,
     CancellationToken ct = default);
-
+        Task ReviewQuarterlyReviewAsync(
+            int quarterlyReviewId,
+            int userId,
+            int managerUserId,
+            string action,
+            CancellationToken ct = default);
         Task AddManagerKraAndOverallReplyAsync(ManagerKraReviewBulkDto dto, int managerId, CancellationToken ct = default);
         #endregion
 
