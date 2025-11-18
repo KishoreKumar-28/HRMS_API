@@ -566,6 +566,54 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             }
         }
 
+        public async Task SubmitSignOffAsync(
+        WorkforceSignOffCreateDto dto,
+        int employeeUserId,
+        CancellationToken ct)
+        {
+            Guard.NotNull(dto, nameof(dto));
+
+            bool exists = await _repo.IsSignOffExistsAsync(dto.QuarterlyReviewId, employeeUserId, ct);
+            if (exists)
+                throw new InvalidOperationException(
+                    "You have already submitted your sign-off for this quarterly review.");
+
+            bool isCompleted = await _repo.IsQuarterlyReviewCompletedByManagerAsync(dto.QuarterlyReviewId, employeeUserId, ct);
+            if (isCompleted)
+                throw new InvalidOperationException(
+                    "The Quarterly Review has already been approved by your manager. "
+                    + "You cannot submit a sign-off comment now.");
+
+
+            var signoff = new WorkforceSignOffComment
+            {
+                QuarterlyReviewId = dto.QuarterlyReviewId,
+                UserId = employeeUserId,
+                CommentText = dto.CommentText,
+                IsActive = true,
+                CreatedBy = employeeUserId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _repo.AddSignOffAsync(signoff, ct);
+
+            await _audit.AddAsync(
+                TableConstants.WorkforceSignOffComment,
+                signoff.SignOffId.ToString(),
+                null,
+                new
+                {
+                    signoff.SignOffId,
+                    signoff.QuarterlyReviewId,
+                    signoff.UserId,
+                    signoff.CommentText
+                },
+                "Employee submitted workforce sign-off comment",
+                employeeUserId,
+                ct
+            );
+        }
+
         #region approveRemoveGoals
         public async Task ReviewGoalKraAsync(int goalId, int userId, int managerUserId, string action, CancellationToken ct = default)
         {
