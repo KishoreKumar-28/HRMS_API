@@ -1,10 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+
+namespace HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.Attendance;
-namespace HRMS_Domain.Context;
 
 public partial class HRMSDbContext : DbContext
 {
@@ -42,6 +44,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<BranchAddress> BranchAddresses { get; set; }
 
     public virtual DbSet<CandidateExperience> CandidateExperiences { get; set; }
+
+    public virtual DbSet<CandidateOfferStatus> CandidateOfferStatuses { get; set; }
 
     public virtual DbSet<CandidateScreening> CandidateScreenings { get; set; }
 
@@ -265,6 +269,7 @@ public partial class HRMSDbContext : DbContext
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AttendanceSummaryDto>(entity =>
         {
             entity.HasNoKey();
@@ -274,7 +279,6 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -724,6 +728,31 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.CandidateId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_candidate");
+        });
+
+        modelBuilder.Entity<CandidateOfferStatus>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("CandidateOfferStatus_pkey");
+
+            entity.ToTable("CandidateOfferStatus");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.CandidateOfferStatuses)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_branch");
+
+            entity.HasOne(d => d.Candidate).WithMany(p => p.CandidateOfferStatuses)
+                .HasForeignKey(d => d.CandidateId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_candidate");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.CandidateOfferStatuses)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_company");
         });
 
         modelBuilder.Entity<CandidateScreening>(entity =>

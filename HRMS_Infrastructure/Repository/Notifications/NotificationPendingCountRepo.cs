@@ -24,7 +24,7 @@ namespace HRMS_Infrastructure.Repository.Notifications
                 .Select(ars => ars.StatusId)
                 .FirstOrDefaultAsync(cancellationToken);
             var count =await _hRMSDbContext.AttendanceRegularizations
-                .Where(ar => ar.ReviewerUserId == reportingToId && ar.StatusId == statusId && ar.IsRead==false)
+                .Where(ar => ar.ReviewerUserId == reportingToId && ar.StatusId == statusId && ar.IsRead== false && ar.IsActive == true)
                 .CountAsync(cancellationToken);
            return count;
         }
@@ -36,10 +36,25 @@ namespace HRMS_Infrastructure.Repository.Notifications
                 .Select(ars => ars.StatusId)
                 .FirstOrDefaultAsync(cancellationToken);
             var count = await _hRMSDbContext.CompOffMasters
-                .Where(ar => ar.ApprovedBy == reportingToId && ar.StatusId == statusId && ar.IsRead == false)
+                .Where(ar => ar.ApprovedBy == reportingToId && ar.StatusId == statusId && ar.IsRead == false && ar.IsActive==true)
                 .CountAsync(cancellationToken);
             return count;
         }
+        public async Task<int> GetPendingLeaveApproveCount(int reportingToId, CancellationToken cancellationToken = default)
+        {
+   
+            var count = await _hRMSDbContext.LeaveTransactions
+                .Where(ar => ar.StatusChangedBy == reportingToId && ar.LeaveStatus == LeaveStatusConstants.Pending && ar.IsRead == false && ar.IsActive==true)
+                .CountAsync(cancellationToken);
+            return count;
+        }
+        public async Task<int> GetPendingWFHCount(int reportingToId, CancellationToken cancellationToken = default)
+        {
 
+            var count = await _hRMSDbContext.WfhTransactions
+                .Where(ar => ar.StatusChangedBy == reportingToId && ar.Status == LeaveStatusConstants.Pending && ar.IsRead == false && ar.IsActive == true)
+                .CountAsync(cancellationToken);
+            return count;
+        }
     }
 }
