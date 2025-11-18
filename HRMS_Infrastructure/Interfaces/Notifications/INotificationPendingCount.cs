@@ -10,5 +10,7 @@ namespace HRMS_Infrastructure.Interfaces.Notifications
     {
         Task<int> GetPendingAttendanceRegularizationCount(int reportingToId, CancellationToken cancellationToken = default);
         Task<int> GetPendingCompOffCount(int reportingToId, CancellationToken cancellationToken = default);
+        Task<int> GetPendingLeaveApproveCount(int reportingToId, CancellationToken cancellationToken = default);
+        Task<int> GetPendingWFHCount(int reportingToId, CancellationToken cancellationToken = default);
     }
 }
