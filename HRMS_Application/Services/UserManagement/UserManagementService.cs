@@ -369,7 +369,9 @@ namespace HRMS_Application.Services.UserManagement
                 Gender = u.Gender,
                 FirstLogin=u.FirstLogin,
                 PersonalEmail=u.PersonalEmail,
-                GradeId = u.GradeId
+                GradeId = u.GradeId,
+                GradeCode = u.Grade?.GradeCode,
+                GradeName = u.Grade?.GradeName
             });
 
             return result;
@@ -730,7 +732,9 @@ namespace HRMS_Application.Services.UserManagement
 
                 PersonalEmail=u.PersonalEmail,
                 FirstLogin=u.FirstLogin,
-                GradeId = u.GradeId
+                GradeId = u.GradeId,
+                GradeCode = u.Grade?.GradeCode,
+                GradeName = u.Grade?.GradeName
             });
 
             return new PagedResult<UserDto>
@@ -841,7 +845,9 @@ namespace HRMS_Application.Services.UserManagement
 
                 PersonalEmail = u.PersonalEmail,
                 FirstLogin = u.FirstLogin,
-                GradeId = u.GradeId
+                GradeId = u.GradeId,
+                GradeCode = u.Grade?.GradeCode,
+                GradeName = u.Grade?.GradeName
             });
 
             return result;
@@ -1664,7 +1670,9 @@ namespace HRMS_Application.Services.UserManagement
                     ReportingTo = user.ReportingTo,
                     FirstLogin=user.FirstLogin,
                     PersonalEmail=user.PersonalEmail,
-                    GradeId = user.GradeId
+                    GradeId = user.GradeId,
+                    GradeCode = user.Grade?.GradeCode, 
+                    GradeName = user.Grade?.GradeName
                 };
             }
 
