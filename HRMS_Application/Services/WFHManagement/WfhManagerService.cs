@@ -60,6 +60,11 @@ namespace HRMS_Application.Services.WFHManagement
             {
                 ArgumentNullException.ThrowIfNull(applyWfhRequest, nameof(applyWfhRequest));
 
+                var defaultTransactionStatus = LeaveStatusConstants.Pending;
+
+                var employeeDetails = (await _userManagementService.GetUserListAsync(userId: applyWfhRequest.EmpId)).FirstOrDefault();
+                if (employeeDetails == null) return LeaveValidationResult.Invalid("Employee not found.");
+
                 // Basic sanity for days
                 if (applyWfhRequest.NumberOfDays <= 0)
                     return LeaveValidationResult.Invalid("Number of days must be greater than zero.");
@@ -79,6 +84,18 @@ namespace HRMS_Application.Services.WFHManagement
                     uploadedDocumentUrl = await _wfhTransactionService.UploadWFHDocumentAsync(applyWfhRequest.WfhReasonDocument, applyWfhRequest.EmpId);
                 }
 
+                var wfhPolicies = await _wfhPolicyService.GetWfhPolicyAsync(employeeDetails.CompanyId, 0);
+                var wfhPolicy = wfhPolicies?.FirstOrDefault();
+                if (wfhPolicy == null || !wfhPolicy.IsActive)
+                {
+                    return LeaveValidationResult.Invalid("No active work from home policy found");
+                }
+
+                if(!wfhPolicy.RequiresManagerApproval)
+                {
+                    defaultTransactionStatus = LeaveStatusConstants.Approved;
+                }
+
                 var wfhTransaction = new WfhTransactionDto
                 {
                     EmpId = applyWfhRequest.EmpId,
@@ -87,7 +104,7 @@ namespace HRMS_Application.Services.WFHManagement
                     NumberOfDays = applyWfhRequest.NumberOfDays,
                     WfhReason = applyWfhRequest.WfhReason,
                     Remarks = applyWfhRequest.Remarks,
-                    Status = LeaveStatusConstants.Pending,
+                    Status = defaultTransactionStatus,
                     IsMedical = applyWfhRequest.IsMedical,
                     WfhReasonDocument = uploadedDocumentUrl,
                     EmergencyContact = applyWfhRequest.EmergencyContact,
@@ -99,10 +116,6 @@ namespace HRMS_Application.Services.WFHManagement
                 await _wfhTransactionService.CreateWFHTransactionAsync(wfhTransaction);
 
                 // Notify Reporting Manager
-                // Get employee details
-                var employeeDetails = (await _userManagementService.GetUserListAsync(userId: wfhTransaction.EmpId)).FirstOrDefault();
-                if (employeeDetails == null) return LeaveValidationResult.Invalid("Employee not found.");
-
                 // Get manager details
                 var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
                 if (managerDetails == null) return LeaveValidationResult.Invalid("Manager not found.");
@@ -262,13 +275,6 @@ namespace HRMS_Application.Services.WFHManagement
 
                 if (hasOverlap)
                     return LeaveValidationResult.Invalid("The dates overlap with existing work from home requests.");
-
-                // Work from home only for Full-Time employees
-                if (!string.IsNullOrWhiteSpace(employee.EmpTypeName) &&
-                    !employee.EmpTypeName.Equals("Full Time", StringComparison.OrdinalIgnoreCase))
-                {
-                    return LeaveValidationResult.Invalid("Work from home is only applicable for Full-Time employees.");
-                }
 
                 // Calculate expected days (inclusive)
                 decimal expectedDays = (decimal)((endDate.ToDateTime(TimeOnly.MinValue) - startDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
