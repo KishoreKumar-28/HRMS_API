@@ -11,6 +11,7 @@ namespace HRMS_Application.Services.Permissions
     /// Service layer for managing Permissions and Role-Permission assignments.
     /// Handles business rules, audit logging, and delegates DB operations to repository layer.
     /// </summary>
+    [Obsolete("This service is deprecated and will be removed in future versions. Please use the new PermissionV2Service instead.")]
     public sealed class PermissionService : IPermissionService
     {
         private readonly IPermissionRepository _repo;
