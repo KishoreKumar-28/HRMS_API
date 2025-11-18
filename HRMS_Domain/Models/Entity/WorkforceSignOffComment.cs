@@ -7,10 +7,6 @@ public partial class WorkforceSignOffComment
 {
     public long SignOffId { get; set; }
 
-    public int GoalId { get; set; }
-
-    public long? ParentSignOffId { get; set; }
-
     public int UserId { get; set; }
 
     public string CommentText { get; set; } = null!;
@@ -25,11 +21,9 @@ public partial class WorkforceSignOffComment
 
     public DateTime? EditedAt { get; set; }
 
-    public virtual QuarterlyGoal Goal { get; set; } = null!;
+    public int QuarterlyReviewId { get; set; }
 
-    public virtual ICollection<WorkforceSignOffComment> InverseParentSignOff { get; set; } = new List<WorkforceSignOffComment>();
-
-    public virtual WorkforceSignOffComment? ParentSignOff { get; set; }
+    public virtual QuarterlyReview QuarterlyReview { get; set; } = null!;
 
     public virtual User User { get; set; } = null!;
 }

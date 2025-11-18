@@ -97,6 +97,8 @@ public partial class Company
 
     public virtual ICollection<Team> Teams { get; set; } = new List<Team>();
 
+    public virtual ICollection<TempUser> TempUsers { get; set; } = new List<TempUser>();
+
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 
     public virtual ICollection<WfhPolicy> WfhPolicies { get; set; } = new List<WfhPolicy>();

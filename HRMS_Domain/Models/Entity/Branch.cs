@@ -75,5 +75,7 @@ public partial class Branch
 
     public virtual ICollection<ShiftChangeRequest> ShiftChangeRequests { get; set; } = new List<ShiftChangeRequest>();
 
+    public virtual ICollection<TempUser> TempUsers { get; set; } = new List<TempUser>();
+
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 }
