@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Interfaces.Permissions
 {
+    [Obsolete("This interface is deprecated and will be removed in future versions. Please use the new IPermissionV2Repository instead.")]
     public interface IPermissionRepository
     {
         Task<List<Permission>> GetPermissionsAsync(CancellationToken ct);
