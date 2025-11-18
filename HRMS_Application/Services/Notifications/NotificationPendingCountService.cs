@@ -17,11 +17,13 @@ namespace HRMS_Application.Services.Notifications
             _notificationPendingCount = notificationPendingCount;
         }
 
-        public async Task<NotificationPendingCountDto> GetPendingAttendanceRegularizationCount(int reportingToId, CancellationToken cancellationToken = default)
+        public async Task<NotificationPendingCountDto> GetNotificationPendingCount(int reportingToId, CancellationToken cancellationToken = default)
         {
             int regularizeCount= await _notificationPendingCount.GetPendingAttendanceRegularizationCount(reportingToId, cancellationToken);
+            int compOffCount= await _notificationPendingCount.GetPendingCompOffCount(reportingToId, cancellationToken);
             NotificationPendingCountDto dto = new NotificationPendingCountDto();
             dto.AttendanceRegularizationPendingCount= regularizeCount;
+            dto.CompOffPendingCount= compOffCount;
             return dto;
         }
     }
