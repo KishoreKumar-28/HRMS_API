@@ -411,7 +411,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IBiometricRepository, BiometricRepository>();
             services.AddScoped<IPermissionV2Repository, PermissionV2Repository>();
             services.AddScoped<IPermissionV2Service, PermissionV2Service>();
-
+            services.AddScoped<IPermissionModuleRepository, PermissionModuleRepository>();
+            services.AddScoped<IPermissionModuleService, PermissionModuleService>();
 
             return services;
         }
