@@ -1,9 +1,9 @@
-﻿using HRMS_Domain.Models.DTOs.Attendance;
+﻿using System;
+using System.Collections.Generic;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using HRMS_Domain.Models.DTOs.Attendance;
-using HRMS_Domain.Models.DTOs.UserManagement;
+
 namespace HRMS_Domain.Context;
 
 public partial class HRMSDbContext : DbContext
@@ -13,6 +13,7 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -42,6 +43,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<BranchAddress> BranchAddresses { get; set; }
 
     public virtual DbSet<CandidateExperience> CandidateExperiences { get; set; }
+
+    public virtual DbSet<CandidateOfferStatus> CandidateOfferStatuses { get; set; }
 
     public virtual DbSet<CandidateScreening> CandidateScreenings { get; set; }
 
@@ -247,6 +250,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Team> Teams { get; set; }
 
+    public virtual DbSet<TempUser> TempUsers { get; set; }
+
     public virtual DbSet<User> Users { get; set; }
 
     public virtual DbSet<UserDevice> UserDevices { get; set; }
@@ -262,20 +267,9 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<WfhTransaction> WfhTransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
-        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -298,18 +292,6 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
-        });
-
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-
-        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
-        modelBuilder.Entity<LateEarlyReportDto>(entity =>
-        {
-            entity.HasNoKey();
         });
 
         modelBuilder.Entity<ApproveCheckList>(entity =>
@@ -737,6 +719,31 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.CandidateId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_candidate");
+        });
+
+        modelBuilder.Entity<CandidateOfferStatus>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("CandidateOfferStatus_pkey");
+
+            entity.ToTable("CandidateOfferStatus");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.CandidateOfferStatuses)
+                .HasForeignKey(d => d.BranchId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_branch");
+
+            entity.HasOne(d => d.Candidate).WithMany(p => p.CandidateOfferStatuses)
+                .HasForeignKey(d => d.CandidateId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_candidate");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.CandidateOfferStatuses)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_company");
         });
 
         modelBuilder.Entity<CandidateScreening>(entity =>
@@ -3929,6 +3936,42 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_role_editedby");
         });
 
+        modelBuilder.Entity<TempUser>(entity =>
+        {
+            entity.HasKey(e => e.TempUserId).HasName("TempUsers_pkey");
+
+            entity.HasIndex(e => e.EmployeeCode, "TempUsers_EmployeeCode_key").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.Email).HasMaxLength(150);
+            entity.Property(e => e.EmployeeCode).HasMaxLength(50);
+            entity.Property(e => e.FirstLogin).HasDefaultValue(true);
+            entity.Property(e => e.Gender)
+                .HasMaxLength(20)
+                .HasDefaultValueSql("'N/A'::character varying");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsConfirmed).HasDefaultValue(false);
+            entity.Property(e => e.IsProbation).HasDefaultValue(true);
+            entity.Property(e => e.UserName).HasMaxLength(150);
+
+            entity.HasOne(d => d.Branch).WithMany(p => p.TempUsers)
+                .HasForeignKey(d => d.BranchId)
+                .HasConstraintName("fk_tempuser_branch");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.TempUsers)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_tempuser_company");
+
+            entity.HasOne(d => d.Department).WithMany(p => p.TempUsers)
+                .HasForeignKey(d => d.DepartmentId)
+                .HasConstraintName("fk_tempuser_department");
+
+            entity.HasOne(d => d.EmpType).WithMany(p => p.TempUsers)
+                .HasForeignKey(d => d.EmpTypeId)
+                .HasConstraintName("fk_tempuser_emptype");
+        });
+
         modelBuilder.Entity<User>(entity =>
         {
             entity.HasKey(e => e.UserId).HasName("Users_pkey");
@@ -3995,6 +4038,11 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EmpType).WithMany(p => p.Users)
                 .HasForeignKey(d => d.EmpTypeId)
                 .HasConstraintName("fk_users_emptype");
+
+            entity.HasOne(d => d.Grade).WithMany(p => p.Users)
+                .HasForeignKey(d => d.GradeId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_users_grade");
 
             entity.HasOne(d => d.ReportingToNavigation).WithMany(p => p.InverseReportingToNavigation)
                 .HasForeignKey(d => d.ReportingTo)
@@ -4161,25 +4209,22 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
 
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
             entity.HasKey(e => e.SignOffId).HasName("WorkforceSignOffComment_pkey");
 
             entity.ToTable("WorkforceSignOffComment");
 
-            entity.HasIndex(e => e.GoalId, "idx_signoff_goal");
+            entity.HasIndex(e => e.QuarterlyReviewId, "idx_signoff_quarterly");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
-            entity.HasOne(d => d.Goal).WithMany(p => p.WorkforceSignOffComments)
-                .HasForeignKey(d => d.GoalId)
-                .HasConstraintName("fk_signoff_goal");
-
-            entity.HasOne(d => d.ParentSignOff).WithMany(p => p.InverseParentSignOff)
-                .HasForeignKey(d => d.ParentSignOffId)
-                .OnDelete(DeleteBehavior.Cascade)
-                .HasConstraintName("fk_signoff_parent");
+            entity.HasOne(d => d.QuarterlyReview).WithMany(p => p.WorkforceSignOffComments)
+                .HasForeignKey(d => d.QuarterlyReviewId)
+                .HasConstraintName("fk_signoff_quarter");
 
             entity.HasOne(d => d.User).WithMany(p => p.WorkforceSignOffComments)
                 .HasForeignKey(d => d.UserId)

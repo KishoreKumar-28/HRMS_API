@@ -148,7 +148,13 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
                     IsActive = true
                 };
 
-                var newValue = JsonSerializer.Serialize(placeholderAchievement);
+                var newValue = new
+                {
+                    placeholderAchievement.AchievementApplicable,
+                    placeholderAchievement.UserId,
+                    placeholderAchievement.CreatedBy
+                };
+
                 var auditId = await _audit.AddAsync(
                     TableConstants.EmployeeAchievement,
                     placeholderAchievement.AchievementId.ToString(),
@@ -173,9 +179,16 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
                 throw new Exception("Existing Achievement not found");
 
 
-            var oldValueJson = JsonSerializer.Serialize(existingAchievement);
+            var oldValueJson = new
+            {
+                existingAchievement.Achievement,
+                existingAchievement.AchievementTypeId,
+                existingAchievement.Notes,
+                existingAchievement.AchievementApplicable,
+                existingAchievement.UserId
+            };
 
-            
+
             existingAchievement.AchievementApplicable = dto.AchievementApplicable;
 
             if (!string.IsNullOrWhiteSpace(dto.Achievement))
@@ -189,7 +202,16 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
             existingAchievement.UserId = dto.UserId;
             existingAchievement.EditedAt = DateTime.UtcNow;
 
-            var newValueJson = JsonSerializer.Serialize(existingAchievement);
+            var newValueJson = new
+            {
+                existingAchievement.Achievement,
+                existingAchievement.AchievementTypeId,
+                existingAchievement.Notes,
+                existingAchievement.AchievementApplicable,
+                existingAchievement.UserId,
+                existingAchievement.EditedBy,
+                existingAchievement.EditedAt
+            };
 
             var auditLog = await _audit.AddAsync(TableConstants.EmployeeAchievement, existingAchievement.AchievementId.ToString(), oldValueJson, newValueJson, dto.ReasonToEdit ?? "Employee Achievement Updated", userId);
             existingAchievement.ReasonId = auditLog;

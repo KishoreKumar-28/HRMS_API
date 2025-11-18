@@ -22,11 +22,38 @@ namespace HRMS_Infrastructure.Repository.Notifications
             int statusId = await _hRMSDbContext.AttendanceStatusMasters
                 .Where(ars => ars.StatusCode == AttendanceConstants.Pending)
                 .Select(ars => ars.StatusId)
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(cancellationToken);
             var count =await _hRMSDbContext.AttendanceRegularizations
-                .Where(ar => ar.ReviewerUserId == reportingToId && ar.StatusId == statusId && ar.IsRead==false)
-                .CountAsync();
+                .Where(ar => ar.ReviewerUserId == reportingToId && ar.StatusId == statusId && ar.IsRead== false && ar.IsActive == true)
+                .CountAsync(cancellationToken);
            return count;
+        }
+
+        public async Task<int> GetPendingCompOffCount(int reportingToId, CancellationToken cancellationToken = default)
+        {
+            int statusId = await _hRMSDbContext.AttendanceStatusMasters
+                .Where(ars => ars.StatusCode == AttendanceConstants.Pending)
+                .Select(ars => ars.StatusId)
+                .FirstOrDefaultAsync(cancellationToken);
+            var count = await _hRMSDbContext.CompOffMasters.Include(co=>co.User)
+                .Where(ar => ar.User.ReportingTo == reportingToId && ar.StatusId == statusId && ar.IsRead == false && ar.IsActive==true)
+                .CountAsync(cancellationToken);
+            return count;
+        }
+        public async Task<int> GetPendingLeaveApproveCount(int reportingToId, CancellationToken cancellationToken = default)
+        {
+   
+            var count = await _hRMSDbContext.LeaveTransactions.Include(lt=>lt.Emp)
+                .Where(ar => ar.Emp.ReportingTo == reportingToId && ar.LeaveStatus == LeaveStatusConstants.Pending && ar.IsRead == false && ar.IsActive==true)
+                .CountAsync(cancellationToken);
+            return count;
+        }
+        public async Task<int> GetPendingWFHCount(int reportingToId, CancellationToken cancellationToken = default)
+        {      
+            var count = await _hRMSDbContext.WfhTransactions.Include(wt=>wt.Emp)
+                .Where(ar => ar.Emp.ReportingTo == reportingToId && ar.Status == LeaveStatusConstants.Pending && ar.IsRead == false && ar.IsActive == true)
+                .CountAsync(cancellationToken);
+            return count;
         }
     }
 }

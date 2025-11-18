@@ -65,6 +65,8 @@ public partial class User
 
     public bool? FirstLogin { get; set; }
 
+    public long? GradeId { get; set; }
+
     public virtual ICollection<AchievementType> AchievementTypeCreatedByNavigations { get; set; } = new List<AchievementType>();
 
     public virtual ICollection<AchievementType> AchievementTypeEditedByNavigations { get; set; } = new List<AchievementType>();
@@ -300,6 +302,8 @@ public partial class User
     public virtual ICollection<GoalKrareviewComment> GoalKrareviewComments { get; set; } = new List<GoalKrareviewComment>();
 
     public virtual ICollection<GoalKrareview> GoalKrareviews { get; set; } = new List<GoalKrareview>();
+
+    public virtual EmployeeGrade? Grade { get; set; }
 
     public virtual ICollection<Holiday> HolidayCreatedByNavigations { get; set; } = new List<Holiday>();
 

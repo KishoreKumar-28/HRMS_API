@@ -113,6 +113,21 @@
         /// </summary>
         public int? NonBillableResources { get; set; } = null;
 
+        /// <summary>
+        /// Gets or sets the number of active clients.
+        /// </summary>
+        public int? ActiveClients { get; set; } = null;
+
+        /// <summary>
+        /// Gets or sets the number of active projects.
+        /// </summary>
+        public int? ActiveProjects { get; set; } = null;
+
+        /// <summary>
+        /// Gets or sets the number of resources in projects.
+        /// </summary>
+        public int? ResourcesInProjects { get; set; } = null;
+
         #endregion CEO
     }
 
