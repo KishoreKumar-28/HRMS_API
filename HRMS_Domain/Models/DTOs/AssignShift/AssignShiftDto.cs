@@ -50,19 +50,38 @@ public class UpdateAssignShiftDto
 }
 
 
+//public class AssignShiftResponseDto
+//{
+//    public int AssignShiftId { get; set; }
+//    public int UserId { get; set; }
+//    public short ShiftId { get; set; }
+//    public DateOnly ShiftDate { get; set; }
+//    public string? ShiftName { get; set; }
+//    public string? EmployeeCode { get; set; }
+//    public string? EmployeeName { get; set; }
+//    public decimal? StartTime { get; set; }
+//    public decimal? EndTime { get; set; }
+//}
 public class AssignShiftResponseDto
 {
-    public int AssignShiftId { get; set; }
-    public int UserId { get; set; }
-    public short ShiftId { get; set; }
-    public DateOnly ShiftDate { get; set; }
-    public string? ShiftName { get; set; }
-    public string? EmployeeCode { get; set; }
-    public string? EmployeeName { get; set; }
-    public decimal? StartTime { get; set; }
-    public decimal? EndTime { get; set; }
+    public int EmployeeId { get; set; }
+    public string EmployeeCode { get; set; } = string.Empty;
+    public string EmployeeName { get; set; } = string.Empty;
+    //public short ShiftId { get; set; }
+    //public DateOnly ShiftDate { get; set; }
+
+    public List<AssignShiftDetailsDto> Shifts { get; set; } = new();
 }
 
+public class AssignShiftDetailsDto
+{
+    public DateOnly ShiftDate { get; set; }
+    public string Day => ShiftDate.DayOfWeek.ToString();
+    public short ShiftId { get; set; }
+    public string ShiftName { get; set; } = string.Empty;
+    public TimeOnly? ShiftStart { get; set; }
+    public TimeOnly? ShiftEnd { get; set; }
+}
 
 
 public class AssignShiftListResponse
