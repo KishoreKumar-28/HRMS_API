@@ -578,6 +578,13 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 throw new InvalidOperationException(
                     "You have already submitted your sign-off for this quarterly review.");
 
+            bool isCompleted = await _repo.IsQuarterlyReviewCompletedByManagerAsync(dto.QuarterlyReviewId, employeeUserId, ct);
+            if (isCompleted)
+                throw new InvalidOperationException(
+                    "The Quarterly Review has already been approved by your manager. "
+                    + "You cannot submit a sign-off comment now.");
+
+
             var signoff = new WorkforceSignOffComment
             {
                 QuarterlyReviewId = dto.QuarterlyReviewId,

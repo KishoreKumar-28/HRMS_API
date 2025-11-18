@@ -381,6 +381,23 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                             && x.IsActive == true, ct);
         }
 
+        public async Task<bool> IsQuarterlyReviewCompletedByManagerAsync(int quarterlyReviewId, int userId, CancellationToken ct)
+        {
+            var completedStatus = await _context.Statuses
+                .Where(s => s.StatusAction == "Completed")
+                .Select(s => s.StatusId)
+                .FirstOrDefaultAsync(ct);
+
+            if (completedStatus == 0)
+                return false;
+
+            return await _context.GoalKrareviews
+                .AnyAsync(r => r.QuarterlyReviewId == quarterlyReviewId
+                            && r.ReviewerId == userId
+                            && r.StatusId == completedStatus
+                            && r.IsActive == true, ct);
+        }
+
 
         #region Quaters1to4
 
