@@ -96,6 +96,7 @@ namespace HRMS_Application.Services.UserManagement
             if (dto.DesignationId <= 0) mustBeGreaterThanZero.Add(nameof(dto.DesignationId));
             if (dto.ReportingTo <= 0) mustBeGreaterThanZero.Add(nameof(dto.ReportingTo));
             if (dto.EmpTypeId <= 0) mustBeGreaterThanZero.Add(nameof(dto.EmpTypeId));
+            if(dto.GradeId <= 0) mustBeGreaterThanZero.Add(nameof(dto.GradeId));
             // Guid non-empty validation
             
 
@@ -367,7 +368,8 @@ namespace HRMS_Application.Services.UserManagement
                 EmpTypeName = u.EmpType?.EmpTypeName,
                 Gender = u.Gender,
                 FirstLogin=u.FirstLogin,
-                PersonalEmail=u.PersonalEmail
+                PersonalEmail=u.PersonalEmail,
+                GradeId = u.GradeId
             });
 
             return result;
@@ -461,6 +463,7 @@ namespace HRMS_Application.Services.UserManagement
                 Gender = !string.IsNullOrWhiteSpace(dto.Gender) ? dto.Gender : "N/A",
                 FirstLogin = true,
                 PersonalEmail = dto.PersonalEmail,
+                GradeId = dto.GradeId
             };
 
             var userId = await _userManagement.AddAsync(user, ct);
@@ -576,7 +579,8 @@ namespace HRMS_Application.Services.UserManagement
             user.ConfirmedDate = (dto.IsConfirmed == true && dto.ConfirmedDate.HasValue) ? dto.ConfirmedDate : null;
             user.Gender = !string.IsNullOrWhiteSpace(dto.Gender) ? dto.Gender : "N/A";
             user.PersonalEmail = dto.PersonalEmail;
-  
+            user.GradeId = dto.GradeId;
+
 
             await _userManagement.UpdateAsync(user, ct);
 
@@ -725,7 +729,8 @@ namespace HRMS_Application.Services.UserManagement
                 Gender = u.Gender,
 
                 PersonalEmail=u.PersonalEmail,
-                FirstLogin=u.FirstLogin
+                FirstLogin=u.FirstLogin,
+                GradeId = u.GradeId
             });
 
             return new PagedResult<UserDto>
@@ -835,7 +840,8 @@ namespace HRMS_Application.Services.UserManagement
                 Gender = u.Gender,
 
                 PersonalEmail = u.PersonalEmail,
-                FirstLogin = u.FirstLogin
+                FirstLogin = u.FirstLogin,
+                GradeId = u.GradeId
             });
 
             return result;
@@ -1657,7 +1663,8 @@ namespace HRMS_Application.Services.UserManagement
                     ProfileImage = user.ProfileImage,
                     ReportingTo = user.ReportingTo,
                     FirstLogin=user.FirstLogin,
-                    PersonalEmail=user.PersonalEmail
+                    PersonalEmail=user.PersonalEmail,
+                    GradeId = user.GradeId
                 };
             }
 
