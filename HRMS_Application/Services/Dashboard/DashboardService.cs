@@ -1,5 +1,7 @@
 ﻿using HRMS_Application.Interfaces.Dashboard;
+using HRMS_Application.Interfaces.IIntervals;
 using HRMS_Domain.Models.DTOs.Dashboard;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.Dashboard;
 
@@ -8,10 +10,12 @@ namespace HRMS_Application.Services.Dashboard
     public class DashboardService : IDashboardService
     {
         private readonly IDashboardRepository _dashboardRepository;
+        private readonly IIntervalsService _intervalsService;
 
-        public DashboardService(IDashboardRepository dashboardRepository)
+        public DashboardService(IDashboardRepository dashboardRepository, IIntervalsService intervalsService)
         {
             _dashboardRepository = dashboardRepository;
+            _intervalsService = intervalsService;
         }
 
         /// <inheritdoc />
@@ -27,6 +31,7 @@ namespace HRMS_Application.Services.Dashboard
             var companyId = user.CompanyId();
             var isCeo = user.Roles.Contains("CEO");
             int? yearFilter = year > 0 ? year : null;
+            var branchId = (short)user.BranchId();
 
             var summary = await _dashboardRepository.GetSummaryAsync(companyId, ct, yearFilter);
             var genderDistribution = await _dashboardRepository.GetGenderDistributionAsync(companyId, ct, yearFilter);
@@ -39,6 +44,14 @@ namespace HRMS_Application.Services.Dashboard
                 ? await _dashboardRepository.GetMonthlyBillableVsNonBillablesAsync(companyId, ct, yearFilter)
                 : null;
 
+            var myintervalsData = await _intervalsService.GetDashboardSummaryAsync(companyId, branchId, ct);
+
+            summary.ActiveProjects = myintervalsData.ActiveProjects;
+            summary.ActiveClients = myintervalsData.ActiveClients;
+            summary.BillableResources = myintervalsData.BillableUsers;
+            summary.NonBillableResources = myintervalsData.NonBillableUsers;
+            summary.ResourcesInProjects = myintervalsData.BillableCount + myintervalsData.NonBillableCount;
+
             if (!isCeo)
             {
                 summary.TotalMrf = null;
@@ -46,6 +59,10 @@ namespace HRMS_Application.Services.Dashboard
                 summary.MrfClosed = null;
                 summary.BillableResources = null;
                 summary.NonBillableResources = null;
+                summary.ResourcesInProjects = null;
+                summary.ActiveProjects= null;
+                summary.ActiveClients= null;
+
             }
 
             return new DashboardResponseDto
@@ -66,13 +83,14 @@ namespace HRMS_Application.Services.Dashboard
         {
             var companyId = user.CompanyId();
             var isCeo = user.Roles.Contains("CEO");
-            
-            var currentData = await BuildDashboardResponse(companyId, filter.RequestedYear, isCeo, ct);
+            var branchId = (short)user.BranchId();
+
+            var currentData = await BuildDashboardResponse(companyId, filter.RequestedYear, isCeo, branchId, ct);
             DashboardResponseDto? comparisonData = null;
             
             if (filter.CompareWithYear.HasValue)
             {
-                comparisonData = await BuildDashboardResponse(companyId, filter.CompareWithYear.Value, isCeo, ct);
+                comparisonData = await BuildDashboardResponse(companyId, filter.CompareWithYear.Value, isCeo, branchId, ct);
             }
 
             return new YearlyDashboardComparisonDto
@@ -93,11 +111,12 @@ namespace HRMS_Application.Services.Dashboard
         /// <param name="ct">A cancellation token that can be used to cancel the asynchronous operation.</param>
         /// <param name="year">The year for which dashboard data is requested. Specify a value greater than zero to filter by year;
         /// otherwise, all available data is included.</param>
+        /// <param name="branchId">The unique identifier of the branch for which the dashboard data is retrieved.</param>
         /// <param name="isCeo">Indicates whether the requesting user has CEO-level access. If <see langword="true"/>, additional executive
         /// data is included in the response.</param>
         /// <returns>A <see cref="DashboardResponseDto"/> containing summary statistics and analytical data for the specified
         /// company and year.</returns>
-        private async Task<DashboardResponseDto> BuildDashboardResponse(Guid companyId, int year, bool isCeo, CancellationToken ct)
+        private async Task<DashboardResponseDto> BuildDashboardResponse(Guid companyId, int year, bool isCeo, short branchId, CancellationToken ct)
         {
             int? yearFilter = year > 0 ? year : null;
             
@@ -111,7 +130,15 @@ namespace HRMS_Application.Services.Dashboard
             var monthlyBillableVsNonBillable = isCeo
                 ? await _dashboardRepository.GetMonthlyBillableVsNonBillablesAsync(companyId, ct, yearFilter)
                 : null;
-           
+
+            var myintervalsData = await _intervalsService.GetDashboardSummaryAsync(companyId, branchId, ct);
+
+            summary.ActiveProjects = myintervalsData.ActiveProjects;
+            summary.ActiveClients = myintervalsData.ActiveClients;
+            summary.BillableResources = myintervalsData.BillableUsers;
+            summary.NonBillableResources = myintervalsData.NonBillableUsers;
+            summary.ResourcesInProjects = myintervalsData.BillableCount + myintervalsData.NonBillableCount;
+
             if (!isCeo)
             {
                 summary.TotalMrf = null;
@@ -119,6 +146,9 @@ namespace HRMS_Application.Services.Dashboard
                 summary.MrfClosed = null;
                 summary.BillableResources = null;
                 summary.NonBillableResources = null;
+                summary.ResourcesInProjects = null;
+                summary.ActiveProjects = null;
+                summary.ActiveClients = null;
             }
 
             return new DashboardResponseDto
