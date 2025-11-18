@@ -3,6 +3,7 @@ using HRMS_Application.Interfaces.IIntervals;
 using HRMS_Domain.Models.DTOs.Dashboard;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Dashboard;
 
 namespace HRMS_Application.Services.Dashboard
@@ -21,85 +22,113 @@ namespace HRMS_Application.Services.Dashboard
         /// <inheritdoc />
         public async Task<DashboardResponseDto> GetDashboardAsync(CurrentUserAccessor user, CancellationToken ct)
         {
-            // Default to no year filter
-            return await GetDashboardAsync(user, ct, 0);
+            AppLogger.Info($"GetDashboardAsync started for CompanyId: {user.CompanyId()}");
+            try
+            {
+                var result = await GetDashboardAsync(user, ct, 0);
+                AppLogger.Info($"GetDashboardAsync completed for CompanyId: {user.CompanyId()}");
+                return result;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error in GetDashboardAsync: {ex.Message}", ex);
+                throw;
+            }
         }
 
         /// <inheritdoc />
         public async Task<DashboardResponseDto> GetDashboardAsync(CurrentUserAccessor user, CancellationToken ct, int year = 0)
         {
-            var companyId = user.CompanyId();
-            var isCeo = user.Roles.Contains("CEO");
-            int? yearFilter = year > 0 ? year : null;
-            var branchId = (short)user.BranchId();
-
-            var summary = await _dashboardRepository.GetSummaryAsync(companyId, ct, yearFilter);
-            var genderDistribution = await _dashboardRepository.GetGenderDistributionAsync(companyId, ct, yearFilter);
-            var leaveByDepartment = await _dashboardRepository.GetLeaveByDepartmentAsync(companyId, ct, yearFilter);
-            var skillsMatrix = await _dashboardRepository.GetSkillsMatrixAsync(companyId, ct, yearFilter);
-            var contractTypes = await _dashboardRepository.GetContractTypeDistributionAsync(companyId, ct, yearFilter);
-            var workforceFlow = await _dashboardRepository.GetMonthlyWorkforceFlowAsync(companyId, ct, yearFilter);
-            var headcountTrend = await _dashboardRepository.GetMonthlyHeadcountTrendAsync(companyId, ct, yearFilter);
-            var monthlyBillableVsNonBillable = isCeo
-                ? await _dashboardRepository.GetMonthlyBillableVsNonBillablesAsync(companyId, ct, yearFilter)
-                : null;
-
-            var myintervalsData = await _intervalsService.GetDashboardSummaryAsync(companyId, branchId, ct);
-
-            summary.ActiveProjects = myintervalsData.ActiveProjects;
-            summary.ActiveClients = myintervalsData.ActiveClients;
-            summary.BillableResources = myintervalsData.BillableUsers;
-            summary.NonBillableResources = myintervalsData.NonBillableUsers;
-            summary.ResourcesInProjects = myintervalsData.BillableCount + myintervalsData.NonBillableCount;
-
-            if (!isCeo)
+            AppLogger.Info($"GetDashboardAsync(year) started for CompanyId: {user.CompanyId()}, Year: {year}");
+            try
             {
-                summary.TotalMrf = null;
-                summary.MrfOpen = null;
-                summary.MrfClosed = null;
-                summary.BillableResources = null;
-                summary.NonBillableResources = null;
-                summary.ResourcesInProjects = null;
-                summary.ActiveProjects= null;
-                summary.ActiveClients= null;
+                var companyId = user.CompanyId();
+                var isCeo = user.Roles.Contains("CEO");
+                int? yearFilter = year > 0 ? year : null;
+                var branchId = (short)user.BranchId();
 
+                var summary = await _dashboardRepository.GetSummaryAsync(companyId, ct, yearFilter);
+                var genderDistribution = await _dashboardRepository.GetGenderDistributionAsync(companyId, ct, yearFilter);
+                var leaveByDepartment = await _dashboardRepository.GetLeaveByDepartmentAsync(companyId, ct, yearFilter);
+                var skillsMatrix = await _dashboardRepository.GetSkillsMatrixAsync(companyId, ct, yearFilter);
+                var contractTypes = await _dashboardRepository.GetContractTypeDistributionAsync(companyId, ct, yearFilter);
+                var workforceFlow = await _dashboardRepository.GetMonthlyWorkforceFlowAsync(companyId, ct, yearFilter);
+                var headcountTrend = await _dashboardRepository.GetMonthlyHeadcountTrendAsync(companyId, ct, yearFilter);
+                var monthlyBillableVsNonBillable = isCeo
+                    ? await _dashboardRepository.GetMonthlyBillableVsNonBillablesAsync(companyId, ct, yearFilter)
+                    : null;
+
+                var myintervalsData = await _intervalsService.GetDashboardSummaryAsync(companyId, branchId, ct);
+
+                summary.ActiveProjects = myintervalsData.ActiveProjects;
+                summary.ActiveClients = myintervalsData.ActiveClients;
+                summary.BillableResources = myintervalsData.BillableUsers;
+                summary.NonBillableResources = myintervalsData.NonBillableUsers;
+                summary.ResourcesInProjects = myintervalsData.BillableCount + myintervalsData.NonBillableCount;
+
+                if (!isCeo)
+                {
+                    summary.TotalMrf = null;
+                    summary.MrfOpen = null;
+                    summary.MrfClosed = null;
+                    summary.BillableResources = null;
+                    summary.NonBillableResources = null;
+                    summary.ResourcesInProjects = null;
+                    summary.ActiveProjects= null;
+                    summary.ActiveClients= null;
+
+                }
+
+                AppLogger.Info($"GetDashboardAsync(year) completed for CompanyId: {user.CompanyId()}, Year: {year}");
+                return new DashboardResponseDto
+                {
+                    Summary = summary,
+                    GenderDistribution = genderDistribution,
+                    LeaveByDepartment = leaveByDepartment,
+                    SkillsMatrix = skillsMatrix,
+                    ContractTypes = contractTypes,
+                    WorkforceFlow = workforceFlow,
+                    HeadcountTrend = headcountTrend,
+                    BillableVsNonBillable = monthlyBillableVsNonBillable
+                };
             }
-
-            return new DashboardResponseDto
+            catch (Exception ex)
             {
-                Summary = summary,
-                GenderDistribution = genderDistribution,
-                LeaveByDepartment = leaveByDepartment,
-                SkillsMatrix = skillsMatrix,
-                ContractTypes = contractTypes,
-                WorkforceFlow = workforceFlow,
-                HeadcountTrend = headcountTrend,
-                BillableVsNonBillable = monthlyBillableVsNonBillable
-            };
+                AppLogger.Error($"Error in GetDashboardAsync(year): {ex.Message}", ex);
+                throw;
+            }
         }
 
         /// <inheritdoc/>
         public async Task<YearlyDashboardComparisonDto> GetFilteredDashboardDataAsync(CurrentUserAccessor user, DashboardFilterRequestDto filter, CancellationToken ct)
         {
-            var companyId = user.CompanyId();
-            var isCeo = user.Roles.Contains("CEO");
-            var branchId = (short)user.BranchId();
-
-            var currentData = await BuildDashboardResponse(companyId, filter.RequestedYear, isCeo, branchId, ct);
-            DashboardResponseDto? comparisonData = null;
-            
-            if (filter.CompareWithYear.HasValue)
+            AppLogger.Info($"GetFilteredDashboardDataAsync started for CompanyId: {user.CompanyId()}, Year: {filter.RequestedYear}");
+            try
             {
-                comparisonData = await BuildDashboardResponse(companyId, filter.CompareWithYear.Value, isCeo, branchId, ct);
+                var companyId = user.CompanyId();
+                var isCeo = user.Roles.Contains("CEO");
+                var branchId = (short)user.BranchId();
+
+                var currentData = await BuildDashboardResponse(companyId, filter.RequestedYear, isCeo, branchId, ct);
+                DashboardResponseDto? comparisonData = null;
+                if (filter.CompareWithYear.HasValue)
+                {
+                    comparisonData = await BuildDashboardResponse(companyId, filter.CompareWithYear.Value, isCeo, branchId, ct);
+                }
+                AppLogger.Info($"GetFilteredDashboardDataAsync completed for CompanyId: {user.CompanyId()}, Year: {filter.RequestedYear}");
+                return new YearlyDashboardComparisonDto
+                {
+                    Year = filter.RequestedYear,
+                    CurrentData = currentData,
+                    YearCompared = filter.CompareWithYear,
+                    ComparisonData = comparisonData
+                };
             }
-
-            return new YearlyDashboardComparisonDto
+            catch (Exception ex)
             {
-                Year = filter.RequestedYear,
-                CurrentData = currentData,
-                YearCompared = filter.CompareWithYear,
-                ComparisonData = comparisonData
-            };
+                AppLogger.Error($"Error in GetFilteredDashboardDataAsync: {ex.Message}", ex);
+                throw;
+            }
         }
 
         /// <summary>
@@ -118,50 +147,55 @@ namespace HRMS_Application.Services.Dashboard
         /// company and year.</returns>
         private async Task<DashboardResponseDto> BuildDashboardResponse(Guid companyId, int year, bool isCeo, short branchId, CancellationToken ct)
         {
-            int? yearFilter = year > 0 ? year : null;
-            
-            var summary = await _dashboardRepository.GetSummaryAsync(companyId, ct, yearFilter);
-            var genderDistribution = await _dashboardRepository.GetGenderDistributionAsync(companyId, ct, yearFilter);
-            var leaveByDepartment = await _dashboardRepository.GetLeaveByDepartmentAsync(companyId, ct, yearFilter);
-            var skillsMatrix = await _dashboardRepository.GetSkillsMatrixAsync(companyId, ct, yearFilter);
-            var contractTypes = await _dashboardRepository.GetContractTypeDistributionAsync(companyId, ct, yearFilter);
-            var workforceFlow = await _dashboardRepository.GetMonthlyWorkforceFlowAsync(companyId, ct, yearFilter);
-            var headcountTrend = await _dashboardRepository.GetMonthlyHeadcountTrendAsync(companyId, ct, yearFilter);
-            var monthlyBillableVsNonBillable = isCeo
-                ? await _dashboardRepository.GetMonthlyBillableVsNonBillablesAsync(companyId, ct, yearFilter)
-                : null;
-
-            var myintervalsData = await _intervalsService.GetDashboardSummaryAsync(companyId, branchId, ct);
-
-            summary.ActiveProjects = myintervalsData.ActiveProjects;
-            summary.ActiveClients = myintervalsData.ActiveClients;
-            summary.BillableResources = myintervalsData.BillableUsers;
-            summary.NonBillableResources = myintervalsData.NonBillableUsers;
-            summary.ResourcesInProjects = myintervalsData.BillableCount + myintervalsData.NonBillableCount;
-
-            if (!isCeo)
+            AppLogger.Info($"BuildDashboardResponse started for CompanyId: {companyId}, Year: {year}");
+            try
             {
-                summary.TotalMrf = null;
-                summary.MrfOpen = null;
-                summary.MrfClosed = null;
-                summary.BillableResources = null;
-                summary.NonBillableResources = null;
-                summary.ResourcesInProjects = null;
-                summary.ActiveProjects = null;
-                summary.ActiveClients = null;
+                int? yearFilter = year > 0 ? year : null;
+                var summary = await _dashboardRepository.GetSummaryAsync(companyId, ct, yearFilter);
+                var genderDistribution = await _dashboardRepository.GetGenderDistributionAsync(companyId, ct, yearFilter);
+                var leaveByDepartment = await _dashboardRepository.GetLeaveByDepartmentAsync(companyId, ct, yearFilter);
+                var skillsMatrix = await _dashboardRepository.GetSkillsMatrixAsync(companyId, ct, yearFilter);
+                var contractTypes = await _dashboardRepository.GetContractTypeDistributionAsync(companyId, ct, yearFilter);
+                var workforceFlow = await _dashboardRepository.GetMonthlyWorkforceFlowAsync(companyId, ct, yearFilter);
+                var headcountTrend = await _dashboardRepository.GetMonthlyHeadcountTrendAsync(companyId, ct, yearFilter);
+                var monthlyBillableVsNonBillable = isCeo
+                    ? await _dashboardRepository.GetMonthlyBillableVsNonBillablesAsync(companyId, ct, yearFilter)
+                    : null;
+                var myintervalsData = await _intervalsService.GetDashboardSummaryAsync(companyId, branchId, ct);
+                summary.ActiveProjects = myintervalsData.ActiveProjects;
+                summary.ActiveClients = myintervalsData.ActiveClients;
+                summary.BillableResources = myintervalsData.BillableUsers;
+                summary.NonBillableResources = myintervalsData.NonBillableUsers;
+                summary.ResourcesInProjects = myintervalsData.BillableCount + myintervalsData.NonBillableCount;
+                if (!isCeo)
+                {
+                    summary.TotalMrf = null;
+                    summary.MrfOpen = null;
+                    summary.MrfClosed = null;
+                    summary.BillableResources = null;
+                    summary.NonBillableResources = null;
+                    summary.ResourcesInProjects = null;
+                    summary.ActiveProjects = null;
+                    summary.ActiveClients = null;
+                }
+                AppLogger.Info($"BuildDashboardResponse completed for CompanyId: {companyId}, Year: {year}");
+                return new DashboardResponseDto
+                {
+                    Summary = summary,
+                    GenderDistribution = genderDistribution,
+                    LeaveByDepartment = leaveByDepartment,
+                    SkillsMatrix = skillsMatrix,
+                    ContractTypes = contractTypes,
+                    WorkforceFlow = workforceFlow,
+                    HeadcountTrend = headcountTrend,
+                    BillableVsNonBillable = monthlyBillableVsNonBillable
+                };
             }
-
-            return new DashboardResponseDto
+            catch (Exception ex)
             {
-                Summary = summary,
-                GenderDistribution = genderDistribution,
-                LeaveByDepartment = leaveByDepartment,
-                SkillsMatrix = skillsMatrix,
-                ContractTypes = contractTypes,
-                WorkforceFlow = workforceFlow,
-                HeadcountTrend = headcountTrend,
-                BillableVsNonBillable = monthlyBillableVsNonBillable
-            };
+                AppLogger.Error($"Error in BuildDashboardResponse: {ex.Message}", ex);
+                throw;
+            }
         }
     }
 }
