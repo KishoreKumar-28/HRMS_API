@@ -30,6 +30,4 @@ public partial class QuarterlyGoal
     public virtual ICollection<GoalKra> GoalKras { get; set; } = new List<GoalKra>();
 
     public virtual QuarterMaster QidNavigation { get; set; } = null!;
-
-    public virtual ICollection<WorkforceSignOffComment> WorkforceSignOffComments { get; set; } = new List<WorkforceSignOffComment>();
 }
