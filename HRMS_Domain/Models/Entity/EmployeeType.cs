@@ -33,5 +33,7 @@ public partial class EmployeeType
 
     public virtual ICollection<Mrfmaster> Mrfmasters { get; set; } = new List<Mrfmaster>();
 
+    public virtual ICollection<TempUser> TempUsers { get; set; } = new List<TempUser>();
+
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

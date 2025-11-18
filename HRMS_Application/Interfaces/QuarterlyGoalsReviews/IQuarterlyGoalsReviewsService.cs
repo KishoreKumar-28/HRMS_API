@@ -40,6 +40,7 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
         Task CreateRatingDefinitionAsync(RatingDefinitionCreateDto dto, int userId, CancellationToken ct = default);
         Task<IEnumerable<RatingDefinitionGetDto>> GetRatingDefinitionsAsync(short? id = null, CancellationToken ct = default);
 
+        Task SubmitSignOffAsync(WorkforceSignOffCreateDto dto, int employeeUserId, CancellationToken ct);
 
         #region Goal Kra review methods interface
         Task CreateKraReviewsBulkAsync(GoalKraReviewBulkCreateDto dto, int userId, CancellationToken ct = default);

@@ -367,6 +367,20 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
             return (goal, kras, companyName);
         }
 
+        public async Task AddSignOffAsync(WorkforceSignOffComment entity, CancellationToken ct)
+        {
+            await _context.WorkforceSignOffComments.AddAsync(entity, ct);
+            await _context.SaveChangesAsync(ct);
+        }
+
+        public async Task<bool> IsSignOffExistsAsync(int quarterlyReviewId, int userId, CancellationToken ct)
+        {
+            return await _context.WorkforceSignOffComments
+                .AnyAsync(x => x.QuarterlyReviewId == quarterlyReviewId
+                            && x.UserId == userId
+                            && x.IsActive == true, ct);
+        }
+
 
         #region Quaters1to4
 

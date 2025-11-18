@@ -83,6 +83,8 @@ public partial class CandidateScreening
 
     public virtual ICollection<CandidateExperience> CandidateExperiences { get; set; } = new List<CandidateExperience>();
 
+    public virtual ICollection<CandidateOfferStatus> CandidateOfferStatuses { get; set; } = new List<CandidateOfferStatus>();
+
     public virtual Company? Company { get; set; }
 
     public virtual User CreatedByNavigation { get; set; } = null!;
