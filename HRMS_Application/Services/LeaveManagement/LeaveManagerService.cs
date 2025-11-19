@@ -1236,11 +1236,11 @@ namespace HRMS_Application.Services.LeaveManagement
                     ?? throw new KeyNotFoundException("WeekOff shift not defined in the system.");
 
                 // Get AssignShifts for the Employee to determine weekly off days
-                var (empShiftData, TotalCount) = await _assignShiftService.GetAssignShifts(
-                    employeeId: employeeId,
-                    fromDate: fromDate,
-                    toDate: toDate
-                );
+                //var (empShiftData, TotalCount) = await _assignShiftService.GetAssignShifts(
+                //    employeeId: employeeId,
+                //    fromDate: fromDate,
+                //    toDate: toDate
+                //);
 
                 // Get Holidays for the Company and Branch to determine holidays
                 var holidays = await _holidayService.GetHolidays(
@@ -1264,7 +1264,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
 
                 // Countings
-                var empShiftsData = empShiftData.FirstOrDefault();
+                // var empShiftsData = empShiftData.FirstOrDefault();
+                var empShiftsData = new AssignShiftResponseDto();
                 var weekoffDaysCount = empShiftsData?.Shifts.Count(s => s.ShiftId == shiftWO.ShiftId) ?? 0;
                 var holidayCount = holidays.Count(h => h.Date >= fromDate && h.Date <= toDate);
                 var excludedDays = weekoffDaysCount + holidayCount;
@@ -1378,11 +1379,11 @@ namespace HRMS_Application.Services.LeaveManagement
                     ?? throw new KeyNotFoundException("WeekOff shift not defined in the system.");
 
                 // Step 3: Fetch assigned shifts for the employee in the date range
-                var (empShiftData, _) = await _assignShiftService.GetAssignShifts(
-                    employeeId: employeeId,
-                    fromDate: fromDate,
-                    toDate: toDate
-                );
+                //var (empShiftData, _) = await _assignShiftService.GetAssignShifts(
+                //    employeeId: employeeId,
+                //    fromDate: fromDate,
+                //    toDate: toDate
+                //);
 
                 // Step 4: Fetch holidays for the company/branch in the date range
                 var holidays = await _holidayService.GetHolidays(
@@ -1409,8 +1410,9 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Step 7: Prepare sets for quick lookup
                 var holidayDates = holidays.Select(h => h.Date).ToHashSet();
 
-                var empShiftsData = empShiftData.FirstOrDefault();
 
+                //  var empShiftsData = empShiftData.FirstOrDefault();
+                var empShiftsData = new AssignShiftResponseDto();
                 var weekOffDates = empShiftsData?.Shifts.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.ShiftDate).ToHashSet() ?? [];
 
                 // Step 8: Iterate through the leave period and check for sandwich violation

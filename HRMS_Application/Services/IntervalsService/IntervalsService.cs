@@ -48,9 +48,9 @@ namespace HRMS_Application.Services.Intervals
 
         /// <inheritdoc />
         public async Task<IntervalsDashboardDto> GetDashboardSummaryAsync(
-         Guid companyId,
-         short branchId,
-         CancellationToken cancellationToken = default)
+      Guid companyId,
+      short branchId,
+      CancellationToken cancellationToken = default)
         {
             await SetAuthHeaderAsync(companyId, branchId, cancellationToken);
 
@@ -84,18 +84,17 @@ namespace HRMS_Application.Services.Intervals
             Dictionary<string, HashSet<string>> monthlyBillable = new();
             Dictionary<string, HashSet<string>> monthlyNonBillable = new();
 
-            int year = DateTime.UtcNow.Year; 
+            int year = DateTime.UtcNow.Year;
+
             for (int month = 1; month <= 12; month++)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-
                 string from = new DateTime(year, month, 1).ToString("yyyy-MM-dd");
                 string to = new DateTime(year, month, DateTime.DaysInMonth(year, month)).ToString("yyyy-MM-dd");
 
                 string monthKey = $"{year}-{month:00}";
 
-                monthlyBillable[monthKey] = new HashSet<string>();
-                monthlyNonBillable[monthKey] = new HashSet<string>();
+                monthlyBillable[monthKey] = new();
+                monthlyNonBillable[monthKey] = new();
 
                 string url = $"{_baseUrl}time?datebegin={from}&dateend={to}";
                 var resp = await _httpClient.GetAsync(url, cancellationToken);
@@ -103,7 +102,8 @@ namespace HRMS_Application.Services.Intervals
 
                 var json = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(cancellationToken));
 
-                if (!json.RootElement.TryGetProperty("time", out var entries)) continue;
+                if (!json.RootElement.TryGetProperty("time", out var entries))
+                    continue;
 
                 foreach (var entry in entries.EnumerateArray())
                 {
@@ -131,6 +131,33 @@ namespace HRMS_Application.Services.Intervals
             var monthlyBillableCount = monthlyBillable.ToDictionary(x => x.Key, x => x.Value.Count);
             var monthlyNonBillableCount = monthlyNonBillable.ToDictionary(x => x.Key, x => x.Value.Count);
 
+
+            List<MonthlyBillableVsNonBillableDto> monthlyFinal = new();
+
+            foreach (var kv in monthlyBillableCount)
+            {
+                string monthKey = kv.Key;
+                int billCount = kv.Value;
+                int nonBillCount = monthlyNonBillableCount[monthKey];
+
+                int total = billCount + nonBillCount;
+
+                double billRatio = total == 0 ? 0 : Math.Round((double)billCount / total * 100, 2);
+                double nonBillRatio = total == 0 ? 0 : Math.Round((double)nonBillCount / total * 100, 2);
+
+                string monthName = new DateTime(year, int.Parse(monthKey.Split('-')[1]), 1)
+                                        .ToString("MMM");
+
+                monthlyFinal.Add(new MonthlyBillableVsNonBillableDto
+                {
+                    Month = monthName,
+                    BillableCount = billCount,
+                    BillableRatio = billRatio,
+                    NonBillableCount = nonBillCount,
+                    NonBillableRatio = nonBillRatio
+                });
+            }
+
             return new IntervalsDashboardDto
             {
                 ActiveProjects = GetCount(p, "project"),
@@ -141,10 +168,10 @@ namespace HRMS_Application.Services.Intervals
                 BillableUsers = billableUsers.Count,
                 NonBillableUsers = nonBillableUsers.Count,
 
-                MonthlyBillableUsers = monthlyBillableCount,
-                MonthlyNonBillableUsers = monthlyNonBillableCount
+                MonthlyBillableVsNonBillable = monthlyFinal
             };
         }
+
 
 
     }

@@ -74,7 +74,6 @@ namespace HRMS_API.Controllers.AssignShiftController
                     });
                 }
 
-                // Validate company and branch
                 if (!await ValidateUsersBelongToSameCompanyBranch(dto.UserIds, cancellationToken))
                 {
                     return BadRequest("One or more selected users do not belong to your company or branch.");
@@ -96,7 +95,7 @@ namespace HRMS_API.Controllers.AssignShiftController
 
             return StatusCode(StatusCodes.Status201Created, new
             {
-                message = $"The shift has been successfully assigned to {result.AssignedCount} employees.",
+                message = $"The shift has been successfully assigned.",
                 assignedCount = result.AssignedCount
             });
 
@@ -137,14 +136,14 @@ namespace HRMS_API.Controllers.AssignShiftController
 
         [HttpGet]
         public async Task<IActionResult> Get(
-        [FromQuery] int? assignShiftId,
-        [FromQuery] string? searchTerm,
-        [FromQuery] int? employeeId,
-        [FromQuery] DateOnly? fromDate,
-        [FromQuery] DateOnly? toDate,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 10,
-        CancellationToken cancellationToken = default)
+      [FromQuery] int? assignShiftId,
+      [FromQuery] string? searchTerm,
+      [FromQuery] int? employeeId,
+      [FromQuery] DateOnly? fromDate,
+      [FromQuery] DateOnly? toDate,
+      [FromQuery] int page = 1,
+      [FromQuery] int pageSize = 10,
+      CancellationToken cancellationToken = default)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
@@ -168,7 +167,8 @@ namespace HRMS_API.Controllers.AssignShiftController
             if (!canViewAll && canViewOwn)
                 employeeId = userId;
 
-            var (data, totalCount) = await _service.GetAssignShifts(
+            // Fetch paged data from service
+            var result = await _service.GetAssignShifts(
                 assignShiftId,
                 searchTerm,
                 employeeId,
@@ -178,20 +178,9 @@ namespace HRMS_API.Controllers.AssignShiftController
                 pageSize,
                 cancellationToken);
 
-            return Ok(new
-            {
-                Success = true,
-                Message = data.Any() ? "Records retrieved successfully." : "No records found.",
-                Data = data,
-                Pagination = new
-                {
-                    PageNumber = page,
-                    PageSize = pageSize,
-                    TotalRecords = totalCount,
-                    TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize)
-                }
-            });
+            return Ok(result);
         }
+
 
 
         /// <summary>

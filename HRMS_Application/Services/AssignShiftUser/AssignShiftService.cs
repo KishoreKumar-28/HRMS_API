@@ -3,15 +3,18 @@ using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.AssignShift;
+using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.AssignShiftUser;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using NLog;
 using OfficeOpenXml;
 using System.Text.Json;
 
@@ -38,9 +41,9 @@ namespace HRMS_Application.Services.AssignShiftUser
 
         #region Add Assign Shift
         public async Task<ShiftAssignmentResultDto> AddAssignShift(
-        AssignShiftDto dto,
-        int createdByUserId,
-        CancellationToken cancellationToken = default)
+     AssignShiftDto dto,
+     int createdByUserId,
+     CancellationToken cancellationToken = default)
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
             if (dto.UserIds == null || !dto.UserIds.Any())
@@ -51,9 +54,7 @@ namespace HRMS_Application.Services.AssignShiftUser
                 throw new ArgumentException("ShiftDates cannot be empty.");
 
             var result = new ShiftAssignmentResultDto();
-
             var shiftName = await _repo.GetShiftNameAsync(dto.ShiftId, cancellationToken) ?? "Shift";
-
             var users = await _repo.GetActiveUsersByIdsAsync(dto.UserIds, cancellationToken);
             var userDict = users.ToDictionary(u => u.UserId);
 
@@ -134,45 +135,62 @@ namespace HRMS_Application.Services.AssignShiftUser
                     var emailConfig = await _userAccessor.GetEmailConfigurationAsync(
                         _userAccessor.CompanyId(),
                         (short?)_userAccessor.BranchId(),
-                        ModuleConstants.AssignShift,        
-                        ModuleConstants.ShiftManagement, 
+                        ModuleConstants.AssignShift,
+                        ModuleConstants.ShiftManagement,
                         cancellationToken);
 
                     if (emailConfig == null)
                         throw new InvalidOperationException("Email configuration for Shift Assignment not found.");
 
-                    var shiftDatesFormatted = string.Join(", ", assignedDates.Select(d => d.ToString("dd-MMM-yyyy")));
+                    var sortedAssignedDates = assignedDates.OrderBy(d => d).ToList();
+
+                    var shiftDatesTableRows = string.Join("", sortedAssignedDates.Select(d =>
+                        $"<tr><td>{d:dd-MMM-yyyy}</td><td>{shiftName}</td></tr>"));
 
                     var htmlBody = emailConfig.Body
                         .Replace("{{UserName}}", user.UserName ?? string.Empty)
                         .Replace("{{UserEmail}}", user.Email ?? string.Empty)
                         .Replace("{{ShiftName}}", shiftName ?? string.Empty)
-                        .Replace("{{ShiftDates}}", shiftDatesFormatted)
-                        .Replace("{{CurrentYear}}", DateTime.UtcNow.Year.ToString());
+                        .Replace("{{CurrentYear}}", DateTime.UtcNow.Year.ToString())
+                        .Replace("{{ShiftTable}}", $"<table><thead><tr><th>Date</th><th>Shift</th></tr></thead><tbody>{shiftDatesTableRows}</tbody></table>");
 
-                    await _emailSender.SendEmail(
-                        user.Email,                 
-                        emailConfig.Subject ?? "New Shift Assignment",
-                        htmlBody,                   
-                        emailConfig.ToAddress,     
-                        emailConfig.CcAddress,     
-                        emailConfig.BccAddress,     
-                        emailConfig.FromAddress,    
-                        emailConfig.FromName,      
-                        cancellationToken);
+                    try
+                    {
+                        await _emailSender.SendEmail(
+                            user.Email,
+                            emailConfig.Subject ?? "New Shift Assignment",
+                            htmlBody,
+                            emailConfig.ToAddress,
+                            emailConfig.CcAddress,
+                            emailConfig.BccAddress,
+                            emailConfig.FromAddress,
+                            emailConfig.FromName,
+                            cancellationToken);
 
-                    await _audit.AddAsync(
-                        "AssignShift",
-                        user.UserId.ToString(),
-                        null,
-                        new { ShiftName = shiftName, AssignedDates = shiftDatesFormatted },
-                        $"Shift assignment email sent to {user.Email} | IP={_userAccessor.IpAddress} | UA={_userAccessor.UserAgent}",
-                        createdByUserId,
-                        cancellationToken);
+                        await _audit.AddAsync(
+                            "AssignShift",
+                            user.UserId.ToString(),
+                            null,
+                            new { ShiftName = shiftName, AssignedDates = string.Join(", ", sortedAssignedDates.Select(d => d.ToString("dd-MMM-yyyy"))) },
+                            $"Shift assignment email sent to {user.Email} | IP={_userAccessor.IpAddress} | UA={_userAccessor.UserAgent}",
+                            createdByUserId,
+                            cancellationToken);
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error("Error sending shift assignment email to Users");
+
+                        await _audit.AddAsync(
+                            "AssignShift",
+                            user.UserId.ToString(),
+                            null,
+                            new { ShiftName = shiftName, AssignedDates = string.Join(", ", sortedAssignedDates.Select(d => d.ToString("dd-MMM-yyyy"))) },
+                            $"Failed to send shift assignment email to {user.Email}. Error: {ex.Message}",
+                            createdByUserId,
+                            cancellationToken);
+                    }
 
                     var attendanceService = _serviceProvider.GetRequiredService<IAttendancePunchService>();
-                    var fromDate = assignedDates.Min();
-                    var toDate = assignedDates.Max();
                     await attendanceService.RecalculateAttendanceForShiftAssignmentAsync(userId, dto.ShiftDates, cancellationToken);
                 }
             }
@@ -180,20 +198,24 @@ namespace HRMS_Application.Services.AssignShiftUser
             return result;
         }
 
+
+
+
+
         #endregion
 
         #region Get Assign Shifts
-        public async Task<(IEnumerable<AssignShiftResponseDto> Data, int TotalCount)> GetAssignShifts(
-            int? assignShiftId = null,
-            string? searchTerm = null,
-            int? employeeId = null,
-            DateOnly? fromDate = null,
-            DateOnly? toDate = null,
-            int pageNumber = 1,
-            int pageSize = 10,
-            CancellationToken cancellationToken = default)
+        public async Task<PagedResult<AssignShiftResponseDto>> GetAssignShifts(
+      int? assignShiftId = null,
+      string? searchTerm = null,
+      int? employeeId = null,
+      DateOnly? fromDate = null,
+      DateOnly? toDate = null,
+      int pageNumber = 1,
+      int pageSize = 10,
+      CancellationToken cancellationToken = default)
         {
-            return await _repo.GetAssignShiftsAsync(
+            var pagedResult = await _repo.GetAssignShiftsAsync(
                 assignShiftId,
                 searchTerm,
                 employeeId,
@@ -202,7 +224,10 @@ namespace HRMS_Application.Services.AssignShiftUser
                 pageNumber,
                 pageSize,
                 cancellationToken);
+
+            return pagedResult;
         }
+
         #endregion
 
         #region Update Assign Shift
