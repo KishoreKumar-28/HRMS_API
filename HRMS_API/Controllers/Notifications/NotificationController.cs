@@ -21,7 +21,8 @@ namespace HRMS_API.Controllers.Notifications
         /// <summary>  
         /// Initializes a new instance of the <see cref="NotificationController"/> class.  
         /// </summary>  
-        /// <param name="svc">The notification service.</param>  
+        /// <param name="svc">The notification service.</param>
+        /// <param name="notificationPendingCountServices"></param>  
         public NotificationController(INotificationService svc, INotificationPendngCountServices notificationPendingCountServices)
         {
             _svc = svc;
@@ -107,7 +108,12 @@ namespace HRMS_API.Controllers.Notifications
             await _svc.MarkAllAsReadAsync(ct);
             return NoContent();
         }
-
+        /// <summary>
+        /// Retrieves the count of pending notifications for a specific reporting manager.
+        /// </summary>
+        /// <param name="reportingToId">The ID of the reporting manager.</param>
+        /// <param name="ct">A cancellation token to observe while waiting for the task to complete.</param>
+        /// <returns>An IActionResult containing the count of pending notifications.</returns>
         [HttpGet("pending-count/{reportingToId}")]
         public async Task<IActionResult> GetNotificationPendingCount(int reportingToId, CancellationToken ct)
         {

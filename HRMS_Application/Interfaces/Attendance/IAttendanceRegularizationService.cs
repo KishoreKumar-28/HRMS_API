@@ -38,5 +38,7 @@ namespace HRMS_Application.Interfaces.Attendance
     long attendanceId,
     DateOnly attendanceDate,
     CancellationToken ct);
+        Task<List<PendingRegularizationRowDto>> BuildRegularizationListForDateAsync(
+             DateOnly date, CancellationToken ct);
     }
 }

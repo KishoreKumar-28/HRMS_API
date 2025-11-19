@@ -9,6 +9,8 @@ using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Auth;
 using Microsoft.Extensions.Options;
+using OfficeOpenXml.Packaging.Ionic.Zip;
+using SendGrid.Helpers.Errors.Model;
 using System.Net;
 
 namespace HRMS_Application.Services.Auth
@@ -182,7 +184,7 @@ namespace HRMS_Application.Services.Auth
                        ?? throw new UnauthorizedAccessException("User not found or inactive.");
 
             if (!PasswordHelper.Verify(currentPassword, user.Password))
-                throw new UnauthorizedAccessException("Current password is incorrect.");
+                throw new BadRequestException("Current password is incorrect.");
 
             if (PasswordHelper.Verify(newPassword, user.Password))
                 throw new InvalidOperationException("New password cannot be the same as the current password.");
