@@ -45,13 +45,19 @@ public partial class TempUser
 
     public int CandidateId { get; set; }
 
+    public short? RoleId { get; set; }
+
     public virtual Branch? Branch { get; set; }
 
     public virtual CandidateScreening Candidate { get; set; } = null!;
 
     public virtual Company Company { get; set; } = null!;
 
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
     public virtual Department? Department { get; set; }
 
     public virtual EmployeeType? EmpType { get; set; }
+
+    public virtual Role? Role { get; set; }
 }

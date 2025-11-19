@@ -551,6 +551,8 @@ public partial class User
 
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
 
+    public virtual ICollection<TempUser> TempUsers { get; set; } = new List<TempUser>();
+
     public virtual ICollection<WfhBalance> WfhBalances { get; set; } = new List<WfhBalance>();
 
     public virtual ICollection<WfhTransaction> WfhTransactionEmps { get; set; } = new List<WfhTransaction>();
