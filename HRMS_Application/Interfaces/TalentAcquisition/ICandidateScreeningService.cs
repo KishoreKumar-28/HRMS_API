@@ -41,7 +41,7 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
         /// <param name="loggedInUserId">ID of the user creating the record.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>True if creation succeeded; otherwise false.</returns>
-        Task<bool> CreateCandidateAsync(CandidateScreeningInDto dto, int loggedInUserId, CancellationToken ct = default);
+        Task<int> CreateCandidateAsync(CandidateScreeningInDto dto, int loggedInUserId, CancellationToken ct = default);
 
         /// <summary>
         /// Update an existing candidate screening record.
@@ -117,6 +117,19 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
         /// <returns>True if status update succeeded; otherwise false.</returns>
         Task<bool> UpdateCandidateOverallStatusAsync(int loggedInUserId, UpdateCandidateOverallStatusRequest request, CancellationToken ct = default);
 
+
+        /// <summary>
+        /// Generates an offer letter from a pre-offer template and saves it.
+        /// </summary>
+        /// <param name="request">Offer generation request details.</param>
+        /// <param name="loggedInUserId">ID of the logged-in user.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Offer generation result with URL and status.</returns>
+        Task<GenerateOfferResponse> GenerateAndSaveOfferFromPreofferTemplateAsync(
+            GenerateOfferRequest request,
+            int loggedInUserId,
+            CancellationToken ct = default);
+
         /// <summary>
         /// Create multiple candidate experience entries in a batch.
         /// </summary>
@@ -124,6 +137,9 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
         /// <param name="loggedInUserId">ID of the user creating these records (will be set as CreatedBy).</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>Collection of created CandidateExperienceDto objects (empty if none created).</returns>
+        /// 
+
+
         Task<IEnumerable<CandidateExperienceDto>> CreateManyAsync(
             IEnumerable<CreateCandidateExperienceDto> dtos,
             int loggedInUserId,
