@@ -13,6 +13,7 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public string YearRange { get; set; } = string.Empty;
         public string? StatusText { get; set; }
         public List<GoalKraReviewItemDto> Reviews { get; set; } = new();
+        public WorkforceSignOffGetDto? SignOffComment { get; set; }
         public List<GoalKraOverallCommentGetDto> OverallComments { get; set; } = new();
     }
 
@@ -44,6 +45,14 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public long OverallCommentId { get; set; }
         public string CommentText { get; set; } = string.Empty;
         public string CommentedBy { get; set; } = string.Empty;
+        public DateTime? CreatedAt { get; set; }
+    }
+
+    public class WorkforceSignOffGetDto
+    {
+        public long SignOffId { get; set; }
+        public string CommentText { get; set; } = string.Empty;
+        public int CreatedBy { get; set; }
         public DateTime? CreatedAt { get; set; }
     }
 }
