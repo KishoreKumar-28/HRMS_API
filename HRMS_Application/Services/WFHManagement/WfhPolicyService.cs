@@ -127,9 +127,72 @@ namespace HRMS_Application.Services.WFHManagement
         /// <inheritdoc />
         public async Task<WfhPolicyDto> UpdateWfhPolicyAsync(WfhPolicyDto wfhPolicyDto)
         {
+            AppLogger.Info($"UpdateWfhPolicyAsync started for PolicyId: {wfhPolicyDto?.WfhPolicyId}, CompanyId: {wfhPolicyDto?.CompanyId}, GradeId: {wfhPolicyDto?.GradeId}");
+
             ArgumentNullException.ThrowIfNull(wfhPolicyDto, nameof(wfhPolicyDto));
-            // Add any WFH-specific validation here if needed
+
+            if (wfhPolicyDto.CompanyId == Guid.Empty)
+                throw new ArgumentException("Valid CompanyId is required.", nameof(wfhPolicyDto.CompanyId));
+
+            // Validate company exists
+            var companies = await _companyService.GetCompanies(wfhPolicyDto.CompanyId);
+            var company = companies?.Items.FirstOrDefault(c => c.CompanyId == wfhPolicyDto.CompanyId);
+            if (company == null)
+                throw new KeyNotFoundException("The specified company does not exist.");
+
+            // Validate employee grade exists
+            var gradeIdInt = (int)wfhPolicyDto.GradeId;
+            var existingGrade = await _employeeGradeService.GetEmployeeGradeAsync(gradeIdInt);
+            if (existingGrade == null)
+                throw new KeyNotFoundException("The specified employee grade does not exist.");
+
+            // Validate effective dates
+            var nowDate = DateOnly.FromDateTime(DateTime.UtcNow);
+            var effectiveFrom = wfhPolicyDto.EffectiveFrom;
+            var effectiveTo = wfhPolicyDto.EffectiveTo ?? DateOnly.MaxValue;
+
+            if (wfhPolicyDto.EffectiveTo.HasValue && effectiveFrom > effectiveTo)
+                throw new ArgumentException("EffectiveFrom must be on or before EffectiveTo.", nameof(wfhPolicyDto.EffectiveFrom));
+
+            // Do not allow EffectiveTo in the past
+            if (wfhPolicyDto.EffectiveTo.HasValue && effectiveTo < nowDate)
+                throw new ArgumentException("EffectiveTo cannot be in the past.", nameof(wfhPolicyDto.EffectiveTo));
+
+            // Fetch existing policies for same company & grade to validate overlaps and duplicates. Exclude current policy.
+            var existingPolicies = (await _repository.GetWfhPolicyAsync(wfhPolicyDto.CompanyId, (int?)gradeIdInt))
+                                    .Where(p => p.WfhPolicyId != wfhPolicyDto.WfhPolicyId)
+                                    .ToList();
+
+            // Check duplicate policy name within same company (excluding current)
+            if (existingPolicies.Any(p => string.Equals(p.WfhPolicyName, wfhPolicyDto.WfhPolicyName, StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException("A policy with the same name already exists for this company.");
+
+            // Check overlapping policies (excluding current)
+            foreach (var existing in existingPolicies)
+            {
+                var existingFrom = existing.EffectiveFrom;
+                var existingTo = existing.EffectiveTo ?? DateOnly.MaxValue;
+
+                bool overlaps = effectiveFrom <= existingTo && existingFrom <= effectiveTo;
+                if (overlaps)
+                {
+                    throw new InvalidOperationException("The specified effective period overlaps with an existing policy for the same grade.");
+                }
+            }
+
+            // Ensure new EffectiveFrom is after the last policy's EffectiveFrom (if any)
+            if (existingPolicies.Any())
+            {
+                var latestStart = existingPolicies.Max(p => p.EffectiveFrom);
+                if (effectiveFrom <= latestStart)
+                {
+                    throw new ArgumentException("EffectiveFrom must be later than the most recent policy's EffectiveFrom.", nameof(wfhPolicyDto.EffectiveFrom));
+                }
+            }
+
+            // All validations passed - update
             var updatedEntity = await _repository.UpdateWfhPolicyAsync(wfhPolicyDto);
+            AppLogger.Info($"UpdateWfhPolicyAsync completed. PolicyId: {updatedEntity?.WfhPolicyId}");
             return updatedEntity;
         }
     }
