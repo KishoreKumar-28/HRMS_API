@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace HRMS_Domain.Models.DTOs.UserManagement
 {
-   
+
 
 
     public sealed class UserMapperDto
@@ -68,10 +68,10 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
 
         public short? RoleId { get; set; }
-        public string? RoleName { get; set; }=null!;
+        public string? RoleName { get; set; } = null!;
 
         public short? BranchId { get; set; }
-        public string? BranchName { get; set; }=null !;
+        public string? BranchName { get; set; } = null!;
 
         public short? DepartmentId { get; set; }
         public string? DepartmentName { get; set; } = null!;
@@ -80,7 +80,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? TeamName { get; set; } = null!;
 
         public short? DesignationId { get; set; }
-        public string? Designation {  get; set; } = null!;
+        public string? Designation { get; set; } = null!;
 
         public int? ReportingTo { get; set; }
         public string? ReportingToName { get; set; } = null!;
@@ -88,7 +88,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public short? ShiftId { get; set; }
         public string? ShiftName { get; set; } = null!;
         public Decimal? StartTime { get; set; } = 0;
-        public Decimal? EndTime{ get; set; } = 0;
+        public Decimal? EndTime { get; set; } = 0;
         public bool? IsActive { get; set; }
 
         public int? CreatedBy { get; set; }
@@ -110,7 +110,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public DateOnly? ConfirmedDate { get; set; }
 
-        public DateOnly? RelievedDate { get; set; } 
+        public DateOnly? RelievedDate { get; set; }
 
         public int? ProbationMonths { get; set; }
 
@@ -135,7 +135,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string Email { get; set; }
         public string PersonalEmail { get; set; }
 
-       
+
         public Guid CompanyId { get; set; }
         public short RoleId { get; set; }
 
@@ -155,7 +155,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
 
         public string? ReasonToEdit { get; set; }
-        public bool? IsProbation { get; set; }=false;
+        public bool? IsProbation { get; set; } = false;
 
         public bool? IsConfirmed { get; set; } = false;
 
@@ -182,7 +182,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public string Email { get; set; }
 
-        
+
         public Guid CompanyId { get; set; }
         public short RoleId { get; set; }
 
@@ -246,7 +246,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public bool? IsSpeciallyAbled { get; set; }
 
         public string? Religion { get; set; }
-     
+
         public string? ReasonToEdit { get; set; }
         public bool? IsActive { get; set; }
         public string? ContactNumber { get; set; }
@@ -254,6 +254,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? AlternateContactNumber { get; set; }
 
         public string? EmergencyContactName { get; set; }
+        public string? EmergencyContactNumber { get; set; }
     }
     public class PersonalDataDto
     {
@@ -287,10 +288,9 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? MaritalStatus { get; set; } = "";
         public DateTime? WeddingDate { get; set; }
         public string? ContactNumber { get; set; }
-
         public string? AlternateContactNumber { get; set; }
-
         public string? EmergencyContactName { get; set; }
+        public string? EmergencyContactNumber { get; set; }
     }
 
     public class MaritalDataDto
@@ -312,7 +312,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
     }
     public class MaritalDatumInDto
     {
-        public int MaritalInfoId { get; set; }  
+        public int MaritalInfoId { get; set; }
         public int MaritalStatusId { get; set; }
         public DateTime? WeddingDate { get; set; }
         public int UserId { get; set; }
@@ -354,7 +354,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public DateTime? EditedAt { get; set; }
 
         public long? ReasonId { get; set; }
-        public string? ReasonName { get; set; } 
+        public string? ReasonName { get; set; }
 
     }
 
@@ -384,8 +384,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? ValidMonth { get; set; }
 
         public string? ValidYear { get; set; }
-  
-       public string? ReasonToEdit { get; set; }
+
+        public string? ReasonToEdit { get; set; }
 
     }
     public class MaritalDatumDto
@@ -492,7 +492,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
     {
         public int MedicalId { get; set; }
 
-      
+
         public string? BloodGroup { get; set; }
 
         [MaxLength(6, ErrorMessage = "EyePowerRight cannot exceed 6 characters.")]
@@ -619,7 +619,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool? Speak { get; set; }
 
-        public string? ReasonToEdit { get; set; } 
+        public string? ReasonToEdit { get; set; }
 
     }
 
@@ -640,7 +640,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public bool? Status { get; set; }
 
 
-        public DateTime? MembershipFrom { get; set; } 
+        public DateTime? MembershipFrom { get; set; }
 
         public int? MembershipTenureYears { get; set; }
 
@@ -712,7 +712,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool? Status { get; set; }
 
-        
+
         public DateTime? MembershipFrom { get; set; }
 
         public int? MembershipTenureYears { get; set; }
@@ -776,7 +776,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
 
         public bool? IsActive { get; set; }
         public string ReasonToEdit { get; set; } = string.Empty;
-        
+
     }
     public partial class ContactAddressDto
     {
@@ -789,13 +789,13 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? CountryId { get; set; }
         public string? CountryName { get; set; }
         public int? StateId { get; set; }
-        public string? StateName { get; set; }  
+        public string? StateName { get; set; }
         public int? CityId { get; set; }
         public string? CityName { get; set; }
         public string? CityOthers { get; set; }
-       
+
         public string? PinCode { get; set; }
-        
+
         public string? MobileNo { get; set; }
 
         public bool? IsSameAsPermanent { get; set; }
@@ -809,7 +809,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? PermanentCityId { get; set; }
         public string? PermanentCityName { get; set; }
         public string? PermanentCityOthers { get; set; }
-        
+
         public string? PermanentPinCode { get; set; }
 
         public DateTime? CreatedAt { get; set; }
@@ -817,7 +817,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public DateTime? EditedAt { get; set; }
 
         public int? CreatedBy { get; set; }
-       
+
 
         public int? EditedBy { get; set; }
 
@@ -869,7 +869,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? FunctionalArea { get; set; }
         public string? Location { get; set; }
         public string? Others { get; set; }
-       
+
     }
     public class PreviousEmploymentUpdateDto
     {
@@ -918,7 +918,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? Institute { get; set; }
         public int? YearOfPassing { get; set; }
         public string? CourseAppraisal { get; set; }
-       
+
         public bool IsEmployeeOtherCourse { get; set; }
     }
 
@@ -931,7 +931,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? YearOfPassing { get; set; }
         public string? CourseAppraisal { get; set; }
         public bool? Status { get; set; }
-        public bool  IsEmployeeOtherCourse { get; set; } 
+        public bool IsEmployeeOtherCourse { get; set; }
         public string ReasonToEdit { get; set; } = string.Empty;
 
 
@@ -991,7 +991,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public decimal? PfsharePercentage { get; set; }
         public bool? NomineeForGratuity { get; set; }
         public decimal? GratuitySharePercentage { get; set; }
-       
+
     }
     public class EmployeeQualificationDto
     {
@@ -1070,7 +1070,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
     }
 
     #region Dashboard Dto
-    public class DashboardReportingToDto 
+    public class DashboardReportingToDto
     {
         public int UserId { get; set; }
         public string UserName { get; set; } = string.Empty;

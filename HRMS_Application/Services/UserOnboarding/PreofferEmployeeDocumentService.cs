@@ -270,84 +270,110 @@ namespace HRMS_Application.Services.UserOnboarding
 
         public async Task<IEnumerable<PreofferEmployeeDocGetDto>> GetPreofferEmployeeDocumentsWithMasterAsync(int userId, CancellationToken ct)
         {
-            if (userId<=0)
-                throw new ArgumentException("UserId must have positive values.");
-            var user= await _userManagement.GetByIdAsync(userId, ct);
-            if(user==null)
+            if (userId <= 0)
+                throw new ArgumentException("UserId must have positive values.", nameof(userId));
+
+            var user = await _userManagement.GetByIdAsync(userId, ct);
+            if (user == null)
                 throw new KeyNotFoundException($"User with Id {userId} not found.");
-            List<PreofferCompanyDocGetDto> preofferCompanyDocGetDtos = new List<PreofferCompanyDocGetDto>();
-            List<PreofferEmployeeDocGetDto> preofferEmpDocGetDtos = new List<PreofferEmployeeDocGetDto>();
-            var docMasterIds = _documentTypeMasterRepo.GetDocumentTypeMastersIdQueryable(null, ct);
-            var items = await docMasterIds.ToListAsync(ct);
-            if (items == null || items.Count == 0)
-            {
+
+            if (user.CompanyId == null || user.CompanyId == Guid.Empty) // adjust check for your CompanyId type
+                throw new InvalidOperationException($"User with Id {userId} does not have a CompanyId.");
+
+            // Get masters
+            var docMasterIdsQuery = _documentTypeMasterRepo.GetDocumentTypeMastersIdQueryable(null, ct);
+            var masters = await docMasterIdsQuery.ToListAsync(ct); // keep ToListAsync if this is IQueryable; otherwise adjust
+
+            if (masters == null || masters.Count == 0)
                 return new List<PreofferEmployeeDocGetDto>();
-            }
-            foreach (var item in items)
+
+            var result = new List<PreofferEmployeeDocGetDto>();
+
+            foreach (var master in masters)
             {
-                PreofferCompanyDocGetDto documentTypeMasterGetDto = new PreofferCompanyDocGetDto
+                // 1) Get company documents for this master
+                var docCompItemsQuery = _preofferCompanyDocumentRepo.QueryPreofferCompanyDocumentsWithMaster(user.CompanyId, master.DocumentTypeMasterId);
+                // docCompItemsQuery might be IQueryable<T> or IEnumerable<T>.
+                // Prefer ToListAsync if IQueryable; otherwise call ToList().
+                List<PreofferCompanyDocumentListDto> companyDocs;
+                if (docCompItemsQuery is IQueryable<PreofferCompanyDocumentListDto> queryable)
                 {
-                    DocumentTypeMasterId = item.DocumentTypeMasterId,
-                    DocumentTypeMasterName = item.DocumentTypeMasterName,
-                    DocumentTypes = new List<PreofferCompanyDocTypeGetDto>()
-                };
-                var docCompItems = _preofferCompanyDocumentRepo.QueryPreofferCompanyDocumentsWithMaster(user.CompanyId, item.DocumentTypeMasterId);
-              
-                documentTypeMasterGetDto.DocumentTypes = docCompItems.Select(d => new PreofferCompanyDocTypeGetDto
+                    companyDocs = await queryable.ToListAsync(ct);
+                }
+                else
                 {
-                    PreofferCompanyDocId = d.PreofferCompanyDocId,
-                    DocumentTypeId = d.DocumentTypeId,
-                    DocumentTypeName = d.DocumentTypeName,
-                    CreatedAt = d.CreatedAt
-                })
-    .ToList();
-                preofferCompanyDocGetDtos.Add(documentTypeMasterGetDto);
-            }
-            foreach(var masterDto in preofferCompanyDocGetDtos)
-            {
-                PreofferEmployeeDocGetDto preofferEmployeeDocGetDto = new PreofferEmployeeDocGetDto
+                    companyDocs = docCompItemsQuery.ToList();
+                }
+
+                // 2) Get employee docs once for this master (avoid calling inside company-doc loop)
+                // Assumes this returns employee docs for the user filtered by master. Adjust if your method signature is different.
+                var empDocs = await GetPreofferEmployeeDocumentsWithMastersync(userId, master.DocumentTypeMasterId, ct);
+                // If the above method name is different in your code, replace accordingly.
+
+                // Build employee DTO grouped by company doc
+                var masterDto = new PreofferEmployeeDocGetDto
                 {
-                    DocumentTypeMasterId = masterDto.DocumentTypeMasterId,
-                    DocumentTypeMasterName = masterDto.DocumentTypeMasterName,
+                    DocumentTypeMasterId = master.DocumentTypeMasterId,
+                    DocumentTypeMasterName = master.DocumentTypeMasterName,
                     DocumentTypes = new List<PreofferEmployeeDocumentDataDto>()
                 };
-                foreach (var companyDoc in masterDto.DocumentTypes)
+
+                // Create a lookup of employee docs by PreofferCompanyDocId (or DocumentTypeId depending on your model)
+                var empDocsList = (empDocs ?? Enumerable.Empty<PreofferEmployeeDocumentDataDto>()).ToList();
+
+                // If empDocs are in a DTO different than PreofferEmployeeDocumentDataDto, adapt mapping/filtering below
+                foreach (var companyDoc in companyDocs)
                 {
-                    var empDocs = await GetPreofferEmployeeDocumentsWithMastersync(userId, masterDto.DocumentTypeMasterId, ct);
-                    if (empDocs != null && empDocs.Any())
+                    // Expecting companyDoc has PreofferCompanyDocId and DocumentTypeId, DocumentTypeName, CreatedAt, etc.
+                    var companyDocId = (int)companyDoc.PreofferCompanyDocId; // adjust cast/type to actual type
+
+                    // Filter employee docs that belong to this company doc
+                    var matchingEmpDocs = empDocsList
+                        .Where(e => e.PreofferCompanyDocId == companyDocId)
+                        .ToList();
+
+                    if (!matchingEmpDocs.Any())
                     {
-                        foreach (var empDoc in empDocs)
+                        // Optionally: if you want to show placeholders even when no emp doc exists,
+                        // create a default PreofferEmployeeDocumentDataDto here with companyDoc info.
+                        continue;
+                    }
+
+                    foreach (var emp in matchingEmpDocs)
+                    {
+                        // Map to the final DTO type expected by the caller
+                        var mapped = new PreofferEmployeeDocumentDataDto
                         {
-                            PreofferEmployeeDocumentDataDto empDocDto = new PreofferEmployeeDocumentDataDto
-                            {
-                                PreofferEmpDocId = empDoc.PreofferEmpDocId,
-                                PreofferCompanyDocId = empDoc.PreofferCompanyDocId,
-                                UserId = empDoc.UserId,
-                                UserName = empDoc.UserName,
-                                FilePath = empDoc.FilePath,
-                                FileName = empDoc.FileName ?? "",
-                                DocStatusId = empDoc.DocStatusId,
-                                DocStatusName = empDoc.DocStatusName,
-                                CreatedBy = empDoc.CreatedBy,
-                                CreatedByName = empDoc.CreatedByName,
-                                CreatedAt = empDoc.CreatedAt,
-                                EditedBy = empDoc.EditedBy,
-                                EditedByName = empDoc.EditedByName,
-                                EditedAt = empDoc.EditedAt,
-                                IsActive = empDoc.IsActive,
-                                ReasonId = empDoc.ReasonId,
-                                DocumentTypeName = empDoc.DocumentTypeName,
-                                Reason = empDoc.Reason
-                            };
-                            preofferEmployeeDocGetDto.DocumentTypes.Add(empDocDto);
-                        }
+                            PreofferEmpDocId = emp.PreofferEmpDocId,
+                            PreofferCompanyDocId = emp.PreofferCompanyDocId,
+                            UserId = emp.UserId,
+                            UserName = emp.UserName,
+                            FilePath = emp.FilePath,
+                            FileName = emp.FileName ?? string.Empty,
+                            DocStatusId = emp.DocStatusId,
+                            DocStatusName = emp.DocStatusName,
+                            CreatedBy = emp.CreatedBy,
+                            CreatedByName = emp.CreatedByName,
+                            CreatedAt = emp.CreatedAt,
+                            EditedBy = emp.EditedBy,
+                            EditedByName = emp.EditedByName,
+                            EditedAt = emp.EditedAt,
+                            IsActive = emp.IsActive,
+                            ReasonId = emp.ReasonId,
+                            DocumentTypeName = emp.DocumentTypeName,
+                            Reason = emp.Reason
+                        };
+
+                        masterDto.DocumentTypes.Add(mapped);
                     }
                 }
-                preofferEmpDocGetDtos.Add(preofferEmployeeDocGetDto);
+
+                result.Add(masterDto);
             }
 
-            return preofferEmpDocGetDtos;
+            return result;
         }
+
 
 
         public async Task<IEnumerable<PreofferEmployeeDocumentDataDto>> GetPreofferEmployeeDocumentsWithMastersync(int userId,int docMasterId, CancellationToken ct)
