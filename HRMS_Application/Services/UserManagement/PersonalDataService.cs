@@ -80,6 +80,7 @@ namespace HRMS_Application.Services.UserManagement
                 AlternateContactNumber = p.AlternateContactNumber,
                 ContactNumber = p.ContactNumber,
                 EmergencyContactName = p.EmergencyContactName,
+                EmergencyContactNumber=p.EmergencyContactNumber,
                 CreatedBy = p.CreatedBy,
                 CreatedByName = p.CreatedByNavigation?.UserName,
 
@@ -136,6 +137,7 @@ namespace HRMS_Application.Services.UserManagement
                 ContactNumber = dto.ContactNumber,
                 AlternateContactNumber= dto.AlternateContactNumber,
                 EmergencyContactName= dto.EmergencyContactName,
+                EmergencyContactNumber= dto.EmergencyContactNumber,
                 Religion = dto.Religion,
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = loggedUserId,
@@ -215,6 +217,7 @@ namespace HRMS_Application.Services.UserManagement
             entity.ContactNumber = dto.ContactNumber;
             entity.AlternateContactNumber = dto.AlternateContactNumber;
             entity.EmergencyContactName = dto.EmergencyContactName;
+            entity.EmergencyContactNumber = dto.EmergencyContactNumber;
             entity.EditedBy = loggedUserId;
             entity.EditedAt = DateTime.UtcNow;
 
@@ -258,6 +261,7 @@ namespace HRMS_Application.Services.UserManagement
                  AlternateContactNumber = entity.AlternateContactNumber,
                  ContactNumber= entity.ContactNumber,
                  EmergencyContactName= entity.EmergencyContactName,
+                    EmergencyContactNumber= entity.EmergencyContactNumber,
                 Religion = entity.Religion,
                 IsActive = entity.IsActive,
                 CreatedBy= entity.CreatedBy,
@@ -365,6 +369,7 @@ namespace HRMS_Application.Services.UserManagement
                 ContactNumber=p.ContactNumber,
                 AlternateContactNumber=p.AlternateContactNumber,
                 EmergencyContactName=p.EmergencyContactName,
+                EmergencyContactNumber=p.EmergencyContactNumber,
                 CreatedBy = p.CreatedBy,
                 CreatedByName = p.CreatedByNavigation?.UserName,
 

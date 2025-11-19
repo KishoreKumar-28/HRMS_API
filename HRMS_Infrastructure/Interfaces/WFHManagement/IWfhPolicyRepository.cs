@@ -48,5 +48,12 @@ namespace HRMS_Infrastructure.Interfaces.WFHManagement
         /// <param name="deletedBy">The user ID of the person performing the deletion.</param>
         /// <returns>True if the deletion was successful; otherwise, false.</returns>
         Task<bool> DeleteWfhPolicyAsync(long wfhPolicyId, int deletedBy);
+
+        /// <summary>
+        /// Determines whether a WFH policy is currently in use by any active WFH transactions for employees that belong to the same company and grade and whose WFH dates overlap with the policy period.
+        /// </summary>
+        /// <param name="wfhPolicyId">The WFH policy id to check.</param>
+        /// <returns>True if the policy is in use; otherwise false.</returns>
+        Task<bool> IsWfhPolicyInUseAsync(long wfhPolicyId);
     }
 }
