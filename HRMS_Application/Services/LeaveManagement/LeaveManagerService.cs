@@ -315,8 +315,14 @@ namespace HRMS_Application.Services.LeaveManagement
                 IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
                 UserDto? employee = employeeList.FirstOrDefault() ?? new();
 
-                IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
-                LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId) ?? new();
+                // Include gradeId when fetching leave policies so policies scoped to grade are returned
+                IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0, leaveTypeId: null, gradeId: employee.GradeId);
+
+                // Select the policy matching the leave type that is active and effective for the requested dates
+                LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId
+                                                                                      && lp.IsActive
+                                                                                      && (lp.EffectiveFrom ?? DateOnly.MinValue) <= startDate
+                                                                                      && (lp.EffectiveTo ?? DateOnly.MaxValue) >= endDate);
 
                 var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
                 var optedLeaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeId == leaveTypeId) ?? new();
@@ -343,6 +349,10 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Check if employee type has associated leave policies
                 if (leavePolicies == null || !leavePolicies.Any())
                     return LeaveValidationResult.Invalid("Leave type not applicable for this employee.");
+
+                // Ensure we found a policy for the specific leave type that is effective for the requested dates
+                if (leavePolicy == null)
+                    return LeaveValidationResult.Invalid("Leave type not applicable for this employee or not effective for requested dates.");
 
                 // Check if the leave entitlement is expiredOn or not active
                 if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
