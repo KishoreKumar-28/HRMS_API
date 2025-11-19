@@ -238,7 +238,6 @@ namespace HRMS_Application.Services.WFHManagement
                 AppLogger.Error($"Error in ApproveWfh: {ex.Message}", ex);
                 throw;
             }
-            return false;
         }
 
         public async Task<LeaveValidationResult> CanApplyWfh(int empId, DateOnly startDate, DateOnly endDate, decimal numberOfDays)
@@ -436,7 +435,6 @@ namespace HRMS_Application.Services.WFHManagement
                 AppLogger.Error($"Error in RejectWfh: {ex.Message}", ex);
                 throw;
             }
-            return false;
         }
 
         public async Task<bool> RevokeWfh(long wfhTransactionId, int cancelledBy)
