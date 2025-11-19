@@ -127,6 +127,11 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         public string? EmergencyContact { get; set; }
 
         /// <summary>
+        /// Gets or sets a value indicating whether the item has been marked as read.
+        /// </summary>
+        public bool IsRead { get; set; } = false;
+
+        /// <summary>
         /// Gets or sets a value indicating whether the leave transaction is active.
         /// </summary>
         public bool IsActive { get; set; }

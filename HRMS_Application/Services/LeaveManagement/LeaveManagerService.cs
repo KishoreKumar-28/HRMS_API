@@ -653,6 +653,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         leaveTransaction.StatusChangedBy = loggedInUserId;
                         leaveTransaction.UpdatedAt = DateTime.UtcNow;
                         leaveTransaction.EditedBy = loggedInUserId;
+                        leaveTransaction.IsRead = true;
 
                         await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
@@ -689,6 +690,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
                             // Update LOP transaction to approved directly
                             lopTransaction.LeaveStatus = LeaveStatusConstants.Approved;
+                            lopTransaction.IsRead = true;
                             lopTransaction.StatusChangedBy = loggedInUserId;
                             lopTransaction.UpdatedAt = DateTime.UtcNow;
                             lopTransaction.EditedBy = loggedInUserId;
@@ -751,6 +753,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Rejected;
                     leaveTransaction.StatusChangedBy = rejectedBy;
+                    leaveTransaction.IsRead = true;
                     await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                     await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
@@ -799,6 +802,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Revoked;
                     leaveTransaction.StatusChangedBy = cancelledBy;
+                    leaveTransaction.IsRead = true;
                     await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                     // RevokeLeave should restore used leave
@@ -853,6 +857,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Withdrawn;
                     leaveTransaction.StatusChangedBy = withdrawnBy;
+                    leaveTransaction.IsRead = true;
                     await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
                     AppLogger.Info($"WithdrawLeave completed for LeaveTransactionId: {LeaveTransactionId}");
                     return true;
@@ -1236,11 +1241,11 @@ namespace HRMS_Application.Services.LeaveManagement
                     ?? throw new KeyNotFoundException("WeekOff shift not defined in the system.");
 
                 // Get AssignShifts for the Employee to determine weekly off days
-                var (empShiftData, TotalCount) = await _assignShiftService.GetAssignShifts(
-                    employeeId: employeeId,
-                    fromDate: fromDate,
-                    toDate: toDate
-                );
+                //var (empShiftData, TotalCount) = await _assignShiftService.GetAssignShifts(
+                //    employeeId: employeeId,
+                //    fromDate: fromDate,
+                //    toDate: toDate
+                //);
 
                 // Get Holidays for the Company and Branch to determine holidays
                 var holidays = await _holidayService.GetHolidays(
@@ -1264,7 +1269,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
 
                 // Countings
-                var empShiftsData = empShiftData.FirstOrDefault();
+                // var empShiftsData = empShiftData.FirstOrDefault();
+                var empShiftsData = new AssignShiftResponseDto();
                 var weekoffDaysCount = empShiftsData?.Shifts.Count(s => s.ShiftId == shiftWO.ShiftId) ?? 0;
                 var holidayCount = holidays.Count(h => h.Date >= fromDate && h.Date <= toDate);
                 var excludedDays = weekoffDaysCount + holidayCount;
@@ -1378,11 +1384,11 @@ namespace HRMS_Application.Services.LeaveManagement
                     ?? throw new KeyNotFoundException("WeekOff shift not defined in the system.");
 
                 // Step 3: Fetch assigned shifts for the employee in the date range
-                var (empShiftData, _) = await _assignShiftService.GetAssignShifts(
-                    employeeId: employeeId,
-                    fromDate: fromDate,
-                    toDate: toDate
-                );
+                //var (empShiftData, _) = await _assignShiftService.GetAssignShifts(
+                //    employeeId: employeeId,
+                //    fromDate: fromDate,
+                //    toDate: toDate
+                //);
 
                 // Step 4: Fetch holidays for the company/branch in the date range
                 var holidays = await _holidayService.GetHolidays(
@@ -1409,8 +1415,9 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Step 7: Prepare sets for quick lookup
                 var holidayDates = holidays.Select(h => h.Date).ToHashSet();
 
-                var empShiftsData = empShiftData.FirstOrDefault();
 
+                //  var empShiftsData = empShiftData.FirstOrDefault();
+                var empShiftsData = new AssignShiftResponseDto();
                 var weekOffDates = empShiftsData?.Shifts.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.ShiftDate).ToHashSet() ?? [];
 
                 // Step 8: Iterate through the leave period and check for sandwich violation

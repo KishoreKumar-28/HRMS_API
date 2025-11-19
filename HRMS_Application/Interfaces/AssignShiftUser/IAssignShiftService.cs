@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.AssignShift;
+using HRMS_Domain.Models.DTOs.Attendance;
 
 namespace HRMS_Application.Interfaces.AssignShiftUser
 {
@@ -15,15 +16,15 @@ namespace HRMS_Application.Interfaces.AssignShiftUser
         /// <summary>
         /// Retrieves assigned shifts with optional filtering and pagination.
         /// </summary>
-        Task<(IEnumerable<AssignShiftResponseDto> Data, int TotalCount)> GetAssignShifts(
-            int? assignShiftId = null,
-            string? searchTerm = null,
-            int? employeeId = null,
-            DateOnly? fromDate = null,
-            DateOnly? toDate = null,
-            int pageNumber = 1,
-            int pageSize = 10,
-            CancellationToken cancellationToken = default);
+        Task<PagedResult<AssignShiftResponseDto>> GetAssignShifts(
+       int? assignShiftId = null,
+       string? searchTerm = null,
+       int? employeeId = null,
+       DateOnly? fromDate = null,
+       DateOnly? toDate = null,
+       int pageNumber = 1,
+       int pageSize = 10,
+       CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Updates existing shift assignments for specified users and date range.

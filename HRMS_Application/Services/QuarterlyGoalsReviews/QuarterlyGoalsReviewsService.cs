@@ -1087,7 +1087,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         // get the quarterlyReviews for the login user
         public async Task<GoalKraReviewSummaryDto?> GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default)
         {
-            var (review, reviews, overallComments) = await _repo.GetGoalReviewSummaryAsync(quarterlyReviewId, userId, reviewId, ct);
+            var (review, reviews, signOff, overallComments) = await _repo.GetGoalReviewSummaryAsync(quarterlyReviewId, userId, reviewId, ct);
 
             if (review == null)
                 return null;
@@ -1139,6 +1139,15 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                         CreatedAt = c.CreatedAt
                     }).ToList()
                 }).ToList(),
+                SignOffComment = signOff == null 
+                    ? null
+                    : new WorkforceSignOffGetDto
+                    {
+                        SignOffId = signOff.SignOffId,
+                        CommentText = signOff.CommentText,   
+                        CreatedBy = signOff.CreatedBy,
+                        CreatedAt = signOff.CreatedAt
+                    },                    
                 OverallComments = overallComments.Select(c => new GoalKraOverallCommentGetDto
                 {
                     OverallCommentId = c.OverallCommentId,
@@ -1160,7 +1169,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             int pageSize,
             CancellationToken ct = default)
         {
-            var (reviews, employees, kraReviews, overallComments, companyName, companyId) =
+            var (reviews, employees, kraReviews, overallComments, SignOffComments, companyName, companyId) =
                 await _repo.GetManagerGoalKraReviewsAsync(managerId, quarterlyReviewId, userId, search, pageNumber, pageSize, ct);
 
             var review = reviews.FirstOrDefault();
@@ -1188,6 +1197,9 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     .Where(c => c.RevieweeId == userId.Value)
                     .OrderBy(c => c.CreatedAt)
                     .ToList();
+
+                var empSignOff = SignOffComments
+                    .FirstOrDefault(s => s.UserId == userId.Value);
 
                 if (emp == null)
                 {
@@ -1240,6 +1252,12 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                             CreatedAt = c.CreatedAt
                         }).ToList()
                     }).ToList(),
+                    SignOffComment = empSignOff == null ? null : new WorkforceSignOffGetDto
+                    {
+                        SignOffId = empSignOff.SignOffId,
+                        CommentText = empSignOff.CommentText,
+                        CreatedAt = empSignOff.CreatedAt
+                    },
                     OverallComments = empComments.Select(c => new GoalKraOverallCommentGetDto
                     {
                         OverallCommentId = c.OverallCommentId,

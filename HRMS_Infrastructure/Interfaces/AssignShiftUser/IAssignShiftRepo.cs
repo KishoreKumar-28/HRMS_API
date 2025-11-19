@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.AssignShift;
+using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 
 namespace HRMS_Infrastructure.Interfaces.AssignShiftUser
@@ -27,15 +28,15 @@ namespace HRMS_Infrastructure.Interfaces.AssignShiftUser
         Task<AssignShift?> GetAssignShiftByIdAsync(int assignShiftId, CancellationToken cancellationToken = default);
 
         // Query operations
-        Task<(IEnumerable<AssignShiftResponseDto> Data, int TotalCount)> GetAssignShiftsAsync(
-            int? assignShiftId = null,
-            string? searchTerm = null,
-            int? employeeId = null,
-            DateOnly? fromDate = null,
-            DateOnly? toDate = null,
-            int pageNumber = 1,
-            int pageSize = 10,
-            CancellationToken cancellationToken = default);
+        public Task<PagedResult<AssignShiftResponseDto>> GetAssignShiftsAsync(
+      int? assignShiftId = null,
+      string? searchTerm = null,
+      int? employeeId = null,
+      DateOnly? fromDate = null,
+      DateOnly? toDate = null,
+      int pageNumber = 1,
+      int pageSize = 10,
+      CancellationToken cancellationToken = default);
 
         Task<List<ExistingShiftDto>> GetExistingShiftsAsync(
             List<int> userIds,
