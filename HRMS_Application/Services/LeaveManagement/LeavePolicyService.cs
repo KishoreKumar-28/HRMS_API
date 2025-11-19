@@ -210,7 +210,7 @@ namespace HRMS_Application.Services.LeaveManagement
         }
 
         /// <inheritdoc />
-        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? leaveTypeId = null)
+        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? leaveTypeId = null, long? gradeId = null)
         {
             // Get Current Logged in User ID
             int loggedInUserId = _user.UserIdInt();
@@ -225,7 +225,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 branchId = loggedInUserBranchId;
             }
 
-            var leavePolicies = await _repository.GetLeavePolicyAsync(companyId, branchId, empTypeId, leaveTypeId);
+            var leavePolicies = await _repository.GetLeavePolicyAsync(companyId, branchId, empTypeId, leaveTypeId, gradeId);
 
             return leavePolicies.OrderByDescending(x => x.CreatedAt);
         }
