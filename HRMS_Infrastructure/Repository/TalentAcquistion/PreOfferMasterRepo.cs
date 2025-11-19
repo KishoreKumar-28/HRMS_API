@@ -57,6 +57,16 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             _context.PreofferTemplates.Update(template);
             await _context.SaveChangesAsync(ct);
         }
+        public async Task<PreofferTemplate?> GetActiveTemplateAsync(Guid companyId, short branchId, CancellationToken ct = default)
+        {
+            if (companyId == Guid.Empty) return null;
+
+            return await _context.PreofferTemplates
+                .AsNoTracking()
+                .Where(t => t.CompanyId == companyId && t.BranchId == branchId && t.IsActive)
+                .OrderByDescending(t => t.CreatedAt)
+                .FirstOrDefaultAsync(ct);
+        }
     }
 
 }

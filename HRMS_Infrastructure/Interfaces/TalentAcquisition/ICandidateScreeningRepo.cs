@@ -41,7 +41,7 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         Task SaveAsync(CancellationToken ct = default);
         Task<bool> ApproveWholeCandidateAsync(
       CandidateScreening candidate,
-      User? userToCreate = null,
+      TempUser? userToCreate = null,
       CancellationToken ct = default);
         Task<bool> IsApprovedByHrManagerAsync(int candidateId, CancellationToken ct = default);
         Task<int?> GetNoOfPositionsAsync(int mrfId, CancellationToken ct = default);
@@ -57,6 +57,12 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
 
         Task UpdateAsync(CandidateExperience entity, CancellationToken ct = default);
         Task SaveChangesAsync(CancellationToken ct = default);
+        /// <summary>
+        /// Add a CandidateOfferStatus record.
+        /// </summary>
+        Task<CandidateOfferStatus> AddAsync(CandidateOfferStatus entity, CancellationToken ct = default);
+
+        
 
     }
 }

@@ -1,8 +1,9 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
+
 namespace HRMS_Domain.Context;
 
 public partial class HRMSDbContext : DbContext
@@ -4037,6 +4038,11 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EmpType).WithMany(p => p.Users)
                 .HasForeignKey(d => d.EmpTypeId)
                 .HasConstraintName("fk_users_emptype");
+
+            entity.HasOne(d => d.Grade).WithMany(p => p.Users)
+                .HasForeignKey(d => d.GradeId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_users_grade");
 
             entity.HasOne(d => d.ReportingToNavigation).WithMany(p => p.InverseReportingToNavigation)
                 .HasForeignKey(d => d.ReportingTo)
