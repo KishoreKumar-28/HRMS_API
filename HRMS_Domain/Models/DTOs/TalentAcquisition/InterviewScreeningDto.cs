@@ -12,7 +12,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string CandidateName { get; set; }
         public int MrfId { get; set; }
         public string Gender { get; set; }
-        public DateTime? Dob { get; set; }
+        public DateOnly? Dob { get; set; }
         public string EmailId { get; set; }
         public string ContactNumber { get; set; }
         public string HighestQualification { get; set; }
@@ -22,9 +22,9 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string ExpectedCtc { get; set; } = null!;
         public string? NoticePeriod { get; set; }
         public decimal? Percentage { get; set; }
-        public DateTime? EducationStartDate { get; set; }
+        public DateOnly? EducationStartDate { get; set; }
 
-        public DateTime? EducationEndDate { get; set; }
+        public DateOnly? EducationEndDate { get; set; }
 
         public string? ResumeName { get; set; }
 

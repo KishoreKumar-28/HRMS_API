@@ -3970,6 +3970,11 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.BranchId)
                 .HasConstraintName("fk_tempuser_branch");
 
+            entity.HasOne(d => d.Candidate).WithMany(p => p.TempUsers)
+                .HasForeignKey(d => d.CandidateId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_tempusers_candidateid");
+
             entity.HasOne(d => d.Company).WithMany(p => p.TempUsers)
                 .HasForeignKey(d => d.CompanyId)
                 .OnDelete(DeleteBehavior.ClientSetNull)

@@ -43,7 +43,11 @@ public partial class TempUser
 
     public bool IsActive { get; set; }
 
+    public int CandidateId { get; set; }
+
     public virtual Branch? Branch { get; set; }
+
+    public virtual CandidateScreening Candidate { get; set; } = null!;
 
     public virtual Company Company { get; set; } = null!;
 
