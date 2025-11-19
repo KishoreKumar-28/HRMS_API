@@ -1,4 +1,5 @@
 ﻿using Azure.Core;
+using HRMS_Application.Interfaces.FileUploadService;
 using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Interfaces.UserManagement;
@@ -18,7 +19,9 @@ using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.Masters;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using System.ComponentModel.Design;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using static iTextSharp.text.pdf.events.IndexEvents;
@@ -34,8 +37,12 @@ namespace HRMS_Application.Services.TalentAcquisition
         private readonly IEmailSender _emailSender;
         private readonly IEmployeePrefix _employeePrefixRepo;
         private readonly INotificationService _notificationService;
-
-        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender, IEmployeePrefix employeePrefix, INotificationService notificationService)
+        private readonly IPreOfferMasterRepo _preofferrepo;
+        private readonly IMRFRepo _mrfrepo;
+        private readonly IFileUploadService _fileUploadService;
+        private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IConfiguration _configuration;
+        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender, IEmployeePrefix employeePrefix, INotificationService notificationService, IPreOfferMasterRepo preofferrepo, IMRFRepo mrfrepo, IFileUploadService fileUploadService, IHttpClientFactory httpClientFactory,IConfiguration configuration)
         {
             _candidateRepo = candidateRepo;
             _auditRepo = auditRepo;
@@ -44,6 +51,12 @@ namespace HRMS_Application.Services.TalentAcquisition
             _userManagementService = userManagementService;
             _emailSender = emailSender;
             _notificationService = notificationService;
+            _preofferrepo = preofferrepo;
+            _mrfrepo = mrfrepo;
+            _fileUploadService = fileUploadService;
+            _httpClientFactory= httpClientFactory;
+            _configuration = configuration;
+
         }
 
         public async Task<PagedResult<CandidateScreeningDto>> GetCandidateListAsync(
@@ -198,7 +211,6 @@ namespace HRMS_Application.Services.TalentAcquisition
 
                 ResumeName = entity.ResumeName,
                 ResumeUrl = entity.ResumeUrl,
-
                 CandidateName = entity.CandidateName,
                 Gender = entity.Gender,
                 Dob = entity.Dob,
@@ -227,23 +239,19 @@ namespace HRMS_Application.Services.TalentAcquisition
                 IsAddCandidate = entity.IsAddCandidate,
             };
         }
-
-        public async Task<bool> CreateCandidateAsync(CandidateScreeningInDto dto, int loggedInUserId, CancellationToken ct = default)
+      
+        public async Task<int> CreateCandidateAsync(CandidateScreeningInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
-
             var maxPositions = await _candidateRepo.GetNoOfPositionsAsync(dto.Mrfid, ct);
-
             if (!maxPositions.HasValue)
                 throw new Exception("Invalid MRF ID");
 
             var currentCount = await _candidateRepo.GetActiveCandidateCountByMrfIdAsync(dto.Mrfid, ct);
-
             if (currentCount >= maxPositions.Value)
                 throw new Exception($"Cannot add candidate. MRF has only {maxPositions.Value} positions.");
-
 
             var entity = new CandidateScreening
             {
@@ -262,12 +270,9 @@ namespace HRMS_Application.Services.TalentAcquisition
                 HighestQualification = dto.HighestQualification,
                 Specialization = dto.Specialization,
                 Institution = dto.Institution,
-               
                 CurrentCtc = dto.CurrentCtc,
                 ExpectedCtc = dto.ExpectedCtc,
-               
                 NoticePeriod = dto.NoticePeriod,
-                
                 Location = dto.Location,
                 CompanyId = _currentUser.CompanyId(),
                 BranchId = (short?)_currentUser.BranchId(),
@@ -282,7 +287,6 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             await _candidateRepo.SaveAsync(entity, ct);
 
-
             var auditData = new
             {
                 entity.CandidateId,
@@ -291,7 +295,6 @@ namespace HRMS_Application.Services.TalentAcquisition
                 entity.EmailId,
                 entity.ContactNumber,
                 entity.HighestQualification,
-                
                 entity.IsActive,
                 entity.IsAddCandidate,
                 entity.CreatedAt,
@@ -308,8 +311,10 @@ namespace HRMS_Application.Services.TalentAcquisition
                 ct
             );
 
-            return true;
+            
+            return entity.CandidateId;
         }
+
 
         public async Task<bool> UpdateCandidateAsync(CandidateScreeningInDto dto, int loggedInUserId, CancellationToken ct = default)
         {
@@ -350,11 +355,8 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.Percentage = dto.Percentage;
             entity.Specialization = dto.Specialization;
             entity.Institution = dto.Institution;
-           
             entity.CurrentCtc = dto.CurrentCtc;
-            
             entity.NoticePeriod = dto.NoticePeriod;
-           
             entity.ExpectedCtc = dto.ExpectedCtc;
             entity.Location = dto.Location;
             entity.Hrremark = dto.Hrremark;
@@ -479,10 +481,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EducationEndDate = c.EducationEndDate,
                 Percentage = c.Percentage,
                 CurrentCtc = c.CurrentCtc,
-                ExpectedCtc = c.ExpectedCtc,
-               
-                NoticePeriod = c.NoticePeriod,
-               
+                ExpectedCtc = c.ExpectedCtc,     
+                NoticePeriod = c.NoticePeriod,    
                 Location = c.Location,
                 DepartmentId = c.DepartmentId,
                 DepartmentName = c.Department?.DepartmentName,
@@ -630,7 +630,321 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             return true;
         }
+        public async Task<GenerateOfferResponse> GenerateAndSaveOfferFromPreofferTemplateAsync(
+     GenerateOfferRequest request,
+     int loggedInUserId,
+     CancellationToken ct = default)
+        {
+            if (request == null)
+                return new GenerateOfferResponse { Success = false, Message = "Request is empty." };
 
+            if (request.CandidateId <= 0)
+                return new GenerateOfferResponse { Success = false, Message = "Invalid candidate id." };
+            var template = await _preofferrepo.GetActiveTemplateAsync(request.CompanyId, request.BranchId, ct);
+            if (template == null)
+                return new GenerateOfferResponse { Success = false, Message = "No template found for this company/branch." };
+            var candidate = await _candidateRepo.GetByIdAsync(request.CandidateId, ct);
+            if (candidate == null)
+                return new GenerateOfferResponse { Success = false, Message = "Candidate not found." };
+            string jobTitle = string.Empty;
+            if (candidate.Mrfid > 0)
+            {
+                var mrf = await _mrfrepo.GetByIdAsync(candidate.Mrfid, ct);
+                jobTitle = mrf?.PositionName ?? string.Empty;
+            }
+            var triedUrls = ResolveTemplateUrlsList(template.TemplateUrl, template.TemplateName);
+
+            if (!triedUrls.Any())
+            {
+                var diag = new StringBuilder();
+                diag.AppendLine("Template URL invalid: no template path or base URL available.");
+                diag.AppendLine($"Template.TemplateUrl: '{template.TemplateUrl ?? "<null>"}'");
+                diag.AppendLine($"Template.TemplateName: '{template.TemplateName ?? "<null>"}'");
+                diag.AppendLine("Ensure Blob:BaseUrl or AzureBlob:ConnectionString + AzureBlob:Hrms container is configured.");
+                AppLogger.Info(diag.ToString());
+                return new GenerateOfferResponse { Success = false, Message = diag.ToString() };
+            }
+            byte[] downloadedBytes = null!;
+            string contentType = string.Empty;
+            string successfulUrl = null!;
+            var http = _httpClientFactory.CreateClient();
+
+            foreach (var url in triedUrls)
+            {
+                try
+                {
+                    using var resp = await http.GetAsync(url, ct);
+                    if (!resp.IsSuccessStatusCode)
+                    {
+                        AppLogger.Info("Tried URL '{Url}' -> {Status}");
+                        continue;
+                    }
+
+                    downloadedBytes = await resp.Content.ReadAsByteArrayAsync(ct);
+                    contentType = resp.Content.Headers.ContentType?.MediaType ?? string.Empty;
+                    successfulUrl = url;
+                    AppLogger.Info("Successfully downloaded template from '{Url}'");
+                    break;
+                }
+                catch (OperationCanceledException)
+                {
+                    return new GenerateOfferResponse { Success = false, Message = "Template download canceled." };
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Info("Error while attempting to download template from '{Url}'");
+                    continue;
+                }
+            }
+
+            if (downloadedBytes == null || successfulUrl == null)
+            {
+                var msg = new StringBuilder();
+                msg.AppendLine("Failed to download template from any constructed URL.");
+                msg.AppendLine("Tried URLs:");
+                foreach (var u in triedUrls) msg.AppendLine(u);
+                return new GenerateOfferResponse { Success = false, Message = msg.ToString() };
+            }
+            bool isPdf = false, isHtml = false;
+            if (!string.IsNullOrWhiteSpace(contentType))
+            {
+                var ctLower = contentType.ToLowerInvariant();
+                if (ctLower.Contains("pdf")) isPdf = true;
+                if (ctLower.Contains("text") || ctLower.Contains("html")) isHtml = true;
+            }
+
+            if (!isPdf && downloadedBytes.Length > 4)
+            {
+                var header = Encoding.ASCII.GetString(downloadedBytes, 0, Math.Min(4, downloadedBytes.Length));
+                if (header.StartsWith("%PDF")) isPdf = true;
+
+                try
+                {
+                    var decoded = Encoding.UTF8.GetString(downloadedBytes);
+                    if (!isHtml && (decoded.IndexOf("<html", StringComparison.OrdinalIgnoreCase) >= 0
+                                || decoded.IndexOf("<!doctype", StringComparison.OrdinalIgnoreCase) >= 0))
+                    {
+                        isHtml = true;
+                    }
+                }
+                catch {
+                }
+            }
+            if (isPdf)
+            {
+                try
+                {
+                    var base64Content = Convert.ToBase64String(downloadedBytes);
+                    var fileName = $"offer_{request.CandidateId}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
+                    string companyName = _currentUser?.CompanyName ?? request.CompanyId.ToString();
+                    string branchName = request.BranchId.ToString();
+                    string empCode = request.CandidateId.ToString();
+                    string folderName = "offers";
+
+                    var uploadedUrl = await _fileUploadService.UploadBase64FileAsync(base64Content, fileName, companyName, branchName, empCode, folderName);
+                    if (string.IsNullOrWhiteSpace(uploadedUrl))
+                        return new GenerateOfferResponse { Success = false, Message = "Upload failed: empty URL after uploading PDF." };
+
+                    var offerStatus = new CandidateOfferStatus
+                    {
+                        CandidateId = request.CandidateId,
+                        IsOfferReleased = true,
+                        IsOfferAccepted = null,
+                        OfferLetterUrl = uploadedUrl,
+                        CompanyId = request.CompanyId,
+                        BranchId = request.BranchId,
+                        CreatedBy = loggedInUserId,
+                        CreatedAt = DateTime.UtcNow,
+                        IsActive = true
+                    };
+
+                    await _candidateRepo.AddAsync(offerStatus, ct);
+
+                    return new GenerateOfferResponse
+                    {
+                        Success = true,
+                        Message = "PDF template downloaded and uploaded as offer successfully.",
+                        OfferLetterUrl = uploadedUrl
+                    };
+                }
+                catch (Exception ex)
+                {
+                    return new GenerateOfferResponse { Success = false, Message = $"Failed to upload downloaded PDF: {ex.Message}" };
+                }
+            }
+            if (isHtml)
+            {
+                string templateText;
+                try
+                {
+                    templateText = Encoding.UTF8.GetString(downloadedBytes);
+                    if (string.IsNullOrWhiteSpace(templateText))
+                        return new GenerateOfferResponse { Success = false, Message = "Downloaded HTML template is empty." };
+                }
+                catch (Exception ex)
+                {
+                    return new GenerateOfferResponse { Success = false, Message = $"Failed to decode downloaded HTML: {ex.Message}" };
+                }
+
+                var placeholders = new Dictionary<string, string?>
+                {
+                    ["{{CandidateName}}"] = candidate.CandidateName ?? "",
+                    ["{{Location}}"] = candidate.Location ?? "",
+                    ["{{OfferDate}}"] = DateTime.UtcNow.ToString("dd-MMM-yyyy"),
+                    ["{{JoiningDate}}"] = DateTime.UtcNow.AddDays(7).ToString("dd-MMM-yyyy"),
+                    ["{{CompanyName}}"] = _currentUser?.CompanyName ?? "",
+                    ["{{JobTitle}}"] = jobTitle
+                };
+
+                foreach (var kv in placeholders)
+                    templateText = templateText.Replace(kv.Key, kv.Value ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+
+                try
+                {
+                    var finalBytes = Encoding.UTF8.GetBytes(templateText);
+                    var base64Content = Convert.ToBase64String(finalBytes);
+                    var fileName = $"offer_{request.CandidateId}_{DateTime.UtcNow:yyyyMMddHHmmss}.html";
+                    string companyName = _currentUser?.CompanyName ?? request.CompanyId.ToString();
+                    string branchName = request.BranchId.ToString();
+                    string empCode = request.CandidateId.ToString();
+                    string folderName = "offers";
+
+                    var uploadedUrl = await _fileUploadService.UploadBase64FileAsync(base64Content, fileName, companyName, branchName, empCode, folderName);
+                    if (string.IsNullOrWhiteSpace(uploadedUrl))
+                        return new GenerateOfferResponse { Success = false, Message = "Upload failed: empty URL after uploading filled HTML." };
+
+                    var offerStatus = new CandidateOfferStatus
+                    {
+                        CandidateId = request.CandidateId,
+                        IsOfferReleased = true,
+                        IsOfferAccepted = null,
+                        OfferLetterUrl = uploadedUrl,
+                        CompanyId = request.CompanyId,
+                        BranchId = request.BranchId,
+                        CreatedBy = loggedInUserId,
+                        CreatedAt = DateTime.UtcNow,
+                        IsActive = true
+                    };
+
+                    await _candidateRepo.AddAsync(offerStatus, ct);
+
+                    return new GenerateOfferResponse
+                    {
+                        Success = true,
+                        Message = "HTML template downloaded, filled and uploaded successfully.",
+                        OfferLetterUrl = uploadedUrl
+                    };
+                }
+                catch (Exception ex)
+                {
+                    return new GenerateOfferResponse { Success = false, Message = $"Failed to upload filled HTML: {ex.Message}" };
+                }
+            }
+            return new GenerateOfferResponse
+            {
+                Success = false,
+                Message = "Downloaded template is not recognized as HTML or PDF. If it's DOCX or another binary template, use a DOCX templating workflow."
+            };
+        }
+        private List<string> ResolveTemplateUrlsList(string? templateUrl, string? templateName)
+        {
+            var triedUrls = new List<string>();
+            var rawTemplateUrl = templateUrl?.Trim();
+            var rawTemplateName = templateName?.Trim();
+            if (!string.IsNullOrWhiteSpace(rawTemplateUrl) && Uri.IsWellFormedUriString(rawTemplateUrl, UriKind.Absolute))
+                triedUrls.Add(rawTemplateUrl);
+
+            if (!string.IsNullOrWhiteSpace(rawTemplateName) && Uri.IsWellFormedUriString(rawTemplateName, UriKind.Absolute)
+                && !triedUrls.Contains(rawTemplateName))
+                triedUrls.Add(rawTemplateName);
+            var candidatePath = !string.IsNullOrWhiteSpace(rawTemplateUrl) ? rawTemplateUrl : rawTemplateName;
+            static string JoinBaseAndPath(string baseUrl, string path) =>
+                $"{baseUrl.TrimEnd('/')}/{path.TrimStart('/')}";
+            if (string.IsNullOrWhiteSpace(candidatePath))
+                return triedUrls.Distinct().ToList();
+            if (candidatePath.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+                || candidatePath.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!triedUrls.Contains(candidatePath))
+                    triedUrls.Add(candidatePath);
+                var encoded = EncodePathVariations(candidatePath);
+                foreach (var u in encoded)
+                    if (!triedUrls.Contains(u)) triedUrls.Add(u);
+
+                return triedUrls.Distinct().ToList();
+            }
+            if (!Uri.IsWellFormedUriString(candidatePath, UriKind.Absolute))
+            {
+                
+                var blobBase = _configuration["Blob:BaseUrl"]?.TrimEnd('/');
+                if (!string.IsNullOrWhiteSpace(blobBase))
+                {
+                    var u = JoinBaseAndPath(blobBase, candidatePath);
+                    if (!triedUrls.Contains(u)) triedUrls.Add(u);
+                }
+                var conn = _configuration["AzureBlob:ConnectionString"];
+                var containerFromConfig = _configuration["AzureBlob:Hrms"] ?? _configuration["AzureBlob:Container"];
+                if (!string.IsNullOrWhiteSpace(conn) && !string.IsNullOrWhiteSpace(containerFromConfig))
+                {
+                    var parts = conn.Split(';', StringSplitOptions.RemoveEmptyEntries);
+                    var accountPart = parts.FirstOrDefault(p => p.TrimStart().StartsWith("AccountName=", StringComparison.OrdinalIgnoreCase));
+                    if (accountPart != null)
+                    {
+                        var account = accountPart.Split('=', 2)[1].Trim();
+                        if (!string.IsNullOrWhiteSpace(account))
+                        {
+                            var baseUrl = $"https://{account}.blob.core.windows.net/{containerFromConfig.Trim().Trim('/')}";
+                            var u = JoinBaseAndPath(baseUrl, candidatePath);
+                            if (!triedUrls.Contains(u)) triedUrls.Add(u);
+                        }
+                    }
+                }
+                if (!candidatePath.Contains("://"))
+                {
+                    var maybe = "https://" + candidatePath.TrimStart('/');
+                    if (Uri.IsWellFormedUriString(maybe, UriKind.Absolute) && !triedUrls.Contains(maybe))
+                        triedUrls.Add(maybe);
+                }
+            }
+            else
+            {
+                if (!triedUrls.Contains(candidatePath))
+                    triedUrls.Add(candidatePath);
+            }
+            var extra = new List<string>();
+            foreach (var u in triedUrls.ToList())
+            {
+                extra.AddRange(EncodePathVariations(u));
+            }
+            foreach (var u in extra)
+                if (!triedUrls.Contains(u)) triedUrls.Add(u);
+
+            return triedUrls.Distinct().ToList();
+        }
+
+        private List<string> EncodePathVariations(string url)
+        {
+            try
+            {
+                var uri = Uri.IsWellFormedUriString(url, UriKind.Absolute) ? new Uri(url) : new Uri("https://" + url.TrimStart('/'));
+
+                var schemeAndHost = $"{uri.Scheme}://{uri.Host}";
+                if (!uri.IsDefaultPort) schemeAndHost += $":{uri.Port}";
+
+                var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries)
+                                  .Select(s => Uri.EscapeDataString(s));
+                var encodedPath = string.Join('/', segments);
+
+                var builder = $"{schemeAndHost}{(encodedPath.Length > 0 ? "/" + encodedPath : string.Empty)}";
+                if (!string.IsNullOrEmpty(uri.Query)) builder += uri.Query;
+
+                return new List<string> { builder };
+            }
+            catch
+            {
+                return new List<string>();
+            }
+        }
         public async Task<ApprovalResponse> ApproveWholeCandidateAsync(
     int loggedInUserId,
     CandidateWholeApprovalRequest request,
@@ -653,7 +967,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             candidate.EditedBy = loggedInUserId;
             candidate.EditedAt = DateTime.UtcNow;
 
-            User? userToCreate = null;
+            TempUser? userToCreate = null;
             string? plainPassword = null;
 
             if (request.IsOfferReleased == true)
@@ -672,17 +986,17 @@ namespace HRMS_Application.Services.TalentAcquisition
                 var normalizedEmployeeCode = Guard.Normalize(employeeCode);
                 await _employeePrefixRepo.UpdateSequenceAsync(companyId, empTypeId, nextNumber, loggedInUserId, ct);
                 plainPassword = "Welcome@123";
-                var hashedPassword = BCrypt.Net.BCrypt.HashPassword(plainPassword);
+               var hashedPassword = BCrypt.Net.BCrypt.HashPassword(plainPassword);
 
 
-                userToCreate = new User
+                userToCreate = new TempUser
                 {
                     EmployeeCode = normalizedEmployeeCode?.ToUpperInvariant()
                                 ?? throw new ArgumentException("Employee code cannot be null or empty.", nameof(normalizedEmployeeCode)),
                     UserName = candidate.CandidateName,
                     Email = candidate.EmailId,
                     DepartmentId = candidate.DepartmentId,
-                    Password = hashedPassword,
+                    PasswordHash = hashedPassword,
                     EmpTypeId = empTypeId,
                     CompanyId = companyId,
                     IsConfirmed = false,

@@ -93,9 +93,15 @@ namespace HRMS_API.Controllers.TalentAcquisition
             if (!await _user.HasPermissionAsync(loggedInUserId, _options.CandidateScreenings.CandidateManage, ct))
                 throw new SecurityException("You do not have permission.");
 
-            var result = await _service.CreateCandidateAsync(dto, loggedInUserId, ct);
-            return result ? Ok("Candidate created successfully.") : StatusCode(500, "Failed to create candidate.");
+            var candidateId = await _service.CreateCandidateAsync(dto, loggedInUserId, ct);
+
+            return Ok(new
+            {
+                Message = "Candidate created successfully.",
+                CandidateId = candidateId
+            });
         }
+
 
         /// <summary>
         /// Update an existing candidate screening record.
@@ -236,6 +242,30 @@ namespace HRMS_API.Controllers.TalentAcquisition
                 return NotFound($"Candidate with ID {request.CandidateId} not found.");
 
             return Ok("Candidate Overall Status updated successfully.");
+        }
+        /// <summary>
+        /// Generate Offer for candidate (e.g., release offer).
+        /// </summary>
+        /// <param name="req">Offer Generate request</param>
+        /// <param name="ct">Cancellation token</param>
+        /// <returns>200 OK with message on success, 400 BadRequest when inputs invalid</returns>
+        [HttpPost("generate-offer")]
+        public async Task<IActionResult> GenerateOffer([FromBody] GenerateOfferRequest req, CancellationToken ct)
+        {
+            if (!int.TryParse(_user.UserId, out var loggedUserId))
+                return Unauthorized("Invalid user in token.");
+
+            var response = await _service.GenerateAndSaveOfferFromPreofferTemplateAsync(
+                req, loggedUserId, ct);
+
+            if (!response.Success)
+                return BadRequest(new { message = response.Message });
+
+            return Ok(new
+            {
+                message = response.Message,
+                offerLetterUrl = response.OfferLetterUrl
+            });
         }
 
         /// <summary>

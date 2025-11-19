@@ -13,6 +13,7 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         Task<PreofferTemplate?> GetByIdAsync(short id, CancellationToken ct = default);
         Task<PreofferTemplate> AddAsync(PreofferTemplate template, CancellationToken ct = default);
         Task UpdateAsync(PreofferTemplate template, CancellationToken ct = default);
-        Task DeleteAsync(PreofferTemplate template, CancellationToken ct = default); // soft update
+        Task DeleteAsync(PreofferTemplate template, CancellationToken ct = default);
+        Task<PreofferTemplate?> GetActiveTemplateAsync(Guid companyId, short branchId, CancellationToken ct = default);// soft update
     }
 }
