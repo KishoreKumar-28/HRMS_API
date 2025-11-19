@@ -218,6 +218,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             AppLogger.Info($"[Service] PreofferTemplate soft deleted. Id={id}");
             return true;
         }
+
     }
 
 }

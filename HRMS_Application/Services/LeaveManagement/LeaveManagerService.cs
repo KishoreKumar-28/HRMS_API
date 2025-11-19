@@ -1264,7 +1264,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
 
                 // Countings
-                var weekoffDaysCount = empShiftData?.Count(s => s.ShiftId == shiftWO.ShiftId) ?? 0;
+                var empShiftsData = empShiftData.FirstOrDefault();
+                var weekoffDaysCount = empShiftsData?.Shifts.Count(s => s.ShiftId == shiftWO.ShiftId) ?? 0;
                 var holidayCount = holidays.Count(h => h.Date >= fromDate && h.Date <= toDate);
                 var excludedDays = weekoffDaysCount + holidayCount;
                 decimal totalCalendarDays = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
@@ -1407,7 +1408,10 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 // Step 7: Prepare sets for quick lookup
                 var holidayDates = holidays.Select(h => h.Date).ToHashSet();
-                var weekOffDates = empShiftData?.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.ShiftDate).ToHashSet() ?? [];
+
+                var empShiftsData = empShiftData.FirstOrDefault();
+
+                var weekOffDates = empShiftsData?.Shifts.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.ShiftDate).ToHashSet() ?? [];
 
                 // Step 8: Iterate through the leave period and check for sandwich violation
                 for (var date = fromDate; date <= toDate; date = date.AddDays(1))
