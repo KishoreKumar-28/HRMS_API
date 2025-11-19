@@ -10,6 +10,7 @@ using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using HRMS_Infrastructure.Repository.UserOnboarding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using System.ComponentModel.Design;
 using System.Text.Json;
 using System.Threading;
 
@@ -25,11 +26,12 @@ namespace HRMS_Application.Services.UserOnboarding
         private readonly IUserManagement _userManagement;
         private readonly IEmailSender _emailSender;
         private readonly PasswordResetOptions _resetOpt;
+        private readonly IPreofferCompanyDocument _preofferCompanyDocumentRepo;
         public PreofferEmployeeDocumentService(IDocumentTypeMaster documentTypeMasterRepo,
             IPreofferEmployeeDocument repo,
             IAuditRepository auditRepository,
             CurrentUserAccessor currentUser,
-            IPreofferApproval preofferApproval,IUserManagement userManagement,IEmailSender emailSender, IOptions<PasswordResetOptions> resetOpt)
+            IPreofferApproval preofferApproval,IUserManagement userManagement,IEmailSender emailSender, IOptions<PasswordResetOptions> resetOpt,IPreofferCompanyDocument preofferCompanyDocumentRepo)
         {
             _repo = repo;
             _auditRepository = auditRepository;
@@ -39,6 +41,7 @@ namespace HRMS_Application.Services.UserOnboarding
             _emailSender = emailSender;
             _resetOpt = resetOpt.Value;
             _documentTypeMasterRepo = documentTypeMasterRepo;
+            _preofferCompanyDocumentRepo = preofferCompanyDocumentRepo;
         }
 
         #region Create
@@ -260,7 +263,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 EditedAt = x.EditedAt,
                 IsActive = x.IsActive,
                 ReasonId = x.ReasonId,
-                CompanyDocumentName = x.PreofferCompanyDoc?.DocumentType?.DocumentTypeName,
+                DocumentTypeName = x.PreofferCompanyDoc?.DocumentType?.DocumentTypeName,
                 Reason = x.Reason?.AuditInfo
             }).ToList();
         }
@@ -269,6 +272,10 @@ namespace HRMS_Application.Services.UserOnboarding
         {
             if (userId<=0)
                 throw new ArgumentException("UserId must have positive values.");
+            var user= await _userManagement.GetByIdAsync(userId, ct);
+            if(user==null)
+                throw new KeyNotFoundException($"User with Id {userId} not found.");
+            List<PreofferCompanyDocGetDto> preofferCompanyDocGetDtos = new List<PreofferCompanyDocGetDto>();
             List<PreofferEmployeeDocGetDto> preofferEmpDocGetDtos = new List<PreofferEmployeeDocGetDto>();
             var docMasterIds = _documentTypeMasterRepo.GetDocumentTypeMastersIdQueryable(null, ct);
             var items = await docMasterIds.ToListAsync(ct);
@@ -278,16 +285,67 @@ namespace HRMS_Application.Services.UserOnboarding
             }
             foreach (var item in items)
             {
-                PreofferEmployeeDocGetDto documentTypeMasterGetDto = new PreofferEmployeeDocGetDto
+                PreofferCompanyDocGetDto documentTypeMasterGetDto = new PreofferCompanyDocGetDto
                 {
                     DocumentTypeMasterId = item.DocumentTypeMasterId,
                     DocumentTypeMasterName = item.DocumentTypeMasterName,
+                    DocumentTypes = new List<PreofferCompanyDocTypeGetDto>()
+                };
+                var docCompItems = _preofferCompanyDocumentRepo.QueryPreofferCompanyDocumentsWithMaster(user.CompanyId, item.DocumentTypeMasterId);
+              
+                documentTypeMasterGetDto.DocumentTypes = docCompItems.Select(d => new PreofferCompanyDocTypeGetDto
+                {
+                    PreofferCompanyDocId = d.PreofferCompanyDocId,
+                    DocumentTypeId = d.DocumentTypeId,
+                    DocumentTypeName = d.DocumentTypeName,
+                    CreatedAt = d.CreatedAt
+                })
+    .ToList();
+                preofferCompanyDocGetDtos.Add(documentTypeMasterGetDto);
+            }
+            foreach(var masterDto in preofferCompanyDocGetDtos)
+            {
+                PreofferEmployeeDocGetDto preofferEmployeeDocGetDto = new PreofferEmployeeDocGetDto
+                {
+                    DocumentTypeMasterId = masterDto.DocumentTypeMasterId,
+                    DocumentTypeMasterName = masterDto.DocumentTypeMasterName,
                     DocumentTypes = new List<PreofferEmployeeDocumentDataDto>()
                 };
-                var docItems = await GetPreofferEmployeeDocumentsWithMastersync(userId, item.DocumentTypeMasterId,ct);
-                documentTypeMasterGetDto.DocumentTypes = (List<PreofferEmployeeDocumentDataDto>)docItems;
-                preofferEmpDocGetDtos.Add(documentTypeMasterGetDto);
+                foreach (var companyDoc in masterDto.DocumentTypes)
+                {
+                    var empDocs = await GetPreofferEmployeeDocumentsWithMastersync(userId, masterDto.DocumentTypeMasterId, ct);
+                    if (empDocs != null && empDocs.Any())
+                    {
+                        foreach (var empDoc in empDocs)
+                        {
+                            PreofferEmployeeDocumentDataDto empDocDto = new PreofferEmployeeDocumentDataDto
+                            {
+                                PreofferEmpDocId = empDoc.PreofferEmpDocId,
+                                PreofferCompanyDocId = empDoc.PreofferCompanyDocId,
+                                UserId = empDoc.UserId,
+                                UserName = empDoc.UserName,
+                                FilePath = empDoc.FilePath,
+                                FileName = empDoc.FileName ?? "",
+                                DocStatusId = empDoc.DocStatusId,
+                                DocStatusName = empDoc.DocStatusName,
+                                CreatedBy = empDoc.CreatedBy,
+                                CreatedByName = empDoc.CreatedByName,
+                                CreatedAt = empDoc.CreatedAt,
+                                EditedBy = empDoc.EditedBy,
+                                EditedByName = empDoc.EditedByName,
+                                EditedAt = empDoc.EditedAt,
+                                IsActive = empDoc.IsActive,
+                                ReasonId = empDoc.ReasonId,
+                                DocumentTypeName = empDoc.DocumentTypeName,
+                                Reason = empDoc.Reason
+                            };
+                            preofferEmployeeDocGetDto.DocumentTypes.Add(empDocDto);
+                        }
+                    }
+                }
+                preofferEmpDocGetDtos.Add(preofferEmployeeDocGetDto);
             }
+
             return preofferEmpDocGetDtos;
         }
 
@@ -319,7 +377,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 EditedAt = x.EditedAt,
                 IsActive = x.IsActive,
                 ReasonId = x.ReasonId,
-                CompanyDocumentName = x.PreofferCompanyDoc?.DocumentType?.DocumentTypeName,
+                DocumentTypeName = x.PreofferCompanyDoc?.DocumentType?.DocumentTypeName,
                 Reason = x.Reason?.AuditInfo
             }).ToList();
         }
@@ -352,7 +410,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 EditedAt = entity.EditedAt,
                 IsActive = entity.IsActive,
                 ReasonId = entity.ReasonId,
-                CompanyDocumentName = entity.PreofferCompanyDoc?.DocumentType?.DocumentTypeName,
+                DocumentTypeName = entity.PreofferCompanyDoc?.DocumentType?.DocumentTypeName,
                 Reason = entity.Reason?.AuditInfo
             };
         }
