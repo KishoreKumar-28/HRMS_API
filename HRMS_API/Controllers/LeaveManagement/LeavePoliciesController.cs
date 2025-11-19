@@ -113,6 +113,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <param name="branchId">Branch ID</param>
         /// <param name="employeeTypeId">Employee Type ID</param>
         /// <param name="leaveTypeId">Leave Type ID</param>
+        /// <param name="gradeId">Employee Grade ID</param>
         /// <returns>HTTP 200 with filtered leave policies, otherwise HTTP 404.
         /// Returns 400 if no filtering parameters are provided.</returns>
         /// <response code="200">Returns the matching leave policies</response>
@@ -129,7 +130,8 @@ namespace HRMS_API.Controllers.LeaveManagement
         public async Task<IActionResult> GetByEmpAndLeaveId([FromQuery] Guid? companyId,
                                                           [FromQuery] int? branchId,
                                                           [FromQuery] int? employeeTypeId,
-                                                          [FromQuery] int? leaveTypeId)
+                                                          [FromQuery] int? leaveTypeId,
+                                                          [FromQuery] long? gradeId)
         {
             // Get the current user's ID
             var userId = _user.UserIdInt();
@@ -140,10 +142,10 @@ namespace HRMS_API.Controllers.LeaveManagement
                 return Forbid();
             }
 
-            if (!companyId.HasValue && !branchId.HasValue && !employeeTypeId.HasValue && !leaveTypeId.HasValue)
-                return BadRequest(new { message = "At least one filter parameter (companyId, branchId, employeeTypeId, or leaveTypeId) must be provided." });
+            if (!companyId.HasValue && !branchId.HasValue && !employeeTypeId.HasValue && !leaveTypeId.HasValue && !gradeId.HasValue)
+                return BadRequest(new { message = "At least one filter parameter (companyId, branchId, employeeTypeId, leaveTypeId, or gradeId) must be provided." });
 
-            var leavePolicies = await _service.GetLeavePolicyAsync(companyId, branchId, employeeTypeId, leaveTypeId);
+            var leavePolicies = await _service.GetLeavePolicyAsync(companyId, branchId, employeeTypeId, leaveTypeId, gradeId);
 
             if (leavePolicies == null || !leavePolicies.Any())
                 return NotFound(new { message = "No matching leave policies found" });

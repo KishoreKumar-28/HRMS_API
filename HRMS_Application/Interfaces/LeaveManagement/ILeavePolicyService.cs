@@ -20,8 +20,9 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// <param name="branchId">Optional branch identifier to filter by</param>
         /// <param name="empTypeId">Optional employee type identifier to filter by</param>
         /// <param name="leaveTypeId">Optional leave type identifier to filter by</param>
+        /// <param name="gradeId">Optional employee grade identifier to filter by</param>
         /// <returns>A filtered collection of leave policies</returns>
-        Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? leaveTypeId = null);
+        Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? leaveTypeId = null, long? gradeId = null);
 
         /// <summary>
         /// Retrieves a specific leave policy by its identifier

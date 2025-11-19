@@ -6,6 +6,7 @@ using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Utilities.Data;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
+using HRMS_Domain.Utilities.Logging;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
@@ -16,13 +17,15 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly HRMSDbContext _context;
         private readonly IMaritalStatusMasterService _maritalStatusMasterService;
         private readonly CurrentUserAccessor _user;
+        private readonly IEmployeeGradeService _employeeGradeService;
 
-        public LeavePolicyService(ILeavePolicyRepository repository, HRMSDbContext context, IMaritalStatusMasterService maritalStatusMasterService, CurrentUserAccessor user)
+        public LeavePolicyService(ILeavePolicyRepository repository, HRMSDbContext context, IMaritalStatusMasterService maritalStatusMasterService, CurrentUserAccessor user, IEmployeeGradeService employeeGradeService)
         {
             _repository = repository;
             _context = context;
             _maritalStatusMasterService = maritalStatusMasterService;
             _user = user;
+            _employeeGradeService = employeeGradeService ?? throw new ArgumentNullException(nameof(employeeGradeService));
         }
 
         /// <inheritdoc />
@@ -56,7 +59,7 @@ namespace HRMS_Application.Services.LeaveManagement
             }
 
             // Validation: Check if a leave policy already exists for the given employee type and leave type
-            var existingPolicy = await _repository.GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId);
+            var existingPolicy = await _repository.GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId, leavePolicyDto.GradeId);
             if (existingPolicy != null && existingPolicy.Any())
             {
                 throw new InvalidOperationException($"A leave policy already exists for the given employee type and leave type for this company or branch");
@@ -106,6 +109,57 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
             }
 
+            // Validate employee grade exists
+            if (!leavePolicyDto.GradeId.HasValue)
+                throw new ArgumentException("GradeId is required.", nameof(leavePolicyDto.GradeId));
+
+            var gradeIdInt = (int)leavePolicyDto.GradeId.Value;
+            var existingGrade = await _employeeGradeService.GetEmployeeGradeAsync(gradeIdInt);
+            if (existingGrade == null)
+                throw new KeyNotFoundException("The specified employee grade does not exist.");
+
+            // Validate effective dates
+            var nowDate = DateOnly.FromDateTime(DateTime.UtcNow);
+            var effectiveFrom = leavePolicyDto.EffectiveFrom ?? throw new ArgumentException("EffectiveFrom is required.", nameof(leavePolicyDto.EffectiveFrom));
+            var effectiveTo = leavePolicyDto.EffectiveTo ?? DateOnly.MaxValue;
+
+            if (leavePolicyDto.EffectiveTo.HasValue && effectiveFrom > effectiveTo)
+                throw new ArgumentException("EffectiveFrom must be on or before EffectiveTo.", nameof(leavePolicyDto.EffectiveFrom));
+
+            // Do not allow EffectiveFrom in the past for new policy
+            if (effectiveFrom < nowDate)
+                throw new ArgumentException("EffectiveFrom cannot be in the past for a new policy.", nameof(leavePolicyDto.EffectiveFrom));
+
+            // Do not allow EffectiveTo in the past
+            if (leavePolicyDto.EffectiveTo.HasValue && effectiveTo < nowDate)
+                throw new ArgumentException("EffectiveTo cannot be in the past.", nameof(leavePolicyDto.EffectiveTo));
+
+            // Fetch existing policies for same company & grade to validate overlaps
+            var existingPoliciesForGrade = await _repository.GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId, leavePolicyDto.GradeId);
+
+            // Check overlapping policies
+            foreach (var existing in existingPoliciesForGrade)
+            {
+                var existingFrom = existing.EffectiveFrom ?? DateOnly.MinValue;
+                var existingTo = existing.EffectiveTo ?? DateOnly.MaxValue;
+
+                bool overlaps = effectiveFrom <= existingTo && existingFrom <= effectiveTo;
+                if (overlaps)
+                {
+                    throw new InvalidOperationException("The specified effective period overlaps with an existing leave policy for the same grade.");
+                }
+            }
+
+            // Ensure new EffectiveFrom is after the last policy's EffectiveFrom (if any)
+            if (existingPoliciesForGrade.Any())
+            {
+                var latestStart = existingPoliciesForGrade.Max(p => p.EffectiveFrom ?? DateOnly.MinValue);
+                if (effectiveFrom <= latestStart)
+                {
+                    throw new ArgumentException("EffectiveFrom must be later than the most recent policy's EffectiveFrom.", nameof(leavePolicyDto.EffectiveFrom));
+                }
+            }
+
             var createdEntity = await _repository.CreateLeavePolicyAsync(leavePolicyDto);
 
             return createdEntity;
@@ -114,8 +168,25 @@ namespace HRMS_Application.Services.LeaveManagement
         /// <inheritdoc />
         public async Task<bool> DeleteLeavePolicyAsync(long leavePolicyId, int deletedBy)
         {
-            // TODO: Allow delete only if leave policy is not in use
-            return await _repository.DeleteLeavePolicyAsync(leavePolicyId, deletedBy);
+            AppLogger.Info($"DeleteLeavePolicyAsync started for PolicyId: {leavePolicyId}, DeletedBy: {deletedBy}");
+
+            var policy = await _repository.GetLeavePolicyByIdAsync(leavePolicyId);
+            if (policy == null || policy.LeavePolicyId == 0)
+            {
+                AppLogger.Warn($"DeleteLeavePolicyAsync: PolicyId {leavePolicyId} not found.");
+                return false;
+            }
+
+            var inUse = await _repository.IsLeavePolicyInUseAsync(leavePolicyId);
+            if (inUse)
+            {
+                AppLogger.Warn($"DeleteLeavePolicyAsync: PolicyId {leavePolicyId} is in use and cannot be deleted.");
+                throw new InvalidOperationException("The leave policy is currently in use and cannot be deleted.");
+            }
+
+            var result = await _repository.DeleteLeavePolicyAsync(leavePolicyId, deletedBy);
+            AppLogger.Info($"DeleteLeavePolicyAsync completed for PolicyId: {leavePolicyId}, Success: {result}");
+            return result;
         }
 
         /// <inheritdoc />
@@ -139,7 +210,7 @@ namespace HRMS_Application.Services.LeaveManagement
         }
 
         /// <inheritdoc />
-        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? leaveTypeId = null)
+        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? leaveTypeId = null, long? gradeId = null)
         {
             // Get Current Logged in User ID
             int loggedInUserId = _user.UserIdInt();
@@ -154,7 +225,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 branchId = loggedInUserBranchId;
             }
 
-            var leavePolicies = await _repository.GetLeavePolicyAsync(companyId, branchId, empTypeId, leaveTypeId);
+            var leavePolicies = await _repository.GetLeavePolicyAsync(companyId, branchId, empTypeId, leaveTypeId, gradeId);
 
             return leavePolicies.OrderByDescending(x => x.CreatedAt);
         }
@@ -249,6 +320,55 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (leavePolicyDto.CarryForwardType != LeaveConstants.ToCarryForwardDisplayText(LeaveConstants.CarryForward_None) && leavePolicyDto.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_Never))
                 {
                     throw new InvalidOperationException("Carry forward is not allowed when leave expiry type is set to 'Never'. Please either disable carry forward or set an expiration policy for leaves.");
+                }
+            }
+
+            // Validate employee grade exists
+            if (!leavePolicyDto.GradeId.HasValue)
+                throw new ArgumentException("GradeId is required.", nameof(leavePolicyDto.GradeId));
+
+            var gradeIdInt2 = (int)leavePolicyDto.GradeId.Value;
+            var existingGrade2 = await _employeeGradeService.GetEmployeeGradeAsync(gradeIdInt2);
+            if (existingGrade2 == null)
+                throw new KeyNotFoundException("The specified employee grade does not exist.");
+
+            // Validate effective dates
+            var nowDate = DateOnly.FromDateTime(DateTime.UtcNow);
+            var effectiveFrom = leavePolicyDto.EffectiveFrom ?? throw new ArgumentException("EffectiveFrom is required.", nameof(leavePolicyDto.EffectiveFrom));
+            var effectiveTo = leavePolicyDto.EffectiveTo ?? DateOnly.MaxValue;
+
+            if (leavePolicyDto.EffectiveTo.HasValue && effectiveFrom > effectiveTo)
+                throw new ArgumentException("EffectiveFrom must be on or before EffectiveTo.", nameof(leavePolicyDto.EffectiveFrom));
+
+            // Do not allow EffectiveTo in the past
+            if (leavePolicyDto.EffectiveTo.HasValue && effectiveTo < nowDate)
+                throw new ArgumentException("EffectiveTo cannot be in the past.", nameof(leavePolicyDto.EffectiveTo));
+
+            // Fetch existing policies for same company & grade to validate overlaps and duplicates. Exclude current policy.
+            var existingPolicies = (await _repository.GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId, leavePolicyDto.GradeId))
+                                    .Where(p => p.LeavePolicyId != leavePolicyDto.LeavePolicyId)
+                                    .ToList();
+
+            // Check overlapping policies (excluding current)
+            foreach (var existing in existingPolicies)
+            {
+                var existingFrom = existing.EffectiveFrom ?? DateOnly.MinValue;
+                var existingTo = existing.EffectiveTo ?? DateOnly.MaxValue;
+
+                bool overlaps = effectiveFrom <= existingTo && existingFrom <= effectiveTo;
+                if (overlaps)
+                {
+                    throw new InvalidOperationException("The specified effective period overlaps with an existing policy for the same grade.");
+                }
+            }
+
+            // Ensure new EffectiveFrom is after the last policy's EffectiveFrom (if any)
+            if (existingPolicies.Any())
+            {
+                var latestStart = existingPolicies.Max(p => p.EffectiveFrom ?? DateOnly.MinValue);
+                if (effectiveFrom <= latestStart)
+                {
+                    throw new ArgumentException("EffectiveFrom must be later than the most recent policy's EffectiveFrom.", nameof(leavePolicyDto.EffectiveFrom));
                 }
             }
 

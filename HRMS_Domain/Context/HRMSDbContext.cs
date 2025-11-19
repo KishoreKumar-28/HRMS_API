@@ -4,6 +4,8 @@ using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
+using HRMS_Domain.Models.Entity;
+using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Domain.Context;
 
@@ -2465,6 +2467,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.AllowFutureDate).HasDefaultValue(true);
             entity.Property(e => e.CarryForwardType).HasMaxLength(100);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EffectiveFrom).HasDefaultValueSql("CURRENT_DATE");
             entity.Property(e => e.ExpiryType).HasMaxLength(100);
             entity.Property(e => e.Gender).HasMaxLength(10);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
@@ -2513,6 +2516,7 @@ public partial class HRMSDbContext : DbContext
                 .HasDefaultValueSql("NULL::character varying");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsMedicalLeave).HasDefaultValue(false);
+            entity.Property(e => e.IsRead).HasDefaultValue(false);
             entity.Property(e => e.LeaveDocument).HasMaxLength(500);
             entity.Property(e => e.LeaveReason).HasMaxLength(200);
             entity.Property(e => e.NumberOfDays).HasPrecision(4, 1);
@@ -3954,6 +3958,10 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.EmployeeCode, "TempUsers_EmployeeCode_key").IsUnique();
 
+            entity.HasIndex(e => e.CreatedBy, "fki_fk_tempuser_createdby");
+
+            entity.HasIndex(e => e.RoleId, "fki_fk_tempuser_role");
+
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.Email).HasMaxLength(150);
             entity.Property(e => e.EmployeeCode).HasMaxLength(50);
@@ -3980,6 +3988,11 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_tempuser_company");
 
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.TempUsers)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_tempuser_createdby");
+
             entity.HasOne(d => d.Department).WithMany(p => p.TempUsers)
                 .HasForeignKey(d => d.DepartmentId)
                 .HasConstraintName("fk_tempuser_department");
@@ -3987,6 +4000,10 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EmpType).WithMany(p => p.TempUsers)
                 .HasForeignKey(d => d.EmpTypeId)
                 .HasConstraintName("fk_tempuser_emptype");
+
+            entity.HasOne(d => d.Role).WithMany(p => p.TempUsers)
+                .HasForeignKey(d => d.RoleId)
+                .HasConstraintName("fk_tempuser_role");
         });
 
         modelBuilder.Entity<User>(entity =>
@@ -4206,6 +4223,7 @@ public partial class HRMSDbContext : DbContext
                 .HasDefaultValueSql("NULL::character varying");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsMedical).HasDefaultValue(false);
+            entity.Property(e => e.IsRead).HasDefaultValue(false);
             entity.Property(e => e.NumberOfDays).HasPrecision(4, 1);
             entity.Property(e => e.Remarks).HasMaxLength(500);
             entity.Property(e => e.WfhReason).HasMaxLength(200);

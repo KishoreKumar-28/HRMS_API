@@ -47,6 +47,12 @@ public partial class LeavePolicy
 
     public bool IsSandwichCheck { get; set; }
 
+    public long? GradeId { get; set; }
+
+    public DateOnly? EffectiveFrom { get; set; }
+
+    public DateOnly? EffectiveTo { get; set; }
+
     public virtual AuditLog? Audit { get; set; }
 
     public virtual EmployeeType EmpType { get; set; } = null!;
