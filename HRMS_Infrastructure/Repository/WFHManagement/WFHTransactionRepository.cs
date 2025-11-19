@@ -38,7 +38,9 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                     EmergencyContact = wfhTransactionDto.EmergencyContact,
                     IsActive = wfhTransactionDto.IsActive,
                     CreatedBy = wfhTransactionDto.CreatedBy,
-                    CreatedAt = DateTime.UtcNow
+                    CreatedAt = DateTime.UtcNow,
+                    // Map IsRead from DTO to entity
+                    IsRead = wfhTransactionDto.IsRead
                 };
 
                 _context.WfhTransactions.Add(wfhTransaction);
@@ -186,7 +188,9 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                          EditedBy = t.EditedBy,
                          CreatedAt = t.CreatedAt,
                          UpdatedAt = t.UpdatedAt,
-                         AuditId = t.AuditId
+                         AuditId = t.AuditId,
+                         // Map IsRead
+                         IsRead = t.IsRead ?? false
                      })
             );
         }
@@ -232,6 +236,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 wfhTransaction.WfhReasonDocument = wfhTransactionDto.WfhReasonDocument;
                 wfhTransaction.EmergencyContact = wfhTransactionDto.EmergencyContact;
 
+                wfhTransaction.IsRead = wfhTransactionDto.IsRead;
                 wfhTransaction.IsActive = wfhTransactionDto.IsActive;
                 wfhTransaction.EditedBy = wfhTransactionDto.EditedBy;
                 wfhTransaction.UpdatedAt = DateTime.UtcNow;
