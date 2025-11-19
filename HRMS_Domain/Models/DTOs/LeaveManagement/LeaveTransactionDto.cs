@@ -129,7 +129,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// <summary>
         /// Gets or sets a value indicating whether the item has been marked as read.
         /// </summary>
-        public bool IsRead { get; set; }
+        public bool IsRead { get; set; } = false;
 
         /// <summary>
         /// Gets or sets a value indicating whether the leave transaction is active.

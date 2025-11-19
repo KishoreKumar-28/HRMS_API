@@ -653,6 +653,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         leaveTransaction.StatusChangedBy = loggedInUserId;
                         leaveTransaction.UpdatedAt = DateTime.UtcNow;
                         leaveTransaction.EditedBy = loggedInUserId;
+                        leaveTransaction.IsRead = true;
 
                         await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
@@ -689,6 +690,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
                             // Update LOP transaction to approved directly
                             lopTransaction.LeaveStatus = LeaveStatusConstants.Approved;
+                            lopTransaction.IsRead = true;
                             lopTransaction.StatusChangedBy = loggedInUserId;
                             lopTransaction.UpdatedAt = DateTime.UtcNow;
                             lopTransaction.EditedBy = loggedInUserId;
@@ -751,6 +753,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Rejected;
                     leaveTransaction.StatusChangedBy = rejectedBy;
+                    leaveTransaction.IsRead = true;
                     await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                     await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
@@ -799,6 +802,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Revoked;
                     leaveTransaction.StatusChangedBy = cancelledBy;
+                    leaveTransaction.IsRead = true;
                     await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                     // RevokeLeave should restore used leave
@@ -853,6 +857,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Withdrawn;
                     leaveTransaction.StatusChangedBy = withdrawnBy;
+                    leaveTransaction.IsRead = true;
                     await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
                     AppLogger.Info($"WithdrawLeave completed for LeaveTransactionId: {LeaveTransactionId}");
                     return true;
