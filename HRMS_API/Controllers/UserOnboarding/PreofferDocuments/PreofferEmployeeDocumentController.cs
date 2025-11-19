@@ -81,7 +81,8 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                     throw new ForbiddenException("You can only configure your own company pre-offer employee documents.");
                 return await CreateEmployeeDocumentAsync(dto, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsOwn, ct))
+            else 
+            if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsOwn, ct))
             {
                 if(dtoUserId != userId)
                     throw new ForbiddenException("You can only create your own pre-offer employee documents.");

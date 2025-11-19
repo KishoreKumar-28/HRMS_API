@@ -2465,6 +2465,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.AllowFutureDate).HasDefaultValue(true);
             entity.Property(e => e.CarryForwardType).HasMaxLength(100);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EffectiveFrom).HasDefaultValueSql("CURRENT_DATE");
             entity.Property(e => e.ExpiryType).HasMaxLength(100);
             entity.Property(e => e.Gender).HasMaxLength(10);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
@@ -3304,6 +3305,12 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.PreofferEmpDocId).HasName("PreofferEmployeeDocuments_pkey");
 
+            entity.HasIndex(e => e.CreatedBy, "fki_fk_preoffer_employee_document_createby");
+
+            entity.HasIndex(e => e.EditedBy, "fki_fk_preoffer_employee_documents_editby");
+
+            entity.HasIndex(e => e.UserId, "fki_p");
+
             entity.HasIndex(e => e.PreofferCompanyDocId, "idx_emp_docs_companydoc");
 
             entity.HasIndex(e => e.UserId, "idx_emp_docs_user");
@@ -3319,8 +3326,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PreofferEmployeeDocumentCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("PreofferEmployeeDocuments_CreatedBy_fkey");
+                .HasConstraintName("fk_preoffer_employee_document_createby");
 
             entity.HasOne(d => d.DocStatus).WithMany(p => p.PreofferEmployeeDocuments)
                 .HasForeignKey(d => d.DocStatusId)
@@ -3329,8 +3335,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.PreofferEmployeeDocumentEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("PreofferEmployeeDocuments_EditedBy_fkey");
+                .HasConstraintName("fk_preoffer_employee_documents_editby");
 
             entity.HasOne(d => d.PreofferCompanyDoc).WithMany(p => p.PreofferEmployeeDocuments)
                 .HasForeignKey(d => d.PreofferCompanyDocId)
@@ -3343,8 +3348,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.User).WithMany(p => p.PreofferEmployeeDocumentUsers)
                 .HasForeignKey(d => d.UserId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("PreofferEmployeeDocuments_UserId_fkey");
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_preoffer_employee_documents_userid");
         });
 
         modelBuilder.Entity<PreofferTemplate>(entity =>
@@ -3955,6 +3960,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.EmployeeCode, "TempUsers_EmployeeCode_key").IsUnique();
 
+            entity.HasIndex(e => e.CreatedBy, "fki_fk_tempuser_createdby");
+
             entity.HasIndex(e => e.RoleId, "fki_fk_tempuser_role");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
@@ -3982,6 +3989,11 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.CompanyId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_tempuser_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.TempUsers)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_tempuser_createdby");
 
             entity.HasOne(d => d.Department).WithMany(p => p.TempUsers)
                 .HasForeignKey(d => d.DepartmentId)

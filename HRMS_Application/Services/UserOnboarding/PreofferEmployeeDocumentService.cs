@@ -129,11 +129,11 @@ namespace HRMS_Application.Services.UserOnboarding
                 throw new Exception("Temporary user not found for sending notification email.");
             if (tempUser != null)
             {
-                //var emailBody = EmailTemplates.BuildEmployeeDocumentsUploadedEmail(
-                // tempUser.CreatedByNavigation?.UserName, tempUser.UserName, tempUser.EmployeeCode, tempUser.UserName, _resetOpt.BaseUrl
-                //  );
-                //var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
-                //await _emailSender.SendEmailAsync(hrUsers.Email, "Candidate uploaded documents", emailBody, ct);
+                var emailBody = EmailTemplates.BuildEmployeeDocumentsUploadedEmail(
+                 tempUser.CreatedByNavigation?.UserName, tempUser.UserName, tempUser.EmployeeCode, tempUser.UserName, _resetOpt.BaseUrl
+                  );
+                var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
+                await _emailSender.SendEmailAsync(hrUsers.Email, "Candidate uploaded documents", emailBody, ct);
             }
             
 
@@ -186,7 +186,7 @@ namespace HRMS_Application.Services.UserOnboarding
 
             existing.ReasonId = auditId;
             await _repo.UpdateAsync(existing, ct);
-            var tempUsers = await _userManagement.GetUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
+            var tempUsers = await _userManagement.GetTempUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
             var tempUser = tempUsers.FirstOrDefault();
             if (tempUser == null)
                 throw new Exception("Temporary user not found for sending notification email.");
