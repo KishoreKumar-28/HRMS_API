@@ -38,9 +38,9 @@ namespace HRMS_Application.Services.AssignShiftUser
 
         #region Add Assign Shift
         public async Task<ShiftAssignmentResultDto> AddAssignShift(
-    AssignShiftDto dto,
-    int createdByUserId,
-    CancellationToken cancellationToken = default)
+        AssignShiftDto dto,
+        int createdByUserId,
+        CancellationToken cancellationToken = default)
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
             if (dto.UserIds == null || !dto.UserIds.Any())
