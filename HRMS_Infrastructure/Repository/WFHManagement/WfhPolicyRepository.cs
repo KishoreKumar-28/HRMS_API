@@ -242,5 +242,32 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 throw;
             }
         }
+
+        public async Task<bool> IsWfhPolicyInUseAsync(long wfhPolicyId)
+        {
+            // Get policy irrespective of IsActive flag since we want to know if any transactions reference it
+            var policy = await _context.WfhPolicies.FirstOrDefaultAsync(p => p.WfhPolicyId == wfhPolicyId);
+            if (policy == null)
+                return false;
+
+            var policyFrom = policy.EffectiveFrom;
+            var policyTo = policy.EffectiveTo ?? DateOnly.MaxValue;
+
+            // Check if any active WFH transactions exist for employees that belong to the same company and grade
+            // and whose date ranges overlap with the policy's effective period
+            var inUse = await _context.WfhTransactions
+                .AsNoTracking()
+                .Include(t => t.Emp)
+                .Where(t => t.IsActive &&
+                            t.Emp != null &&
+                            t.Emp.CompanyId == policy.CompanyId &&
+                            t.Emp.GradeId.HasValue &&
+                            t.Emp.GradeId.Value == policy.GradeId &&
+                            t.FromDate <= policyTo &&
+                            t.ToDate >= policyFrom)
+                .AnyAsync();
+
+            return inUse;
+        }
     }
 }

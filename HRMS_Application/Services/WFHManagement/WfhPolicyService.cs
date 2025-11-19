@@ -99,8 +99,27 @@ namespace HRMS_Application.Services.WFHManagement
         /// <inheritdoc />
         public async Task<bool> DeleteWfhPolicyAsync(long wfhPolicyId, int deletedBy)
         {
-            // TODO: Allow delete only if WFH policy is not in use
-            return await _repository.DeleteWfhPolicyAsync(wfhPolicyId, deletedBy);
+            AppLogger.Info($"DeleteWfhPolicyAsync started for PolicyId: {wfhPolicyId}, DeletedBy: {deletedBy}");
+
+            // Ensure policy exists
+            var policy = await _repository.GetWfhPolicyByIdAsync(wfhPolicyId);
+            if (policy == null || policy.WfhPolicyId == 0)
+            {
+                AppLogger.Warn($"DeleteWfhPolicyAsync: PolicyId {wfhPolicyId} not found.");
+                return false;
+            }
+
+            // Check if policy is in use
+            var inUse = await _repository.IsWfhPolicyInUseAsync(wfhPolicyId);
+            if (inUse)
+            {
+                AppLogger.Warn($"DeleteWfhPolicyAsync: PolicyId {wfhPolicyId} is in use and cannot be deleted.");
+                throw new InvalidOperationException("The WFH policy is currently in use and cannot be deleted.");
+            }
+
+            var result = await _repository.DeleteWfhPolicyAsync(wfhPolicyId, deletedBy);
+            AppLogger.Info($"DeleteWfhPolicyAsync completed for PolicyId: {wfhPolicyId}, Success: {result}");
+            return result;
         }
 
         /// <inheritdoc />
