@@ -57,13 +57,14 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// <returns>An <see cref="IActionResult"/> indicating the result of the operation.</returns>
 
         [HttpPost("create")]
-        public async Task<IActionResult> CreateAsync([FromBody] PreofferEmployeeDocumentCreateDto dto, CancellationToken ct)
+        public async Task<IActionResult> CreateAsync([FromBody] List<PreofferEmployeeDocumentCreateDto> dto, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
-            if (dto == null)
-                return BadRequest("Invalid Pre-offer employee document data.");
+            if (dto == null || dto.Count == 0)
+                return BadRequest("No employee documents provided.");
+            int dtoUserId = dto[0].UserId;
             var loggedCompanyId = _user.CompanyId();
             // Permission check
             var isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, ct);
@@ -73,16 +74,16 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             // HR Permission (DocumentsManage)
             if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
             {
-                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
+                var targetUser = await _userManagementService.GetUserByIdAsync(dtoUserId, ct);
                 if (targetUser == null)
-                    return NotFound($"User {dto.UserId} not found.");
+                    return NotFound($"User {dtoUserId} not found.");
                 if (targetUser.CompanyId != loggedCompanyId)
                     throw new ForbiddenException("You can only configure your own company pre-offer employee documents.");
                 return await CreateEmployeeDocumentAsync(dto, ct);
             }
             else if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsOwn, ct))
             {
-                if(dto.UserId != userId)
+                if(dtoUserId != userId)
                     throw new ForbiddenException("You can only create your own pre-offer employee documents.");
                 return await CreateEmployeeDocumentAsync(dto, ct);
 
@@ -91,12 +92,20 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
           throw new ForbiddenException("You do not have permission to create Pre-offer employee documents.");
         }
 
-        private async Task<IActionResult> CreateEmployeeDocumentAsync(PreofferEmployeeDocumentCreateDto dto, CancellationToken ct)
+        private async Task<IActionResult> CreateEmployeeDocumentAsync(
+      List<PreofferEmployeeDocumentCreateDto> dtos,
+      CancellationToken ct)
         {
-            var result = await _preofferEmployeeDocumentService.CreatePreofferEmployeeDocumentAsync(dto, ct);
-            return result
-                ? StatusCode(StatusCodes.Status201Created, "Pre-offer employee document created successfully.")
-                : StatusCode(StatusCodes.Status500InternalServerError, "Failed to create Pre-offer employee document.");
+            if (dtos == null || dtos.Count == 0)
+                return BadRequest("No employee documents provided.");
+
+            foreach (var dto in dtos)
+            {
+                await _preofferEmployeeDocumentService.CreatePreofferEmployeeDocumentAsync(dto, ct);
+            }
+
+            return StatusCode(StatusCodes.Status201Created,
+                "Pre-offer employee documents created successfully.");
         }
         /// <summary>
         /// Updates an existing pre-offer employee document.
@@ -106,13 +115,14 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// <returns>An <see cref="IActionResult"/> indicating the result of the update operation.</returns>
 
         [HttpPut("update")]
-        public async Task<IActionResult> UpdateAsync([FromBody] PreofferEmployeeDocumentUpdateDto dto, CancellationToken ct)
+        public async Task<IActionResult> UpdateAsync([FromBody]List<PreofferEmployeeDocumentUpdateDto> dto, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
-            if (dto == null)
-                return BadRequest("Invalid update payload.");
+            if (dto == null || dto.Count == 0)
+                return BadRequest("No employee documents provided.");
+            int dtoUserId = dto[0].UserId;
             var loggedCompanyId = _user.CompanyId();
             var isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, ct);
             if (isSuperAdmin)
@@ -120,16 +130,16 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
 
             if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
             {
-                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
+                var targetUser = await _userManagementService.GetUserByIdAsync(dtoUserId, ct);
                 if (targetUser == null)
-                    return NotFound($"User {dto.UserId} not found.");
+                    return NotFound($"User {dtoUserId} not found.");
                 if (targetUser.CompanyId != loggedCompanyId)
                     throw new ForbiddenException("You can only update and configure Pre-offer documents for your assigned company.");
                 return await UpdateEmployeeDocumentAsync(dto, ct);
             }
             else if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsOwn, ct))
             {
-                if (dto.UserId != userId)
+                if (dtoUserId != userId)
                     throw new ForbiddenException("You can only update your own pre-offer employee documents.");
                 return await UpdateEmployeeDocumentAsync(dto, ct);
 
@@ -139,12 +149,16 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         }
 
 
-        private async Task<IActionResult> UpdateEmployeeDocumentAsync(PreofferEmployeeDocumentUpdateDto dto, CancellationToken ct)
+        private async Task<IActionResult> UpdateEmployeeDocumentAsync(List<PreofferEmployeeDocumentUpdateDto> dtos, CancellationToken ct)
         {
-            var result = await _preofferEmployeeDocumentService.UpdatePreofferEmployeeDocumentAsync(dto, ct);
-            return result
-                ? Ok("Pre-offer employee document updated successfully.")
-                : StatusCode(StatusCodes.Status500InternalServerError, "Failed to update Pre-offer employee document.");
+            if (dtos == null || dtos.Count == 0)
+                return BadRequest("No employee documents provided.");
+            foreach (var dto in dtos)
+            {
+                var result = await _preofferEmployeeDocumentService.UpdatePreofferEmployeeDocumentAsync(dto, ct);
+            }
+            return Ok("Pre-offer employee document updated successfully.");
+
         }
 
         /// <summary>

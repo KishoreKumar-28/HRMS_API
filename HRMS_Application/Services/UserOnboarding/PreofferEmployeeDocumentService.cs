@@ -123,17 +123,17 @@ namespace HRMS_Application.Services.UserOnboarding
 
             approvalEntity.ReasonId = auditId;
             await _preofferApproval.UpdateAsync(approvalEntity, ct);
-            var tempUsers = await _userManagement.GetUserListAsync(null,null,dto.UserId,null,null,null,null,true,ct);
+            var tempUsers = await _userManagement.GetTempUserListAsync(null,null,dto.UserId,null,null,null,null,true,ct);
             var tempUser = tempUsers.FirstOrDefault();
             if (tempUser == null)
                 throw new Exception("Temporary user not found for sending notification email.");
             if (tempUser != null)
             {
-                var emailBody = EmailTemplates.BuildEmployeeDocumentsUploadedEmail(
-                 tempUser.CreatedByNavigation?.UserName, tempUser.UserName, tempUser.EmployeeCode, tempUser.UserName, _resetOpt.BaseUrl
-                  );
-                var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
-                await _emailSender.SendEmailAsync(hrUsers.Email, "Candidate uploaded documents", emailBody, ct);
+                //var emailBody = EmailTemplates.BuildEmployeeDocumentsUploadedEmail(
+                // tempUser.CreatedByNavigation?.UserName, tempUser.UserName, tempUser.EmployeeCode, tempUser.UserName, _resetOpt.BaseUrl
+                //  );
+                //var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
+                //await _emailSender.SendEmailAsync(hrUsers.Email, "Candidate uploaded documents", emailBody, ct);
             }
             
 
@@ -336,6 +336,23 @@ namespace HRMS_Application.Services.UserOnboarding
                     {
                         // Optionally: if you want to show placeholders even when no emp doc exists,
                         // create a default PreofferEmployeeDocumentDataDto here with companyDoc info.
+                        var mapped = new PreofferEmployeeDocumentDataDto
+                        {
+                            PreofferEmpDocId = 0,
+                            PreofferCompanyDocId = companyDoc.PreofferCompanyDocId,
+                            DocumentTypeId = companyDoc.DocumentTypeId,
+                            DocumentTypeName = companyDoc.DocumentTypeName,
+                            UserId = userId,
+                            UserName = user.UserName,
+                            FilePath = "",
+                            FileName =  string.Empty,
+                            DocStatusId = null,
+                            DocStatusName = ""
+                            
+                        };
+
+                        masterDto.DocumentTypes.Add(mapped);
+
                         continue;
                     }
 
@@ -346,6 +363,8 @@ namespace HRMS_Application.Services.UserOnboarding
                         {
                             PreofferEmpDocId = emp.PreofferEmpDocId,
                             PreofferCompanyDocId = emp.PreofferCompanyDocId,
+                            DocumentTypeId = emp.DocumentTypeId,
+                            DocumentTypeName = emp.DocumentTypeName,
                             UserId = emp.UserId,
                             UserName = emp.UserName,
                             FilePath = emp.FilePath,
@@ -360,7 +379,6 @@ namespace HRMS_Application.Services.UserOnboarding
                             EditedAt = emp.EditedAt,
                             IsActive = emp.IsActive,
                             ReasonId = emp.ReasonId,
-                            DocumentTypeName = emp.DocumentTypeName,
                             Reason = emp.Reason
                         };
 
