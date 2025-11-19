@@ -47,7 +47,10 @@ namespace HRMS_Application.Services.Intervals
         }
 
         /// <inheritdoc />
-        public async Task<IntervalsDashboardDto> GetDashboardSummaryAsync(Guid companyId, short branchId, CancellationToken cancellationToken = default)
+        public async Task<IntervalsDashboardDto> GetDashboardSummaryAsync(
+      Guid companyId,
+      short branchId,
+      CancellationToken cancellationToken = default)
         {
             await SetAuthHeaderAsync(companyId, branchId, cancellationToken);
 
@@ -57,29 +60,13 @@ namespace HRMS_Application.Services.Intervals
             var billableProjectsTask = _httpClient.GetAsync($"{_baseUrl}project?active=true&billable=true", cancellationToken);
             var nonBillableProjectsTask = _httpClient.GetAsync($"{_baseUrl}project?active=true&billable=false", cancellationToken);
             var activeClientsTask = _httpClient.GetAsync($"{_baseUrl}client?active=true", cancellationToken);
-            var timeEntriesTask = _httpClient.GetAsync($"{_baseUrl}time/", cancellationToken);
 
-            await Task.WhenAll(activeProjectsTask, billableProjectsTask, nonBillableProjectsTask, activeClientsTask, timeEntriesTask);
+            await Task.WhenAll(activeProjectsTask, billableProjectsTask, nonBillableProjectsTask, activeClientsTask);
 
-            AppLogger.Info("All API responses received.");
-
-            var activeProjectsResp = await activeProjectsTask;
-            var billableProjectsResp = await billableProjectsTask;
-            var nonBillableProjectsResp = await nonBillableProjectsTask;
-            var activeClientsResp = await activeClientsTask;
-            var timeEntriesResp = await timeEntriesTask;
-
-            activeProjectsResp.EnsureSuccessStatusCode();
-            billableProjectsResp.EnsureSuccessStatusCode();
-            nonBillableProjectsResp.EnsureSuccessStatusCode();
-            activeClientsResp.EnsureSuccessStatusCode();
-            timeEntriesResp.EnsureSuccessStatusCode();
-
-            var p = JsonDocument.Parse(await activeProjectsResp.Content.ReadAsStringAsync(cancellationToken));
-            var b = JsonDocument.Parse(await billableProjectsResp.Content.ReadAsStringAsync(cancellationToken));
-            var nb = JsonDocument.Parse(await nonBillableProjectsResp.Content.ReadAsStringAsync(cancellationToken));
-            var c = JsonDocument.Parse(await activeClientsResp.Content.ReadAsStringAsync(cancellationToken));
-            var t = JsonDocument.Parse(await timeEntriesResp.Content.ReadAsStringAsync(cancellationToken));
+            var p = JsonDocument.Parse(await activeProjectsTask.Result.Content.ReadAsStringAsync(cancellationToken));
+            var b = JsonDocument.Parse(await billableProjectsTask.Result.Content.ReadAsStringAsync(cancellationToken));
+            var nb = JsonDocument.Parse(await nonBillableProjectsTask.Result.Content.ReadAsStringAsync(cancellationToken));
+            var c = JsonDocument.Parse(await activeClientsTask.Result.Content.ReadAsStringAsync(cancellationToken));
 
             int GetCount(JsonDocument doc, string objName)
             {
@@ -94,46 +81,98 @@ namespace HRMS_Application.Services.Intervals
             HashSet<string> billableUsers = new();
             HashSet<string> nonBillableUsers = new();
 
-            if (t.RootElement.TryGetProperty("time", out var timeArray))
-            {
-                foreach (var entry in timeArray.EnumerateArray())
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
+            Dictionary<string, HashSet<string>> monthlyBillable = new();
+            Dictionary<string, HashSet<string>> monthlyNonBillable = new();
 
+            int year = DateTime.UtcNow.Year;
+
+            for (int month = 1; month <= 12; month++)
+            {
+                string from = new DateTime(year, month, 1).ToString("yyyy-MM-dd");
+                string to = new DateTime(year, month, DateTime.DaysInMonth(year, month)).ToString("yyyy-MM-dd");
+
+                string monthKey = $"{year}-{month:00}";
+
+                monthlyBillable[monthKey] = new();
+                monthlyNonBillable[monthKey] = new();
+
+                string url = $"{_baseUrl}time?datebegin={from}&dateend={to}";
+                var resp = await _httpClient.GetAsync(url, cancellationToken);
+                resp.EnsureSuccessStatusCode();
+
+                var json = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(cancellationToken));
+
+                if (!json.RootElement.TryGetProperty("time", out var entries))
+                    continue;
+
+                foreach (var entry in entries.EnumerateArray())
+                {
                     string firstname = entry.GetProperty("firstname").GetString();
                     string lastname = entry.GetProperty("lastname").GetString();
                     string fullName = $"{firstname} {lastname}".Trim();
-
                     string isBillable = entry.GetProperty("billable").GetString();
 
                     if (isBillable == "t")
                     {
                         billableUsers.Add(fullName);
                         nonBillableUsers.Remove(fullName);
+                        monthlyBillable[monthKey].Add(fullName);
                     }
                     else
                     {
                         if (!billableUsers.Contains(fullName))
                             nonBillableUsers.Add(fullName);
+
+                        monthlyNonBillable[monthKey].Add(fullName);
                     }
                 }
             }
 
-            AppLogger.Info($"Billable Users: {billableUsers.Count}, Non-Billable Users: {nonBillableUsers.Count}");
+            var monthlyBillableCount = monthlyBillable.ToDictionary(x => x.Key, x => x.Value.Count);
+            var monthlyNonBillableCount = monthlyNonBillable.ToDictionary(x => x.Key, x => x.Value.Count);
 
-            var dashboard = new IntervalsDashboardDto
+
+            List<MonthlyBillableVsNonBillableDto> monthlyFinal = new();
+
+            foreach (var kv in monthlyBillableCount)
+            {
+                string monthKey = kv.Key;
+                int billCount = kv.Value;
+                int nonBillCount = monthlyNonBillableCount[monthKey];
+
+                int total = billCount + nonBillCount;
+
+                double billRatio = total == 0 ? 0 : Math.Round((double)billCount / total * 100, 2);
+                double nonBillRatio = total == 0 ? 0 : Math.Round((double)nonBillCount / total * 100, 2);
+
+                string monthName = new DateTime(year, int.Parse(monthKey.Split('-')[1]), 1)
+                                        .ToString("MMM");
+
+                monthlyFinal.Add(new MonthlyBillableVsNonBillableDto
+                {
+                    Month = monthName,
+                    BillableCount = billCount,
+                    BillableRatio = billRatio,
+                    NonBillableCount = nonBillCount,
+                    NonBillableRatio = nonBillRatio
+                });
+            }
+
+            return new IntervalsDashboardDto
             {
                 ActiveProjects = GetCount(p, "project"),
                 BillableCount = GetCount(b, "project"),
                 NonBillableCount = GetCount(nb, "project"),
                 ActiveClients = GetCount(c, "client"),
+
                 BillableUsers = billableUsers.Count,
-                NonBillableUsers = nonBillableUsers.Count
+                NonBillableUsers = nonBillableUsers.Count,
+
+                MonthlyBillableVsNonBillable = monthlyFinal
             };
-
-            AppLogger.Info("Dashboard data processing completed.");
-
-            return dashboard;
         }
+
+
+
     }
 }

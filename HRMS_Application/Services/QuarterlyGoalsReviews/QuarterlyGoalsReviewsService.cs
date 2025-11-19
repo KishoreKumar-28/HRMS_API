@@ -308,7 +308,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         }
 
 
-        #region quarters1to4
+         #region quarters1to4
 
         /// <summary>
         /// Retrieves quarterly goals and reviews for a manager based on the active fiscal quarter
@@ -564,6 +564,54 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     html,
                     ct);
             }
+        }
+
+        public async Task SubmitSignOffAsync(
+        WorkforceSignOffCreateDto dto,
+        int employeeUserId,
+        CancellationToken ct)
+        {
+            Guard.NotNull(dto, nameof(dto));
+
+            bool exists = await _repo.IsSignOffExistsAsync(dto.QuarterlyReviewId, employeeUserId, ct);
+            if (exists)
+                throw new InvalidOperationException(
+                    "You have already submitted your sign-off for this quarterly review.");
+
+            bool isCompleted = await _repo.IsQuarterlyReviewCompletedByManagerAsync(dto.QuarterlyReviewId, employeeUserId, ct);
+            if (isCompleted)
+                throw new InvalidOperationException(
+                    "The Quarterly Review has already been approved by your manager. "
+                    + "You cannot submit a sign-off comment now.");
+
+
+            var signoff = new WorkforceSignOffComment
+            {
+                QuarterlyReviewId = dto.QuarterlyReviewId,
+                UserId = employeeUserId,
+                CommentText = dto.CommentText,
+                IsActive = true,
+                CreatedBy = employeeUserId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _repo.AddSignOffAsync(signoff, ct);
+
+            await _audit.AddAsync(
+                TableConstants.WorkforceSignOffComment,
+                signoff.SignOffId.ToString(),
+                null,
+                new
+                {
+                    signoff.SignOffId,
+                    signoff.QuarterlyReviewId,
+                    signoff.UserId,
+                    signoff.CommentText
+                },
+                "Employee submitted workforce sign-off comment",
+                employeeUserId,
+                ct
+            );
         }
 
         #region approveRemoveGoals
@@ -1039,7 +1087,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         // get the quarterlyReviews for the login user
         public async Task<GoalKraReviewSummaryDto?> GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default)
         {
-            var (review, reviews, overallComments) = await _repo.GetGoalReviewSummaryAsync(quarterlyReviewId, userId, reviewId, ct);
+            var (review, reviews, signOff, overallComments) = await _repo.GetGoalReviewSummaryAsync(quarterlyReviewId, userId, reviewId, ct);
 
             if (review == null)
                 return null;
@@ -1091,6 +1139,15 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                         CreatedAt = c.CreatedAt
                     }).ToList()
                 }).ToList(),
+                SignOffComment = signOff == null 
+                    ? null
+                    : new WorkforceSignOffGetDto
+                    {
+                        SignOffId = signOff.SignOffId,
+                        CommentText = signOff.CommentText,   
+                        CreatedBy = signOff.CreatedBy,
+                        CreatedAt = signOff.CreatedAt
+                    },                    
                 OverallComments = overallComments.Select(c => new GoalKraOverallCommentGetDto
                 {
                     OverallCommentId = c.OverallCommentId,
@@ -1112,7 +1169,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             int pageSize,
             CancellationToken ct = default)
         {
-            var (reviews, employees, kraReviews, overallComments, companyName, companyId) =
+            var (reviews, employees, kraReviews, overallComments, SignOffComments, companyName, companyId) =
                 await _repo.GetManagerGoalKraReviewsAsync(managerId, quarterlyReviewId, userId, search, pageNumber, pageSize, ct);
 
             var review = reviews.FirstOrDefault();
@@ -1140,6 +1197,9 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     .Where(c => c.RevieweeId == userId.Value)
                     .OrderBy(c => c.CreatedAt)
                     .ToList();
+
+                var empSignOff = SignOffComments
+                    .FirstOrDefault(s => s.UserId == userId.Value);
 
                 if (emp == null)
                 {
@@ -1192,6 +1252,12 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                             CreatedAt = c.CreatedAt
                         }).ToList()
                     }).ToList(),
+                    SignOffComment = empSignOff == null ? null : new WorkforceSignOffGetDto
+                    {
+                        SignOffId = empSignOff.SignOffId,
+                        CommentText = empSignOff.CommentText,
+                        CreatedAt = empSignOff.CreatedAt
+                    },
                     OverallComments = empComments.Select(c => new GoalKraOverallCommentGetDto
                     {
                         OverallCommentId = c.OverallCommentId,

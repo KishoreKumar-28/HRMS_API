@@ -13,7 +13,7 @@ public partial class CandidateScreening
 
     public string Gender { get; set; } = null!;
 
-    public DateTime Dob { get; set; }
+    public DateOnly Dob { get; set; }
 
     public string EmailId { get; set; } = null!;
 
@@ -65,9 +65,9 @@ public partial class CandidateScreening
 
     public decimal? Percentage { get; set; }
 
-    public DateTime? EducationStartDate { get; set; }
+    public DateOnly? EducationStartDate { get; set; }
 
-    public DateTime? EducationEndDate { get; set; }
+    public DateOnly? EducationEndDate { get; set; }
 
     public string? ResumeName { get; set; }
 
@@ -82,6 +82,8 @@ public partial class CandidateScreening
     public virtual Branch? Branch { get; set; }
 
     public virtual ICollection<CandidateExperience> CandidateExperiences { get; set; } = new List<CandidateExperience>();
+
+    public virtual ICollection<CandidateOfferStatus> CandidateOfferStatuses { get; set; } = new List<CandidateOfferStatus>();
 
     public virtual Company? Company { get; set; }
 
@@ -100,4 +102,6 @@ public partial class CandidateScreening
     public virtual User? ReferralEmployee { get; set; }
 
     public virtual Status? Status { get; set; }
+
+    public virtual ICollection<TempUser> TempUsers { get; set; } = new List<TempUser>();
 }

@@ -198,6 +198,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     IsMedicalLeave = t.IsMedicalLeave,
                     LeaveDocument = t.LeaveDocument,
                     EmergencyContact = t.EmergencyContact,
+
                     IsActive = t.IsActive,
                     CreatedBy = t.CreatedBy,
                     EditedBy = t.EditedBy,
@@ -250,7 +251,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveTransaction.IsMedicalLeave = leaveTransactionDto.IsMedicalLeave;
                 leaveTransaction.LeaveDocument = leaveTransactionDto.LeaveDocument;
                 leaveTransaction.EmergencyContact = leaveTransactionDto.EmergencyContact;
-
+                
+                leaveTransaction.IsRead = leaveTransactionDto.IsRead;
                 leaveTransaction.IsActive = leaveTransactionDto.IsActive;
                 leaveTransaction.EditedBy = leaveTransactionDto.EditedBy;
                 leaveTransaction.UpdatedAt = DateTime.UtcNow;

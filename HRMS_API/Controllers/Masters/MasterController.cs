@@ -1684,12 +1684,8 @@ namespace HRMS_API.Controllers.Masters
             }
             else
             {
-                // Non-SuperAdmin users cannot pass companyId
-                if (companyId.HasValue && companyId != Guid.Empty)
-                {
-                    AppLogger.Warn($"Non-SuperAdmin user tried to pass companyId in query: {companyId}");
-                    return Forbid("You are not allowed to specify companyId.");
-                }
+                
+               
 
                 // Take companyId from token/user context
                 resolvedCompanyId = _user.CompanyId();

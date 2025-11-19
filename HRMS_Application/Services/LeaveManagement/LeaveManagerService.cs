@@ -97,12 +97,28 @@ namespace HRMS_Application.Services.LeaveManagement
                     throw new Exception("Employee type not found or not assigned");
                 }
 
-                // Check if employee type has associated leave policies
-                var leavePolicy = await _leavePolicyService.GetLeavePolicyAsync(companyId: employeeDetails.CompanyId, branchId: employeeDetails.BranchId, empTypeId: employeeDetails.EmpTypeId.Value);
+                // Fetch leave policies including grade filter
+                var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employeeDetails.CompanyId,
+                                                                                      branchId: employeeDetails.BranchId,
+                                                                                      empTypeId: employeeDetails.EmpTypeId.Value,
+                                                                                      leaveTypeId: null,
+                                                                                      gradeId: employeeDetails.GradeId);
 
-                if (leavePolicy == null || !leavePolicy.Any())
+                if (leavePolicies == null || !leavePolicies.Any())
                 {
-                    throw new Exception("No leave policies found for this employee type");
+                    throw new Exception("No leave policies found for this employee type/grade");
+                }
+
+                // Only consider active policies whose effective period includes today
+                var today = DateOnly.FromDateTime(DateTime.UtcNow);
+                var applicablePolicies = leavePolicies.Where(p => p.IsActive
+                                                                    && (p.EffectiveFrom ?? DateOnly.MinValue) <= today
+                                                                    && (p.EffectiveTo ?? DateOnly.MaxValue) >= today)
+                                                      .ToList();
+
+                if (!applicablePolicies.Any())
+                {
+                    throw new Exception("No active leave policies found for this employee at this time.");
                 }
 
                 // Check if the employee already has all leave entitlements for the current year based on the leave policies associated.
@@ -111,8 +127,8 @@ namespace HRMS_Application.Services.LeaveManagement
                     year: (short)DateTime.UtcNow.Year
                 );
 
-                // 3. For Each Leave Policy for the EmployeeType Create or update leave entitlement records in the database.
-                foreach (var policy in leavePolicy)
+                // 3. For Each applicable Leave Policy for the EmployeeType/Create or update leave entitlement records in the database.
+                foreach (var policy in applicablePolicies)
                 {
                     // Skip if this leave type already has an active entitlement for the current year
                     if (existingEntitlements?.Any(e => e.LeaveTypeId == policy.LeaveTypeId && e.Year == DateTime.UtcNow.Year && e.IsActive) == true)
@@ -121,29 +137,19 @@ namespace HRMS_Application.Services.LeaveManagement
                     }
 
                     // Skip if the policy is for a different employee type
-                    if (employeeDetails.EmpTypeId.HasValue)
-                    {
-                        if (policy.EmpTypeId != employeeDetails.EmpTypeId.Value)
-                        {
-                            continue;
-                        }
-                    }
+                    if (employeeDetails.EmpTypeId.HasValue && policy.EmpTypeId != employeeDetails.EmpTypeId.Value)
+                        continue;
 
-                    // Filter Gender and Marital Status and employee type and leave type wide policies according to the employee details
                     // Skip if the policy has gender restrictions and doesn't match the employee's gender
                     if (!string.IsNullOrEmpty(policy.Gender) && policy.Gender != employeeDetails.Gender)
-                    {
                         continue;
-                    }
 
                     // Skip if the policy has marital status restrictions and doesn't match the employee's marital status
                     var maritalStatusList = policy.MaritalStatusIds;
                     if (maritalStatusList != null && maritalStatusList.Count > 0 && maritalData != null)
                     {
                         if (!maritalStatusList.Contains(maritalData.MaritalStatusId))
-                        {
                             continue;
-                        }
                     }
 
                     // EXPIRY policies implementation.
@@ -162,14 +168,12 @@ namespace HRMS_Application.Services.LeaveManagement
 
                         if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_InDays))
                         {
-                            // Add with current date in UTC with timezone
                             var leaveExpiryDate = DateTime.UtcNow.AddDays(policy.ExpiryPeriod.Value);
                             leaveExpiresOn = new DateTime(DateTime.UtcNow.Year, leaveExpiryDate.Month, leaveExpiryDate.Day, 23, 59, 59, DateTimeKind.Utc);
                         }
 
                         if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_EndOfYear))
                         {
-                            // Add with current year end date in UTC with timezone
                             leaveExpiresOn = new DateTime(DateTime.UtcNow.Year, 12, 31, 23, 59, 59, DateTimeKind.Utc);
                         }
                     }
@@ -212,7 +216,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 // 4. Return the leave entitlement details
                 var employeeEntitlement = await _leaveEntitlementService.GetLeaveEntitlementAsync(empId: employeeDetails.UserId);
                 AppLogger.Info($"CreditEmployeeLeave completed for EmpId: {creditLeaveRequest?.EmpId}");
-                return [.. employeeEntitlement];
+                return employeeEntitlement.ToList();
             }
             catch (Exception ex)
             {
@@ -315,8 +319,14 @@ namespace HRMS_Application.Services.LeaveManagement
                 IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
                 UserDto? employee = employeeList.FirstOrDefault() ?? new();
 
-                IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
-                LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId) ?? new();
+                // Include gradeId when fetching leave policies so policies scoped to grade are returned
+                IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0, leaveTypeId: null, gradeId: employee.GradeId);
+
+                // Select the policy matching the leave type that is active and effective for the requested dates
+                LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId
+                                                                                      && lp.IsActive
+                                                                                      && (lp.EffectiveFrom ?? DateOnly.MinValue) <= startDate
+                                                                                      && (lp.EffectiveTo ?? DateOnly.MaxValue) >= endDate);
 
                 var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
                 var optedLeaveType = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeId == leaveTypeId) ?? new();
@@ -343,6 +353,10 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Check if employee type has associated leave policies
                 if (leavePolicies == null || !leavePolicies.Any())
                     return LeaveValidationResult.Invalid("Leave type not applicable for this employee.");
+
+                // Ensure we found a policy for the specific leave type that is effective for the requested dates
+                if (leavePolicy == null)
+                    return LeaveValidationResult.Invalid("Leave type not applicable for this employee or not effective for requested dates.");
 
                 // Check if the leave entitlement is expiredOn or not active
                 if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
@@ -653,6 +667,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         leaveTransaction.StatusChangedBy = loggedInUserId;
                         leaveTransaction.UpdatedAt = DateTime.UtcNow;
                         leaveTransaction.EditedBy = loggedInUserId;
+                        leaveTransaction.IsRead = true;
 
                         await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
@@ -689,6 +704,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
                             // Update LOP transaction to approved directly
                             lopTransaction.LeaveStatus = LeaveStatusConstants.Approved;
+                            lopTransaction.IsRead = true;
                             lopTransaction.StatusChangedBy = loggedInUserId;
                             lopTransaction.UpdatedAt = DateTime.UtcNow;
                             lopTransaction.EditedBy = loggedInUserId;
@@ -751,6 +767,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Rejected;
                     leaveTransaction.StatusChangedBy = rejectedBy;
+                    leaveTransaction.IsRead = true;
                     await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                     await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
@@ -799,6 +816,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Revoked;
                     leaveTransaction.StatusChangedBy = cancelledBy;
+                    leaveTransaction.IsRead = true;
                     await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                     // RevokeLeave should restore used leave
@@ -853,6 +871,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Withdrawn;
                     leaveTransaction.StatusChangedBy = withdrawnBy;
+                    leaveTransaction.IsRead = true;
                     await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
                     AppLogger.Info($"WithdrawLeave completed for LeaveTransactionId: {LeaveTransactionId}");
                     return true;
@@ -1236,11 +1255,11 @@ namespace HRMS_Application.Services.LeaveManagement
                     ?? throw new KeyNotFoundException("WeekOff shift not defined in the system.");
 
                 // Get AssignShifts for the Employee to determine weekly off days
-                var (empShiftData, TotalCount) = await _assignShiftService.GetAssignShifts(
-                    employeeId: employeeId,
-                    fromDate: fromDate,
-                    toDate: toDate
-                );
+                //var (empShiftData, TotalCount) = await _assignShiftService.GetAssignShifts(
+                //    employeeId: employeeId,
+                //    fromDate: fromDate,
+                //    toDate: toDate
+                //);
 
                 // Get Holidays for the Company and Branch to determine holidays
                 var holidays = await _holidayService.GetHolidays(
@@ -1264,7 +1283,9 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
 
                 // Countings
-                var weekoffDaysCount = empShiftData?.Count(s => s.ShiftId == shiftWO.ShiftId) ?? 0;
+                // var empShiftsData = empShiftData.FirstOrDefault();
+                var empShiftsData = new AssignShiftResponseDto();
+                var weekoffDaysCount = empShiftsData?.Shifts.Count(s => s.ShiftId == shiftWO.ShiftId) ?? 0;
                 var holidayCount = holidays.Count(h => h.Date >= fromDate && h.Date <= toDate);
                 var excludedDays = weekoffDaysCount + holidayCount;
                 decimal totalCalendarDays = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
@@ -1377,11 +1398,11 @@ namespace HRMS_Application.Services.LeaveManagement
                     ?? throw new KeyNotFoundException("WeekOff shift not defined in the system.");
 
                 // Step 3: Fetch assigned shifts for the employee in the date range
-                var (empShiftData, _) = await _assignShiftService.GetAssignShifts(
-                    employeeId: employeeId,
-                    fromDate: fromDate,
-                    toDate: toDate
-                );
+                //var (empShiftData, _) = await _assignShiftService.GetAssignShifts(
+                //    employeeId: employeeId,
+                //    fromDate: fromDate,
+                //    toDate: toDate
+                //);
 
                 // Step 4: Fetch holidays for the company/branch in the date range
                 var holidays = await _holidayService.GetHolidays(
@@ -1407,7 +1428,11 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 // Step 7: Prepare sets for quick lookup
                 var holidayDates = holidays.Select(h => h.Date).ToHashSet();
-                var weekOffDates = empShiftData?.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.ShiftDate).ToHashSet() ?? [];
+
+
+                //  var empShiftsData = empShiftData.FirstOrDefault();
+                var empShiftsData = new AssignShiftResponseDto();
+                var weekOffDates = empShiftsData?.Shifts.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.ShiftDate).ToHashSet() ?? [];
 
                 // Step 8: Iterate through the leave period and check for sandwich violation
                 for (var date = fromDate; date <= toDate; date = date.AddDays(1))

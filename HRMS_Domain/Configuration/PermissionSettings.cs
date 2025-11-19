@@ -29,6 +29,8 @@ namespace HRMS_Domain.Configuration
 
         public WFHPermissions WFHManagement { get; set; } = new();
         public EmailConfigurationPermission EmailConfiguration { get; set; } = new();
+
+        public DashboardPermissions DashboardPermissions { get; set; } = new();
     }
 
     public class AttendancePermissions
@@ -87,7 +89,7 @@ namespace HRMS_Domain.Configuration
     }
     public class UserManagementPermissions
     {
-        
+
         public string ManageHr { get; set; } = string.Empty;
         public string ViewOwn { get; set; } = string.Empty;
     }
@@ -215,5 +217,17 @@ namespace HRMS_Domain.Configuration
         public string GoalsReviewsManage { get; set; } = string.Empty;
     }
 
+    public class DashboardPermissions
+    {
+        /// <summary>
+        /// Permission to view the HR dashboard.
+        /// </summary>
+        public string ViewDashboardHR { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission to view the executive dashboard.
+        /// </summary>
+        public string ViewDashboardExecutive { get; set; } = string.Empty;
+    }
 }
 

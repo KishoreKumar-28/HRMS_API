@@ -4,6 +4,7 @@ using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.WFHManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.WFHManagement;
@@ -52,7 +53,12 @@ namespace HRMS_Application.Services.WFHManagement
 
         public async Task<WfhTransactionDto> GetWFHTransactionByIdAsync(long id)
         {
-            return await _repository.GetWfhTransactionByIdAsync(id);
+            var wfhTransaction =  await _repository.GetWfhTransactionByIdAsync(id);
+
+            wfhTransaction.IsRead = true;
+            await _repository.UpdateWfhTransactionAsync(wfhTransaction);
+
+            return wfhTransaction;
         }
 
         public async Task<PagedResult<WfhTransactionDto>> GetWFHTransactionsAsync(WfhHistoryQuery wfhHistoryQuery)

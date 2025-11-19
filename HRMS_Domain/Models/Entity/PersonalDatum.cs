@@ -49,6 +49,8 @@ public partial class PersonalDatum
 
     public string? EmergencyContactName { get; set; }
 
+    public string? EmergencyContactNumber { get; set; }
+
     public virtual User? CreatedByNavigation { get; set; }
 
     public virtual User? EditedByNavigation { get; set; }

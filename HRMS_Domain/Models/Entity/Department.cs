@@ -31,5 +31,7 @@ public partial class Department
 
     public virtual User? EditedByNavigation { get; set; }
 
+    public virtual ICollection<TempUser> TempUsers { get; set; } = new List<TempUser>();
+
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

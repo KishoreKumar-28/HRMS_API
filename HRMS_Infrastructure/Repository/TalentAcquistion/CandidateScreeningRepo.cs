@@ -85,8 +85,6 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             await _dbContext.CandidateScreenings.AddAsync(entity, ct);
             await _dbContext.SaveChangesAsync(ct);
         }
-
-
         public async Task UpdateAsync(CandidateScreening entity, CancellationToken ct = default)
         {
             _dbContext.CandidateScreenings.Update(entity);
@@ -191,7 +189,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         }
         public async Task<bool> ApproveWholeCandidateAsync(
         CandidateScreening candidate,
-        User? userToCreate = null,
+        TempUser? userToCreate = null,
         CancellationToken ct = default)
             {
             if (candidate == null)
@@ -202,7 +200,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
 
             
             if (userToCreate != null)
-                await _dbContext.Users.AddAsync(userToCreate, ct);
+                await _dbContext.TempUsers.AddAsync(userToCreate, ct);
 
         
             await _dbContext.SaveChangesAsync(ct);
@@ -267,6 +265,15 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         public async Task SaveChangesAsync(CancellationToken ct = default)
         {
             await _dbContext.SaveChangesAsync(ct);
+
+        }
+        public async Task<CandidateOfferStatus> AddAsync(CandidateOfferStatus entity, CancellationToken ct = default)
+        {
+            if (entity == null) throw new ArgumentNullException(nameof(entity));
+
+            await _dbContext.CandidateOfferStatuses.AddAsync(entity, ct);
+            await _dbContext.SaveChangesAsync(ct);
+            return entity;
         }
     }
 }

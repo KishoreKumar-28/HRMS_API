@@ -41,6 +41,8 @@ public partial class WfhTransaction
 
     public long? AuditId { get; set; }
 
+    public bool? IsRead { get; set; }
+
     public virtual AuditLog? Audit { get; set; }
 
     public virtual User Emp { get; set; } = null!;

@@ -50,7 +50,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     IsSandwichCheck = leavePolicyDto.IsSandwichCheck,
                     CreatedBy = leavePolicyDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
-                    IsActive = leavePolicyDto.IsActive
+                    IsActive = leavePolicyDto.IsActive,
+                    GradeId = leavePolicyDto.GradeId ?? 0,
+                    EffectiveFrom = leavePolicyDto.EffectiveFrom,
+                    EffectiveTo = leavePolicyDto.EffectiveTo
                 };
 
                 _context.LeavePolicies.Add(leavePolicy);
@@ -171,12 +174,15 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                            EditedBy = lt.EditedBy,
                            CreatedAt = lt.CreatedAt,
                            UpdatedAt = lt.UpdatedAt,
-                           AuditId = lt.AuditId
+                           AuditId = lt.AuditId,
+                           GradeId = lt.GradeId,
+                           EffectiveFrom = lt.EffectiveFrom,
+                           EffectiveTo = lt.EffectiveTo
                        })
                        .ToListAsync();
         }
 
-        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? leaveTypeId = null)
+        public async Task<IEnumerable<LeavePolicyDto>> GetLeavePolicyAsync(Guid? companyId = null, int? branchId = null, int? empTypeId = null, int? leaveTypeId = null, long? employeeGradeId = null)
         {
             return await _context.LeavePolicies
                         .Include(lp => lp.EmpType)
@@ -186,7 +192,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             (!companyId.HasValue || lp.CompanyId == companyId) &&
                             (!empTypeId.HasValue || lp.EmpTypeId == empTypeId) &&
                             (!leaveTypeId.HasValue || lp.LeaveTypeId == leaveTypeId) &&
-                            (!branchId.HasValue || lp.BranchId == branchId || lp.BranchId == null))
+                            (!branchId.HasValue || lp.BranchId == branchId || lp.BranchId == null) &&
+                            (!employeeGradeId.HasValue || lp.GradeId == employeeGradeId))
                         .Select(lt => new LeavePolicyDto
                         {
                             LeavePolicyId = lt.LeavePolicyId,
@@ -213,7 +220,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             EditedBy = lt.EditedBy,
                             CreatedAt = lt.CreatedAt,
                             UpdatedAt = lt.UpdatedAt,
-                            AuditId = lt.AuditId
+                            AuditId = lt.AuditId,
+                            GradeId = lt.GradeId,
+                            EffectiveFrom = lt.EffectiveFrom,
+                            EffectiveTo = lt.EffectiveTo
                         })
                         .ToListAsync();
         }
@@ -251,7 +261,10 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        EditedBy = lt.EditedBy,
                                        CreatedAt = lt.CreatedAt,
                                        UpdatedAt = lt.UpdatedAt,
-                                       AuditId = lt.AuditId
+                                       AuditId = lt.AuditId,
+                                       GradeId = lt.GradeId,
+                                       EffectiveFrom = lt.EffectiveFrom,
+                                       EffectiveTo = lt.EffectiveTo
                                    })
                                    .FirstOrDefaultAsync() ?? new();
         }
@@ -299,7 +312,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 // Update MaritalStatuses navigation property based on MaritalStatusIds
                 // Instead to clear and re-add, we could also optimize by calculating differences
                 var existingMaritalStatusIds = existingLeavePolicy.MaritalStatuses.Select(ms => ms.MaritalStatusId).ToList();
-                var newMaritalStatusIds = leavePolicyDto.MaritalStatusIds ?? [];
+                var newMaritalStatusIds = leavePolicyDto.MaritalStatusIds ?? new List<int>();
 
                 // Find IDs to remove
                 var idsToRemove = existingMaritalStatusIds.Except(newMaritalStatusIds).ToList();
@@ -339,6 +352,9 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 existingLeavePolicy.EditedBy = leavePolicyDto.EditedBy;
                 existingLeavePolicy.UpdatedAt = DateTime.UtcNow;
                 existingLeavePolicy.IsActive = leavePolicyDto.IsActive;
+                existingLeavePolicy.GradeId = leavePolicyDto.GradeId ?? existingLeavePolicy.GradeId;
+                existingLeavePolicy.EffectiveFrom = leavePolicyDto.EffectiveFrom;
+                existingLeavePolicy.EffectiveTo = leavePolicyDto.EffectiveTo;
 
                 _context.LeavePolicies.Update(existingLeavePolicy);
                 _context.AuditLogs.Add(auditLog);
@@ -362,6 +378,30 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 // TODO: log error
                 throw;
             }
+        }
+
+        public async Task<bool> IsLeavePolicyInUseAsync(long leavePolicyId)
+        {
+            var policy = await _context.LeavePolicies.FirstOrDefaultAsync(p => p.LeavePolicyId == leavePolicyId);
+            if (policy == null)
+                return false;
+
+            var policyFrom = policy.EffectiveFrom ?? DateOnly.MinValue;
+            var policyTo = policy.EffectiveTo ?? DateOnly.MaxValue;
+
+            var inUse = await _context.LeaveTransactions
+                .AsNoTracking()
+                .Include(t => t.Emp)
+                .Where(t => t.IsActive &&
+                            t.Emp != null &&
+                            t.Emp.CompanyId == policy.CompanyId &&
+                            t.Emp.GradeId.HasValue &&
+                            t.Emp.GradeId.Value == policy.GradeId &&
+                            t.FromDate <= policyTo &&
+                            t.ToDate >= policyFrom)
+                .AnyAsync();
+
+            return inUse;
         }
     }
 }
