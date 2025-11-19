@@ -28,6 +28,7 @@ namespace HRMS_Application.Services.WFHManagement
         private readonly INotificationService _notificationService;
         private readonly IWfhNotificationService _wfhNotificationService;
         private readonly IWfhPolicyService _wfhPolicyService;
+        private readonly IWfhBalanceService _wfhBalanceService;
 
         public WfhManagerService(
             IUserManagementService userManagementService,
@@ -39,7 +40,8 @@ namespace HRMS_Application.Services.WFHManagement
             IWfhEmailService wfhEmailService,
             INotificationService notificationService,
             IWfhNotificationService wfhNotificationService,
-            IWfhPolicyService wfhPolicyService)
+            IWfhPolicyService wfhPolicyService,
+            IWfhBalanceService wfhBalanceService)
         {
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(wfhTransactionService));
@@ -51,6 +53,7 @@ namespace HRMS_Application.Services.WFHManagement
             _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
             _wfhNotificationService = wfhNotificationService ?? throw new ArgumentNullException(nameof(wfhNotificationService));
             _wfhPolicyService = wfhPolicyService ?? throw new ArgumentNullException(nameof(wfhPolicyService));
+            _wfhBalanceService = wfhBalanceService;
         }
 
         public async Task<LeaveValidationResult> ApplyWfh(ApplyWfhRequest applyWfhRequest, int createdBy)
@@ -115,6 +118,32 @@ namespace HRMS_Application.Services.WFHManagement
 
                 await _wfhTransactionService.CreateWFHTransactionAsync(wfhTransaction);
 
+                var wfhBalances = await _wfhBalanceService.GetWfhBalanceAsync(empId: wfhTransaction.EmpId, year: currentYear);
+                var wfhBalance = wfhBalances.FirstOrDefault();
+
+                // Deduct balance
+                if (wfhBalance is null)
+                {
+                    wfhBalance.Balance -= wfhTransaction.NumberOfDays;
+                    await _wfhBalanceService.UpdateWfhBalanceAsync(wfhBalance);
+                }
+
+                // Update Balance record if auto-approved
+                if (defaultTransactionStatus == LeaveStatusConstants.Approved)
+                {
+                    var currentYear = (short)DateTime.UtcNow.Year;
+                    var currentMonth = (short)DateTime.UtcNow.Month;
+                     wfhBalance = new WfhBalanceDto
+                    {
+                        Balance = -wfhTransaction.NumberOfDays,
+                        WfhUsedInMonth = wfhTransaction.NumberOfDays,
+                        WfhUsedInYear = wfhTransaction.NumberOfDays,
+                        LastUpdatedAt = DateTime.UtcNow,
+                    };
+                    
+                    await _wfhBalanceService.UpdateWfhBalanceAsync(wfhBalance);
+                }
+
                 // Notify Reporting Manager
                 // Get manager details
                 if (wfhPolicy.RequiresManagerApproval)
@@ -131,6 +160,7 @@ namespace HRMS_Application.Services.WFHManagement
                     AppLogger.Info($"Notification sent to manager for WFH request");
                 }
                 AppLogger.Info($"ApplyWfh completed for EmpId: {applyWfhRequest?.EmpId}");
+                
                 return LeaveValidationResult.Valid();
             }
             catch (Exception ex)
@@ -147,6 +177,8 @@ namespace HRMS_Application.Services.WFHManagement
             {
                 var loggedInUserId = _user.UserIdInt();
                 var currentDate = DateOnly.FromDateTime(DateTime.UtcNow);
+                var currentYear = (short)DateTime.UtcNow.Year;
+                var currentMonth = (short)DateTime.UtcNow.Month;
 
                 var wfhTransaction = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
                 if (wfhTransaction == null)
@@ -187,6 +219,17 @@ namespace HRMS_Application.Services.WFHManagement
                     wfhTransaction.StatusChangedBy = approvedBy;
                     wfhTransaction.EditedBy = approvedBy;
                     wfhTransaction.UpdatedAt = DateTime.UtcNow;
+
+                    // Update the WfhBalance if applicable
+                    var wfhBalances = await _wfhBalanceService.GetWfhBalanceAsync(empId: wfhTransaction.EmpId, year: currentYear);
+                    var wfhBalance = wfhBalances.FirstOrDefault();
+
+                    // Deduct balance
+                    if (wfhBalance != null)
+                    {
+                        wfhBalance.Balance -= wfhTransaction.NumberOfDays;
+                        await _wfhBalanceService.UpdateWfhBalanceAsync(wfhBalance);
+                    }
 
                     await _wfhTransactionService.UpdateWFHTransactionAsync(wfhTransaction);
 
@@ -408,6 +451,9 @@ namespace HRMS_Application.Services.WFHManagement
             AppLogger.Info($"RevokeWfh started for WfhTransactionId: {wfhTransactionId}");
             try
             {
+
+                var currentYear = (short)DateTime.UtcNow.Year;
+
                 var txn = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
                 if (txn == null) return false;
 
@@ -421,6 +467,16 @@ namespace HRMS_Application.Services.WFHManagement
 
                 await _wfhTransactionService.UpdateWFHTransactionAsync(txn);
 
+                // Restore WFH balance
+                var wfhBalances = await _wfhBalanceService.GetWfhBalanceAsync(empId: txn.EmpId, year: currentYear);
+                var wfhBalance = wfhBalances.FirstOrDefault();
+                
+                if (wfhBalance != null)
+                {
+                    wfhBalance.Balance += txn.NumberOfDays;
+                    await _wfhBalanceService.UpdateWfhBalanceAsync(wfhBalance);
+                }
+
                 AppLogger.Info($"RevokeWfh completed for WfhTransactionId: {wfhTransactionId}");
                 return true;
             }
@@ -429,7 +485,6 @@ namespace HRMS_Application.Services.WFHManagement
                 AppLogger.Error($"Error in RevokeWfh: {ex.Message}", ex);
                 throw;
             }
-            return false;
         }
 
         public async Task<bool> WithdrawWfh(long wfhTransactionId, int withdrawnBy)
@@ -441,6 +496,7 @@ namespace HRMS_Application.Services.WFHManagement
                 if (txn == null) return false;
 
                 if (txn.Status != LeaveStatusConstants.Pending)
+                    // Only pending WFH requests can be withdrawn
                     return false;
 
                 txn.Status = LeaveStatusConstants.Withdrawn;
@@ -458,7 +514,6 @@ namespace HRMS_Application.Services.WFHManagement
                 AppLogger.Error($"Error in WithdrawWfh: {ex.Message}", ex);
                 throw;
             }
-            return false;
         }
 
         public async Task<BulkWFHActionResponse> BulkWFHAction(List<long> wfhTransactionIds, int status, int actionedBy)
