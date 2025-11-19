@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.AssignShift;
+using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.AssignShiftUser;
@@ -163,16 +164,15 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
         #endregion
 
         #region Query Operations
-        public async Task<(IEnumerable<AssignShiftResponseDto> Data, int TotalCount)>
-  GetAssignShiftsAsync(
-      int? assignShiftId,
-      string? searchTerm,
-      int? employeeId,
-      DateOnly? fromDate,
-      DateOnly? toDate,
-      int pageNumber,
-      int pageSize,
-      CancellationToken cancellationToken)
+        public async Task<PagedResult<AssignShiftResponseDto>> GetAssignShiftsAsync(
+     int? assignShiftId,
+     string? searchTerm,
+     int? employeeId,
+     DateOnly? fromDate,
+     DateOnly? toDate,
+     int pageNumber,
+     int pageSize,
+     CancellationToken cancellationToken)
         {
             var query = _context.AssignShifts
                 .Include(x => x.User)
@@ -252,8 +252,16 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
                 })
                 .ToList();
 
-            return (result, totalCount);
+            // Return paged result
+            return new PagedResult<AssignShiftResponseDto>(
+                pageNumber,
+                pageSize,
+                totalCount,
+                result.AsReadOnly()
+            );
         }
+
+
 
         private static TimeOnly ConvertDecimalToTime(decimal value)
         {
