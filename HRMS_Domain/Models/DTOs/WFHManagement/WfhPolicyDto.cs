@@ -24,6 +24,8 @@ namespace HRMS_Domain.Models.DTOs.WFHManagement
         /// Grade identifier this WFH policy applies to.
         /// </summary>
         [Display(Name = "Grade")]
+        [Required(ErrorMessage = "{0} field is required.")]
+        [Range(1, long.MaxValue, ErrorMessage = "{0} must be a positive number.")]
         public long GradeId { get; set; }
 
         /// <summary>
@@ -59,12 +61,14 @@ namespace HRMS_Domain.Models.DTOs.WFHManagement
         /// </summary>
         [Display(Name = "Effective From")]
         [Required(ErrorMessage = "{0} field is required.")]
+        [Range(typeof(DateOnly), "2020-01-01", "2100-12-31", ErrorMessage = "{0} must be a valid date.")]
         public DateOnly EffectiveFrom { get; set; }
 
         /// <summary>
         /// Date until which the WFH policy is effective (optional).
         /// </summary>
         [Display(Name = "Effective To")]
+        [Range(typeof(DateOnly), "2020-01-01", "2100-12-31", ErrorMessage = "{0} must be a valid date.")]
         public DateOnly? EffectiveTo { get; set; }
 
         /// <summary>

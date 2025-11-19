@@ -992,7 +992,8 @@ namespace HRMS_Application.Services.UserManagement
                         WeddingDate=userMarital!=null ? userMarital.WeddingDate : null,
                         ContactNumber=p.ContactNumber,
                         AlternateContactNumber=p.AlternateContactNumber,
-                        EmergencyContactName=p.EmergencyContactName
+                        EmergencyContactName=p.EmergencyContactName,
+                        EmergencyContactNumber=p.EmergencyContactNumber
                     }).ToList() ?? new(),
 
                 DrivingData = drivingList?
