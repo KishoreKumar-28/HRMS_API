@@ -163,10 +163,6 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                          m.MrfstatusHistories.Any(h => h.Status.StatusAction == "Closed"),
                     ct);
 
-            var monthlyBillableVsNonBillables = await GetMonthlyBillableVsNonBillablesAsync(companyId, ct, year);
-            var BillableResources = monthlyBillableVsNonBillables.Sum(s => s.BillableCount);
-            var NonBillableResources = monthlyBillableVsNonBillables.Sum(s => s.NonBillableCount);
-
             return new SummaryDto
             {
                 TotalEmployees = totalEmployees,
@@ -178,9 +174,7 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                 HeadcountGrowth = headcountGrowth,
                 TotalMrf = TotalMrf,
                 MrfOpen = MrfOpen,
-                MrfClosed = MrfClosed,
-                BillableResources = BillableResources,
-                NonBillableResources = NonBillableResources
+                MrfClosed = MrfClosed
             };
         }
 
@@ -319,7 +313,8 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                 result.Add(new SkillCountDto
                 {
                     SkillName = skill.ToUpper(),
-                    EmployeesCount = skillEntry?.EmployeesCount ?? 0
+                    EmployeesCount = skillEntry?.EmployeesCount ?? 0,
+                    EmployeesPercentage = companyUsers.Count > 0 ? Math.Round((skillEntry?.EmployeesCount ?? 0) / (decimal)companyUsers.Count * 100, 2) : 0
                 });
             }
 

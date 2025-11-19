@@ -15,15 +15,17 @@ namespace HRMS_API.Controllers.Notifications
     [Route("api/notifications")]
     public sealed class NotificationController : ControllerBase
     {
+        private readonly INotificationPendngCountServices _notificationPendingCountServices;
         private readonly INotificationService _svc;
 
         /// <summary>  
         /// Initializes a new instance of the <see cref="NotificationController"/> class.  
         /// </summary>  
         /// <param name="svc">The notification service.</param>  
-        public NotificationController(INotificationService svc)
+        public NotificationController(INotificationService svc, INotificationPendngCountServices notificationPendingCountServices)
         {
             _svc = svc;
+            _notificationPendingCountServices = notificationPendingCountServices;
         }
 
         /// <summary>  
@@ -106,5 +108,11 @@ namespace HRMS_API.Controllers.Notifications
             return NoContent();
         }
 
+        [HttpGet("pending-count/{reportingToId}")]
+        public async Task<IActionResult> GetNotificationPendingCount(int reportingToId, CancellationToken ct)
+        {
+            var count = await _notificationPendingCountServices.GetNotificationPendingCount(reportingToId, ct);
+            return Ok(count);
+        }
     }
 }

@@ -13,6 +13,7 @@ using HRMS_Application.Interfaces.FileUploadService;
 using HRMS_Application.Interfaces.HierarchyChart;
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.ICompanyService;
+using HRMS_Application.Interfaces.IIntervals;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Master;
 using HRMS_Application.Interfaces.Masters;
@@ -48,6 +49,7 @@ using HRMS_Application.Services.Events;
 using HRMS_Application.Services.FileUploadService;
 using HRMS_Application.Services.HierarchyChart;
 using HRMS_Application.Services.HolidayService;
+using HRMS_Application.Services.Intervals;
 using HRMS_Application.Services.LeaveManagement;
 using HRMS_Application.Services.Master;
 using HRMS_Application.Services.Masters;
@@ -80,6 +82,7 @@ using HRMS_Infrastructure.Interfaces.AssignShiftUser;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Auth;
+using HRMS_Infrastructure.Interfaces.Biometric;
 using HRMS_Infrastructure.Interfaces.CompanyBranchWithAddressRepository;
 using HRMS_Infrastructure.Interfaces.Dashboard;
 using HRMS_Infrastructure.Interfaces.Email;
@@ -91,6 +94,7 @@ using HRMS_Infrastructure.Interfaces.HierarchyChart;
 using HRMS_Infrastructure.Interfaces.HolidayRepository;
 using HRMS_Infrastructure.Interfaces.HrMsAppMetadataRepository;
 using HRMS_Infrastructure.Interfaces.ICompanyrepository;
+using HRMS_Infrastructure.Interfaces.IIntervalsRepo;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using HRMS_Infrastructure.Interfaces.Master;
 using HRMS_Infrastructure.Interfaces.Masters;
@@ -111,6 +115,7 @@ using HRMS_Infrastructure.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using HRMS_Infrastructure.Interfaces.WFHManagement;
 using HRMS_Infrastructure.Repositories;
+using HRMS_Infrastructure.Repositories.Intervals;
 using HRMS_Infrastructure.Repositories.Master;
 using HRMS_Infrastructure.Repositories.Metadata;
 
@@ -150,6 +155,7 @@ using HRMS_Infrastructure.Repository.UserManagement.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Repository.UserManagement.IdentificationRepository;
 using HRMS_Infrastructure.Repository.UserOnboarding;
 using HRMS_Infrastructure.Repository.WFHManagement;
+using HRMS_Infrastructure.Services.Biometric;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 
@@ -266,6 +272,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IShiftChangeRequestRepo, ShiftChangeRequestRepository>();
             services.AddScoped<IHrmsAppMetadataRepository, HrMsAppMetadataRepository>();
             services.AddScoped<IHrMsAppMetadataService, HrMsAppMetadataService>();
+            services.AddScoped<IIntervalsService, IntervalsService>();
+            services.AddScoped<IIntervalsRepository, IntervalsRepository>();
 
             services.AddScoped<ICertificateReimbursementRepository, CertificateReimbursementRepository>();
             services.AddScoped<ICertificateReimbursementService, CertificateReimbursementService>();
@@ -294,10 +302,6 @@ namespace HRMS_API.Extensions
             services.AddScoped<ILeaveTransactionService, LeaveTransactionService>();
             services.AddScoped<IPermissionService, PermissionService>();
             services.AddScoped<IPermissionRepository, PermissionRepository>();
-            services.AddScoped<IPermissionV2Repository, PermissionV2Repository>();
-            services.AddScoped<IPermissionV2Service, PermissionV2Service>();
-            services.AddScoped<IPermissionModuleRepository, PermissionModuleRepository>();
-            services.AddScoped<IPermissionModuleService, PermissionModuleService>();
             services.AddScoped<IInterviewService, InterviewService>();
             services.AddScoped<IInterviewRepository, InterviewRepository>();
             services.AddScoped<InterviewModeData, InterviewModeService>();
@@ -401,6 +405,15 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAadharApprovalService, AadharApprovalService>();
             services.AddScoped<IPreOfferMasterService, PreOfferMasterService>();
             services.AddScoped<IPreOfferMasterRepo, PreOfferMasterRepo>();
+            services.AddScoped<INotificationPendingCount, NotificationPendingCountRepo>();
+            services.AddScoped<INotificationPendngCountServices, NotificationPendingCountService>();
+
+            services.AddScoped<IBiometricRepository, BiometricRepository>();
+            services.AddScoped<IPermissionV2Repository, PermissionV2Repository>();
+            services.AddScoped<IPermissionV2Service, PermissionV2Service>();
+            services.AddScoped<IPermissionModuleRepository, PermissionModuleRepository>();
+            services.AddScoped<IPermissionModuleService, PermissionModuleService>();
+
             return services;
         }
 

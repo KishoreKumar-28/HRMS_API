@@ -46,12 +46,13 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? PersonalEmail { get; set; }
         public bool? FirstLogin { get; set; }
         public int? ReportingTo { get; set; }
-     
+        public long? GradeId { get; set; }
+        public string? GradeCode { get; set; } = null!;
+        public string? GradeName { get; set; } = null!;
     }
 
     public class UserDto
     {
-
         public int UserId { get; set; }
 
         public string UserName { get; set; } = null!;
@@ -119,6 +120,10 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? Gender { get; set; }
         public string? PersonalEmail { get; set; }
         public bool? FirstLogin { get; set; }
+        public long? GradeId { get; set; }
+        public string? GradeCode { get; set; } = null!;
+        public string? GradeName { get; set; } = null!;
+
     }
 
     public class UserInDto
@@ -163,8 +168,10 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public DateOnly? JoiningDate { get; set; } = null;
         public int? EmpTypeId { get; set; }
         public string? Gender { get; set; }
-       
-        
+
+        public long? GradeId { get; set; }
+        public string? GradeCode { get; set; } = null!;
+        public string? GradeName { get; set; } = null!;
     }
 
     public class UserUpdateInDto
@@ -208,7 +215,9 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? EmpTypeId { get; set; }
         public string? Gender { get; set; }
         public string? PersonalEmail { get; set; }
-        
+        public long? GradeId { get; set; }
+        public string? GradeCode { get; set; } = null!;
+        public string? GradeName { get; set; } = null!;
     }
     public partial class PersonalDatumInDto
     {
