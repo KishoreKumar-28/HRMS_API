@@ -24,6 +24,8 @@ namespace HRMS_Domain.Models.DTOs.WFHManagement
         /// Grade identifier this WFH policy applies to.
         /// </summary>
         [Display(Name = "Grade")]
+        [Required(ErrorMessage = "{0} field is required.")]
+        [Range(1, long.MaxValue, ErrorMessage = "{0} must be a positive number.")]
         public long GradeId { get; set; }
 
         /// <summary>
