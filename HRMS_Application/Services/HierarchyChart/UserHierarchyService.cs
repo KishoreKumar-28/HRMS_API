@@ -237,7 +237,7 @@ namespace HRMS_Application.Services.HierarchyChart
             };
 
             var reports = await _userHierarchyRepo.GetDirectReportsAsync(user.UserId, ct);
-
+            reports = reports?.Where(r => r.UserId != user.UserId).ToList();
             if (reports != null && reports.Any())
             {
                 var teamList = new List<TeamWiseUserDto>();

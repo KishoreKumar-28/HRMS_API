@@ -64,7 +64,7 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
 
         public long? ReasonId { get; set; }
 
-        public string? CompanyDocumentName { get; set; }
+        public string? DocumentTypeName { get; set; }
 
         public string? Reason { get; set; }
     }
