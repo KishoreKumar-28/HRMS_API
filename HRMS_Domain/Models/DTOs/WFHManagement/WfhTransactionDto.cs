@@ -100,6 +100,11 @@ namespace HRMS_Domain.Models.DTOs.WFHManagement
         public string? EmergencyContact { get; set; } = null;
 
         /// <summary>
+        /// Gets or sets a value indicating whether the item has been marked as read.
+        /// </summary>
+        public bool IsRead { get; set; }
+
+        /// <summary>
         /// Gets or sets a value indicating whether the transaction is active.
         /// </summary>
         public bool IsActive { get; set; }
