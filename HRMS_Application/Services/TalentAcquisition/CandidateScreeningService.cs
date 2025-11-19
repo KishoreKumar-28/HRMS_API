@@ -264,8 +264,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EmailId = dto.EmailId,
                 DepartmentId = dto.DepartmentId,
                 ContactNumber = dto.ContactNumber,
-                EducationStartDate = dto.EducationStartDate?.ToUniversalTime(),
-                EducationEndDate = dto.EducationEndDate?.ToUniversalTime(),
+                EducationStartDate = dto.EducationStartDate,
+                EducationEndDate = dto.EducationEndDate,
                 Percentage = dto.Percentage,
                 HighestQualification = dto.HighestQualification,
                 Specialization = dto.Specialization,
@@ -350,8 +350,8 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.EmailId = dto.EmailId;
             entity.ContactNumber = dto.ContactNumber;
             entity.HighestQualification = dto.HighestQualification;
-            entity.EducationStartDate = dto.EducationStartDate?.ToUniversalTime();
-            entity.EducationEndDate = dto.EducationEndDate?.ToUniversalTime();
+            entity.EducationStartDate = dto.EducationStartDate;
+            entity.EducationEndDate = dto.EducationEndDate;
             entity.Percentage = dto.Percentage;
             entity.Specialization = dto.Specialization;
             entity.Institution = dto.Institution;
@@ -631,117 +631,150 @@ namespace HRMS_Application.Services.TalentAcquisition
             return true;
         }
         public async Task<GenerateOfferResponse> GenerateAndSaveOfferFromPreofferTemplateAsync(
-     GenerateOfferRequest request,
-     int loggedInUserId,
-     CancellationToken ct = default)
+    GenerateOfferRequest request,
+    int loggedInUserId,
+    CancellationToken ct = default)
         {
             if (request == null)
                 return new GenerateOfferResponse { Success = false, Message = "Request is empty." };
 
             if (request.CandidateId <= 0)
                 return new GenerateOfferResponse { Success = false, Message = "Invalid candidate id." };
+
+            // Get active template for company/branch
             var template = await _preofferrepo.GetActiveTemplateAsync(request.CompanyId, request.BranchId, ct);
             if (template == null)
                 return new GenerateOfferResponse { Success = false, Message = "No template found for this company/branch." };
+
+            // Get candidate
             var candidate = await _candidateRepo.GetByIdAsync(request.CandidateId, ct);
             if (candidate == null)
                 return new GenerateOfferResponse { Success = false, Message = "Candidate not found." };
+
+            // Optional: get MRF details if present (for job title etc.)
             string jobTitle = string.Empty;
+            string recruiterName = string.Empty;
             if (candidate.Mrfid > 0)
             {
                 var mrf = await _mrfrepo.GetByIdAsync(candidate.Mrfid, ct);
-                jobTitle = mrf?.PositionName ?? string.Empty;
+                if (mrf != null)
+                {
+                    jobTitle = mrf.PositionName ?? string.Empty;
+                    
+                }
             }
-            var triedUrls = ResolveTemplateUrlsList(template.TemplateUrl, template.TemplateName);
 
-            if (!triedUrls.Any())
-            {
-                var diag = new StringBuilder();
-                diag.AppendLine("Template URL invalid: no template path or base URL available.");
-                diag.AppendLine($"Template.TemplateUrl: '{template.TemplateUrl ?? "<null>"}'");
-                diag.AppendLine($"Template.TemplateName: '{template.TemplateName ?? "<null>"}'");
-                diag.AppendLine("Ensure Blob:BaseUrl or AzureBlob:ConnectionString + AzureBlob:Hrms container is configured.");
-                AppLogger.Info(diag.ToString());
-                return new GenerateOfferResponse { Success = false, Message = diag.ToString() };
-            }
+            // Build candidate of possible template URLs and try download (reuses your ResolveTemplateUrlsList)
+            var triedUrls = ResolveTemplateUrlsList(template.TemplateUrl, template.TemplateName);
+            // If template was stored directly (inline in DB) allow that too
+            string templateTextFromDb = template.TemplateUrl; // optional: if your template entity has inline text
             byte[] downloadedBytes = null!;
             string contentType = string.Empty;
             string successfulUrl = null!;
             var http = _httpClientFactory.CreateClient();
 
-            foreach (var url in triedUrls)
+            if (!string.IsNullOrWhiteSpace(templateTextFromDb))
             {
-                try
+                // Template text present directly in DB — use it
+                downloadedBytes = Encoding.UTF8.GetBytes(templateTextFromDb);
+                contentType = "text/html";
+            }
+            else
+            {
+                // Try to download from any resolved URL
+                foreach (var url in triedUrls)
                 {
-                    using var resp = await http.GetAsync(url, ct);
-                    if (!resp.IsSuccessStatusCode)
+                    try
                     {
-                        AppLogger.Info("Tried URL '{Url}' -> {Status}");
+                        using var resp = await http.GetAsync(url, ct);
+                        if (!resp.IsSuccessStatusCode)
+                        {
+                            AppLogger.Info($"Tried template URL '{url}' -> {resp.StatusCode}");
+                            continue;
+                        }
+
+                        downloadedBytes = await resp.Content.ReadAsByteArrayAsync(ct);
+                        contentType = resp.Content.Headers.ContentType?.MediaType ?? string.Empty;
+                        successfulUrl = url;
+                        AppLogger.Info($"Downloaded template from '{url}'");
+                        break;
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        return new GenerateOfferResponse { Success = false, Message = "Template download canceled." };
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Info($"Error downloading template from '{url}': {ex.Message}");
                         continue;
                     }
-
-                    downloadedBytes = await resp.Content.ReadAsByteArrayAsync(ct);
-                    contentType = resp.Content.Headers.ContentType?.MediaType ?? string.Empty;
-                    successfulUrl = url;
-                    AppLogger.Info("Successfully downloaded template from '{Url}'");
-                    break;
-                }
-                catch (OperationCanceledException)
-                {
-                    return new GenerateOfferResponse { Success = false, Message = "Template download canceled." };
-                }
-                catch (Exception ex)
-                {
-                    AppLogger.Info("Error while attempting to download template from '{Url}'");
-                    continue;
                 }
             }
 
-            if (downloadedBytes == null || successfulUrl == null)
+            if (downloadedBytes == null)
             {
                 var msg = new StringBuilder();
-                msg.AppendLine("Failed to download template from any constructed URL.");
-                msg.AppendLine("Tried URLs:");
-                foreach (var u in triedUrls) msg.AppendLine(u);
+                msg.AppendLine("Failed to load template (no inline text and no downloadable URL succeeded).");
+                if (triedUrls?.Any() == true)
+                {
+                    msg.AppendLine("Tried URLs:");
+                    foreach (var u in triedUrls) msg.AppendLine(u);
+                }
                 return new GenerateOfferResponse { Success = false, Message = msg.ToString() };
             }
-            bool isPdf = false, isHtml = false;
+
+            // Detect type (PDF/HTML/DOCX)
+            bool isPdf = false, isHtml = false, isDocx = false;
             if (!string.IsNullOrWhiteSpace(contentType))
             {
                 var ctLower = contentType.ToLowerInvariant();
                 if (ctLower.Contains("pdf")) isPdf = true;
                 if (ctLower.Contains("text") || ctLower.Contains("html")) isHtml = true;
+                if (ctLower.Contains("officedocument") || ctLower.Contains("openxml")) isDocx = true;
             }
 
             if (!isPdf && downloadedBytes.Length > 4)
             {
                 var header = Encoding.ASCII.GetString(downloadedBytes, 0, Math.Min(4, downloadedBytes.Length));
                 if (header.StartsWith("%PDF")) isPdf = true;
-
+                if (header.StartsWith("PK")) isDocx = true; // DOCX is a zip
                 try
                 {
-                    var decoded = Encoding.UTF8.GetString(downloadedBytes);
-                    if (!isHtml && (decoded.IndexOf("<html", StringComparison.OrdinalIgnoreCase) >= 0
-                                || decoded.IndexOf("<!doctype", StringComparison.OrdinalIgnoreCase) >= 0))
+                    var asText = Encoding.UTF8.GetString(downloadedBytes);
+                    if (!isHtml && (asText.IndexOf("<html", StringComparison.OrdinalIgnoreCase) >= 0
+                               || asText.IndexOf("<!doctype", StringComparison.OrdinalIgnoreCase) >= 0))
                     {
                         isHtml = true;
                     }
                 }
-                catch {
-                }
+                catch { }
             }
+
+            // Helper: simple case-insensitive token replace
+            static string ReplaceIgnoreCase(string input, string token, string replacement)
+            {
+                if (string.IsNullOrEmpty(input) || string.IsNullOrEmpty(token)) return input;
+                return System.Text.RegularExpressions.Regex.Replace(
+                    input,
+                    System.Text.RegularExpressions.Regex.Escape(token),
+                    _ => replacement ?? string.Empty,
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant
+                );
+            }
+
+            // If PDF: upload original PDF bytes to blob and store URL
             if (isPdf)
             {
                 try
                 {
-                    var base64Content = Convert.ToBase64String(downloadedBytes);
+                    var base64Pdf = Convert.ToBase64String(downloadedBytes);
                     var fileName = $"offer_{request.CandidateId}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
                     string companyName = _currentUser?.CompanyName ?? request.CompanyId.ToString();
                     string branchName = request.BranchId.ToString();
                     string empCode = request.CandidateId.ToString();
                     string folderName = "offers";
 
-                    var uploadedUrl = await _fileUploadService.UploadBase64FileAsync(base64Content, fileName, companyName, branchName, empCode, folderName);
+                    var uploadedUrl = await _fileUploadService.UploadBase64FileAsync(base64Pdf, fileName, companyName, branchName, empCode, folderName);
                     if (string.IsNullOrWhiteSpace(uploadedUrl))
                         return new GenerateOfferResponse { Success = false, Message = "Upload failed: empty URL after uploading PDF." };
 
@@ -763,45 +796,69 @@ namespace HRMS_Application.Services.TalentAcquisition
                     return new GenerateOfferResponse
                     {
                         Success = true,
-                        Message = "PDF template downloaded and uploaded as offer successfully.",
+                        Message = "PDF template uploaded and linked successfully.",
                         OfferLetterUrl = uploadedUrl
                     };
                 }
                 catch (Exception ex)
                 {
-                    return new GenerateOfferResponse { Success = false, Message = $"Failed to upload downloaded PDF: {ex.Message}" };
+                    return new GenerateOfferResponse { Success = false, Message = $"Failed to upload/save PDF template: {ex.Message}" };
                 }
             }
-            if (isHtml)
+
+            // DOCX: recommend using DOCX workflow (not implemented here)
+            if (isDocx)
+            {
+                return new GenerateOfferResponse
+                {
+                    Success = false,
+                    Message = "Template appears to be DOCX (binary). Use a DOCX templating workflow (OpenXML/DocX) to replace placeholders and then upload resulting file. This method currently supports filling HTML/text templates and copying PDFs."
+                };
+            }
+
+            // HTML / plain text handling: fill placeholders, upload to blob, save DB
+            if (isHtml || !isHtml) // treat as text/html by default if not pdf/docx
             {
                 string templateText;
                 try
                 {
                     templateText = Encoding.UTF8.GetString(downloadedBytes);
-                    if (string.IsNullOrWhiteSpace(templateText))
-                        return new GenerateOfferResponse { Success = false, Message = "Downloaded HTML template is empty." };
                 }
                 catch (Exception ex)
                 {
-                    return new GenerateOfferResponse { Success = false, Message = $"Failed to decode downloaded HTML: {ex.Message}" };
+                    return new GenerateOfferResponse { Success = false, Message = $"Failed to decode template text: {ex.Message}" };
                 }
 
-                var placeholders = new Dictionary<string, string?>
+                if (string.IsNullOrWhiteSpace(templateText))
+                    return new GenerateOfferResponse { Success = false, Message = "Template text is empty after decoding." };
+
+                // Build placeholder dictionary (extend as needed)
+                var placeholders = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
                 {
                     ["{{CandidateName}}"] = candidate.CandidateName ?? "",
                     ["{{Location}}"] = candidate.Location ?? "",
                     ["{{OfferDate}}"] = DateTime.UtcNow.ToString("dd-MMM-yyyy"),
-                    ["{{JoiningDate}}"] = DateTime.UtcNow.AddDays(7).ToString("dd-MMM-yyyy"),
-                    ["{{CompanyName}}"] = _currentUser?.CompanyName ?? "",
-                    ["{{JobTitle}}"] = jobTitle
+                    ["{{JoiningDate}}"] = (DateTime.UtcNow.AddDays(7).ToString("dd-MMM-yyyy")),
+                    ["{{CompanyName}}"] = _currentUser?.CompanyName,
+                    ["{{JobTitle}}"] = jobTitle ?? "",
+                    ["{{RecruiterName}}"] = recruiterName ?? ""
                 };
-
+                string filled = templateText;
                 foreach (var kv in placeholders)
-                    templateText = templateText.Replace(kv.Key, kv.Value ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+                {
+                    var key = kv.Key;
+                    var value = kv.Value ?? string.Empty;
+                    
+                    filled = ReplaceIgnoreCase(filled, key, value);
+                    var keyNoBraces = key.Trim('{', '}');
+                    filled = ReplaceIgnoreCase(filled, $"{{{{{keyNoBraces}}}}}", value);
+                }
+
+              
 
                 try
                 {
-                    var finalBytes = Encoding.UTF8.GetBytes(templateText);
+                    var finalBytes = Encoding.UTF8.GetBytes(filled);
                     var base64Content = Convert.ToBase64String(finalBytes);
                     var fileName = $"offer_{request.CandidateId}_{DateTime.UtcNow:yyyyMMddHHmmss}.html";
                     string companyName = _currentUser?.CompanyName ?? request.CompanyId.ToString();
@@ -811,7 +868,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
                     var uploadedUrl = await _fileUploadService.UploadBase64FileAsync(base64Content, fileName, companyName, branchName, empCode, folderName);
                     if (string.IsNullOrWhiteSpace(uploadedUrl))
-                        return new GenerateOfferResponse { Success = false, Message = "Upload failed: empty URL after uploading filled HTML." };
+                        return new GenerateOfferResponse { Success = false, Message = "Upload failed: empty URL after uploading filled template." };
 
                     var offerStatus = new CandidateOfferStatus
                     {
@@ -831,37 +888,42 @@ namespace HRMS_Application.Services.TalentAcquisition
                     return new GenerateOfferResponse
                     {
                         Success = true,
-                        Message = "HTML template downloaded, filled and uploaded successfully.",
+                        Message = "Template filled, uploaded and linked successfully.",
                         OfferLetterUrl = uploadedUrl
                     };
                 }
                 catch (Exception ex)
                 {
-                    return new GenerateOfferResponse { Success = false, Message = $"Failed to upload filled HTML: {ex.Message}" };
+                    return new GenerateOfferResponse { Success = false, Message = $"Failed to upload/save filled template: {ex.Message}" };
                 }
             }
-            return new GenerateOfferResponse
-            {
-                Success = false,
-                Message = "Downloaded template is not recognized as HTML or PDF. If it's DOCX or another binary template, use a DOCX templating workflow."
-            };
+
+            // Fallback (should not be reached)
+            return new GenerateOfferResponse { Success = false, Message = "Unhandled template type." };
         }
+
+
         private List<string> ResolveTemplateUrlsList(string? templateUrl, string? templateName)
         {
             var triedUrls = new List<string>();
             var rawTemplateUrl = templateUrl?.Trim();
             var rawTemplateName = templateName?.Trim();
+
             if (!string.IsNullOrWhiteSpace(rawTemplateUrl) && Uri.IsWellFormedUriString(rawTemplateUrl, UriKind.Absolute))
                 triedUrls.Add(rawTemplateUrl);
 
             if (!string.IsNullOrWhiteSpace(rawTemplateName) && Uri.IsWellFormedUriString(rawTemplateName, UriKind.Absolute)
                 && !triedUrls.Contains(rawTemplateName))
                 triedUrls.Add(rawTemplateName);
+
             var candidatePath = !string.IsNullOrWhiteSpace(rawTemplateUrl) ? rawTemplateUrl : rawTemplateName;
+
             static string JoinBaseAndPath(string baseUrl, string path) =>
                 $"{baseUrl.TrimEnd('/')}/{path.TrimStart('/')}";
+
             if (string.IsNullOrWhiteSpace(candidatePath))
                 return triedUrls.Distinct().ToList();
+
             if (candidatePath.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
                 || candidatePath.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             {
@@ -873,15 +935,16 @@ namespace HRMS_Application.Services.TalentAcquisition
 
                 return triedUrls.Distinct().ToList();
             }
+
             if (!Uri.IsWellFormedUriString(candidatePath, UriKind.Absolute))
             {
-                
                 var blobBase = _configuration["Blob:BaseUrl"]?.TrimEnd('/');
                 if (!string.IsNullOrWhiteSpace(blobBase))
                 {
                     var u = JoinBaseAndPath(blobBase, candidatePath);
                     if (!triedUrls.Contains(u)) triedUrls.Add(u);
                 }
+
                 var conn = _configuration["AzureBlob:ConnectionString"];
                 var containerFromConfig = _configuration["AzureBlob:Hrms"] ?? _configuration["AzureBlob:Container"];
                 if (!string.IsNullOrWhiteSpace(conn) && !string.IsNullOrWhiteSpace(containerFromConfig))
@@ -899,6 +962,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                         }
                     }
                 }
+
                 if (!candidatePath.Contains("://"))
                 {
                     var maybe = "https://" + candidatePath.TrimStart('/');
@@ -911,6 +975,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 if (!triedUrls.Contains(candidatePath))
                     triedUrls.Add(candidatePath);
             }
+
             var extra = new List<string>();
             foreach (var u in triedUrls.ToList())
             {
