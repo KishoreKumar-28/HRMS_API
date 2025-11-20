@@ -1,12 +1,17 @@
 ﻿using HRMS_Application.Interfaces;
+using HRMS_Application.Interfaces.Notifications;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.AssignShift;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces;
+using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.UserManagement;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -15,24 +20,39 @@ namespace HRMS_Application.Services
     public class ShiftChangeRequestService : IShiftChangeRequestService
     {
         private readonly IShiftChangeRequestRepo _repo;
-        private readonly CurrentUserAccessor _userAccessor; // Accessor for current user info
+        private readonly IEmailSender _emailSender;
+        private readonly IUserManagement _userRepo;
+        private readonly IAuditRepository _audit;
+        private readonly INotificationService _notification;
+        private readonly CurrentUserAccessor _userAccessor;
 
-        public ShiftChangeRequestService(IShiftChangeRequestRepo repo, CurrentUserAccessor userAccessor)
+        private const string APPROVE_REJECT_BASE_URL =
+            "https://kryptosportal-brgsgphsfng0edga.centralindia-01.azurewebsites.net/en/leave-tracker/my-team";
+
+        public ShiftChangeRequestService(
+            IShiftChangeRequestRepo repo,
+            IEmailSender emailSender,
+            IUserManagement userRepo,
+            IAuditRepository audit,
+            INotificationService notification,
+            CurrentUserAccessor userAccessor)
         {
-            _repo = repo ?? throw new ArgumentNullException(nameof(repo));
-            _userAccessor = userAccessor ?? throw new ArgumentNullException(nameof(userAccessor));
+            _repo = repo;
+            _emailSender = emailSender;
+            _userRepo = userRepo;
+            _audit = audit;
+            _notification = notification;
+            _userAccessor = userAccessor;
         }
 
-        /// <summary>
-        /// Creates a new shift change request for the logged-in user.
-        /// </summary>
+      
         public async Task<ShiftChangeResponseDto> RequestShiftChangeAsync(
             ShiftChangeRequestDto dto,
             int currentUserId,
             CancellationToken cancellationToken = default)
         {
             if (dto == null)
-                throw new ArgumentNullException(nameof(dto), "Request payload cannot be null.");
+                throw new ArgumentNullException(nameof(dto));
 
             if (dto.AssignShiftId <= 0)
                 throw new ArgumentException("AssignShiftId is required.");
@@ -44,8 +64,8 @@ namespace HRMS_Application.Services
             if (exists)
                 throw new InvalidOperationException("A shift change request already exists for this date.");
 
-            var companyId = _userAccessor.CompanyId();
-            var branchId = (short)_userAccessor.BranchId();
+            Guid companyId = _userAccessor.CompanyId();
+            short branchId = (short)_userAccessor.BranchId();
 
             var entity = new ShiftChangeRequest
             {
@@ -58,29 +78,116 @@ namespace HRMS_Application.Services
                 Status = "Pending",
                 CreatedBy = currentUserId,
                 CreatedAt = DateTime.UtcNow,
-                CompanyId = companyId,  
-                BranchId = branchId     
+                CompanyId = companyId,
+                BranchId = branchId
             };
 
             await _repo.AddAsync(entity, cancellationToken);
+
+            // Load user info
+            var employee = await _userRepo.GetByIdAsync(currentUserId, cancellationToken)
+                ?? throw new KeyNotFoundException("Employee not found."); 
+            var managerId = employee.ReportingTo ?? 0;
+            if (managerId == 0)
+                throw new InvalidOperationException("Employee does not have a reporting manager.");
+
+            var manager = await _userRepo.GetByIdAsync(managerId, cancellationToken)
+                ?? throw new KeyNotFoundException("Reporting manager not found.");
+
+
+            var emailConfig = await _userAccessor.GetEmailConfigurationAsync(
+                companyId,
+                null,
+                ModuleConstants.RequestAssignShift,
+                ModuleConstants.RequestShiftManagement,
+                cancellationToken);
+
+            if (emailConfig == null)
+                throw new Exception("Email configuration not found for shift change module.");
+
+            string approveUrl = $"{APPROVE_REJECT_BASE_URL}?requestId={entity.RequestId}&action=approve";
+            string rejectUrl = $"{APPROVE_REJECT_BASE_URL}?requestId={entity.RequestId}&action=reject";
+
+
+            string htmlBody = emailConfig.Body
+                .Replace("{{ManagerName}}", manager.UserName)
+                .Replace("{{EmployeeName}}", employee.UserName)
+                .Replace("{{CurrentShiftDate}}", dto.ShiftDate.ToString("yyyy-MM-dd"))
+                .Replace("{{CurrentShiftTime}}", entity.CurrentShift?.ShiftName ?? "N/A")
+                .Replace("{{RequestedShiftDate}}", dto.ShiftDate.ToString("yyyy-MM-dd"))
+                .Replace("{{RequestedShiftTime}}", entity.RequestedShift?.ShiftName ?? "N/A")
+                .Replace("{{ApproveUrl}}", approveUrl)
+                .Replace("{{RejectUrl}}", rejectUrl)
+                .Replace("{{CurrentYear}}", DateTime.UtcNow.Year.ToString());
+
+            string subject = emailConfig.Subject
+                .Replace("{{EmployeeName}}", employee.UserName)
+                .Replace("{{ManagerName}}", manager.UserName);
+
+            await _emailSender.SendEmail(
+                manager.Email,
+                subject,
+                htmlBody,
+                emailConfig.ToAddress,
+                emailConfig.CcAddress,
+                emailConfig.BccAddress,
+                emailConfig.FromAddress,
+                emailConfig.FromName,
+                cancellationToken);
+
+            var notifConfig = await _userAccessor.GetByCompanyModuleAsync(
+                companyId,
+                null,
+                ModuleConstants.RequestAssignShift,
+                ModuleConstants.RequestShiftManagement,
+                cancellationToken);
+
+            string notifTitle = notifConfig?.Title ?? "Shift Change Request";
+            string notifMessage =
+                notifConfig?.Description ??
+                $"{employee.UserName} has requested a shift change on {dto.ShiftDate:yyyy-MM-dd}.";
+
+            string notifAction = notifConfig?.Action ?? NotificationActions.HOME_WHATS_NEW;
+
+            await _notification.SendNotificationAsync(
+                manager.UserId,
+                notifTitle,
+                notifMessage,
+                notifAction,
+                entity.RequestId.ToString(),
+                cancellationToken);
+
+            await _audit.AddAsync(
+                "ShiftChangeRequest",
+                entity.RequestId.ToString(),
+                null,
+                new
+                {
+                    entity.AssignShiftId,
+                    entity.CurrentShiftId,
+                    entity.RequestedShiftId,
+                    entity.ShiftDate
+                },
+                "[SEND] Shift Change Request Email Sent",
+                currentUserId,
+                cancellationToken);
+
+            AppLogger.Info($"Shift change request created & email sent to manager {manager.UserName}");
 
             return new ShiftChangeResponseDto
             {
                 RequestId = entity.RequestId,
                 UserId = entity.UserId,
-                EmployeeName = entity.User?.UserName ?? "N/A",
-                EmployeeCode = entity.User?.EmployeeCode ?? "N/A",
+                EmployeeName = employee.UserName,
+                EmployeeCode = employee.EmployeeCode,
                 ShiftDate = entity.ShiftDate,
-                CurrentShiftName = entity.CurrentShift?.ShiftName ?? "N/A",
-                RequestedShiftName = entity.RequestedShift?.ShiftName ?? "N/A",
+                CurrentShiftName = entity.CurrentShift?.ShiftName,
+                RequestedShiftName = entity.RequestedShift?.ShiftName,
                 Reason = entity.Reason,
-                Status = entity.Status,
-                ResponseRemarks = entity.ResponseRemarks,
-                ManagerName = entity.ManagerId?.ToString() ?? string.Empty,
-                CreatedAt = (DateTime)entity.CreatedAt,
-                UpdatedAt = entity.UpdatedAt
+                Status = entity.Status
             };
         }
+
 
         /// <summary>
         /// Approves a pending shift change request.

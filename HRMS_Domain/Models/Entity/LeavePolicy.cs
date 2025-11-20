@@ -57,6 +57,8 @@ public partial class LeavePolicy
 
     public virtual EmployeeType EmpType { get; set; } = null!;
 
+    public virtual EmployeeGrade Grade { get; set; } = null!;
+
     public virtual LeaveType LeaveType { get; set; } = null!;
 
     public virtual ICollection<MaritalStatusMaster> MaritalStatuses { get; set; } = new List<MaritalStatusMaster>();

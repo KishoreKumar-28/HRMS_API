@@ -16,11 +16,6 @@ namespace HRMS_Domain.Models.DTOs.Masters
         public decimal StartTime { get; set; }
         public decimal EndTime { get; set; }
         public bool CrossMidnight { get; set; }
-        public short BreakMinutes { get; set; }
-        public short GraceInMinutes { get; set; }
-        public short GraceOutMinutes { get; set; }
-        public decimal MinHours { get; set; }
-        public decimal MaxHours { get; set; }
         public bool IsActive { get; set; }
         public int CreatedBy { get; set; }
         public string? CreatedByName { get; set; }
@@ -39,11 +34,6 @@ namespace HRMS_Domain.Models.DTOs.Masters
         public decimal StartTime { get; set; }
         public decimal EndTime { get; set; }
         public bool CrossMidnight { get; set; }
-        public short BreakMinutes { get; set; }
-        public short GraceInMinutes { get; set; }
-        public short GraceOutMinutes { get; set; }
-        public decimal MinHours { get; set; }
-        public decimal MaxHours { get; set; }
     }
 
     public class ShiftUpdateDto : ShiftInDto
