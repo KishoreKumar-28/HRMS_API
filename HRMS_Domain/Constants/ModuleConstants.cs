@@ -70,5 +70,11 @@
         public const string ManagerApproval = "ManagerApproval";
 
         
+        public const string RequestAssignShift = "RequestShift";
+        public const string RequestShiftManagement = "RequestShiftManagement";
+
+
+
+
     }
 }
