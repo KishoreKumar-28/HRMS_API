@@ -387,7 +387,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 return false;
 
             var policyFrom = policy.EffectiveFrom;
-            var policyTo = policy.EffectiveTo ?? DateOnly.MaxValue;
+            var policyTo = policy.EffectiveTo;
 
             var inUse = await _context.LeaveTransactions
                 .AsNoTracking()

@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces;
+﻿using HRMS_Application.Configuration.Options;
+using HRMS_Application.Interfaces;
 using HRMS_Application.Interfaces.AadharApproval;
 using HRMS_Application.Interfaces.Approvals;
 using HRMS_Application.Interfaces.AssignShiftUser;
@@ -33,6 +34,7 @@ using HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService;
 using HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService;
 using HRMS_Application.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Application.Interfaces.UserOnboarding;
+using HRMS_Application.Interfaces.Utility;
 using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Application.Services;
 using HRMS_Application.Services.AadharApproval;
@@ -70,10 +72,9 @@ using HRMS_Application.Services.UserManagement.EmployeeBankInfoService;
 using HRMS_Application.Services.UserManagement.EmployeeReferenceService;
 using HRMS_Application.Services.UserManagement.Identification;
 using HRMS_Application.Services.UserOnboarding;
+using HRMS_Application.Services.Utility;
 using HRMS_Application.Services.WFHManagement;
 using HRMS_Domain.Models.DTOs.Email;
-using HRMS_Domain.Models.Entity;
-using HRMS_Domain.Utilities.API;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces;
@@ -416,7 +417,28 @@ namespace HRMS_API.Extensions
             services.AddScoped<IPermissionV2Service, PermissionV2Service>();
             services.AddScoped<IPermissionModuleRepository, PermissionModuleRepository>();
             services.AddScoped<IPermissionModuleService, PermissionModuleService>();
-            services.AddScoped <IAadharApproval, AadharApprovalRepo>();
+            services.AddScoped<IAadharApproval, AadharApprovalRepo>();
+
+            // Configure cache settings from appsettings.json
+            services.Configure<CacheConfiguration>(
+                services.BuildServiceProvider()
+                    .GetRequiredService<IConfiguration>()
+                    .GetSection(CacheConfiguration.SectionName));
+
+            // Added memory cache with optional size limit
+            services.AddMemoryCache(options =>
+            {
+                var config = services.BuildServiceProvider()
+                    .GetRequiredService<IOptions<CacheConfiguration>>().Value;
+
+                if (config.SizeLimit.HasValue)
+                {
+                    options.SizeLimit = config.SizeLimit.Value;
+                }
+            });
+
+            services.AddSingleton<ICacheService, MemoryCacheService>();
+
             return services;
         }
 
