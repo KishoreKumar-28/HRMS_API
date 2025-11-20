@@ -335,6 +335,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         {
             return await _hRMSDbContext.LanguageData
                 .Include(ld => ld.Language)
+                .Include(lv=> lv.Status)
                 .AsNoTracking()
                 .Where(ld => ld.UserId == userId && ld.IsActive == true)
                 .ToListAsync(ct);
@@ -357,6 +358,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         public async Task<IEnumerable<Membership>> GetMembershipsAsync(int userId, CancellationToken ct)
         {
             return await _hRMSDbContext.Memberships
+                .Include(m=>m.StatusNavigation)
                 .AsNoTracking()
                 .Where(m => m.UserId == userId && m.IsActive == true)
                 .ToListAsync(ct);
