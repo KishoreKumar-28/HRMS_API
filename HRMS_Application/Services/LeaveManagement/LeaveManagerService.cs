@@ -112,7 +112,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Only consider active policies whose effective period includes today
                 var today = DateOnly.FromDateTime(DateTime.UtcNow);
                 var applicablePolicies = leavePolicies.Where(p => p.IsActive
-                                                                    && (p.EffectiveFrom ?? DateOnly.MinValue) <= today
+                                                                    && (p.EffectiveFrom) <= today
                                                                     && (p.EffectiveTo ?? DateOnly.MaxValue) >= today)
                                                       .ToList();
 
@@ -325,7 +325,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Select the policy matching the leave type that is active and effective for the requested dates
                 LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveTypeId == leaveTypeId
                                                                                       && lp.IsActive
-                                                                                      && (lp.EffectiveFrom ?? DateOnly.MinValue) <= startDate
+                                                                                      && (lp.EffectiveFrom) <= startDate
                                                                                       && (lp.EffectiveTo ?? DateOnly.MaxValue) >= endDate);
 
                 var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
