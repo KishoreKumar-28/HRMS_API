@@ -12,4 +12,10 @@ namespace HRMS_Domain.Models.DTOs.Auth
         public string ResetPath { get; set; } = "/reset-password";
         public int ExpiryHours { get; set; } = 1;
     }
+    public sealed class PasswordResetRateLimitOptions
+    {
+        public int[] CooldownsInSeconds { get; set; } = Array.Empty<int>();
+        public int MaxAttemptsPerHour { get; set; } = 5;
+    }
+
 }

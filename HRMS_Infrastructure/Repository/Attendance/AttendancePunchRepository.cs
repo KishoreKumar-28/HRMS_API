@@ -243,7 +243,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     e.Policy.EarlyGoingAllowedMinutes,
                     e.Policy.GracePeriodMinutes,
                     e.Policy.EnforceLateCheckinStrictly,
-                    e.Policy.EnforceEarlyCheckoutStrictly))
+                    e.Policy.EnforceEarlyCheckoutStrictly,
+                    e.Policy.HalfDayThresholdHours))
                 .FirstOrDefaultAsync(ct);
         }
         public async Task<string?> GetHalfDayLeaveTypeAsync(int userId, DateOnly date, CancellationToken ct)
@@ -324,7 +325,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     e.Policy.EarlyGoingAllowedMinutes,
                     e.Policy.GracePeriodMinutes,
                     e.Policy.EnforceLateCheckinStrictly,
-                    e.Policy.EnforceEarlyCheckoutStrictly
+                    e.Policy.EnforceEarlyCheckoutStrictly,
+                    e.Policy.HalfDayThresholdHours
                 ))
                 .FirstOrDefaultAsync(ct);
         }

@@ -100,7 +100,8 @@ namespace HRMS_Domain.Models.DTOs.Attendance
     int EarlyGoingAllowedMinutes,
     int GracePeriodMinutes,
     bool EnforceLateCheckinStrictly,
-    bool EnforceEarlyCheckoutStrictly
+    bool EnforceEarlyCheckoutStrictly,
+    decimal HalfDayThresholdHours
 );
 
 }
