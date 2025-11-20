@@ -20,6 +20,13 @@ namespace HRMS_Application.Services.Dashboard
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _permissions;
         private readonly ICacheService _cacheService;
+
+        // Cache key constants
+        private const string CacheKeyPrefix = "Dashboard";
+
+        // Cache duration - 5 minutes for dashboard data
+        private static readonly TimeSpan DashboardCacheDuration = TimeSpan.FromMinutes(5);
+
         public DashboardService(IDashboardRepository dashboardRepository, IIntervalsService intervalsService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions, ICacheService cacheService)
         {
             _dashboardRepository = dashboardRepository ?? throw new ArgumentNullException(nameof(dashboardRepository));
@@ -58,6 +65,20 @@ namespace HRMS_Application.Services.Dashboard
                 var isExecutive = await _user.HasPermissionAsync(loggedInUserId, _permissions.DashboardPermissions.ViewDashboardExecutive);
                 int? yearFilter = year > 0 ? year : null;
 
+                // Generate unique cache key based on company, year, executive status, and branch
+                var cacheKey = BuildDashboardCacheKey(companyId, yearFilter, isExecutive, branchId);
+
+                // Try to get from cache first
+                var cachedDashboard = await _cacheService.GetAsync<DashboardResponseDto>(cacheKey);
+                if (cachedDashboard != null)
+                {
+                    AppLogger.Info($"GetDashboardAsync(year) returned from cache for CompanyId: {user.CompanyId()}, Year: {year}");
+                    return cachedDashboard;
+                }
+
+                AppLogger.Info($"Cache miss for GetDashboardAsync(year). Fetching from repository for CompanyId: {user.CompanyId()}, Year: {year}");
+
+                // Cache miss - fetch data from repository
                 var summary = await _dashboardRepository.GetSummaryAsync(companyId, ct, yearFilter);
                 var genderDistribution = await _dashboardRepository.GetGenderDistributionAsync(companyId, ct, yearFilter);
                 var leaveByDepartment = await _dashboardRepository.GetLeaveByDepartmentAsync(companyId, ct, yearFilter);
@@ -88,31 +109,16 @@ namespace HRMS_Application.Services.Dashboard
                     else
                     {
                         // If intervals data is unexpectedly null, ensure executive-only fields are null to avoid leaking stale data
-                        summary.TotalMrf = null;
-                        summary.MrfOpen = null;
-                        summary.MrfClosed = null;
-                        summary.BillableResources = null;
-                        summary.NonBillableResources = null;
-                        summary.ResourcesInProjects = null;
-                        summary.ActiveProjects = null;
-                        summary.ActiveClients = null;
+                        ClearExecutiveMetrics(summary);
                     }
                 }
                 else
                 {
                     // Non-executives must not see executive-only metrics
-                    summary.TotalMrf = null;
-                    summary.MrfOpen = null;
-                    summary.MrfClosed = null;
-                    summary.BillableResources = null;
-                    summary.NonBillableResources = null;
-                    summary.ResourcesInProjects = null;
-                    summary.ActiveProjects = null;
-                    summary.ActiveClients = null;
+                    ClearExecutiveMetrics(summary);
                 }
 
-                AppLogger.Info($"GetDashboardAsync(year) completed for CompanyId: {user.CompanyId()}, Year: {year}");
-                return new DashboardResponseDto
+                var dashboardResponse = new DashboardResponseDto
                 {
                     Summary = summary,
                     GenderDistribution = genderDistribution,
@@ -123,6 +129,13 @@ namespace HRMS_Application.Services.Dashboard
                     HeadcountTrend = headcountTrend,
                     BillableVsNonBillable = monthlyBillableVsNonBillable
                 };
+
+                // Store in cache
+                await _cacheService.SetAsync(cacheKey, dashboardResponse, DashboardCacheDuration);
+                AppLogger.Info($"Dashboard data cached for CompanyId: {user.CompanyId()}, Year: {year}, CacheKey: {cacheKey}");
+
+                AppLogger.Info($"GetDashboardAsync(year) completed for CompanyId: {user.CompanyId()}, Year: {year}");
+                return dashboardResponse;
             }
             catch (Exception ex)
             {
@@ -167,6 +180,7 @@ namespace HRMS_Application.Services.Dashboard
 
         /// <summary>
         /// Builds a dashboard response containing summary and analytical data for the specified company and year.
+        /// Uses caching to improve performance.
         /// </summary>
         /// <remarks>Certain executive-level metrics are included in the response only if <paramref
         /// name="isExecutive"/> is <see langword="true"/>.</remarks>
@@ -185,75 +199,115 @@ namespace HRMS_Application.Services.Dashboard
             try
             {
                 int? yearFilter = year > 0 ? year : null;
-                var summary = await _dashboardRepository.GetSummaryAsync(companyId, ct, yearFilter);
-                var genderDistribution = await _dashboardRepository.GetGenderDistributionAsync(companyId, ct, yearFilter);
-                var leaveByDepartment = await _dashboardRepository.GetLeaveByDepartmentAsync(companyId, ct, yearFilter);
-                var skillsMatrix = await _dashboardRepository.GetSkillsMatrixAsync(companyId, ct, yearFilter);
-                var contractTypes = await _dashboardRepository.GetContractTypeDistributionAsync(companyId, ct, yearFilter);
-                var workforceFlow = await _dashboardRepository.GetMonthlyWorkforceFlowAsync(companyId, ct, yearFilter);
-                var headcountTrend = await _dashboardRepository.GetMonthlyHeadcountTrendAsync(companyId, ct, yearFilter);
 
-                List<MonthlyBillableVsNonBillableDto>? monthlyBillableVsNonBillable = null;
+                // Generate unique cache key
+                var cacheKey = BuildDashboardCacheKey(companyId, yearFilter, isExecutive, branchId);
 
-                if (isExecutive)
-                {
-                    // Get monthly billable vs non-billable for executives
-                    monthlyBillableVsNonBillable = await _dashboardRepository.GetMonthlyBillableVsNonBillablesAsync(companyId, ct, yearFilter);
-
-                    // Get intervals summary and assign executive fields safely
-                    var myintervalsData = await _intervalsService.GetDashboardSummaryAsync(companyId, branchId, ct);
-                    if (myintervalsData != null)
+                // Use GetOrSetAsync pattern for automatic cache-or-fetch
+                var dashboardResponse = await _cacheService.GetOrSetAsync(
+                    cacheKey,
+                    async () =>
                     {
-                        summary.ActiveProjects = myintervalsData.ActiveProjects;
-                        summary.ActiveClients = myintervalsData.ActiveClients;
-                        summary.BillableResources = myintervalsData.BillableUsers;
-                        summary.NonBillableResources = myintervalsData.NonBillableUsers;
-                        summary.ResourcesInProjects = myintervalsData.BillableCount + myintervalsData.NonBillableCount;
-                    }
-                    else
-                    {
-                        // Clear executive-only summary fields if intervals data is not available
-                        summary.TotalMrf = null;
-                        summary.MrfOpen = null;
-                        summary.MrfClosed = null;
-                        summary.BillableResources = null;
-                        summary.NonBillableResources = null;
-                        summary.ResourcesInProjects = null;
-                        summary.ActiveProjects = null;
-                        summary.ActiveClients = null;
-                    }
-                }
-                else
-                {
-                    // Non-executive: clear executive-only fields
-                    summary.TotalMrf = null;
-                    summary.MrfOpen = null;
-                    summary.MrfClosed = null;
-                    summary.BillableResources = null;
-                    summary.NonBillableResources = null;
-                    summary.ResourcesInProjects = null;
-                    summary.ActiveProjects = null;
-                    summary.ActiveClients = null;
-                }
+                        AppLogger.Info($"Cache miss in BuildDashboardResponse. Fetching from repository for CompanyId: {companyId}, Year: {year}");
+
+                        var summary = await _dashboardRepository.GetSummaryAsync(companyId, ct, yearFilter);
+                        var genderDistribution = await _dashboardRepository.GetGenderDistributionAsync(companyId, ct, yearFilter);
+                        var leaveByDepartment = await _dashboardRepository.GetLeaveByDepartmentAsync(companyId, ct, yearFilter);
+                        var skillsMatrix = await _dashboardRepository.GetSkillsMatrixAsync(companyId, ct, yearFilter);
+                        var contractTypes = await _dashboardRepository.GetContractTypeDistributionAsync(companyId, ct, yearFilter);
+                        var workforceFlow = await _dashboardRepository.GetMonthlyWorkforceFlowAsync(companyId, ct, yearFilter);
+                        var headcountTrend = await _dashboardRepository.GetMonthlyHeadcountTrendAsync(companyId, ct, yearFilter);
+
+                        List<MonthlyBillableVsNonBillableDto>? monthlyBillableVsNonBillable = null;
+
+                        if (isExecutive)
+                        {
+                            // Get monthly billable vs non-billable for executives
+                            monthlyBillableVsNonBillable = await _dashboardRepository.GetMonthlyBillableVsNonBillablesAsync(companyId, ct, yearFilter);
+
+                            // Get intervals summary and assign executive fields safely
+                            var myintervalsData = await _intervalsService.GetDashboardSummaryAsync(companyId, branchId, ct);
+                            if (myintervalsData != null)
+                            {
+                                summary.ActiveProjects = myintervalsData.ActiveProjects;
+                                summary.ActiveClients = myintervalsData.ActiveClients;
+                                summary.BillableResources = myintervalsData.BillableUsers;
+                                summary.NonBillableResources = myintervalsData.NonBillableUsers;
+                                summary.ResourcesInProjects = myintervalsData.BillableCount + myintervalsData.NonBillableCount;
+                            }
+                            else
+                            {
+                                // Clear executive-only summary fields if intervals data is not available
+                                ClearExecutiveMetrics(summary);
+                            }
+                        }
+                        else
+                        {
+                            // Non-executive: clear executive-only fields
+                            ClearExecutiveMetrics(summary);
+                        }
+
+                        return new DashboardResponseDto
+                        {
+                            Summary = summary,
+                            GenderDistribution = genderDistribution,
+                            LeaveByDepartment = leaveByDepartment,
+                            SkillsMatrix = skillsMatrix,
+                            ContractTypes = contractTypes,
+                            WorkforceFlow = workforceFlow,
+                            HeadcountTrend = headcountTrend,
+                            BillableVsNonBillable = monthlyBillableVsNonBillable
+                        };
+                    },
+                    DashboardCacheDuration
+                );
 
                 AppLogger.Info($"BuildDashboardResponse completed for CompanyId: {companyId}, Year: {year}");
-                return new DashboardResponseDto
-                {
-                    Summary = summary,
-                    GenderDistribution = genderDistribution,
-                    LeaveByDepartment = leaveByDepartment,
-                    SkillsMatrix = skillsMatrix,
-                    ContractTypes = contractTypes,
-                    WorkforceFlow = workforceFlow,
-                    HeadcountTrend = headcountTrend,
-                    BillableVsNonBillable = monthlyBillableVsNonBillable
-                };
+                return dashboardResponse;
             }
             catch (Exception ex)
             {
                 AppLogger.Error($"Error in BuildDashboardResponse: {ex.Message}", ex);
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Builds a unique cache key for dashboard data based on the provided parameters.
+        /// </summary>
+        /// <param name="companyId">The company identifier.</param>
+        /// <param name="year">The optional year filter.</param>
+        /// <param name="isExecutive">Whether the user has executive access.</param>
+        /// <param name="branchId">The branch identifier.</param>
+        /// <returns>A unique cache key string.</returns>
+        private static string BuildDashboardCacheKey(Guid companyId, int? year, bool isExecutive, short branchId)
+        {
+            var keyParts = new List<string>
+            {
+                CacheKeyPrefix,
+                companyId.ToString(),
+                $"Year:{year?.ToString() ?? "All"}",
+                $"Branch:{branchId}",
+                $"Executive:{isExecutive}"
+            };
+
+            return string.Join(":", keyParts);
+        }
+
+        /// <summary>
+        /// Clears executive-only metrics from the summary DTO.
+        /// </summary>
+        /// <param name="summary">The summary DTO to clear executive metrics from.</param>
+        private static void ClearExecutiveMetrics(SummaryDto summary)
+        {
+            summary.TotalMrf = null;
+            summary.MrfOpen = null;
+            summary.MrfClosed = null;
+            summary.BillableResources = null;
+            summary.NonBillableResources = null;
+            summary.ResourcesInProjects = null;
+            summary.ActiveProjects = null;
+            summary.ActiveClients = null;
         }
 
         /// <summary>
