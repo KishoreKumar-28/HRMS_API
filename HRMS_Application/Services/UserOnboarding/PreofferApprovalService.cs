@@ -204,6 +204,20 @@ namespace HRMS_Application.Services.UserOnboarding
         }
 
        
+        public async Task<List<PreofferApprovalAllUsersDto>> GetPreofferApprovalsAllUsersListAsync(Guid companyId, CancellationToken ct = default)
+        {
+            var entities = await _repo.GetPreofferApprovalsListAsync(null, null, true, companyId, ct);
+            return entities.Select(e => new PreofferApprovalAllUsersDto
+            {          
+                UserId = e.PreofferEmpDoc?.UserId ?? 0,
+                UserName = e.PreofferEmpDoc?.User?.UserName ?? string.Empty,
+                EmployeeCode= e.PreofferEmpDoc?.User?.EmployeeCode ?? string.Empty,
+                StatusId = (int)e.StatusId,
+                StatusName = e.Status?.StatusAction ?? string.Empty,
+                StatusDate = e.StatusDate,            
+            }).ToList();
+        }
+
         public Task<PreofferApproval?> GetByIdAsync(long approvalId, CancellationToken ct = default)
         {
             return _repo.GetByIdAsync(approvalId, ct);

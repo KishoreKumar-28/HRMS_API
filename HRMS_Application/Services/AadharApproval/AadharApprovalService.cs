@@ -3,6 +3,8 @@ using HRMS_Domain.Models.DTOs.API;
 using HRMS_Domain.Models.DTOs.API.GenerateOTP;
 using HRMS_Domain.Models.DTOs.API.OTPVerify;
 using HRMS_Domain.Utilities.API;
+using HRMS_Domain.Utilities.JWT;
+using HRMS_Infrastructure.Interfaces.AadharApproval;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -18,10 +20,14 @@ namespace HRMS_Application.Services.AadharApproval
     {
         private readonly IConfiguration _configuration;
         private readonly ApiClientHelper _apiClientHelper;
-        public AadharApprovalService(IConfiguration configuration,ApiClientHelper apiClientHelper) 
+        private readonly CurrentUserAccessor _currentUserAccessor;
+        private readonly IAadharApproval _aadharApproval;
+        public AadharApprovalService(IConfiguration configuration,ApiClientHelper apiClientHelper,CurrentUserAccessor currentUserAccessor,IAadharApproval aadharApproval) 
         {
             _configuration=configuration;
             _apiClientHelper = apiClientHelper;
+            _currentUserAccessor = currentUserAccessor;
+            _aadharApproval = aadharApproval;
         }
 
         public async Task<ApiResponse<AuthenticateResponse>> AuthenticateAsync(CancellationToken ct)
@@ -50,9 +56,15 @@ namespace HRMS_Application.Services.AadharApproval
 
         public async Task<ApiResponse<OTPResponse>> GenerateOTP(string aadharNumber,CancellationToken ct)
         {
+            Guid companyId = _currentUserAccessor.CompanyId();
             bool isValid = aadharNumber.Length == 12 && aadharNumber.All(char.IsDigit);
             if(!isValid)
                 throw new ArgumentException("Invalid Aadhar Number. It must be a 12-digit numeric string.");
+            var existingRecord = await _aadharApproval.CheckAadharExists(aadharNumber, companyId,ct);
+            if(existingRecord != null)
+            {
+                throw new InvalidOperationException("Aadhar Number already exists in the system.");
+            }
             string baseUrl = _configuration.GetValue<string>("AadharAPI:BaseUrl") ?? throw new ArgumentNullException("AadharApproval BaseUrl is not configured.");
             string url = baseUrl + "authenticate";
             string apiKey = _configuration.GetValue<string>("AadharAPI:APIKey") ?? throw new ArgumentNullException("AadharApproval APIKey is not configured.");
