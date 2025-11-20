@@ -33,6 +33,7 @@ using HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService;
 using HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService;
 using HRMS_Application.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Application.Interfaces.UserOnboarding;
+using HRMS_Application.Interfaces.Utility;
 using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Application.Services;
 using HRMS_Application.Services.AadharApproval;
@@ -70,6 +71,7 @@ using HRMS_Application.Services.UserManagement.EmployeeBankInfoService;
 using HRMS_Application.Services.UserManagement.EmployeeReferenceService;
 using HRMS_Application.Services.UserManagement.Identification;
 using HRMS_Application.Services.UserOnboarding;
+using HRMS_Application.Services.Utility;
 using HRMS_Application.Services.WFHManagement;
 using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Models.Entity;
@@ -413,6 +415,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IPermissionV2Service, PermissionV2Service>();
             services.AddScoped<IPermissionModuleRepository, PermissionModuleRepository>();
             services.AddScoped<IPermissionModuleService, PermissionModuleService>();
+
+            services.AddSingleton<ICacheService, MemoryCacheService>();
 
             return services;
         }
