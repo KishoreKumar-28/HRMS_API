@@ -77,10 +77,6 @@ public partial class User
 
     public virtual ICollection<AssignShift> AssignShiftUsers { get; set; } = new List<AssignShift>();
 
-    public virtual ICollection<AttendanceException> AttendanceExceptionEditedByNavigations { get; set; } = new List<AttendanceException>();
-
-    public virtual ICollection<AttendanceException> AttendanceExceptionUsers { get; set; } = new List<AttendanceException>();
-
     public virtual ICollection<AttendanceLocation> AttendanceLocationCreatedByNavigations { get; set; } = new List<AttendanceLocation>();
 
     public virtual ICollection<AttendanceLocation> AttendanceLocationEditedByNavigations { get; set; } = new List<AttendanceLocation>();
@@ -453,12 +449,6 @@ public partial class User
 
     public virtual ICollection<PreofferCompanyDocument> PreofferCompanyDocumentEditedByNavigations { get; set; } = new List<PreofferCompanyDocument>();
 
-    public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocumentCreatedByNavigations { get; set; } = new List<PreofferEmployeeDocument>();
-
-    public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocumentEditedByNavigations { get; set; } = new List<PreofferEmployeeDocument>();
-
-    public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocumentUsers { get; set; } = new List<PreofferEmployeeDocument>();
-
     public virtual ICollection<PreviousEmployment> PreviousEmploymentCreatedByNavigations { get; set; } = new List<PreviousEmployment>();
 
     public virtual ICollection<PreviousEmployment> PreviousEmploymentEditedByNavigations { get; set; } = new List<PreviousEmployment>();
@@ -550,6 +540,8 @@ public partial class User
     public virtual ICollection<Team> TeamCreatedByNavigations { get; set; } = new List<Team>();
 
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
+
+    public virtual ICollection<TempUser> TempUsers { get; set; } = new List<TempUser>();
 
     public virtual ICollection<WfhBalance> WfhBalances { get; set; } = new List<WfhBalance>();
 

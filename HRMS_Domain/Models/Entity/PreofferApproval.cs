@@ -9,9 +9,9 @@ public partial class PreofferApproval
 
     public long PreofferEmpDocId { get; set; }
 
-    public int? ApprovalStatusId { get; set; }
+    public int? StatusId { get; set; }
 
-    public DateTime? ApprovalDate { get; set; }
+    public DateTime? StatusDate { get; set; }
 
     public int? CreatedBy { get; set; }
 
@@ -25,7 +25,7 @@ public partial class PreofferApproval
 
     public long? ReasonId { get; set; }
 
-    public virtual Status? ApprovalStatus { get; set; }
+    public string? Comments { get; set; }
 
     public virtual User? CreatedByNavigation { get; set; }
 
@@ -34,4 +34,6 @@ public partial class PreofferApproval
     public virtual PreofferEmployeeDocument PreofferEmpDoc { get; set; } = null!;
 
     public virtual AuditLog? Reason { get; set; }
+
+    public virtual Status? Status { get; set; }
 }

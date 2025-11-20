@@ -819,13 +819,14 @@ namespace HRMS_Application.Services.Attendance
 
             // decide required hours
             var policyMin = await _repo.GetRequiredHoursFromPolicyOnDateAsync(uid, date, ct);
-            var required = (shift is not null && shift.RequiredHours > 0m)
-                ? shift.RequiredHours
-                : (policyMin ?? _rules.DefaultRequiredHours);
+            // Commented for master shift service 
 
-            if (workingHours >= required) return AttendanceConstants.Present;
+            //var required = (shift is not null && shift.RequiredHours > 0m)
+            //    ? shift.RequiredHours
+            //    : (policyMin ?? _rules.DefaultRequiredHours);
 
-            // half-day logic using mid
+            //if (workingHours >= required) return AttendanceConstants.Present;
+
             var policyCfg = await _repo.GetPolicyConfigForUserOnDateAsync(uid, date, ct);
             var grace = TimeSpan.FromMinutes(policyCfg?.GracePeriodMinutes ?? _rules.GraceMinutes);
 
