@@ -17,7 +17,7 @@ namespace HRMS_Infrastructure.Repositories
         private readonly HRMSDbContext _context;
 
         public ShiftChangeRequestRepository(HRMSDbContext context)
-        {
+        { 
             _context = context ?? throw new ArgumentNullException(nameof(context));
         }
 
