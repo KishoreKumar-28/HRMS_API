@@ -417,6 +417,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IPermissionV2Service, PermissionV2Service>();
             services.AddScoped<IPermissionModuleRepository, PermissionModuleRepository>();
             services.AddScoped<IPermissionModuleService, PermissionModuleService>();
+            services.AddScoped<IAadharApproval, AadharApprovalRepo>();
 
             // Configure cache settings from appsettings.json
             services.Configure<CacheConfiguration>(
