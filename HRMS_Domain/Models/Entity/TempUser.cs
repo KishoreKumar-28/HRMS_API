@@ -59,5 +59,11 @@ public partial class TempUser
 
     public virtual EmployeeType? EmpType { get; set; }
 
+    public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocumentCreatedByNavigations { get; set; } = new List<PreofferEmployeeDocument>();
+
+    public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocumentEditedByNavigations { get; set; } = new List<PreofferEmployeeDocument>();
+
+    public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocumentUsers { get; set; } = new List<PreofferEmployeeDocument>();
+
     public virtual Role? Role { get; set; }
 }

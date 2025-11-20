@@ -554,14 +554,51 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
         public async Task<bool> IsTemporaryUserAsync(int userId, CancellationToken ct = default)
         {
-            return await (from u in _hRMSDbContext.Users
+            return await (from u in _hRMSDbContext.TempUsers
                           join et in _hRMSDbContext.EmployeeTypes
                               on u.EmpTypeId equals et.EmpTypeId
-                          where u.UserId == userId
+                          where u.TempUserId == userId
                                 && et.IsActive
                                 && EF.Functions.ILike(et.EmpTypeName, "%Temp%")
                           select u)
                          .AnyAsync(ct);
+        }
+
+        public async Task<IEnumerable<TempUser>> GetTempUserListAsync(Guid? companyId = null,
+int? branchId = null,
+int? userId = null,
+string? userName = null,
+int? departmentId = null,
+int? teamId = null,
+int? reportingToId = null,
+bool? isActive = null,
+CancellationToken ct = default)
+        {
+            var query = _hRMSDbContext.TempUsers.AsQueryable();
+            if (companyId.HasValue) query = query.Where(u => u.CompanyId == companyId);
+            if (branchId.HasValue) query = query.Where(u => u.BranchId == branchId);
+            if (userId.HasValue) query = query.Where(u => u.TempUserId == userId);
+            if (!string.IsNullOrWhiteSpace(userName)) query = query.Where(u => u.UserName.Contains(userName));
+            if (departmentId.HasValue) query = query.Where(u => u.DepartmentId == departmentId);
+            
+            if (isActive.HasValue) query = query.Where(u => u.IsActive == isActive);
+
+            return await query
+                .Include(u => u.Company)
+                .Include(u => u.Role)
+                .Include(u => u.Branch)
+                .Include(u => u.Department)
+                //.Include(u => u.Team)
+                //.Include(u => u.Designation)
+                //.Include(u => u.ReportingToNavigation)
+                //.Include(u => u.Shift)
+                //.Include(u => u.CreatedByNavigation)
+                //.Include(u => u.EditedByNavigation)
+                .Include(u => u.EmpType)
+                .Include(u=>u.Candidate)
+                //.Include(u => u.ReasonId) 
+                //.Include(u => u.Grade)
+                .ToListAsync(ct);
         }
     }
 }

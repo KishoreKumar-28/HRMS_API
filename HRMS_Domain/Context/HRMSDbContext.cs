@@ -1,12 +1,9 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
-using HRMS_Domain.Models.DTOs.Attendance;
-using HRMS_Domain.Models.Entity;
-using Microsoft.EntityFrameworkCore;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-
+using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.DTOs.Attendance;
 namespace HRMS_Domain.Context;
 
 public partial class HRMSDbContext : DbContext
@@ -282,7 +279,6 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
-
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -3232,17 +3228,13 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.PreofferEmpDocId, "idx_preoffer_approval_empdoc");
 
-            entity.HasIndex(e => e.ApprovalStatusId, "idx_preoffer_approval_status");
+            entity.HasIndex(e => e.StatusId, "idx_preoffer_approval_status");
 
             entity.Property(e => e.PreofferApprovalId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Comments).HasMaxLength(1000);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.EditedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-
-            entity.HasOne(d => d.ApprovalStatus).WithMany(p => p.PreofferApprovals)
-                .HasForeignKey(d => d.ApprovalStatusId)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("PreofferApproval_ApprovalStatusId_fkey");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PreofferApprovalCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -3262,6 +3254,11 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.ReasonId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("PreofferApproval_ReasonId_fkey");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.PreofferApprovals)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("PreofferApproval_ApprovalStatusId_fkey");
         });
 
         modelBuilder.Entity<PreofferCompanyDocument>(entity =>
@@ -3307,6 +3304,12 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.PreofferEmpDocId).HasName("PreofferEmployeeDocuments_pkey");
 
+            entity.HasIndex(e => e.CreatedBy, "fki_fk_preoffer_employee_document_createby");
+
+            entity.HasIndex(e => e.EditedBy, "fki_fk_preoffer_employee_documents_editby");
+
+            entity.HasIndex(e => e.UserId, "fki_p");
+
             entity.HasIndex(e => e.PreofferCompanyDocId, "idx_emp_docs_companydoc");
 
             entity.HasIndex(e => e.UserId, "idx_emp_docs_user");
@@ -3322,8 +3325,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PreofferEmployeeDocumentCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("PreofferEmployeeDocuments_CreatedBy_fkey");
+                .HasConstraintName("fk_preoffer_employee_document_createby");
 
             entity.HasOne(d => d.DocStatus).WithMany(p => p.PreofferEmployeeDocuments)
                 .HasForeignKey(d => d.DocStatusId)
@@ -3332,8 +3334,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.PreofferEmployeeDocumentEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("PreofferEmployeeDocuments_EditedBy_fkey");
+                .HasConstraintName("fk_preoffer_employee_documents_editby");
 
             entity.HasOne(d => d.PreofferCompanyDoc).WithMany(p => p.PreofferEmployeeDocuments)
                 .HasForeignKey(d => d.PreofferCompanyDocId)
@@ -3346,8 +3347,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasOne(d => d.User).WithMany(p => p.PreofferEmployeeDocumentUsers)
                 .HasForeignKey(d => d.UserId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("PreofferEmployeeDocuments_UserId_fkey");
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_preoffer_employee_documents_userid");
         });
 
         modelBuilder.Entity<PreofferTemplate>(entity =>
