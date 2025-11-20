@@ -120,5 +120,18 @@ namespace HRMS_API.Controllers.Notifications
             var count = await _notificationPendingCountServices.GetNotificationPendingCount(reportingToId, ct);
             return Ok(count);
         }
+
+        /// <summary>
+        /// Soft deletes a notification for the current user.
+        /// </summary>
+        /// <param name="id">The notification ID.</param>
+        /// <param name="ct">The cancellation token.</param>
+        /// <returns>No content.</returns>
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> SoftDelete(int id, CancellationToken ct)
+        {
+            await _svc.SoftDeleteAsync(id, ct);
+            return NoContent();
+        }
     }
 }

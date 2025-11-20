@@ -27,5 +27,7 @@ public partial class Notification
 
     public string? EntityId { get; set; }
 
+    public bool IsActive { get; set; }
+
     public virtual DeviceTypeMaster? DeviceType { get; set; }
 }
