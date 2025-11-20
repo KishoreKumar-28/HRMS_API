@@ -29,11 +29,11 @@ public partial class PreofferEmployeeDocument
 
     public string? FileName { get; set; }
 
-    public virtual User? CreatedByNavigation { get; set; }
+    public virtual TempUser? CreatedByNavigation { get; set; }
 
     public virtual Status? DocStatus { get; set; }
 
-    public virtual User? EditedByNavigation { get; set; }
+    public virtual TempUser? EditedByNavigation { get; set; }
 
     public virtual ICollection<PreofferApproval> PreofferApprovals { get; set; } = new List<PreofferApproval>();
 
@@ -41,5 +41,5 @@ public partial class PreofferEmployeeDocument
 
     public virtual AuditLog? Reason { get; set; }
 
-    public virtual User User { get; set; } = null!;
+    public virtual TempUser User { get; set; } = null!;
 }

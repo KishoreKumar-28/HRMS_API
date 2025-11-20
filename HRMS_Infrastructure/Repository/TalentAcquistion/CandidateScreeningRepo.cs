@@ -85,8 +85,6 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             await _dbContext.CandidateScreenings.AddAsync(entity, ct);
             await _dbContext.SaveChangesAsync(ct);
         }
-
-
         public async Task UpdateAsync(CandidateScreening entity, CancellationToken ct = default)
         {
             _dbContext.CandidateScreenings.Update(entity);

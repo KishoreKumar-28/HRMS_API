@@ -79,6 +79,7 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task<List<int>> GetUsersWithPermissionAsync(string permissionName, Guid companyId, CancellationToken ct = default);
         Task<User?> GetTempUserAsync(int userId, CancellationToken ct = default);
         Task<bool> IsTemporaryUserAsync(int userId, CancellationToken ct = default);
+        Task<IEnumerable<TempUser>> GetTempUserListAsync(Guid? companyId = null, int? branchId = null, int? userId = null, string? userName = null, int? departmentId = null, int? teamId = null, int? reportingToId = null, bool? isActive = null, CancellationToken ct = default);
     }
     
 }

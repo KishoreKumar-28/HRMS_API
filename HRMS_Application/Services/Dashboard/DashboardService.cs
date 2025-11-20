@@ -1,13 +1,14 @@
 ﻿using HRMS_Application.Interfaces.Dashboard;
 using HRMS_Application.Interfaces.IIntervals;
-using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Dashboard;
-using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Dashboard;
 using Microsoft.Extensions.Options;
+using System.Reflection;
+using IntervalsDto = HRMS_Domain.Models.DTOs.Intervals.MonthlyBillableVsNonBillableDto;
+using DashboardDto = HRMS_Domain.Models.DTOs.Dashboard.MonthlyBillableVsNonBillableDto;
 
 namespace HRMS_Application.Services.Dashboard
 {
@@ -62,29 +63,50 @@ namespace HRMS_Application.Services.Dashboard
                 var contractTypes = await _dashboardRepository.GetContractTypeDistributionAsync(companyId, ct, yearFilter);
                 var workforceFlow = await _dashboardRepository.GetMonthlyWorkforceFlowAsync(companyId, ct, yearFilter);
                 var headcountTrend = await _dashboardRepository.GetMonthlyHeadcountTrendAsync(companyId, ct, yearFilter);
-                var monthlyBillableVsNonBillable = isExecutive
-                    ? await _dashboardRepository.GetMonthlyBillableVsNonBillablesAsync(companyId, ct, yearFilter)
-                    : null;
 
-                var myintervalsData = await _intervalsService.GetDashboardSummaryAsync(companyId, branchId, ct);
+                List<MonthlyBillableVsNonBillableDto>? monthlyBillableVsNonBillable = null;
 
-                summary.ActiveProjects = myintervalsData.ActiveProjects;
-                summary.ActiveClients = myintervalsData.ActiveClients;
-                summary.BillableResources = myintervalsData.BillableUsers;
-                summary.NonBillableResources = myintervalsData.NonBillableUsers;
-                summary.ResourcesInProjects = myintervalsData.BillableCount + myintervalsData.NonBillableCount;
-
-                if (!isExecutive)
+                if (isExecutive)
                 {
+                    // Fetch intervals summary only for executives and guard against null
+                    var myintervalsData = await _intervalsService.GetDashboardSummaryAsync(companyId, branchId, ct);
+
+                    // Map intervals DTO list to dashboard DTO list safely
+                    monthlyBillableVsNonBillable = MapMonthlyBillableVsNonBillable(myintervalsData?.MonthlyBillableVsNonBillable);
+
+                    // Assign summary fields only if intervals returned data
+                    if (myintervalsData != null)
+                    {
+                        summary.ActiveProjects = myintervalsData.ActiveProjects;
+                        summary.ActiveClients = myintervalsData.ActiveClients;
+                        summary.BillableResources = myintervalsData.BillableUsers;
+                        summary.NonBillableResources = myintervalsData.NonBillableUsers;
+                        summary.ResourcesInProjects = myintervalsData.BillableCount + myintervalsData.NonBillableCount;
+                    }
+                    else
+                    {
+                        // If intervals data is unexpectedly null, ensure executive-only fields are null to avoid leaking stale data
+                        summary.TotalMrf = null;
+                        summary.MrfOpen = null;
+                        summary.MrfClosed = null;
+                        summary.BillableResources = null;
+                        summary.NonBillableResources = null;
+                        summary.ResourcesInProjects = null;
+                        summary.ActiveProjects = null;
+                        summary.ActiveClients = null;
+                    }
+                }
+                else
+                {
+                    // Non-executives must not see executive-only metrics
                     summary.TotalMrf = null;
                     summary.MrfOpen = null;
                     summary.MrfClosed = null;
                     summary.BillableResources = null;
                     summary.NonBillableResources = null;
                     summary.ResourcesInProjects = null;
-                    summary.ActiveProjects= null;
-                    summary.ActiveClients= null;
-
+                    summary.ActiveProjects = null;
+                    summary.ActiveClients = null;
                 }
 
                 AppLogger.Info($"GetDashboardAsync(year) completed for CompanyId: {user.CompanyId()}, Year: {year}");
@@ -168,17 +190,40 @@ namespace HRMS_Application.Services.Dashboard
                 var contractTypes = await _dashboardRepository.GetContractTypeDistributionAsync(companyId, ct, yearFilter);
                 var workforceFlow = await _dashboardRepository.GetMonthlyWorkforceFlowAsync(companyId, ct, yearFilter);
                 var headcountTrend = await _dashboardRepository.GetMonthlyHeadcountTrendAsync(companyId, ct, yearFilter);
-                var monthlyBillableVsNonBillable = isExecutive
-                    ? await _dashboardRepository.GetMonthlyBillableVsNonBillablesAsync(companyId, ct, yearFilter)
-                    : null;
-                var myintervalsData = await _intervalsService.GetDashboardSummaryAsync(companyId, branchId, ct);
-                summary.ActiveProjects = myintervalsData.ActiveProjects;
-                summary.ActiveClients = myintervalsData.ActiveClients;
-                summary.BillableResources = myintervalsData.BillableUsers;
-                summary.NonBillableResources = myintervalsData.NonBillableUsers;
-                summary.ResourcesInProjects = myintervalsData.BillableCount + myintervalsData.NonBillableCount;
-                if (!isExecutive)
+
+                List<MonthlyBillableVsNonBillableDto>? monthlyBillableVsNonBillable = null;
+
+                if (isExecutive)
                 {
+                    // Get monthly billable vs non-billable for executives
+                    monthlyBillableVsNonBillable = await _dashboardRepository.GetMonthlyBillableVsNonBillablesAsync(companyId, ct, yearFilter);
+
+                    // Get intervals summary and assign executive fields safely
+                    var myintervalsData = await _intervalsService.GetDashboardSummaryAsync(companyId, branchId, ct);
+                    if (myintervalsData != null)
+                    {
+                        summary.ActiveProjects = myintervalsData.ActiveProjects;
+                        summary.ActiveClients = myintervalsData.ActiveClients;
+                        summary.BillableResources = myintervalsData.BillableUsers;
+                        summary.NonBillableResources = myintervalsData.NonBillableUsers;
+                        summary.ResourcesInProjects = myintervalsData.BillableCount + myintervalsData.NonBillableCount;
+                    }
+                    else
+                    {
+                        // Clear executive-only summary fields if intervals data is not available
+                        summary.TotalMrf = null;
+                        summary.MrfOpen = null;
+                        summary.MrfClosed = null;
+                        summary.BillableResources = null;
+                        summary.NonBillableResources = null;
+                        summary.ResourcesInProjects = null;
+                        summary.ActiveProjects = null;
+                        summary.ActiveClients = null;
+                    }
+                }
+                else
+                {
+                    // Non-executive: clear executive-only fields
                     summary.TotalMrf = null;
                     summary.MrfOpen = null;
                     summary.MrfClosed = null;
@@ -188,6 +233,7 @@ namespace HRMS_Application.Services.Dashboard
                     summary.ActiveProjects = null;
                     summary.ActiveClients = null;
                 }
+
                 AppLogger.Info($"BuildDashboardResponse completed for CompanyId: {companyId}, Year: {year}");
                 return new DashboardResponseDto
                 {
@@ -206,6 +252,61 @@ namespace HRMS_Application.Services.Dashboard
                 AppLogger.Error($"Error in BuildDashboardResponse: {ex.Message}", ex);
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Maps a list of interval DTOs to dashboard DTOs by copying public properties with matching names.
+        /// Returns null if source list is null.
+        /// </summary>
+        private static List<DashboardDto>? MapMonthlyBillableVsNonBillable(List<IntervalsDto>? source)
+        {
+            if (source == null) return null;
+
+            var result = new List<DashboardDto>(source.Count);
+            var srcType = typeof(IntervalsDto);
+            var destType = typeof(DashboardDto);
+
+            var destProps = destType.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                                    .Where(p => p.CanWrite)
+                                    .ToArray();
+
+            foreach (var s in source)
+            {
+                var d = Activator.CreateInstance<DashboardDto>();
+                foreach (var destProp in destProps)
+                {
+                    var srcProp = srcType.GetProperty(destProp.Name, BindingFlags.Public | BindingFlags.Instance);
+                    if (srcProp == null || !srcProp.CanRead) continue;
+
+                    var srcVal = srcProp.GetValue(s);
+                    if (srcVal == null)
+                    {
+                        destProp.SetValue(d, null);
+                        continue;
+                    }
+
+                    // If types are assignable, copy directly; otherwise try to convert
+                    if (destProp.PropertyType.IsAssignableFrom(srcProp.PropertyType))
+                    {
+                        destProp.SetValue(d, srcVal);
+                    }
+                    else
+                    {
+                        try
+                        {
+                            var converted = Convert.ChangeType(srcVal, Nullable.GetUnderlyingType(destProp.PropertyType) ?? destProp.PropertyType);
+                            destProp.SetValue(d, converted);
+                        }
+                        catch
+                        {
+                            // Ignore individual property conversion failures to avoid failing the whole mapping
+                        }
+                    }
+                }
+                result.Add(d);
+            }
+
+            return result;
         }
     }
 }

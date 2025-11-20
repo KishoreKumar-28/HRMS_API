@@ -1122,9 +1122,18 @@ namespace HRMS_Application.Services.UserManagement
         {
             // run fetches in parallel
             var langTask = await _userManagement.GetLanguageSkillsAsync(userId, ct);
+            if (langTask !=null)
+                langTask = langTask.Where(x=>x.Status?.StatusAction== StatusConstants.Approved).ToList();
+
             var coreTask = await _userManagement.GetCoreSkillsAsync(userId, ct);
+            if (coreTask != null)
+                coreTask = coreTask.Where(x => x.Status?.StatusAction == StatusConstants.Approved).ToList();
             var memTask = await _userManagement.GetMembershipsAsync(userId, ct);
+            if (memTask != null)
+                memTask = memTask.Where(x => x.StatusNavigation?.StatusAction == StatusConstants.Approved).ToList();
             var achTask = await _userManagement.GetAchievementsAsync(userId, ct);
+            if (achTask != null)
+                achTask = achTask.Where(x => x.Status?.StatusAction == StatusConstants.Approved).ToList();
 
            // await Task.WhenAll(langTask, coreTask, memTask, achTask);
 
@@ -1145,7 +1154,9 @@ namespace HRMS_Application.Services.UserManagement
                     LanguageName = l?.Language?.LanguageName ?? string.Empty,
                     CanRead = l?.Read ?? false,
                     CanWrite = l?.Write ?? false,
-                    CanSpeak = l?.Speak ?? false
+                    CanSpeak = l?.Speak ?? false,
+                    StatusName=l?.Status?.StatusAction ?? string.Empty
+
                 }).ToList(),
 
                 CoreSkills = coreSkills.Select(c => new CoreSkillDto
@@ -1166,7 +1177,8 @@ namespace HRMS_Application.Services.UserManagement
                     MembershipFrom = m?.MembershipFrom,
                     TenureYears = m?.MembershipTenureYears ?? 0,
                     TenureMonths = m?.MembershipTenureMonths ?? 0,
-                    Notes = m?.Notes ?? string.Empty
+                    Notes = m?.Notes ?? string.Empty,
+                    StatusName=m?.StatusNavigation?.StatusAction ?? string.Empty
                 }).ToList(),
 
                 Achievements = achievements.Select(a => new AchievementDto
@@ -1206,6 +1218,8 @@ namespace HRMS_Application.Services.UserManagement
                 EditedAt = r.EditedAt
             }).ToList();
 
+            referenceDtos = referenceDtos.Where(x => x.StatusName == StatusConstants.Approved).ToList();
+
             var bankInfoDtos = bankInfos.Select(b => new EmployeeBankInfoGetDto
             {
                 BankInfoId = b.BankInfoId,
@@ -1227,6 +1241,9 @@ namespace HRMS_Application.Services.UserManagement
                 CreatedByUserName = b.CreatedByNavigation?.UserName ?? "N/A",
                 EditedByUserName = b.EditedByNavigation?.UserName ?? "N/A"
             }).ToList();
+
+            bankInfoDtos = bankInfoDtos.Where(x => x.StatusName == StatusConstants.Approved).ToList();
+
             var identificationDtos = identifications.Select(i => new IdentificationDetailGetDto
             {
                 IdentificationId = i.IdentificationId,
@@ -1309,7 +1326,7 @@ namespace HRMS_Application.Services.UserManagement
                     EditedAt = c.EditedAt,
                     ReasonId = c.ReasonId,
                     IsOtherCourse = c.IsOtherCourse
-                }),
+                }).Where(x => x.StatusName == StatusConstants.Approved).ToList(),
 
                 CertificationCourses = certifications.Select(c => new CertificationCourseGetDto
                 {
@@ -1329,7 +1346,7 @@ namespace HRMS_Application.Services.UserManagement
                     CreatedByName = c.CreatedByNavigation?.UserName ?? "N/A",
                     EditedByName = c.EditedByNavigation?.UserName ?? "N/A",
                     UserName = c.User?.UserName ?? "N/A"
-                })
+                }).Where(x => x.StatusName == StatusConstants.Approved).ToList()
             };
 
             AppLogger.Debug(

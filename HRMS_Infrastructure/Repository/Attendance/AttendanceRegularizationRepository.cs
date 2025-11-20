@@ -1,8 +1,12 @@
 ﻿using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.Biometric;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Attendance;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Attendance;
+using HRMS_Infrastructure.Interfaces.Biometric;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -15,8 +19,12 @@ namespace HRMS_Infrastructure.Repository.Attendance
     public sealed class AttendanceRegularizationRepository : IAttendanceRegularizationRepository
     {
         private readonly HRMSDbContext _db;
-        public AttendanceRegularizationRepository(HRMSDbContext db) => _db = db;
-
+        private readonly IBiometricRepository _biometricRepository;
+        public AttendanceRegularizationRepository(HRMSDbContext db, IBiometricRepository biometricRepository)
+        {
+            _db = db;
+            _biometricRepository = biometricRepository ?? throw new ArgumentNullException(nameof(biometricRepository));
+        }
         public Task<IQueryable<AttendanceRegularization>> QueryAsync(CancellationToken ct) =>
             Task.FromResult(_db.AttendanceRegularizations
                 .Include(r => r.User).ThenInclude(u => u.Department)
@@ -87,6 +95,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var yesterday = today.AddDays(-1);
 
+            // Validate joining date
             var joiningDate = await _db.Users
                 .Where(u => u.UserId == userId)
                 .Select(u => u.JoiningDate)
@@ -95,12 +104,14 @@ namespace HRMS_Infrastructure.Repository.Attendance
             if (joiningDate == default)
                 return new List<PendingRegularizationDto>();
 
+            // Clamp range
             DateOnly fromClamped = (DateOnly)(from < joiningDate ? joiningDate : from);
-            DateOnly toClamped = to > yesterday ? yesterday : to;
+            DateOnly toClamped = (to > yesterday ? yesterday : to);
 
             if (fromClamped > toClamped)
                 return new List<PendingRegularizationDto>();
 
+            // Load Attendance Policy
             var policy = await _db.EmployeeAttendancePolicies
                 .Include(p => p.Policy)
                 .FirstOrDefaultAsync(p => p.UserId == userId && p.IsActive, ct);
@@ -108,53 +119,67 @@ namespace HRMS_Infrastructure.Repository.Attendance
             if (policy == null)
                 return new List<PendingRegularizationDto>();
 
-            var approvedLeaves = await _db.LeaveTransactions
+            // ABSENT DAYS QUERY WITH LEAVE JOIN
+            var qryAbsent =
+                from att in _db.DailyAttendances
+                    .Include(a => a.AttendanceStatus)
+                from lv in _db.LeaveTransactions
+                    .Where(l =>
+                        l.EmpId == userId &&
+                        l.IsActive &&
+                        l.FromDate <= att.AttendanceDate &&
+                        l.ToDate >= att.AttendanceDate)
+                    .DefaultIfEmpty()
+                where att.UserId == userId &&
+                      att.AttendanceDate >= fromClamped &&
+                      att.AttendanceDate <= toClamped &&
+                      att.IsActive &&
+                      att.AttendanceStatus.StatusCode == AttendanceConstants.Absent &&
+                      !_db.AttendanceRegularizations.Any(r =>
+                          r.AttendanceId == att.AttendanceId &&
+                          r.UserId == userId &&
+                          r.IsActive)
+                select new PendingRegularizationDto
+                {
+                    AttendanceId = att.AttendanceId,
+                    AttendanceDate = att.AttendanceDate,
+                    WorkingHours = att.WorkingHours,
+                    PolicyMinHours = policy.Policy.MinWorkingHours,
+                    AttendanceStatus = att.AttendanceStatus.StatusCode,
+
+                    // LEAVE FIELDS
+                    FromLeaveDayPart = lv.FromLeaveDayPart,
+                    ToLeaveDayPart = lv.ToLeaveDayPart,
+                    LeaveStatus = lv.LeaveStatus
+                };
+
+            var result = await qryAbsent.ToListAsync(ct);
+
+            // STEP 1: Fetch leave rows from database
+            var approvedLeaveRows = await _db.LeaveTransactions
                 .Where(l =>
                     l.EmpId == userId &&
                     l.LeaveStatus == LeaveStatusConstants.Approved &&
                     l.IsActive &&
                     l.FromDate <= toClamped &&
                     l.ToDate >= fromClamped)
-                .Select(l => new
-                {
-                    l.FromDate,
-                    l.ToDate,
-                    l.FromLeaveDayPart,
-                    l.ToLeaveDayPart
-                })
                 .ToListAsync(ct);
+            // STEP 2: Expand each leave range in memory
+            var approvedLeaveDates = approvedLeaveRows
+                .SelectMany(l =>
+                    Enumerable.Range(0, (l.ToDate.DayNumber - l.FromDate.DayNumber + 1))
+                              .Select(o => l.FromDate.AddDays(o)))
+                .ToHashSet();
 
-            var qryAbsent = _db.DailyAttendances
-                .Include(att => att.AttendanceStatus)
-                .Where(att =>
-                    att.UserId == userId &&
-                    att.AttendanceDate >= fromClamped &&
-                    att.AttendanceDate <= toClamped &&
-                    att.IsActive &&
-                    att.AttendanceStatus.StatusCode == AttendanceConstants.Absent &&
-                    !_db.AttendanceRegularizations.Any(r =>
-                        r.AttendanceId == att.AttendanceId &&
-                        r.UserId == userId &&
-                        r.IsActive))
-                .Select(att => new PendingRegularizationDto(
-                    att.AttendanceId,
-                    att.AttendanceDate,
-                    att.WorkingHours,
-                    policy.Policy.MinWorkingHours,
-                    att.AttendanceStatus.StatusCode
-                ));
-
-            var result = await qryAbsent.ToListAsync(ct);
 
             result = result
-                .Where(r => !approvedLeaves.Any(l => r.AttendanceDate >= l.FromDate && r.AttendanceDate <= l.ToDate))
+                .Where(r => !approvedLeaveDates.Contains(r.AttendanceDate))
                 .ToList();
 
-            var dayCount = toClamped.DayNumber - fromClamped.DayNumber + 1;
-            if (dayCount < 0) return result;
-
-            var allDates = Enumerable.Range(0, dayCount)
-                                     .Select(offset => fromClamped.AddDays(offset));
+            // MISSING DATES → also join leave
+            var totalDays = toClamped.DayNumber - fromClamped.DayNumber + 1;
+            var allDates = Enumerable.Range(0, totalDays)
+                                     .Select(o => fromClamped.AddDays(o));
 
             var existingDates = await _db.DailyAttendances
                 .Where(a => a.UserId == userId &&
@@ -163,19 +188,36 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Select(a => a.AttendanceDate)
                 .ToListAsync(ct);
 
-            var missingDates = allDates.Except(existingDates)
-                .Where(d => !approvedLeaves.Any(l => d >= l.FromDate && d <= l.ToDate));
+            var missingDates = allDates
+                .Except(existingDates)
+                .Where(d => !approvedLeaveDates.Contains(d));
 
-            var missingDtos = missingDates.Select(d => new PendingRegularizationDto(
-                0,
-                d,
-                null,
-                policy.Policy.MinWorkingHours,
-                AttendanceConstants.Absent
-            ));
+            // Build EF query for missing dates
+            var missingDtos =
+                from d in missingDates
+                from lv in _db.LeaveTransactions
+                     .Where(l =>
+                         l.EmpId == userId &&
+                         l.IsActive &&
+                         l.FromDate <= d &&
+                         l.ToDate >= d)
+                     .DefaultIfEmpty()
+                select new PendingRegularizationDto
+                {
+                    AttendanceId = 0,
+                    AttendanceDate = d,
+                    WorkingHours = null,
+                    PolicyMinHours = policy.Policy.MinWorkingHours,
+                    AttendanceStatus = AttendanceConstants.Absent,
+
+                    FromLeaveDayPart = lv.FromLeaveDayPart,
+                    ToLeaveDayPart = lv.ToLeaveDayPart,
+                    LeaveStatus = lv.LeaveStatus
+                };
 
             result.AddRange(missingDtos);
 
+            // FINAL SORT & RETURN
             return result
                 .Where(r => r.AttendanceDate <= yesterday)
                 .OrderBy(r => r.AttendanceDate)
@@ -212,15 +254,21 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     r.AttendanceDate == attendanceDate &&
                     r.IsActive, ct);
         }
-        public async Task<AttendanceRegularization?> GetWithUserAndAttendanceAsync(long regularizationId, CancellationToken ct)
+        public async Task<AttendanceRegularization> GetWithUserAndAttendanceAsync(long regularizationId, CancellationToken ct)
         {
-            return await _db.AttendanceRegularizations
+            var result = await _db.AttendanceRegularizations
                 .Include(r => r.User).ThenInclude(u => u.Department)
                 .Include(r => r.User).ThenInclude(u => u.Designation)
                 .Include(r => r.Attendance).ThenInclude(a => a.AttendanceStatus)
                 .Include(r => r.Status)
                 .Include(r => r.RegularizationType)
                 .FirstOrDefaultAsync(r => r.RegularizationId == regularizationId && r.IsActive, ct);
+
+            if (result == null)
+            {
+                throw new InvalidOperationException($"AttendanceRegularization with ID {regularizationId} not found.");
+            }
+            return result;
         }
 
         public async Task<string> GetUserNameByIdAsync(int userId, CancellationToken ct)
@@ -236,8 +284,6 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Include(p => p.Policy)
                 .FirstOrDefaultAsync(p => p.UserId == userId && p.IsActive, ct);
         }
-
-
             public async Task<string> GetStatusCodeByIdAsync(int statusId, CancellationToken ct)
         {
             return await _db.AttendanceStatusMasters
@@ -246,82 +292,72 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .FirstOrDefaultAsync(ct) ?? AttendanceConstants.Absent;
         }
         public async Task<List<PendingRegularizationRowDto>> GetUsersPendingRegularizationForDateAsync(
-    DateOnly date, CancellationToken ct)
+            DateOnly date, CancellationToken ct)
         {
-            // (1) Active users who joined on/before the date
+            // 1) Active users joined before date
             var usersQry = _db.Users
                 .AsNoTracking()
                 .Where(u => u.IsActive == true && u.JoiningDate != null && u.JoiningDate <= date);
 
-            // (2) Holidays (company/branch)
+            // 2) Holidays
             var holidaysQry = _db.Holidays
                 .AsNoTracking()
                 .Where(h => h.IsActive == true && h.Date == date);
 
-            // (3) Approved leaves covering the date
+            // 3) Leaves
             var leavesQry = _db.LeaveTransactions
                 .AsNoTracking()
                 .Where(l => l.IsActive &&
                             l.LeaveStatus == LeaveStatusConstants.Approved &&
                             l.FromDate <= date && l.ToDate >= date);
 
-            // (4) Assigned shift for the date (to detect week-off vs working day)
+            // 4) Assigned shift
             var shiftQry = _db.AssignShifts
                 .AsNoTracking()
                 .Include(s => s.Shift)
                 .Where(s => s.IsActive && s.ShiftDate == date);
 
-            // (5) Attendance record for the date
+            // 5) Daily attendance record
             var attQry = _db.DailyAttendances
                 .AsNoTracking()
                 .Include(a => a.AttendanceStatus)
                 .Where(a => a.IsActive && a.AttendanceDate == date);
 
-            // (6) Already regularized for this date
+            // 6) Already regularized
             var regQry = _db.AttendanceRegularizations
                 .AsNoTracking()
                 .Where(r => r.IsActive && r.AttendanceDate == date);
 
-            // Build the set of users for whom yesterday is a working day
-            var query = from u in usersQry
-                        join att in attQry on u.UserId equals att.UserId into attJ
-                        from att in attJ.DefaultIfEmpty()
+            var query =
+                from u in usersQry
+                join att in attQry on u.UserId equals att.UserId into attJ
+                from att in attJ.DefaultIfEmpty()
 
-                        join sh in shiftQry on u.UserId equals sh.UserId into shJ
-                        from sh in shJ.DefaultIfEmpty()
+                join sh in shiftQry on u.UserId equals sh.UserId into shJ
+                from sh in shJ.DefaultIfEmpty()
 
-                        join h in holidaysQry
-                            on new { CompanyId = u.CompanyId, BranchId = u.BranchId, Date = date }
-                            equals new { h.CompanyId, h.BranchId, Date = h.Date } into hJ
-                        from h in hJ.DefaultIfEmpty()
+                join h in holidaysQry
+                    on new { u.CompanyId, u.BranchId, Date = date }
+                    equals new { h.CompanyId, h.BranchId, Date = h.Date } into hJ
+                from h in hJ.DefaultIfEmpty()
 
-                        join lv in leavesQry
-                            on u.UserId equals lv.EmpId into lvJ
-                        from lv in lvJ.DefaultIfEmpty()
+                join lv in leavesQry on u.UserId equals lv.EmpId into lvJ
+                from lv in lvJ.DefaultIfEmpty()
 
-                        join reg in regQry
-                            on u.UserId equals reg.UserId into regJ
-                        from reg in regJ.DefaultIfEmpty()
+                join reg in regQry on u.UserId equals reg.UserId into regJ
+                from reg in regJ.DefaultIfEmpty()
 
-                        select new
-                        {
-                            User = u,
-                            Att = att,
-                            Shift = sh,
-                            Holiday = h,
-                            Leave = lv,
-                            AlreadyReg = reg
-                        };
-
+                select new
+                {
+                    User = u,
+                    Att = att,
+                    Shift = sh,
+                    Holiday = h,
+                    Leave = lv,
+                    AlreadyReg = reg
+                };
 
             var raw = await query.ToListAsync(ct);
-
-            // Filter to *working day* only:
-            // - Not holiday
-            // - Not approved leave
-            // - Not a week-off shift (ShiftCode != "WO" or null treated as working if your policy says so)
-            // - Not already regularized
-            // - Consider “missing day” (no attendance row) or absent / missing in/out
             var result = new List<PendingRegularizationRowDto>();
 
             foreach (var r in raw)
@@ -331,34 +367,115 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 bool isWeekOff = r.Shift?.Shift?.ShiftCode == AttendanceConstants.WeekOffCode;
                 bool alreadyRegularized = r.AlreadyReg != null;
 
+                // Skip non-working inputs
                 if (isHoliday || onLeave || isWeekOff || alreadyRegularized)
                     continue;
 
-                bool needsReg;
+                bool needsReg = false;
                 string? reason = null;
 
-                if (r.Att == null)
+                // 1) STATUS-BASED REGULARIZATION (highest priority)
+                string? attStatusCode = r.Att?.AttendanceStatus?.StatusCode;
+
+                if (attStatusCode == AttendanceConstants.Absent ||
+                    attStatusCode == AttendanceConstants.FirstHalf ||
+                    attStatusCode == AttendanceConstants.SecondHalf)
                 {
                     needsReg = true;
-                    reason = "No attendance captured";
+                    reason = $"Attendance marked as {attStatusCode.Replace("_", " ")}";
                 }
-                else
-                {
-                    var code = r.Att.AttendanceStatus?.StatusCode ?? "";
-                    var noIn = !r.Att.CheckInTime.HasValue;
-                    var noOut = !r.Att.CheckOutTime.HasValue;
 
-                    needsReg = code == AttendanceConstants.Absent || noIn || noOut;
-                    if (needsReg)
+                // If status already demands regularization → add record & continue
+                if (needsReg)
+                {
+                    result.Add(new PendingRegularizationRowDto
                     {
-                        if (noIn && noOut) reason = "Check in and Check out is missing";
-                        else if (noIn) reason = "Check in is missing";
-                        else if (noOut) reason = "Check out is missing";
-                        else reason = "Marked Absent";
+                        UserId = r.User.UserId,
+                        CompanyId = r.User.CompanyId,
+                        BranchId = r.User.BranchId,
+                        UserName = r.User.UserName,
+                        Email = r.User.Email,
+                        AttendanceDate = date,
+                        CheckIn = r.Att?.CheckInTime?.ToString("HH:mm") ?? "",
+                        CheckOut = r.Att?.CheckOutTime?.ToString("HH:mm") ?? "",
+                        Reason = reason
+                    });
+                    continue;
+                }
+
+                // 2) FALLBACK TO PUNCH/HOURS LOGIC
+                try
+                {
+                    var empCode = r.User.EmployeeCode;
+                    bool crossMidnight = r.Shift?.Shift?.CrossMidnight ?? false;
+
+                    // Shift window (already corrected to UTC inside helper)
+                    var (windowStart, windowEnd) =
+                        AttendanceMergeHelper.GetShiftWindowStatic(date, crossMidnight);
+
+                    // Web punches
+                    var webPunches = await _db.AttendancePunches
+                        .Include(p => p.PunchType)
+                        .Include(p => p.PunchMode)
+                        .Where(p => p.UserId == r.User.UserId &&
+                                    p.PunchDateTime >= windowStart &&
+                                    p.PunchDateTime <= windowEnd)
+                        .ToListAsync(ct);
+
+                    // Biometric punches
+                    var bioLogs = !string.IsNullOrWhiteSpace(empCode)
+                        ? await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct)
+                        : new List<BiometricPunchDto>();
+
+                    // Merge punches
+                    var events = AttendanceMergeHelper.MergePunchEvents(webPunches, bioLogs);
+
+                    if (!events.Any())
+                    {
+                        needsReg = true;
+                        reason = "No attendance captured";
+                    }
+                    else
+                    {
+                        var firstIn = events.FirstOrDefault(e => e.Type == AttendanceConstants.PTCheckIn)?.Timestamp;
+                        var lastOut = events.LastOrDefault(e => e.Type == AttendanceConstants.PTCheckOut)?.Timestamp;
+
+                        if (firstIn == null || lastOut == null)
+                        {
+                            needsReg = true;
+                            reason = "Incomplete in/out punches";
+                        }
+                        else
+                        {
+                            if (lastOut < firstIn)
+                                lastOut = lastOut.Value.AddDays(1);
+
+                            decimal workMinutes = (decimal)(lastOut.Value - firstIn.Value).TotalMinutes;
+                            decimal workHours = Math.Round(workMinutes / 60m, 2);
+
+                            // Load policy
+                            var empPolicy = await _db.EmployeeAttendancePolicies
+                                .Include(p => p.Policy)
+                                .FirstOrDefaultAsync(p => p.UserId == r.User.UserId && p.IsActive, ct);
+
+                            decimal minHours = empPolicy?.Policy?.MinWorkingHours ?? 0;
+
+                            if (workHours < minHours)
+                            {
+                                needsReg = true;
+                                reason = $"Working hours {workHours} < required {minHours}";
+                            }
+                        }
                     }
                 }
+                catch
+                {
+                    needsReg = true;
+                    reason = "Attendance processing error";
+                }
 
-                if (!needsReg) continue;
+                if (!needsReg)
+                    continue;
 
                 result.Add(new PendingRegularizationRowDto
                 {
@@ -368,15 +485,13 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     UserName = r.User.UserName,
                     Email = r.User.Email,
                     AttendanceDate = date,
-                    CheckIn = r.Att?.CheckInTime.HasValue == true ? r.Att.CheckInTime.Value.ToString("HH:mm") : "",
-                    CheckOut = r.Att?.CheckOutTime.HasValue == true ? r.Att.CheckOutTime.Value.ToString("HH:mm") : "",
+                    CheckIn = r.Att?.CheckInTime?.ToString("HH:mm") ?? "",
+                    CheckOut = r.Att?.CheckOutTime?.ToString("HH:mm") ?? "",
                     Reason = reason
                 });
             }
 
-            return result
-                .OrderBy(x => x.UserId)
-                .ToList();
+            return result.OrderBy(x => x.UserId).ToList();
         }
         public async Task<string> GetUserEmailByIdAsync(int userId, CancellationToken ct)
         {
@@ -385,5 +500,177 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Select(u => u.Email)
                 .FirstOrDefaultAsync(ct) ?? string.Empty;
         }
+        public async Task<string?> GetEmployeeCodeAsync(int userId, CancellationToken ct)
+        {
+            return await _db.Users
+                .Where(u => u.UserId == userId)
+                .Select(u => u.EmployeeCode)
+                .FirstOrDefaultAsync(ct);
+        }
+        public async Task<AssignedShiftTimeOnly?> GetShiftForDateAsync(int userId, DateOnly date, CancellationToken ct)
+        {
+            var raw = await _db.AssignShifts
+                           .AsNoTracking()
+                           .Where(a => a.UserId == userId && a.IsActive
+                                       && a.ShiftDate == date)
+                           .OrderByDescending(a => a.ShiftDate)
+                           .Select(a => new { a.ShiftId, a.Shift.StartTime, a.Shift.EndTime, a.Shift.CrossMidnight, a.Shift.MinHours })
+                           .FirstOrDefaultAsync(ct);
+
+            if (raw is null) return null;
+
+            return new AssignedShiftTimeOnly(
+                raw.ShiftId,
+                ShiftDecimalToTimeOnly(raw.StartTime),
+                ShiftDecimalToTimeOnly(raw.EndTime),
+                raw.CrossMidnight,
+                raw.MinHours);
+        }
+        private static TimeOnly ShiftDecimalToTimeOnly(decimal value)
+        {
+            int hours;
+            int minutes;
+
+            if (value < 24m)
+            {
+                // decimal-hour format (e.g., 8.50 = 8 hours 30 minutes)
+                hours = (int)Math.Floor(value);
+                minutes = (int)Math.Round((value - hours) * 60m, MidpointRounding.AwayFromZero);
+
+                // Fix edge case where 8.999 → 9:60
+                if (minutes == 60)
+                {
+                    hours += 1;
+                    minutes = 0;
+                }
+            }
+            else
+            {
+                // HHmm numeric format (e.g., 930 = 09:30)
+                var iv = (int)Math.Round(value);
+                hours = iv / 100;
+                minutes = iv % 100;
+            }
+
+            return new TimeOnly(hours, minutes, 0);
+        }
+        public async Task<List<RawAttendanceBundle>> LoadAllAttendanceInputsForDateAsync(
+            DateOnly date, CancellationToken ct)
+        {
+            var users = await _db.Users
+                .AsNoTracking()
+                .Where(u => u.IsActive == true && u.JoiningDate <= date)
+                .ToListAsync(ct);
+
+            var attendance = await _db.DailyAttendances
+                .AsNoTracking()
+                .Include(a => a.AttendanceStatus)
+                .Where(a => a.AttendanceDate == date && a.IsActive)
+                .ToListAsync(ct);
+
+            var shifts = await _db.AssignShifts
+                .AsNoTracking()
+                .Include(s => s.Shift)
+                .Where(s => s.ShiftDate == date && s.IsActive)
+                .ToListAsync(ct);
+
+            var leaves = await _db.LeaveTransactions
+                .AsNoTracking()
+                .Where(l => l.IsActive &&
+                            l.FromDate <= date &&
+                            l.ToDate >= date)
+                .ToListAsync(ct);
+
+            var holidays = await _db.Holidays
+                .AsNoTracking()
+                .Where(h => h.Date == date && h.IsActive == true)
+                .ToListAsync(ct);
+
+            var regularizations = await _db.AttendanceRegularizations
+                .AsNoTracking()
+                .Where(r => r.AttendanceDate == date && r.IsActive)
+                .ToListAsync(ct);
+
+            var bundles = new List<RawAttendanceBundle>();
+
+            foreach (var user in users)
+            {
+                var att = attendance.FirstOrDefault(a => a.UserId == user.UserId);
+                var shift = shifts.FirstOrDefault(s => s.UserId == user.UserId);
+                var leaveForUser = leaves.Where(l => l.EmpId == user.UserId).ToList();
+                var reg = regularizations.FirstOrDefault(r => r.UserId == user.UserId);
+
+                bool isHoliday = holidays.Any(h => h.CompanyId == user.CompanyId && h.BranchId == user.BranchId);
+                bool isWeekOff = shift?.Shift?.ShiftCode == AttendanceConstants.WeekOffCode;
+
+                // LOAD WEB PUNCHES
+                List<AttendancePunch> webPunches = await _db.AttendancePunches
+                    .Where(p => p.UserId == user.UserId && p.PunchDate == date)
+                    .Include(p => p.PunchType)
+                    .Include(p => p.PunchMode)
+                    .ToListAsync(ct);
+
+                // LOAD BIOMETRIC PUNCHES (using FROM–TO)
+                var empCode = user.EmployeeCode ?? "";
+                List<BiometricPunchDto> bioPunches = new List<BiometricPunchDto>();
+
+                if (!string.IsNullOrWhiteSpace(empCode))
+                {
+                    // Build punch window for the user’s shift
+                    bool crossMidnight = shift?.Shift?.CrossMidnight ?? false;
+                    var (windowStart, windowEnd) = AttendanceMergeHelper.GetShiftWindowStatic(date, crossMidnight);
+
+                    bioPunches = await _biometricRepository.GetLogsBetween(
+                        empCode,
+                        windowStart,
+                        windowEnd,
+                        ct
+                    );
+                }
+
+                // Add bundle
+                bundles.Add(new RawAttendanceBundle
+                {
+                    User = user,
+                    Attendance = att,
+                    Leaves = leaveForUser,
+                    Shift = shift,
+                    IsHoliday = isHoliday,
+                    IsWeekOff = isWeekOff,
+                    ExistingRegularization = reg,
+                    WebPunches = webPunches,
+                    BioPunches = bioPunches
+                });
+            }
+
+            return bundles;
+        }
+        public async Task<List<LeaveTransaction>> GetLeavesForUserOnDateAsync(
+    int userId, DateOnly date, CancellationToken ct)
+        {
+            return await _db.LeaveTransactions
+                .AsNoTracking()
+                .Where(l =>
+                    l.EmpId == userId &&
+                    l.IsActive &&
+                    l.FromDate <= date &&
+                    l.ToDate >= date)
+                .ToListAsync(ct);
+        }
+        public async Task<List<DailyAttendance>> GetAttendancesForUserRangeAsync(
+    int userId, DateOnly from, DateOnly to, CancellationToken ct)
+        {
+            return await _db.DailyAttendances
+                .AsNoTracking()
+                .Include(a => a.AttendanceStatus)
+                .Where(a =>
+                    a.UserId == userId &&
+                    a.IsActive &&
+                    a.AttendanceDate >= from &&
+                    a.AttendanceDate <= to)
+                .OrderBy(a => a.AttendanceDate)
+                .ToListAsync(ct);
+        }
+
     }
 }
