@@ -75,7 +75,6 @@ namespace HRMS_Infrastructure.Repositories
         /// </summary>
         public async Task UpdateAssignShiftAsync(int requestId, int currentUserId, CancellationToken cancellationToken = default)
         {
-            // Retrieve the shift change request by ID
             var request = await _context.ShiftChangeRequests
                 .Include(r => r.User)
                 .Include(r => r.CurrentShift)
@@ -87,31 +86,27 @@ namespace HRMS_Infrastructure.Repositories
                 throw new KeyNotFoundException("Shift change request not found.");
             }
 
-            // Deactivate the old shift in the AssignShift table
             var assignShift = await _context.AssignShifts
                 .FirstOrDefaultAsync(a => a.UserId == request.UserId && a.ShiftDate == request.ShiftDate, cancellationToken);
 
             if (assignShift != null)
             {
-                // Deactivate the old shift assignment
                 assignShift.IsActive = false;
                 assignShift.EditedBy = currentUserId;
                 assignShift.EditedAt = DateTime.UtcNow;
                 _context.AssignShifts.Update(assignShift);
                 await _context.SaveChangesAsync(cancellationToken);
 
-                // Create DTO for deactivated shift
                 var assignShiftDto = new AssignShiftAuditDto
                 {
                     AssignShiftId = assignShift.AssignShiftId,
                     UserId = assignShift.UserId,
                     ShiftDate = assignShift.ShiftDate,
                     IsActive = assignShift.IsActive,
-                    ShiftName = assignShift.Shift?.ShiftName,  // Assuming Shift is included in the query
-                    EmployeeCode = assignShift.User?.EmployeeCode // Assuming User is included in the query
+                    ShiftName = assignShift.Shift?.ShiftName, 
+                    EmployeeCode = assignShift.User?.EmployeeCode 
                 };
 
-                // Add an audit log for the deactivation of the old shift
                 var deactivateAudit = new AuditLog
                 {
                     TableName = "AssignShift",
