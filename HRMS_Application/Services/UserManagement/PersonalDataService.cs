@@ -104,7 +104,9 @@ namespace HRMS_Application.Services.UserManagement
             ValidatePersonalInputDto(dto);
             int loggedUserId = _currentUser.UserIdInt();
             Guid companyId=_currentUser.CompanyId();
-
+            var exists= await _personalDataRepo.GetByUserIdAsync(dto.UserId, ct);
+            if (exists != null)
+                throw new ValidationException("Personal data for this user already exists.");
             if (loggedUserId <= 0)
                 throw new ArgumentException("Invalid user information in token.");
             if(dto.Dob==null)

@@ -132,7 +132,19 @@ namespace HRMS_Infrastructure.Repository.Dashboard
                 leaveQuery = leaveQuery.Where(l => l.FromDate.Year == year.Value || l.ToDate.Year == year.Value);
             var onLeaveToday = await leaveQuery.CountAsync(ct);
 
-            var presentToday = totalEmployees - onLeaveToday;
+            // FIXED: AttendancePunch doesn't have a navigation property 'Emp'.
+            // Join AttendancePunches with Users by EmpId -> UserId and filter by companyId,
+            // then count distinct EmpId for punches on 'today'.
+            var presentToday = await _context.AttendancePunches
+                .Where(a => a.PunchDate == today)
+                .Join(
+                    _context.Users.Where(u => u.CompanyId == companyId),
+                    punch => punch.UserId,
+                    user => user.UserId,
+                    (punch, user) => punch.UserId
+                )
+                .Distinct()
+                .CountAsync(ct);
 
             var remoteQuery = _context.WfhTransactions.Where(w => w.Emp.CompanyId == companyId && w.IsActive && w.FromDate <= today && w.ToDate >= today && w.Status == LeaveStatusConstants.Approved);
             if (year.HasValue)

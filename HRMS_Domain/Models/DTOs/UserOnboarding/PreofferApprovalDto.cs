@@ -23,9 +23,9 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public int DocumentTypeId { get; set; }
         public string DocumentTypeName { get; set; } = string.Empty;
         public string FilePath { get; set; } = string.Empty;
-        public int ApprovalStatusId { get; set; }
-        public string ApprovalStatusName { get; set; } = string.Empty;
-        public DateTime? ApprovalDate { get; set; }
+        public int StatusId { get; set; }
+        public string StatusName { get; set; } = string.Empty;
+        public DateTime? StatusDate { get; set; }
 
         public int? CreatedBy { get; set; }
         public string? CreatedByName { get; set; }
@@ -40,5 +40,16 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public bool IsActive { get; set; }
 
         public long? ReasonId { get; set; }
+        public string Comments { get; set; } = string.Empty;
+    }
+
+    public class PreofferApprovalAllUsersDto
+    {
+        public int UserId { get; set; }
+        public string UserName { get; set; } = string.Empty;
+        public string EmployeeCode { get; set; } = string.Empty;
+        public int StatusId { get; set; }
+        public string StatusName { get; set; } = string.Empty;
+        public DateTime? StatusDate { get; set; }
     }
 }

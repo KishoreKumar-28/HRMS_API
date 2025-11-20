@@ -11,6 +11,14 @@ namespace HRMS_Domain.Models.DTOs.Attendance
        TimeSpan StartTime,
        TimeSpan EndTime,
        bool CrossMidnight
-       //decimal RequiredHours 
+       //decimal RequiredHours
+
    );
+    public sealed record AssignedShiftTimeOnly(
+   int ShiftId,
+   TimeOnly StartTime,
+   TimeOnly EndTime,
+   bool CrossMidnight
+   //decimal RequiredHours
+);
 }

@@ -84,7 +84,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
     Guid companyId,
     CancellationToken ct = default)
         {
-            var result = await _preofferApproval.GetPreofferApprovalsListAsync(null, null, true, companyId, ct);
+            var result = await _preofferApproval.GetPreofferApprovalsAllUsersListAsync(companyId, ct);
             if (result == null || !result.Any())
                 return NotFound("No Pre-offer approval documents found for this company.");
             return Ok(result);

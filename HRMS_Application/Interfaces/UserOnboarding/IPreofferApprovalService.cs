@@ -10,6 +10,8 @@ namespace HRMS_Application.Interfaces.UserOnboarding
 {
     public interface IPreofferApprovalService
     {
+
+
         Task<List<PreofferApprovalDto>> GetPreofferApprovalsListAsync(
            long? preofferEmpDocId = null,
            long? preofferApprovalId = null,
@@ -25,7 +27,6 @@ namespace HRMS_Application.Interfaces.UserOnboarding
         Task<long> CreatePreofferApprovalAsync(PreofferApproval entity, CancellationToken ct = default);
 
         Task UpdatePreofferApprovalAsync(PreofferApproval entity, CancellationToken ct = default);
-
-
+        Task<List<PreofferApprovalAllUsersDto>> GetPreofferApprovalsAllUsersListAsync(Guid companyId, CancellationToken ct = default);
     }
 }

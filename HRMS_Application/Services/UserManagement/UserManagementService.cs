@@ -1122,8 +1122,13 @@ namespace HRMS_Application.Services.UserManagement
         {
             // run fetches in parallel
             var langTask = await _userManagement.GetLanguageSkillsAsync(userId, ct);
+            if (langTask !=null)
+                langTask = langTask.Where(x=>x.Status?.StatusAction== StatusConstants.Approved).ToList();
+
             var coreTask = await _userManagement.GetCoreSkillsAsync(userId, ct);
             var memTask = await _userManagement.GetMembershipsAsync(userId, ct);
+            if (memTask != null)
+                memTask = memTask.Where(x => x.StatusNavigation?.StatusAction == StatusConstants.Approved).ToList();
             var achTask = await _userManagement.GetAchievementsAsync(userId, ct);
 
            // await Task.WhenAll(langTask, coreTask, memTask, achTask);
@@ -1145,7 +1150,9 @@ namespace HRMS_Application.Services.UserManagement
                     LanguageName = l?.Language?.LanguageName ?? string.Empty,
                     CanRead = l?.Read ?? false,
                     CanWrite = l?.Write ?? false,
-                    CanSpeak = l?.Speak ?? false
+                    CanSpeak = l?.Speak ?? false,
+                    StatusName=l?.Status?.StatusAction ?? string.Empty
+
                 }).ToList(),
 
                 CoreSkills = coreSkills.Select(c => new CoreSkillDto
@@ -1166,7 +1173,8 @@ namespace HRMS_Application.Services.UserManagement
                     MembershipFrom = m?.MembershipFrom,
                     TenureYears = m?.MembershipTenureYears ?? 0,
                     TenureMonths = m?.MembershipTenureMonths ?? 0,
-                    Notes = m?.Notes ?? string.Empty
+                    Notes = m?.Notes ?? string.Empty,
+                    StatusName=m?.StatusNavigation?.StatusAction ?? string.Empty
                 }).ToList(),
 
                 Achievements = achievements.Select(a => new AchievementDto

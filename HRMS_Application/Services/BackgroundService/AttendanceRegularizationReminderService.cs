@@ -9,6 +9,7 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System.Text;
+using HRMS_Application.Interfaces.Attendance;
 
 namespace HRMS_Application.Services.BackgroundService
 {
@@ -91,7 +92,6 @@ namespace HRMS_Application.Services.BackgroundService
         private async Task RunOnceAsync(CancellationToken ct)
         {
             using var scope = _scopeFactory.CreateScope();
-            var regRepo = scope.ServiceProvider.GetRequiredService<IAttendanceRegularizationRepository>();
             var me = scope.ServiceProvider.GetRequiredService<CurrentUserAccessor>();
             var mailer = scope.ServiceProvider.GetRequiredService<IEmailSender>();
             var audit = scope.ServiceProvider.GetRequiredService<IAuditRepository>();
@@ -103,8 +103,10 @@ namespace HRMS_Application.Services.BackgroundService
 
             AppLogger.Info($"[Scheduler] Running daily reminder for {yesterday:dd-MMM-yyyy}");
 
-            // --- Fetch pending regularizations for yesterday
-            var pending = await regRepo.GetUsersPendingRegularizationForDateAsync(yesterday, ct);
+            var attendanceService = scope.ServiceProvider.GetRequiredService<IAttendanceRegularizationService>();
+
+            var pending = await attendanceService.BuildRegularizationListForDateAsync(yesterday, ct);
+
             AppLogger.Info($"[Scheduler] Pending records found: {pending.Count}");
 
             await audit.AddAsync(

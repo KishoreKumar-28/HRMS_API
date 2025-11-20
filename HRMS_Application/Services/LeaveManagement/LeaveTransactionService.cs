@@ -133,6 +133,9 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             var leaveTransaction = await _repository.GetLeaveTransactionByIdAsync(id);
 
+            leaveTransaction.IsRead = true;
+            await _repository.UpdateLeaveTransactionAsync(leaveTransaction);
+
             return leaveTransaction;
         }
 

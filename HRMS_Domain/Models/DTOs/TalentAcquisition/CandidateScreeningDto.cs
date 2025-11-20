@@ -21,12 +21,12 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
 
         public string CandidateName { get; set; } = null!;
         public string Gender { get; set; } = null!;
-        public DateTime Dob { get; set; }
+        public DateOnly Dob { get; set; }
         public string EmailId { get; set; } = null!;
         public string ContactNumber { get; set; } = null!;
         public string HighestQualification { get; set; } = null!;
-        public DateTime? EducationStartDate { get; set; }
-        public DateTime? EducationEndDate { get; set; }
+        public DateOnly? EducationStartDate { get; set; }
+        public DateOnly? EducationEndDate { get; set; }
         public decimal? Percentage { get; set; }
         public string Specialization { get; set; } = null!;
         public string Institution { get; set; } = null!;
@@ -53,15 +53,15 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string Gender { get; set; } = null!;
         public string ResumeName { get; set; } = null!;
         public string ResumeUrl { get; set; } = null!;
-        public DateTime Dob { get; set; }
+        public DateOnly Dob { get; set; }
         public string EmailId { get; set; } = null!;
         public string ContactNumber { get; set; } = null!;
         public string HighestQualification { get; set; } = null!;
         public string Specialization { get; set; } = null!;
         public string Institution { get; set; } = null!;
        
-        public DateTime? EducationStartDate { get; set; }
-        public DateTime? EducationEndDate { get; set; }
+        public DateOnly? EducationStartDate { get; set; }
+        public DateOnly? EducationEndDate { get; set; }
         public decimal? Percentage { get; set; }
         public string CurrentCtc { get; set; } = null!;
         public string ExpectedCtc { get; set; } = null!;
@@ -105,12 +105,12 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string CandidateName { get; set; } = null!;
         public string Gender { get; set; } = null!;
        
-        public DateTime Dob { get; set; }
+        public DateOnly Dob { get; set; }
         public string EmailId { get; set; } = null!;
         public string ContactNumber { get; set; } = null!;
         public string HighestQualification { get; set; } = null!;
-        public DateTime? EducationStartDate { get; set; }
-        public DateTime? EducationEndDate { get; set; }
+        public DateOnly? EducationStartDate { get; set; }
+        public DateOnly? EducationEndDate { get; set; }
         public decimal? Percentage { get; set; }
         public string Specialization { get; set; } = null!;
         public string Institution { get; set; } = null!;
