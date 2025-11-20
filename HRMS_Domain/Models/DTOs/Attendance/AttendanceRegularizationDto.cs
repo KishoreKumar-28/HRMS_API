@@ -1,4 +1,6 @@
-﻿using System;
+﻿using HRMS_Domain.Models.DTOs.Biometric;
+using HRMS_Domain.Models.Entity;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -9,13 +11,19 @@ namespace HRMS_Domain.Models.DTOs.Attendance
     /// <summary>
     /// Attendance rows that can be regularized (before applying).
     /// </summary>
-    public sealed record PendingRegularizationDto(
-        long AttendanceId,
-        DateOnly AttendanceDate,
-        decimal? WorkingHours,
-        decimal PolicyMinHours,
-        string AttendanceStatus
-    );
+    public sealed class PendingRegularizationDto
+    {
+        public long AttendanceId { get; set; }
+        public DateOnly AttendanceDate { get; set; }
+        public decimal? WorkingHours { get; set; }
+        public decimal PolicyMinHours { get; set; }
+        public string AttendanceStatus { get; set; }
+        public int? FromLeaveDayPart { get; set; }
+        public int? ToLeaveDayPart { get; set; }
+        public int? LeaveStatus { get; set; }
+
+    }
+
 
     /// <summary>
     /// Core DTO for Attendance Regularization entity
@@ -154,4 +162,17 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public string? CheckOut { get; set; }
         public string? Reason { get; set; } 
     }
+    public sealed class RawAttendanceBundle
+    {
+        public User User { get; set; } = null!;
+        public DailyAttendance? Attendance { get; set; }
+        public List<LeaveTransaction> Leaves { get; set; } = new();
+        public HRMS_Domain.Models.Entity.AssignShift? Shift { get; set; }
+        public bool IsHoliday { get; set; }
+        public bool IsWeekOff { get; set; }
+        public AttendanceRegularization? ExistingRegularization { get; set; }
+        public List<AttendancePunch> WebPunches { get; set; } = new();
+        public List<BiometricPunchDto> BioPunches { get; set; } = new();
+    }
+
 }

@@ -31,6 +31,14 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<string> GetStatusCodeByIdAsync(int statusId, CancellationToken ct);
         Task<List<PendingRegularizationRowDto>> GetUsersPendingRegularizationForDateAsync(DateOnly date, CancellationToken ct);
         Task<string> GetUserEmailByIdAsync(int userId, CancellationToken ct);
+        Task<AssignedShiftTimeOnly?> GetShiftForDateAsync(int userId, DateOnly date, CancellationToken ct);
+        Task<string?> GetEmployeeCodeAsync(int userId, CancellationToken ct);
+        Task<List<RawAttendanceBundle>> LoadAllAttendanceInputsForDateAsync(
+        DateOnly date, CancellationToken ct);
+        Task<List<LeaveTransaction>> GetLeavesForUserOnDateAsync(
+    int userId, DateOnly date, CancellationToken ct);
+        Task<List<DailyAttendance>> GetAttendancesForUserRangeAsync(
+    int userId, DateOnly from, DateOnly to, CancellationToken ct);
 
     }
 }

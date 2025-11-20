@@ -225,6 +225,8 @@ namespace HRMS_Application.Services.WFHManagement
                 wfhTransaction.StatusChangedBy = approvedBy;
                 wfhTransaction.EditedBy = approvedBy;
                 wfhTransaction.UpdatedAt = DateTime.UtcNow;
+                wfhTransaction.IsRead = true;
+
                 await _wfhTransactionService.UpdateWFHTransactionAsync(wfhTransaction);
 
                 await _wfhNotificationService.NotifyWfhApplicationResponse(wfhTransaction);
@@ -422,6 +424,7 @@ namespace HRMS_Application.Services.WFHManagement
                 wfhTransaction.StatusChangedBy = rejectedBy;
                 wfhTransaction.EditedBy = rejectedBy;
                 wfhTransaction.UpdatedAt = DateTime.UtcNow;
+                wfhTransaction.IsRead = true;
 
                 await _wfhTransactionService.UpdateWFHTransactionAsync(wfhTransaction);
                 await _wfhNotificationService.NotifyWfhApplicationResponse(wfhTransaction);
@@ -455,6 +458,7 @@ namespace HRMS_Application.Services.WFHManagement
                 txn.StatusChangedBy = cancelledBy;
                 txn.EditedBy = cancelledBy;
                 txn.UpdatedAt = DateTime.UtcNow;
+                txn.IsRead = true;
 
                 await _wfhTransactionService.UpdateWFHTransactionAsync(txn);
 
@@ -494,6 +498,7 @@ namespace HRMS_Application.Services.WFHManagement
                 txn.StatusChangedBy = withdrawnBy;
                 txn.EditedBy = withdrawnBy;
                 txn.UpdatedAt = DateTime.UtcNow;
+                txn.IsRead = true;
 
                 await _wfhTransactionService.UpdateWFHTransactionAsync(txn);
 

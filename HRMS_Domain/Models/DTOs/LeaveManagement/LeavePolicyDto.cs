@@ -136,6 +136,29 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         public bool IsSandwichCheck { get; set; }
 
         /// <summary>
+        /// Grade identifier this leave policy applies to.
+        /// </summary>
+        [Display(Name = "Grade")]
+        [Required(ErrorMessage = "{0} field is required.")]
+        [Range(1, long.MaxValue, ErrorMessage = "{0} must be a positive number.")]
+        public long? GradeId { get; set; }
+
+        /// <summary>
+        /// Date from which the leave policy is effective.
+        /// </summary>
+        [Display(Name = "Effective From")]
+        [Required(ErrorMessage = "{0} field is required.")]
+        [Range(typeof(DateOnly), "2020-01-01", "2100-12-31", ErrorMessage = "{0} must be a valid date.")]
+        public DateOnly? EffectiveFrom { get; set; }
+
+        /// <summary>
+        /// Date until which the leave policy is effective (optional).
+        /// </summary>
+        [Display(Name = "Effective To")]
+        [Range(typeof(DateOnly), "2020-01-01", "2100-12-31", ErrorMessage = "{0} must be a valid date.")]
+        public DateOnly? EffectiveTo { get; set; }
+
+        /// <summary>
         /// Indicates if this leave policy is currently active
         /// </summary>
         [Display(Name = "Is Active")]
