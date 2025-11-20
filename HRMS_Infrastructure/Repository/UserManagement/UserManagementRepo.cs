@@ -595,6 +595,7 @@ CancellationToken ct = default)
                 //.Include(u => u.CreatedByNavigation)
                 //.Include(u => u.EditedByNavigation)
                 .Include(u => u.EmpType)
+                .Include(u=>u.Candidate)
                 //.Include(u => u.ReasonId) 
                 //.Include(u => u.Grade)
                 .ToListAsync(ct);

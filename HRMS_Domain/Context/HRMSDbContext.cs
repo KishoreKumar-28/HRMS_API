@@ -1,10 +1,9 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
-using HRMS_Domain.Models.DTOs.Attendance;
+﻿using System;
+using System.Collections.Generic;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-
+using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.DTOs.Attendance;
 namespace HRMS_Domain.Context;
 
 public partial class HRMSDbContext : DbContext
@@ -280,7 +279,6 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
-
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -3230,17 +3228,13 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.PreofferEmpDocId, "idx_preoffer_approval_empdoc");
 
-            entity.HasIndex(e => e.ApprovalStatusId, "idx_preoffer_approval_status");
+            entity.HasIndex(e => e.StatusId, "idx_preoffer_approval_status");
 
             entity.Property(e => e.PreofferApprovalId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Comments).HasMaxLength(1000);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.EditedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-
-            entity.HasOne(d => d.ApprovalStatus).WithMany(p => p.PreofferApprovals)
-                .HasForeignKey(d => d.ApprovalStatusId)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("PreofferApproval_ApprovalStatusId_fkey");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PreofferApprovalCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -3260,6 +3254,11 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.ReasonId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("PreofferApproval_ReasonId_fkey");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.PreofferApprovals)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("PreofferApproval_ApprovalStatusId_fkey");
         });
 
         modelBuilder.Entity<PreofferCompanyDocument>(entity =>

@@ -87,12 +87,12 @@ namespace HRMS_Application.Services.UserOnboarding
             var oldSnapshot = JsonSerializer.Serialize(ToAuditApprovalObject(existing));
 
             // apply changes - keep only fields you allow to change
-            existing.ApprovalStatusId = entity.ApprovalStatusId;
-            existing.ApprovalDate = entity.ApprovalDate;
+            existing.StatusId = entity.StatusId;
+            existing.StatusDate = DateTime.UtcNow;
             existing.EditedBy = _currentUser.UserIdInt();
             existing.EditedAt = System.DateTime.UtcNow;
             existing.IsActive = entity.IsActive;
-
+            existing.Comments = entity.Comments;
             await _repo.UpdateAsync(existing, ct);
 
             var auditId = await _auditRepository.AddAsync(
@@ -186,9 +186,9 @@ namespace HRMS_Application.Services.UserOnboarding
                 DocumentTypeId = docType?.DocumentTypeId ?? 0,
                 DocumentTypeName = docType?.DocumentTypeName ?? string.Empty,
                 FilePath = empDoc?.FilePath ?? string.Empty,
-                ApprovalStatusId = (int)e.ApprovalStatusId,
-                ApprovalStatusName = e.ApprovalStatus?.StatusAction ?? string.Empty,
-                ApprovalDate = e.ApprovalDate,
+                StatusId = (int)e.StatusId,
+                StatusName = e.Status?.StatusAction ?? string.Empty,
+                StatusDate = e.StatusDate,
 
                 CreatedBy = e.CreatedBy,
                 CreatedByName = e.CreatedByNavigation?.UserName,
@@ -227,9 +227,9 @@ namespace HRMS_Application.Services.UserOnboarding
             {
                 entity.PreofferApprovalId,
                 entity.PreofferEmpDocId,
-                entity.ApprovalDate,
-                entity.ApprovalStatusId,
-                ApprovalStatusName = entity.ApprovalStatus?.StatusAction ?? string.Empty,
+                entity.StatusDate,
+                entity.StatusId,
+                StatusName = entity.Status?.StatusAction ?? string.Empty,
                 entity.IsActive,
                 entity.CreatedBy,
                 CreatedByName = entity.CreatedByNavigation?.UserName ?? string.Empty,
@@ -237,7 +237,8 @@ namespace HRMS_Application.Services.UserOnboarding
                 entity.EditedBy,
                 EditedByName = entity.EditedByNavigation?.UserName ?? string.Empty,
                 entity.EditedAt,
-                entity.ReasonId
+                entity.ReasonId,
+                entity.Comments
             };
         }
 
