@@ -309,11 +309,11 @@ namespace HRMS_Application.Services.LeaveManagement
                     return LeaveValidationResult.Invalid("You do not have permission to apply for leave.");
                 }
 
-            DateTime startDateTime = startDate.ToDateTime(TimeOnly.MinValue);
-            DateTime endDateTime = endDate.ToDateTime(TimeOnly.MinValue);
-            var currentDate = DateTime.UtcNow.Date;
-            var leaveDaysResponse = await CalculateLeaveDays(empId, leaveTypeId, startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
-            decimal requestedDays = leaveDaysResponse.TotalLeaveDays;
+                DateTime startDateTime = startDate.ToDateTime(TimeOnly.MinValue);
+                DateTime endDateTime = endDate.ToDateTime(TimeOnly.MinValue);
+                var currentDate = DateTime.UtcNow.Date;
+                var leaveDaysResponse = await CalculateLeaveDays(empId, leaveTypeId, startDate, fromLeaveDayPart, endDate, toLeaveDayPart);
+                decimal requestedDays = leaveDaysResponse.TotalLeaveDays;
 
                 #region FetchRequiredData
                 IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: empId);
@@ -368,25 +368,25 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (startDateTime > endDateTime)
                     return LeaveValidationResult.Invalid("Invalid leave range.");
 
-            // Validate Leave application Backward and Forward dates
-            // Backward leave requests are allowed only up to 60 days from the current date.
-            // Forward leave requests are allowed only up to 180 days from the current date.
-            var backwardLimitDate = currentDate.AddDays(-60);
-            var forwardLimitDate = currentDate.AddDays(180);
-            if (startDateTime < backwardLimitDate)
-            {
-                return LeaveValidationResult.Invalid("Leave cannot be applied for dates earlier than 60 days from today.");
-            }
-            if (startDateTime > forwardLimitDate)
-            {
-                return LeaveValidationResult.Invalid("Leave cannot be applied for dates beyond 180 days from today.");
-            }
+                // Validate Leave application Backward and Forward dates
+                // Backward leave requests are allowed only up to 60 days from the current date.
+                // Forward leave requests are allowed only up to 180 days from the current date.
+                var backwardLimitDate = currentDate.AddDays(-60);
+                var forwardLimitDate = currentDate.AddDays(180);
+                if (startDateTime < backwardLimitDate)
+                {
+                    return LeaveValidationResult.Invalid("Leave cannot be applied for dates earlier than 60 days from today.");
+                }
+                if (startDateTime > forwardLimitDate)
+                {
+                    return LeaveValidationResult.Invalid("Leave cannot be applied for dates beyond 180 days from today.");
+                }
 
-            // Leave Future Date Policy Check
-            if (startDateTime > DateTime.UtcNow.Date && !leavePolicy.AllowFutureDate)
-            {
-                return LeaveValidationResult.Invalid($"{optedLeaveType.LeaveTypeName} type cannot be applied for future dates.");
-            }
+                // Leave Future Date Policy Check
+                if (startDateTime > DateTime.UtcNow.Date && !leavePolicy.AllowFutureDate)
+                {
+                    return LeaveValidationResult.Invalid($"{optedLeaveType.LeaveTypeName} type cannot be applied for future dates.");
+                }
 
                 // Ensure the leave dates do not overlap with any existing leaves.
                 bool hasOverlap = existingLeaves.Any(leave =>
@@ -741,7 +741,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     entitlement.TotalUsed += leaveTransaction.NumberOfDays;
                     entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
                     await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
-                    
+
                     // Update the leave transaction record to mark it as approved
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
                     leaveTransaction.StatusChangedBy = loggedInUserId;
@@ -749,13 +749,13 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.EditedBy = loggedInUserId;
                     leaveTransaction.IsRead = true;
                     await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
-                    
+
                     // Notify the employee on the leave application approval.
                     await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
                     await _leaveEmailService.SendLeaveResponse(leaveTransaction);
-                    
+
                     AppLogger.Info($"ApproveLeave completed for LeaveTransactionId: {LeaveTransactionId}");
-                    
+
                     return true;
                 }
             }
@@ -765,7 +765,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 throw;
             }
         }
-        
+
         public async Task<bool> RejectLeave(long leaveTransactionId, int rejectedBy)
         {
             AppLogger.Info($"RejectLeave started for LeaveTransactionId: {leaveTransactionId}");
