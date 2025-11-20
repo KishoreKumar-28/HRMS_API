@@ -1154,7 +1154,7 @@ namespace HRMS_Application.Services.UserManagement
                     Notes = c?.Notes ?? string.Empty,
                     // if LevelOfProficiency is nullable and DTO expects int, pick a default; else use c.LevelOfProficiency
                     LevelOfProficiency = c?.LevelOfProficiency ?? 0
-                }).ToList(),
+                }).ToList(),                
 
                 Memberships = memberships.Select(m => new MembershipGetDto
                 {
