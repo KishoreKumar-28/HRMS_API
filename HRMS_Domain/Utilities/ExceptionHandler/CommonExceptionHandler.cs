@@ -108,6 +108,8 @@ namespace HRMS_Domain.Utilities.ExceptionHandling
             // 422 Unprocessable Entity
             ValidationException => (HttpStatusCode)422,
 
+            TooManyRequestsException => (HttpStatusCode)429,
+
             // Downstream HTTP
             HttpRequestException hre when hre.StatusCode.HasValue => hre.StatusCode.Value,
             HttpRequestException => HttpStatusCode.BadGateway,
@@ -137,6 +139,7 @@ namespace HRMS_Domain.Utilities.ExceptionHandling
             HttpStatusCode.Conflict => "Conflict",
             HttpStatusCode.BadGateway => "Bad Gateway",
             HttpStatusCode.NotImplemented => "Not Implemented",
+            HttpStatusCode.TooManyRequests => "Too Many Requests",
             _ when ex is PostgresException => "Database Error",
             _ => "Internal Server Error"
         };
