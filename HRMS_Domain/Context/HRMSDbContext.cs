@@ -3708,19 +3708,11 @@ public partial class HRMSDbContext : DbContext
             entity.ToTable("Shift");
 
             entity.Property(e => e.ShiftId).UseIdentityAlwaysColumn();
-            entity.Property(e => e.BreakMinutes).HasDefaultValue((short)60);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.CrossMidnight).HasDefaultValue(false);
             entity.Property(e => e.EndTime).HasPrecision(4, 2);
-            entity.Property(e => e.GraceInMinutes).HasDefaultValue((short)0);
-            entity.Property(e => e.GraceOutMinutes).HasDefaultValue((short)0);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.MaxHours)
-                .HasPrecision(4, 2)
-                .HasDefaultValueSql("12.00");
-            entity.Property(e => e.MinHours)
-                .HasPrecision(4, 2)
-                .HasDefaultValueSql("6.00");
+          
             entity.Property(e => e.ShiftCode).HasMaxLength(30);
             entity.Property(e => e.ShiftName).HasMaxLength(100);
             entity.Property(e => e.ShiftTypeId).HasDefaultValue(1);
