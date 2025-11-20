@@ -611,6 +611,12 @@ namespace HRMS_Application.Services.LeaveManagement
                         leaveTransaction.EditedBy = loggedInUserId;
 
                         await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
+                        // Notify the employee on the leave application approval.
+                        await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
+                        await _leaveEmailService.SendLeaveResponse(leaveTransaction);
+
+                        AppLogger.Info($"ApproveLeave completed for LeaveTransactionId: {LeaveTransactionId}");
                     }
                     else
                     {
@@ -728,13 +734,36 @@ namespace HRMS_Application.Services.LeaveManagement
                     AppLogger.Info($"ApproveLeave completed for LeaveTransactionId: {LeaveTransactionId}");
                     return true;
                 }
+                else
+                {
+                    // Sufficient balance available. Approve normally.
+                    // Update entitlement
+                    entitlement.TotalUsed += leaveTransaction.NumberOfDays;
+                    entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
+                    await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
+                    
+                    // Update the leave transaction record to mark it as approved
+                    leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
+                    leaveTransaction.StatusChangedBy = loggedInUserId;
+                    leaveTransaction.UpdatedAt = DateTime.UtcNow;
+                    leaveTransaction.EditedBy = loggedInUserId;
+                    leaveTransaction.IsRead = true;
+                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                    
+                    // Notify the employee on the leave application approval.
+                    await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
+                    await _leaveEmailService.SendLeaveResponse(leaveTransaction);
+                    
+                    AppLogger.Info($"ApproveLeave completed for LeaveTransactionId: {LeaveTransactionId}");
+                    
+                    return true;
+                }
             }
             catch (Exception ex)
             {
                 AppLogger.Error($"Error in ApproveLeave: {ex.Message}", ex);
                 throw;
             }
-            return false;
         }
         
         public async Task<bool> RejectLeave(long leaveTransactionId, int rejectedBy)
