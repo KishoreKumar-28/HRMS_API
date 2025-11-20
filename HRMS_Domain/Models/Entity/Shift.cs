@@ -17,16 +17,6 @@ public partial class Shift
 
     public bool CrossMidnight { get; set; }
 
-    public short BreakMinutes { get; set; }
-
-    public short GraceInMinutes { get; set; }
-
-    public short GraceOutMinutes { get; set; }
-
-    public decimal MinHours { get; set; }
-
-    public decimal MaxHours { get; set; }
-
     public bool IsActive { get; set; }
 
     public int CreatedBy { get; set; }

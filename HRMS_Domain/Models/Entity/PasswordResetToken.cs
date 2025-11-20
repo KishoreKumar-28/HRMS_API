@@ -23,6 +23,10 @@ public partial class PasswordResetToken
     public DateTime? LastRequestedAt { get; set; }
     public int AttemptCount { get; set; } = 1;
 
+    public DateTime? LastRequestedAt { get; set; }
+
+    public int AttemptCount { get; set; }
+
     public virtual Branch? Branch { get; set; }
 
     public virtual Company Company { get; set; } = null!;

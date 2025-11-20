@@ -66,6 +66,15 @@
         public const string AssignShift = "AssignShift";
         public const string ShiftManagement = "ShiftManagement";
 
+        public const string QuarterlyReview = "QuarterlyReview";
+        public const string ManagerApproval = "ManagerApproval";
+
         
+        public const string RequestAssignShift = "RequestShift";
+        public const string RequestShiftManagement = "RequestShiftManagement";
+
+
+
+
     }
 }

@@ -77,6 +77,7 @@ using HRMS_Domain.Utilities.API;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces;
+using HRMS_Infrastructure.Interfaces.AadharApproval;
 using HRMS_Infrastructure.Interfaces.Approvals;
 using HRMS_Infrastructure.Interfaces.AssignShiftUser;
 using HRMS_Infrastructure.Interfaces.Attendance;
@@ -121,6 +122,7 @@ using HRMS_Infrastructure.Repositories.Metadata;
 
 //using HRMS_Infrastructure.Repositories.Metadata;
 using HRMS_Infrastructure.Repositories.Reimbursement;
+using HRMS_Infrastructure.Repository.AadharApprovals;
 using HRMS_Infrastructure.Repository.Approvals;
 using HRMS_Infrastructure.Repository.AssignShiftRepository;
 using HRMS_Infrastructure.Repository.Attendance;
@@ -158,6 +160,7 @@ using HRMS_Infrastructure.Repository.WFHManagement;
 using HRMS_Infrastructure.Services.Biometric;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
+using System.ComponentModel;
 
 namespace HRMS_API.Extensions
 {
@@ -413,7 +416,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IPermissionV2Service, PermissionV2Service>();
             services.AddScoped<IPermissionModuleRepository, PermissionModuleRepository>();
             services.AddScoped<IPermissionModuleService, PermissionModuleService>();
-
+            services.AddScoped <IAadharApproval, AadharApprovalRepo>();
             return services;
         }
 

@@ -514,7 +514,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
                            .Where(a => a.UserId == userId && a.IsActive
                                        && a.ShiftDate == date)
                            .OrderByDescending(a => a.ShiftDate)
-                           .Select(a => new { a.ShiftId, a.Shift.StartTime, a.Shift.EndTime, a.Shift.CrossMidnight, a.Shift.MinHours })
+                           .Select(a => new { a.ShiftId, a.Shift.StartTime, a.Shift.EndTime, a.Shift.CrossMidnight
+                           //, a.Shift.MinHours 
+                           })
                            .FirstOrDefaultAsync(ct);
 
             if (raw is null) return null;
@@ -523,8 +525,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 raw.ShiftId,
                 ShiftDecimalToTimeOnly(raw.StartTime),
                 ShiftDecimalToTimeOnly(raw.EndTime),
-                raw.CrossMidnight,
-                raw.MinHours);
+                raw.CrossMidnight
+                //,raw.MinHours
+                );
         }
         private static TimeOnly ShiftDecimalToTimeOnly(decimal value)
         {

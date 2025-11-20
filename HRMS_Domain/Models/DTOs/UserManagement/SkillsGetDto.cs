@@ -12,6 +12,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public bool CanRead { get; set; }
         public bool CanWrite { get; set; }
         public bool CanSpeak { get; set; }
+        public string StatusName { get; set; } = null!;
     }
 
     public class CoreSkillDto
@@ -32,6 +33,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public int? TenureYears { get; set; }
         public int? TenureMonths { get; set; }
         public string? Notes { get; set; }
+        public string? StatusName { get; set; }
     }
 
     public class AchievementDto

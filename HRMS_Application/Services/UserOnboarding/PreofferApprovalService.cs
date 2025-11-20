@@ -87,12 +87,12 @@ namespace HRMS_Application.Services.UserOnboarding
             var oldSnapshot = JsonSerializer.Serialize(ToAuditApprovalObject(existing));
 
             // apply changes - keep only fields you allow to change
-            existing.ApprovalStatusId = entity.ApprovalStatusId;
-            existing.ApprovalDate = entity.ApprovalDate;
+            //existing.ApprovalStatusId = entity.ApprovalStatusId;
+            //existing.ApprovalDate = entity.ApprovalDate;
             existing.EditedBy = _currentUser.UserIdInt();
             existing.EditedAt = System.DateTime.UtcNow;
             existing.IsActive = entity.IsActive;
-
+            existing.Comments = entity.Comments;
             await _repo.UpdateAsync(existing, ct);
 
             var auditId = await _auditRepository.AddAsync(
@@ -186,9 +186,9 @@ namespace HRMS_Application.Services.UserOnboarding
                 DocumentTypeId = docType?.DocumentTypeId ?? 0,
                 DocumentTypeName = docType?.DocumentTypeName ?? string.Empty,
                 FilePath = empDoc?.FilePath ?? string.Empty,
-                ApprovalStatusId = (int)e.ApprovalStatusId,
-                ApprovalStatusName = e.ApprovalStatus?.StatusAction ?? string.Empty,
-                ApprovalDate = e.ApprovalDate,
+                //ApprovalStatusId = (int)e.ApprovalStatusId,
+                //ApprovalStatusName = e.ApprovalStatus?.StatusAction ?? string.Empty,
+                //ApprovalDate = e.ApprovalDate,
 
                 CreatedBy = e.CreatedBy,
                 CreatedByName = e.CreatedByNavigation?.UserName,
@@ -204,6 +204,20 @@ namespace HRMS_Application.Services.UserOnboarding
         }
 
        
+        public async Task<List<PreofferApprovalAllUsersDto>> GetPreofferApprovalsAllUsersListAsync(Guid companyId, CancellationToken ct = default)
+        {
+            var entities = await _repo.GetPreofferApprovalsListAsync(null, null, true, companyId, ct);
+            return entities.Select(e => new PreofferApprovalAllUsersDto
+            {          
+                UserId = e.PreofferEmpDoc?.UserId ?? 0,
+                UserName = e.PreofferEmpDoc?.User?.UserName ?? string.Empty,
+                EmployeeCode= e.PreofferEmpDoc?.User?.EmployeeCode ?? string.Empty,
+                StatusId = (int)e.StatusId,
+                StatusName = e.Status?.StatusAction ?? string.Empty,
+                StatusDate = e.StatusDate,            
+            }).ToList();
+        }
+
         public Task<PreofferApproval?> GetByIdAsync(long approvalId, CancellationToken ct = default)
         {
             return _repo.GetByIdAsync(approvalId, ct);
@@ -227,9 +241,9 @@ namespace HRMS_Application.Services.UserOnboarding
             {
                 entity.PreofferApprovalId,
                 entity.PreofferEmpDocId,
-                entity.ApprovalDate,
-                entity.ApprovalStatusId,
-                ApprovalStatusName = entity.ApprovalStatus?.StatusAction ?? string.Empty,
+                //entity.ApprovalDate,
+                //entity.ApprovalStatusId,
+                //ApprovalStatusName = entity.ApprovalStatus?.StatusAction ?? string.Empty,
                 entity.IsActive,
                 entity.CreatedBy,
                 CreatedByName = entity.CreatedByNavigation?.UserName ?? string.Empty,
@@ -237,7 +251,8 @@ namespace HRMS_Application.Services.UserOnboarding
                 entity.EditedBy,
                 EditedByName = entity.EditedByNavigation?.UserName ?? string.Empty,
                 entity.EditedAt,
-                entity.ReasonId
+                entity.ReasonId,
+                entity.Comments
             };
         }
 
