@@ -42,4 +42,14 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public long? ReasonId { get; set; }
         public string Comments { get; set; } = string.Empty;
     }
+
+    public class PreofferApprovalAllUsersDto
+    {
+        public int UserId { get; set; }
+        public string UserName { get; set; } = string.Empty;
+        public string EmployeeCode { get; set; } = string.Empty;
+        public int StatusId { get; set; }
+        public string StatusName { get; set; } = string.Empty;
+        public DateTime? StatusDate { get; set; }
+    }
 }
