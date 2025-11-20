@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using System.Reflection;
 using IntervalsDto = HRMS_Domain.Models.DTOs.Intervals.MonthlyBillableVsNonBillableDto;
 using DashboardDto = HRMS_Domain.Models.DTOs.Dashboard.MonthlyBillableVsNonBillableDto;
+using HRMS_Application.Interfaces.Utility;
 
 namespace HRMS_Application.Services.Dashboard
 {
@@ -18,13 +19,14 @@ namespace HRMS_Application.Services.Dashboard
         private readonly IIntervalsService _intervalsService;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _permissions;
-
-        public DashboardService(IDashboardRepository dashboardRepository, IIntervalsService intervalsService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions)
+        private readonly ICacheService _cacheService;
+        public DashboardService(IDashboardRepository dashboardRepository, IIntervalsService intervalsService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions, ICacheService cacheService)
         {
             _dashboardRepository = dashboardRepository ?? throw new ArgumentNullException(nameof(dashboardRepository));
             _intervalsService = intervalsService ?? throw new ArgumentNullException(nameof(intervalsService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
             _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
+            _cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
         }
 
         /// <inheritdoc />
