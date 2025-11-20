@@ -58,7 +58,7 @@ namespace HRMS_Infrastructure.Repository.Notifications
         {
             var query = _db.Notifications
                 .AsNoTracking()
-                .Where(n => n.UserId == userId && n.CompanyId == companyId && n.BranchId == branchId)
+                .Where(n => n.UserId == userId && n.CompanyId == companyId && n.BranchId == branchId && n.IsActive == true)
                 .OrderByDescending(n => n.CreatedAt);
 
             if (isRead.HasValue)
@@ -81,7 +81,7 @@ namespace HRMS_Infrastructure.Repository.Notifications
             using var tx = await _db.Database.BeginTransactionAsync(ct);
 
             var entity = await _db.Notifications
-                .FirstOrDefaultAsync(n => n.NotificationId == id && n.UserId == userId, ct);
+                .FirstOrDefaultAsync(n => n.NotificationId == id && n.UserId == userId && n.IsActive == true, ct);
 
             if (entity is null)
                 throw new InvalidOperationException("Notification not found.");
@@ -110,7 +110,7 @@ namespace HRMS_Infrastructure.Repository.Notifications
             using var tx = await _db.Database.BeginTransactionAsync(ct);
 
             var unreadNotifications = await _db.Notifications
-                .Where(n => n.UserId == userId && !n.IsRead)
+                .Where(n => n.UserId == userId && !n.IsRead && n.IsActive == true)
                 .ToListAsync(ct);
 
             if (unreadNotifications.Count == 0)
@@ -138,6 +138,28 @@ namespace HRMS_Infrastructure.Repository.Notifications
 
             await tx.CommitAsync(ct);
         }
+        #endregion
+
+        #region Soft Delete Notification
+        public async Task SoftDeleteAsync(int notificationId, int userId, Guid companyId, short branchId, CancellationToken ct = default)
+        {
+            var entity = await _db.Notifications
+                .FirstOrDefaultAsync(n =>
+                    n.NotificationId == notificationId &&
+                    n.UserId == userId &&
+                    n.CompanyId == companyId &&
+                    n.BranchId == branchId && 
+                    n.IsActive == true,
+                    ct);
+
+            if (entity == null)
+                throw new InvalidOperationException("Notification not found");
+
+            entity.IsActive = false;
+
+            await _db.SaveChangesAsync(ct);
+        }
+
         #endregion
 
     }

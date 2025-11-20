@@ -21,5 +21,6 @@ namespace HRMS_Infrastructure.Interfaces.Notifications
                     CancellationToken ct = default);
         Task MarkAsReadAsync(int id, int userId, string reason, int editedBy, CancellationToken ct = default);
         Task MarkAllAsReadAsync(int userId, string reason, int editedBy, CancellationToken ct = default);
+        Task SoftDeleteAsync(int notificationId, int userId, Guid companyId, short branchId, CancellationToken ct = default);
     }
 }
