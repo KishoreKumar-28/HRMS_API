@@ -72,11 +72,13 @@ namespace HRMS_Application.Services.Dashboard
                 var cachedDashboard = await _cacheService.GetAsync<DashboardResponseDto>(cacheKey);
                 if (cachedDashboard != null)
                 {
-                    AppLogger.Info($"GetDashboardAsync(year) returned from cache for CompanyId: {user.CompanyId()}, Year: {year}");
+                    AppLogger.Info($"[CACHE HIT] Dashboard data returned from cache for CompanyId: {companyId}, Year: {year}, " +
+                                 $"CacheKey: {cacheKey}, CacheExpiry: {DashboardCacheDuration.TotalMinutes} minutes");
                     return cachedDashboard;
                 }
 
-                AppLogger.Info($"Cache miss for GetDashboardAsync(year). Fetching from repository for CompanyId: {user.CompanyId()}, Year: {year}");
+                AppLogger.Info($"[CACHE MISS] Dashboard data not found in cache. Fetching from repository for CompanyId: {companyId}, " +
+                             $"Year: {year}, CacheKey: {cacheKey}");
 
                 // Cache miss - fetch data from repository
                 var summary = await _dashboardRepository.GetSummaryAsync(companyId, ct, yearFilter);
@@ -132,7 +134,10 @@ namespace HRMS_Application.Services.Dashboard
 
                 // Store in cache
                 await _cacheService.SetAsync(cacheKey, dashboardResponse, DashboardCacheDuration);
-                AppLogger.Info($"Dashboard data cached for CompanyId: {user.CompanyId()}, Year: {year}, CacheKey: {cacheKey}");
+                var expiryTime = DateTime.UtcNow.Add(DashboardCacheDuration);
+                AppLogger.Info($"[CACHE SET] Dashboard data cached for CompanyId: {companyId}, Year: {year}, " +
+                             $"CacheKey: {cacheKey}, ExpiryDuration: {DashboardCacheDuration.TotalMinutes} minutes, " +
+                             $"ExpiresAt: {expiryTime:yyyy-MM-dd HH:mm:ss} UTC");
 
                 AppLogger.Info($"GetDashboardAsync(year) completed for CompanyId: {user.CompanyId()}, Year: {year}");
                 return dashboardResponse;
@@ -208,7 +213,8 @@ namespace HRMS_Application.Services.Dashboard
                     cacheKey,
                     async () =>
                     {
-                        AppLogger.Info($"Cache miss in BuildDashboardResponse. Fetching from repository for CompanyId: {companyId}, Year: {year}");
+                        AppLogger.Info($"[CACHE MISS] BuildDashboardResponse - Fetching data from repository for CompanyId: {companyId}, " +
+                                     $"Year: {year}, CacheKey: {cacheKey}");
 
                         var summary = await _dashboardRepository.GetSummaryAsync(companyId, ct, yearFilter);
                         var genderDistribution = await _dashboardRepository.GetGenderDistributionAsync(companyId, ct, yearFilter);
@@ -247,6 +253,11 @@ namespace HRMS_Application.Services.Dashboard
                             ClearExecutiveMetrics(summary);
                         }
 
+                        var expiryTime = DateTime.UtcNow.Add(DashboardCacheDuration);
+                        AppLogger.Info($"[CACHE SET] BuildDashboardResponse - Caching data for CompanyId: {companyId}, Year: {year}, " +
+                                     $"CacheKey: {cacheKey}, ExpiryDuration: {DashboardCacheDuration.TotalMinutes} minutes, " +
+                                     $"ExpiresAt: {expiryTime:yyyy-MM-dd HH:mm:ss} UTC");
+
                         return new DashboardResponseDto
                         {
                             Summary = summary,
@@ -262,7 +273,8 @@ namespace HRMS_Application.Services.Dashboard
                     DashboardCacheDuration
                 );
 
-                AppLogger.Info($"BuildDashboardResponse completed for CompanyId: {companyId}, Year: {year}");
+                AppLogger.Info($"BuildDashboardResponse completed for CompanyId: {companyId}, Year: {year} " +
+                             $"(from cache: {dashboardResponse != null})");
                 return dashboardResponse;
             }
             catch (Exception ex)
