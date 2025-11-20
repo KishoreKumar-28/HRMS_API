@@ -54,7 +54,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 .Include(p => p.PreofferEmpDoc)
                     .ThenInclude(e => e.PreofferCompanyDoc)
                         .ThenInclude(c => c.DocumentType)
-                .Include(p => p.ApprovalStatus)
+                .Include(p => p.Status)
                 .Include(p => p.PreofferEmpDoc).ThenInclude(f=>f.DocStatus)
                 .Include(p => p.CreatedByNavigation)
                 .Include(p => p.EditedByNavigation)
@@ -75,7 +75,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 .Include(p => p.PreofferEmpDoc)
                     .ThenInclude(e => e.PreofferCompanyDoc)
                         .ThenInclude(c => c.DocumentType)
-                .Include(p => p.ApprovalStatus)
+                .Include(p => p.Status)
                 .Include(p => p.PreofferEmpDoc).ThenInclude(f => f.DocStatus)
                 .Include(p => p.CreatedByNavigation)
                 .Include(p => p.EditedByNavigation)
@@ -112,6 +112,8 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
             await _dbContext.SaveChangesAsync(ct);
         }
 
+
+        
 
         #endregion
     }

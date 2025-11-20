@@ -78,6 +78,7 @@ using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces;
+using HRMS_Infrastructure.Interfaces.AadharApproval;
 using HRMS_Infrastructure.Interfaces.Approvals;
 using HRMS_Infrastructure.Interfaces.AssignShiftUser;
 using HRMS_Infrastructure.Interfaces.Attendance;
@@ -122,6 +123,7 @@ using HRMS_Infrastructure.Repositories.Metadata;
 
 //using HRMS_Infrastructure.Repositories.Metadata;
 using HRMS_Infrastructure.Repositories.Reimbursement;
+using HRMS_Infrastructure.Repository.AadharApprovals;
 using HRMS_Infrastructure.Repository.Approvals;
 using HRMS_Infrastructure.Repository.AssignShiftRepository;
 using HRMS_Infrastructure.Repository.Attendance;
@@ -159,6 +161,7 @@ using HRMS_Infrastructure.Repository.WFHManagement;
 using HRMS_Infrastructure.Services.Biometric;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
+using System.ComponentModel;
 
 namespace HRMS_API.Extensions
 {
