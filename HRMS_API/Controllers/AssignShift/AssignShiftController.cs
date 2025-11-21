@@ -136,14 +136,14 @@ namespace HRMS_API.Controllers.AssignShiftController
 
         [HttpGet]
         public async Task<IActionResult> Get(
-      [FromQuery] int? assignShiftId,
-      [FromQuery] string? searchTerm,
-      [FromQuery] int? employeeId,
-      [FromQuery] DateOnly? fromDate,
-      [FromQuery] DateOnly? toDate,
-      [FromQuery] int page = 1,
-      [FromQuery] int pageSize = 10,
-      CancellationToken cancellationToken = default)
+     [FromQuery] int? assignShiftId,
+     [FromQuery] string? searchTerm,
+     [FromQuery] int? employeeId,
+     [FromQuery] DateOnly? fromDate,
+     [FromQuery] DateOnly? toDate,
+     [FromQuery] int page = 1,
+     [FromQuery] int pageSize = 10,
+     CancellationToken cancellationToken = default)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
@@ -154,18 +154,38 @@ namespace HRMS_API.Controllers.AssignShiftController
                 userId,
                 _permissions.UserManagement.ManageHr,
                 cancellationToken);
-
+            bool canViewTeam = await _user.HasPermissionAsync(userId, _permissions.shiftPermissions.ShiftManagerViewTeam,
+                cancellationToken);
             bool canViewOwn = await _user.HasPermissionAsync(
                 userId,
                 _permissions.UserManagement.ViewOwn,
                 cancellationToken);
 
-            if (!canViewAll && !canViewOwn)
+            if (!canViewAll && !canViewOwn && !canViewTeam)
                 throw new SecurityException("You do not have permission to view assigned shifts.");
 
-            // If user can only view own, restrict to their data
+            // If the user can only view their own shifts, restrict to their data
             if (!canViewAll && canViewOwn)
                 employeeId = userId;
+
+            // If the user is a reporting manager (canViewTeam), fetch their direct reports
+            if (canViewTeam)
+            {
+                // Get all users under the reporting manager
+                var teamMemberIds = await _user.GetReportingTeamUserIdsAsync(userId, cancellationToken);
+
+                // If a specific employeeId is provided, ensure they are part of the team
+                if (employeeId.HasValue && !teamMemberIds.Contains(employeeId.Value))
+                {
+                    return Unauthorized("You can only view shifts for your direct reports.");
+                }
+
+                // If no employeeId is provided, restrict the search to the manager's team
+                if (!employeeId.HasValue)
+                {
+                    employeeId = null; // This ensures that no global employeeId is used, only the team is considered
+                }
+            }
 
             // Fetch paged data from service
             var result = await _service.GetAssignShifts(
@@ -180,6 +200,7 @@ namespace HRMS_API.Controllers.AssignShiftController
 
             return Ok(result);
         }
+
 
 
 

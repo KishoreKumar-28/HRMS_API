@@ -30,7 +30,11 @@ namespace HRMS_Domain.Configuration
         public WFHPermissions WFHManagement { get; set; } = new();
         public EmailConfigurationPermission EmailConfiguration { get; set; } = new();
 
-        public DashboardPermissions DashboardPermissions { get; set; } = new();
+        public DashboardPermissions DashboardPermissions { get; set; } = new DashboardPermissions();
+
+        public ShiftPermissions shiftPermissions { get; set; } = new ShiftPermissions();
+
+
     }
 
     public class AttendancePermissions
@@ -233,6 +237,11 @@ namespace HRMS_Domain.Configuration
         /// Permission to view the executive dashboard.
         /// </summary>
         public string ViewDashboardExecutive { get; set; } = string.Empty;
+    }
+
+    public class ShiftPermissions
+    {
+        public string ShiftManagerViewTeam { get; set; } = string.Empty;
     }
 }
 

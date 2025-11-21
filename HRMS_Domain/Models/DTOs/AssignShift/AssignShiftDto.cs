@@ -135,3 +135,13 @@ public class ExistingShiftDto
     public int UserId { get; set; }
     public DateOnly ShiftDate { get; set; }
 }
+public class AuditAssignShiftDto
+{
+    public int UserId { get; set; }
+    public string? TableName { get; set; }
+    public short ShiftId { get; set; }
+    public string ShiftName { get; set; } = string.Empty;
+    public DateOnly ShiftDate { get; set; }
+    public string Action { get; set; } = string.Empty; 
+    public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+}
