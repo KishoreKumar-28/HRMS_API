@@ -29,15 +29,15 @@ namespace HRMS_Infrastructure.Interfaces.AssignShiftUser
         Task<AssignShift?> GetAssignShiftByIdAsync(int assignShiftId, CancellationToken cancellationToken = default);
 
         // Query operations
-        public Task<PagedResult<AssignShiftResponseDto>> GetAssignShiftsAsync(
-      int? assignShiftId = null,
-      string? searchTerm = null,
-      int? employeeId = null,
-      DateOnly? fromDate = null,
-      DateOnly? toDate = null,
-      int pageNumber = 1,
-      int pageSize = 10,
-      CancellationToken cancellationToken = default);
+        Task<PagedResult<AssignShiftResponseDto>> GetAssignShiftsAsync(
+        int? assignShiftId,
+        string? searchTerm,
+        List<int>? allowedEmployeeIds,
+        DateOnly start,
+        DateOnly end,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default);
 
         Task<List<ExistingShiftDto>> GetExistingShiftsAsync(
             List<int> userIds,

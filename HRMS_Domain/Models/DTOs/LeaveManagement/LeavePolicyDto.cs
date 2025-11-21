@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using HRMS_Domain.Utilities.Validation;
+using System.ComponentModel.DataAnnotations;
 
 namespace HRMS_Domain.Models.DTOs.LeaveManagement
 {
@@ -49,6 +50,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// </summary>
         [Display(Name = "Yearly Leave Limit")]
         [Required(ErrorMessage = "{0} field is required.")]
+        [HalfOrWholeDecimal]
         [Range(0.0, 365, ErrorMessage = "{0} must be between {1} and {2} days.")]
         public decimal YearlyLeaveLimit { get; set; }
 
@@ -90,6 +92,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// Monthly leave credit amount if IsMonthlyCredit is true
         /// </summary>
         [Display(Name = "Monthly Credit Amount")]
+        [HalfOrWholeDecimal]
         public decimal? MonthlyCredit { get; set; }
 
         /// <summary>
@@ -149,7 +152,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         [Display(Name = "Effective From")]
         [Required(ErrorMessage = "{0} field is required.")]
         [Range(typeof(DateOnly), "2020-01-01", "2100-12-31", ErrorMessage = "{0} must be a valid date.")]
-        public DateOnly? EffectiveFrom { get; set; }
+        public DateOnly EffectiveFrom { get; set; }
 
         /// <summary>
         /// Date until which the leave policy is effective (optional).

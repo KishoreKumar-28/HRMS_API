@@ -63,6 +63,61 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
             return query.ToListAsync(ct);
         }
 
+        public Task<List<PreofferApproval>> GetPreofferApprovalsAllAsync(
+    Guid companyId,
+    CancellationToken ct = default)
+        {
+            // Start with base set and apply filter safely (guard against null navigation props)
+            var query = _dbContext.PreofferApprovals
+                .AsNoTracking()
+                .Include(x=>x.PreofferEmpDoc).ThenInclude(d=>d.User)
+                .Where(x => x.PreofferEmpDoc != null
+                            && x.PreofferEmpDoc.User != null
+                            && x.PreofferEmpDoc.User.CompanyId == companyId);
+
+            // Include the related entities (no duplicates)
+            query = query
+                .Include(p => p.PreofferEmpDoc)
+                    .ThenInclude(d => d.PreofferCompanyDoc)
+                        .ThenInclude(c => c.DocumentType)
+                .Include(p => p.Status)
+                .Include(p => p.PreofferEmpDoc)
+                    .ThenInclude(f => f.DocStatus)
+                .Include(p => p.CreatedByNavigation)
+                .Include(p => p.EditedByNavigation)
+                .AsSplitQuery();
+
+            // Return the task directly (caller can await)
+            return query.ToListAsync(ct);
+        }
+        public Task<List<PreofferApproval>> GetPreofferApprovalsUsersAsync(
+   int userId,
+   CancellationToken ct = default)
+        {
+            // Start with base set and apply filter safely (guard against null navigation props)
+            var query = _dbContext.PreofferApprovals
+                .AsNoTracking()
+                .Include(x => x.PreofferEmpDoc).ThenInclude(d => d.User)
+                .Where(x => x.PreofferEmpDoc != null
+                            && x.PreofferEmpDoc.User != null
+                            && x.PreofferEmpDoc.User.TempUserId == userId);
+
+            // Include the related entities (no duplicates)
+            query = query
+                .Include(p => p.PreofferEmpDoc)
+                    .ThenInclude(d => d.PreofferCompanyDoc)
+                        .ThenInclude(c => c.DocumentType)
+                .Include(p => p.Status)
+                .Include(p => p.PreofferEmpDoc)
+                    .ThenInclude(f => f.DocStatus)
+                .Include(p => p.CreatedByNavigation)
+                .Include(p => p.EditedByNavigation)
+                .AsSplitQuery();
+
+            // Return the task directly (caller can await)
+            return query.ToListAsync(ct);
+        }
+
 
         public Task<PreofferApproval?> GetByIdAsync(
     long approvalId,

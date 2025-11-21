@@ -68,7 +68,7 @@ public class AssignShiftResponseDto
     public string EmployeeCode { get; set; } = string.Empty;
     public string EmployeeName { get; set; } = string.Empty;
     //public short ShiftId { get; set; }
-    //public DateOnly ShiftDate { get; set; }
+    public int? AssignedShiftCount { get; set; }
 
     public List<AssignShiftDetailsDto> Shifts { get; set; } = new();
 }
@@ -134,4 +134,14 @@ public class ExistingShiftDto
 {
     public int UserId { get; set; }
     public DateOnly ShiftDate { get; set; }
+}
+public class AuditAssignShiftDto
+{
+    public int UserId { get; set; }
+    public string? TableName { get; set; }
+    public short ShiftId { get; set; }
+    public string ShiftName { get; set; } = string.Empty;
+    public DateOnly ShiftDate { get; set; }
+    public string Action { get; set; } = string.Empty; 
+    public DateTime Timestamp { get; set; } = DateTime.UtcNow;
 }
