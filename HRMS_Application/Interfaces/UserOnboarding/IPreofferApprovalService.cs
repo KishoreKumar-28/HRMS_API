@@ -28,5 +28,6 @@ namespace HRMS_Application.Interfaces.UserOnboarding
 
         Task UpdatePreofferApprovalAsync(PreofferApproval entity, CancellationToken ct = default);
         Task<List<PreofferApprovalAllUsersDto>> GetPreofferApprovalsAllUsersListAsync(Guid companyId, CancellationToken ct = default);
+        Task<List<PreofferApprovalAllUsersDto>> GetPreofferApprovalUserAsync(int userId, CancellationToken ct = default);
     }
 }

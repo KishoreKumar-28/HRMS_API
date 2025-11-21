@@ -7,6 +7,7 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using System.Collections.Generic;
+using System.ComponentModel.Design;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
@@ -206,16 +207,64 @@ namespace HRMS_Application.Services.UserOnboarding
        
         public async Task<List<PreofferApprovalAllUsersDto>> GetPreofferApprovalsAllUsersListAsync(Guid companyId, CancellationToken ct = default)
         {
-            var entities = await _repo.GetPreofferApprovalsListAsync(null, null, true, companyId, ct);
+            var entities = await _repo.GetPreofferApprovalsAllAsync(companyId, ct);
+            //return entities.Select(e => new PreofferApprovalAllUsersDto
+            //{          
+            //    UserId = e.PreofferEmpDoc?.UserId ?? 0,
+            //    UserName = e.PreofferEmpDoc?.User?.UserName ?? string.Empty,
+            //    EmployeeCode= e.PreofferEmpDoc?.User?.EmployeeCode ?? string.Empty,
+            //    StatusId = (int)e.StatusId,
+            //    StatusName = e.Status?.StatusAction ?? string.Empty,
+            //    StatusDate = e.StatusDate,            
+            //}).ToList();
+
+            var grouped = entities
+       .GroupBy(e => new
+       {
+           UserId = e.PreofferEmpDoc?.UserId ?? 0,
+           // If StatusDate is nullable, use HasValue ? .Value.Date : a fallback date (here DateTime.MinValue)
+           StatusDate = e.StatusDate.HasValue ? e.StatusDate.Value.Date : DateTime.MinValue.Date
+       })
+       .Select(g =>
+       {
+           // pick the record with the latest (time-aware) StatusDate inside the same calendar date
+           var latestForDay = g.OrderByDescending(x => x.StatusDate).First();
+
+           return new PreofferApprovalAllUsersDto
+           {
+               UserId = g.Key.UserId,
+               UserName = latestForDay.PreofferEmpDoc?.User?.UserName ?? string.Empty,
+               EmployeeCode = latestForDay.PreofferEmpDoc?.User?.EmployeeCode ?? string.Empty,
+               StatusId = (int)latestForDay.StatusId,
+               StatusName = latestForDay.Status?.StatusAction ?? string.Empty,
+            
+               StatusDate = g.Key.StatusDate
+           };
+       })
+       .OrderBy(x => x.UserName)
+       .ThenBy(x => x.StatusDate)
+       .ToList();
+
+            return grouped;
+        }
+
+        public async Task<List<PreofferApprovalAllUsersDto>> GetPreofferApprovalUserAsync(int userId,CancellationToken ct = default)
+        {
+            var entities = await _repo.GetPreofferApprovalsUsersAsync(userId, ct);
+            if(entities == null || entities.Count == 0)
+            {
+                return new List<PreofferApprovalAllUsersDto>();
+            }
             return entities.Select(e => new PreofferApprovalAllUsersDto
-            {          
+            {
                 UserId = e.PreofferEmpDoc?.UserId ?? 0,
                 UserName = e.PreofferEmpDoc?.User?.UserName ?? string.Empty,
-                EmployeeCode= e.PreofferEmpDoc?.User?.EmployeeCode ?? string.Empty,
+                EmployeeCode = e.PreofferEmpDoc?.User?.EmployeeCode ?? string.Empty,
                 StatusId = (int)e.StatusId,
                 StatusName = e.Status?.StatusAction ?? string.Empty,
-                StatusDate = e.StatusDate,            
+                StatusDate = e.StatusDate,
             }).ToList();
+
         }
 
         public Task<PreofferApproval?> GetByIdAsync(long approvalId, CancellationToken ct = default)

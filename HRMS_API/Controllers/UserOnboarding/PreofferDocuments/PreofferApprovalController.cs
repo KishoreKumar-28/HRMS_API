@@ -85,8 +85,6 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
     CancellationToken ct = default)
         {
             var result = await _preofferApproval.GetPreofferApprovalsAllUsersListAsync(companyId, ct);
-            if (result == null || !result.Any())
-                return NotFound("No Pre-offer approval documents found for this company.");
             return Ok(result);
         }
         /// <summary>
@@ -139,5 +137,37 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                 return NotFound("No Pre-offer approval documents found for this company.");
             return Ok(result);
         }
+
+        [HttpGet("get-by-userid/{userId:int}")]
+        public async Task<IActionResult> GetPreofferApprovalsByUserIdAsync(int userId, CancellationToken ct)
+        {
+            var loggedUserId = _user.UserIdInt();
+            var loggedCompanyId = _user.CompanyId();
+
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+
+            var isSuperAdmin = await _permissionValidator.IsSuperAdmin(loggedUserId, ct);
+            if (isSuperAdmin)
+                return await GetPreofferApprovalsByUserIdListAsync(userId, ct);
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            {
+                var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+                if (targetUser == null)
+                    return NotFound("The specified user does not exist.");
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new ForbiddenException("You can only view Pre-offer approvals for your assigned company.");
+                return await GetPreofferApprovalsByUserIdListAsync(userId, ct);
+            }
+            throw new ForbiddenException("You do not have permission to view Pre-offer approval documents.");
+        }
+        private async Task<IActionResult> GetPreofferApprovalsByUserIdListAsync(
+int userId,
+CancellationToken ct = default)
+        {
+            var result = await _preofferApproval.GetPreofferApprovalUserAsync(userId, ct);
+            return Ok(result);
+        }
+
     }
 }
