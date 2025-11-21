@@ -1,6 +1,7 @@
-﻿using System;
+﻿using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Validation;
+using System;
 using System.ComponentModel.DataAnnotations;
-using HRMS_Domain.Models.Entity;
 
 namespace HRMS_Domain.Models.DTOs.LeaveManagement
 {
@@ -49,12 +50,14 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// Gets or sets the total leave allocated to the employee.
         /// </summary>
         [Required(ErrorMessage = "Total Allocated leave is required.")]
+        [HalfOrWholeDecimal]
         [Range(0, 365, ErrorMessage = "Total Allocated leave must be between {1} and {2}.")]
         public decimal TotalAllocated { get; set; }
 
         /// <summary>
         /// Gets or sets the leave allocated per month, if applicable.
         /// </summary>
+        [HalfOrWholeDecimal]
         [Range(0, 31, ErrorMessage = "Month Allocation must be between {1} and {2}.")]
         public decimal? MonthAllocation { get; set; }
 
@@ -74,6 +77,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// <summary>
         /// Gets or sets the total leave used by the employee.
         /// </summary>
+        [HalfOrWholeDecimal]
         [Required(ErrorMessage = "Total Used leave is required.")]
         [Range(0, 365, ErrorMessage = "Total Used leave must be between {1} and {2}.")]
         public decimal TotalUsed { get; set; }
@@ -82,6 +86,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// Gets or sets the remaining leave balance.
         /// </summary>
         [Required(ErrorMessage = "Balance is required.")]
+        [HalfOrWholeDecimal]
         public decimal Balance { get; set; }
 
         /// <summary>
@@ -102,6 +107,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// <summary>
         /// Gets or sets the amount of leave carried forward from previous period.
         /// </summary>
+        [HalfOrWholeDecimal]
         [Range(0, 365, ErrorMessage = "Carry Forward leave must be between {1} and {2}.")]
         public decimal? CarryForward { get; set; }
 
