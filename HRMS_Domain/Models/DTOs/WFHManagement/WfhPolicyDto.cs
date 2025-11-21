@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using HRMS_Domain.Utilities.Validation;
+using System.ComponentModel.DataAnnotations;
 
 namespace HRMS_Domain.Models.DTOs.WFHManagement
 {
@@ -39,6 +40,7 @@ namespace HRMS_Domain.Models.DTOs.WFHManagement
         /// Maximum number of WFH days allowed per month.
         /// </summary>
         [Display(Name = "Max WFH Per Month")]
+        [HalfOrWholeDecimal]
         [Range(0, 31, ErrorMessage = "{0} must be between {1} and {2}.")]
         public short? MaxWfhPerMonth { get; set; }
 
@@ -46,6 +48,7 @@ namespace HRMS_Domain.Models.DTOs.WFHManagement
         /// Maximum number of WFH days allowed per year.
         /// </summary>
         [Display(Name = "Max WFH Per Year")]
+        [HalfOrWholeDecimal]
         [Range(0, 366, ErrorMessage = "{0} must be between {1} and {2}.")]
         public short? MaxWfhPerYear { get; set; }
 
