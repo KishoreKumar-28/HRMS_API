@@ -105,6 +105,13 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
                 .Select(s => s.ShiftName)
                 .FirstOrDefaultAsync(cancellationToken);
         }
+        public async Task<string?> GetShiftCodeAsync(int shiftId, CancellationToken cancellationToken = default)
+        {
+            return await _context.Shifts
+                .Where(s => s.ShiftId == shiftId)
+                .Select(s => s.ShiftCode)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
 
         public async Task<Dictionary<string, short>> GetShiftsByNamesAsync(
             List<string> shiftNames,

@@ -151,8 +151,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Where(a => a.UserId == userId && a.IsActive
                             && a.ShiftDate == date)
                 .OrderByDescending(a => a.ShiftDate)
-                .Select(a => new { a.ShiftId, a.Shift.StartTime, a.Shift.EndTime, a.Shift.CrossMidnight
-                //, a.Shift.MinHours 
+                .Select(a => new { a.ShiftId, a.Shift.StartTime, a.Shift.EndTime, a.Shift.CrossMidnight, a.Shift.ShiftCode 
                 })
                 .FirstOrDefaultAsync(ct);
 

@@ -55,6 +55,7 @@ namespace HRMS_Application.Services.AssignShiftUser
 
             var result = new ShiftAssignmentResultDto();
             var shiftName = await _repo.GetShiftNameAsync(dto.ShiftId, cancellationToken) ?? "Shift";
+            var shiftCode = await _repo.GetShiftCodeAsync(dto.ShiftId, cancellationToken) ?? "";
             var users = await _repo.GetActiveUsersByIdsAsync(dto.UserIds, cancellationToken);
             var userDict = users.ToDictionary(u => u.UserId);
 
@@ -190,8 +191,19 @@ namespace HRMS_Application.Services.AssignShiftUser
                             cancellationToken);
                     }
 
-                    var attendanceService = _serviceProvider.GetRequiredService<IAttendancePunchService>();
-                    await attendanceService.RecalculateAttendanceForShiftAssignmentAsync(userId, dto.ShiftDates, cancellationToken);
+                    var today = DateOnly.FromDateTime(DateTime.UtcNow);
+                    var yesterday = today.AddDays(-1);
+
+                    var validRecalcDates = dto.ShiftDates
+                        .Where(d => d <= yesterday)
+                        .ToList();
+
+                    if (validRecalcDates.Any() && shiftCode != AttendanceConstants.WeekOffCode)
+                    {
+                        var attendanceService = _serviceProvider.GetRequiredService<IAttendancePunchService>();
+                        await attendanceService.RecalculateAttendanceForShiftAssignmentAsync(
+                            userId, validRecalcDates, cancellationToken);
+                    }
                 }
             }
 
