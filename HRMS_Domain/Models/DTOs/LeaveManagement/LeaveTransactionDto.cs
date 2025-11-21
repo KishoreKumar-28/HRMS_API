@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using HRMS_Domain.Utilities.Validation;
+using Microsoft.AspNetCore.Http;
 using System.ComponentModel.DataAnnotations;
 
 namespace HRMS_Domain.Models.DTOs.LeaveManagement
@@ -55,7 +56,6 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// <summary>
         /// Gets or sets the name of the day part for the start date.
         /// </summary>
-        [StringLength(20, ErrorMessage = "From Leave Day Part Name cannot exceed {1} characters.")]
         public string? FromLeaveDayPartName { get; set; }
 
         /// <summary>
@@ -72,13 +72,13 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// <summary>
         /// Gets or sets the name of the day part for the end date.
         /// </summary>
-        [StringLength(20, ErrorMessage = "To Leave Day Part Name cannot exceed {1} characters.")]
         public string? ToLeaveDayPartName { get; set; }
 
         /// <summary>
         /// Gets or sets the total number of leave days.
         /// </summary>
         [Required(ErrorMessage = "Number of Days is required.")]
+        [HalfOrWholeDecimal]
         [Range(0.5, 365, ErrorMessage = "Number of Days must be between {1} and {2}.")]
         public decimal NumberOfDays { get; set; }
 

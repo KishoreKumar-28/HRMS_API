@@ -48,7 +48,8 @@ namespace HRMS_Domain.Models.DTOs.WFHManagement
         /// <summary>
         /// Gets or sets the number of days for the WFH period.
         /// </summary>
-        [Range(1, 365, ErrorMessage = "Number of Days must be between 1 and 365.")]
+        [HalfOrWholeDecimal]
+        [Range(1.0, 365, ErrorMessage = "Number of Days must be between 1 and 365.")]
         public decimal NumberOfDays { get; set; }
 
         /// <summary>
