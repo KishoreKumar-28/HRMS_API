@@ -211,27 +211,32 @@ namespace HRMS_Application.Services.AssignShiftUser
         #endregion
 
         #region Get Assign Shifts
-        public async Task<PagedResult<AssignShiftResponseDto>> GetAssignShifts(
-        int? assignShiftId = null,
-        string? searchTerm = null,
-        int? employeeId = null,
-        DateOnly? fromDate = null,
-        DateOnly? toDate = null,
-        int pageNumber = 1,
-        int pageSize = 10,
+        public async Task<PagedResult<AssignShiftResponseDto>> GetAssignShiftsAsync(
+        int? assignShiftId,
+        string? searchTerm,
+        List<int>? allowedEmployeeIds,
+        DateOnly? fromDate,
+        DateOnly? toDate,
+        int pageNumber,
+        int pageSize,
         CancellationToken cancellationToken = default)
         {
-            var pagedResult = await _repo.GetAssignShiftsAsync(
+            // Determine month date range defaulting to current month if not provided
+            var start = fromDate ?? new DateOnly(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
+            var end = toDate ?? start.AddMonths(1).AddDays(-1);
+
+            // Delegate to repository which will ensure LEFT JOIN semantics (employees with no shifts included)
+            var paged = await _repo.GetAssignShiftsAsync(
                 assignShiftId,
                 searchTerm,
-                employeeId,
-                fromDate,
-                toDate,
+                allowedEmployeeIds,
+                start,
+                end,
                 pageNumber,
                 pageSize,
                 cancellationToken);
 
-            return pagedResult;
+            return paged;
         }
 
         #endregion

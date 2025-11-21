@@ -32,7 +32,7 @@ namespace HRMS_Domain.Configuration
 
         public DashboardPermissions DashboardPermissions { get; set; } = new DashboardPermissions();
 
-        public ShiftPermissions shiftPermissions { get; set; } = new ShiftPermissions();
+        public ShiftPermissions ShiftPermissions { get; set; } = new ShiftPermissions();
 
 
     }
