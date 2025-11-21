@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Utilities.Data;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 
 namespace HRMS_Application.Services.LeaveManagement
@@ -10,6 +11,7 @@ namespace HRMS_Application.Services.LeaveManagement
     {
         private readonly ILeaveTypeRepository _leaveTypeRepository;
         private readonly ILeavePolicyRepository _policyRepository;
+        private readonly CurrentUserAccessor _user;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="LeaveTypeService"/> class.
@@ -17,10 +19,11 @@ namespace HRMS_Application.Services.LeaveManagement
         /// <param name="repository">Repository for leave type data access.</param>
         /// <param name="policyRepository">Repository for leave policy data access.</param>
         /// <exception cref="ArgumentNullException">Thrown when any repository is null.</exception>
-        public LeaveTypeService(ILeaveTypeRepository repository, ILeavePolicyRepository policyRepository)
+        public LeaveTypeService(ILeaveTypeRepository repository, ILeavePolicyRepository policyRepository, CurrentUserAccessor currentUserAccessor)
         {
             _leaveTypeRepository = repository ?? throw new ArgumentNullException(nameof(repository));
             _policyRepository = policyRepository ?? throw new ArgumentNullException(nameof(policyRepository));
+            _user = currentUserAccessor ?? throw new ArgumentNullException(nameof(currentUserAccessor));
         }
 
         /// <inheritdoc />
@@ -29,6 +32,22 @@ namespace HRMS_Application.Services.LeaveManagement
             ArgumentNullException.ThrowIfNull(leaveTypeDto);
 
             DataHelper.SanitizeLeaveTypeDto(leaveTypeDto);
+
+            var userCompanyId = _user.CompanyId();
+
+            if (!_user.IsSuperAdmin())
+            {
+                // Non-SuperAdmin users can only create leave types for their own company
+                // If CompanyId is null, it means it's a global leave type
+                if (!leaveTypeDto.CompanyId.HasValue)
+                    throw new UnauthorizedAccessException("Permission Denied. Cannot create global leave type.");
+                // If CompanyId is provided, validate it matches user's company
+                if (leaveTypeDto.CompanyId.HasValue && leaveTypeDto.CompanyId.Value != userCompanyId)
+                    throw new UnauthorizedAccessException("Permission Denied. Cannot create leave type for another company.");
+
+                // Ensure CompanyId is set to user's company
+                leaveTypeDto.CompanyId = userCompanyId;
+            }
 
             var leaveTypes = await _leaveTypeRepository.GetAllLeaveTypesAsync();
 
@@ -53,6 +72,21 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveTypeId <= 0)
                 throw new ArgumentException("Leave type ID must be provided.", nameof(leaveTypeId));
 
+            // Check If leave type exists
+            var existingLeaveType = await _leaveTypeRepository.GetLeaveTypeAsync(leaveTypeId) ?? throw new KeyNotFoundException("Leave type not found.");
+            
+            var userCompanyId = _user.CompanyId();
+            if (!_user.IsSuperAdmin())
+            {
+                // Non-SuperAdmin users can only delete leave types for their own company
+                // If CompanyId is null, it means it's a global leave type
+                if (!existingLeaveType.CompanyId.HasValue)
+                    throw new UnauthorizedAccessException("Permission Denied. Cannot delete global leave type.");
+                // If CompanyId is provided, validate it matches user's company
+                if (existingLeaveType.CompanyId.HasValue && existingLeaveType.CompanyId.Value != userCompanyId)
+                    throw new UnauthorizedAccessException("Permission Denied. Cannot delete leave type for another company.");
+            }
+
             // Check if leave type is in use
             var leavePolicies = await _policyRepository.GetAllLeavePolicyAsync();
             bool isInUse = leavePolicies.Any(lp => lp.LeaveTypeId == leaveTypeId);
@@ -76,7 +110,9 @@ namespace HRMS_Application.Services.LeaveManagement
             if (!leaveTypeId.HasValue)
                 throw new ArgumentException("Leave type ID must be provided.", nameof(leaveTypeId));
 
-            var leaveType = await _leaveTypeRepository.GetLeaveTypeAsync(leaveTypeId);
+            // Check If leave type exists
+            var leaveType = await _leaveTypeRepository.GetLeaveTypeAsync(leaveTypeId) ?? throw new KeyNotFoundException("Leave type not found.");
+
             return leaveType;
         }
 
@@ -87,12 +123,25 @@ namespace HRMS_Application.Services.LeaveManagement
 
             DataHelper.SanitizeLeaveTypeDto(leaveTypeDto);
 
-            var leaveTypes = await _leaveTypeRepository.GetAllLeaveTypesAsync();
+            // Check If leave type exists
+            var existingLeaveType = await _leaveTypeRepository.GetLeaveTypeAsync(leaveTypeDto.LeaveTypeId) ?? throw new KeyNotFoundException("Leave type not found.");
 
-            // Get existing leave type
-            var existingLeaveType = await _leaveTypeRepository.GetLeaveTypeAsync(leaveTypeDto.LeaveTypeId);
-            if (existingLeaveType == null)
-                throw new ArgumentException($"Leave type not found.");
+            var userCompanyId = _user.CompanyId();
+            if (!_user.IsSuperAdmin())
+            {
+                // Non-SuperAdmin users can only update leave types for their own company
+                // If CompanyId is null, it means it's a global leave type
+                if (!leaveTypeDto.CompanyId.HasValue)
+                    throw new UnauthorizedAccessException("Permission Denied. Cannot update global leave type.");
+                // If CompanyId is provided, validate it matches user's company
+                if (leaveTypeDto.CompanyId.HasValue && leaveTypeDto.CompanyId.Value != userCompanyId)
+                    throw new UnauthorizedAccessException("Permission Denied. Cannot update leave type for another company.");
+
+                // Ensure CompanyId is set to user's company
+                leaveTypeDto.CompanyId = userCompanyId;
+            }
+
+            var leaveTypes = await _leaveTypeRepository.GetAllLeaveTypesAsync();
 
             // Only check for duplicates if the value has changed
             bool isNameDuplicate = !string.Equals(existingLeaveType.LeaveTypeName, leaveTypeDto.LeaveTypeName, StringComparison.OrdinalIgnoreCase) &&
