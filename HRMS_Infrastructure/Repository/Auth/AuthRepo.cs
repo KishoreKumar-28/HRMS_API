@@ -149,6 +149,46 @@ namespace HRMS_Infrastructure.Repository.Auth
                 .Select(rp => rp.Permission.PermissionName)
                 .ToListAsync(ct);
         }
+        public async Task<PasswordResetToken?> GetLatestResetRequestAsync(int userId, CancellationToken ct)
+        {
+            return await _db.PasswordResetTokens
+                .Where(x => x.UserId == userId)
+                .OrderByDescending(x => x.CreatedAt)
+                .FirstOrDefaultAsync(ct);
+        }
+        public Task<int> GetResetRequestCountLastHourAsync(int userId, CancellationToken ct)
+        {
+            return _db.PasswordResetTokens
+                .CountAsync(x =>
+                    x.UserId == userId &&
+                    x.CreatedAt > DateTime.UtcNow.AddHours(-1),
+                    ct);
+        }
+        public async Task<PasswordResetToken> CreatePasswordResetRequestAsync(
+    int userId,
+    Guid companyId,
+    short? branchId,
+    string token,
+    DateTime expiresAt,
+    int attemptCount,
+    CancellationToken ct)
+        {
+            var entity = new PasswordResetToken
+            {
+                UserId = userId,
+                CompanyId = companyId,
+                BranchId = branchId,
+                Token = token,
+                ExpiresAt = expiresAt,
+                CreatedAt = DateTime.UtcNow,
+                LastRequestedAt = DateTime.UtcNow,
+                AttemptCount = attemptCount
+            };
+
+            _db.PasswordResetTokens.Add(entity);
+            await _db.SaveChangesAsync(ct);
+            return entity;
+        }
 
 
         public string HashRawToken(string raw) => HashToken(raw);

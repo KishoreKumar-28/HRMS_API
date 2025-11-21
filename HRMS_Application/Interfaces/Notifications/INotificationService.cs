@@ -53,5 +53,7 @@ namespace HRMS_Application.Interfaces.Notifications
             string action,
             string entityId,
             CancellationToken ct);
+
+        Task SoftDeleteAsync(int notificationId, CancellationToken ct);
     }
 }

@@ -22,5 +22,12 @@ namespace HRMS_Infrastructure.Interfaces.Auth
 
         string HashRawToken(string raw);
         IPAddress? ParseIp(string? ip);
+        Task<PasswordResetToken?> GetLatestResetRequestAsync(int userId, CancellationToken ct);
+        Task<int> GetResetRequestCountLastHourAsync(int userId, CancellationToken ct);
+        Task<PasswordResetToken> CreatePasswordResetRequestAsync(
+            int userId, Guid companyId, short? branchId,
+            string token, DateTime expiresAt, int attemptCount,
+            CancellationToken ct);
+
     }
 }

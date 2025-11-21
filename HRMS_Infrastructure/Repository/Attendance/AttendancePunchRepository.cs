@@ -151,7 +151,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Where(a => a.UserId == userId && a.IsActive
                             && a.ShiftDate == date)
                 .OrderByDescending(a => a.ShiftDate)
-                .Select(a => new { a.ShiftId, a.Shift.StartTime, a.Shift.EndTime, a.Shift.CrossMidnight, a.Shift.MinHours })
+                .Select(a => new { a.ShiftId, a.Shift.StartTime, a.Shift.EndTime, a.Shift.CrossMidnight
+                //, a.Shift.MinHours 
+                })
                 .FirstOrDefaultAsync(ct);
 
             if (raw is null) return null;
@@ -160,8 +162,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 raw.ShiftId,
                 ShiftDecimalToTimeSpan(raw.StartTime),
                 ShiftDecimalToTimeSpan(raw.EndTime),
-                raw.CrossMidnight,
-                raw.MinHours);
+                raw.CrossMidnight
+                //,raw.MinHours
+                );
         }
 
         private static TimeSpan ShiftDecimalToTimeSpan(decimal value)
@@ -243,7 +246,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     e.Policy.EarlyGoingAllowedMinutes,
                     e.Policy.GracePeriodMinutes,
                     e.Policy.EnforceLateCheckinStrictly,
-                    e.Policy.EnforceEarlyCheckoutStrictly))
+                    e.Policy.EnforceEarlyCheckoutStrictly,
+                    e.Policy.HalfDayThresholdHours))
                 .FirstOrDefaultAsync(ct);
         }
         public async Task<string?> GetHalfDayLeaveTypeAsync(int userId, DateOnly date, CancellationToken ct)
@@ -324,7 +328,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     e.Policy.EarlyGoingAllowedMinutes,
                     e.Policy.GracePeriodMinutes,
                     e.Policy.EnforceLateCheckinStrictly,
-                    e.Policy.EnforceEarlyCheckoutStrictly
+                    e.Policy.EnforceEarlyCheckoutStrictly,
+                    e.Policy.HalfDayThresholdHours
                 ))
                 .FirstOrDefaultAsync(ct);
         }

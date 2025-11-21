@@ -4,14 +4,18 @@ using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
 using HRMS_Domain.Models.DTOs.QuarterMaster;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
+using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
+using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -24,12 +28,16 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         private readonly IAuditRepository _audit;
         private readonly IEmailSender _emailSender;
         private readonly IConfiguration _config;
+        private readonly IUserManagement _userRepo;
+        private readonly CurrentUserAccessor _user;
 
-        public QuarterlyGoalsReviewsService(IQuarterlyGoalsReviewsRepository repo, IAuditRepository audit, IEmailSender emailSender)
+        public QuarterlyGoalsReviewsService(IQuarterlyGoalsReviewsRepository repo, IAuditRepository audit, IEmailSender emailSender, IUserManagement userRepo, CurrentUserAccessor currentUserAccessor)
         {
             _repo = repo;
             _audit = audit;
             _emailSender = emailSender;
+            _userRepo = userRepo;
+            _user = currentUserAccessor;
         }
 
         #region addGoalAndReview
@@ -1439,6 +1447,57 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 managerUserId,
                 ct
             );
+            var employeeUser = await _userRepo.GetByIdAsync(userId, ct)
+                ?? throw new KeyNotFoundException("Employee not found.");
+
+            var managerUser = await _userRepo.GetByIdAsync(managerUserId, ct)
+                ?? throw new KeyNotFoundException("Manager not found.");
+
+            var emailConfig = await _user.GetEmailConfigurationAsync(
+                employeeUser.CompanyId,
+                null,
+                ModuleConstants.QuarterlyReview,
+                ModuleConstants.ManagerApproval,
+                ct);
+
+            if (emailConfig == null)
+                throw new InvalidOperationException(
+                    "Email template for Quarterly Review Manager Approval is not configured.");
+
+            string body = emailConfig.Body
+                .Replace("{{EmployeeName}}", employeeUser.UserName ?? "")
+                .Replace("{{ManagerName}}", managerUser.UserName ?? "")
+                .Replace("{{ReviewTitle}}", reviews.First().Kra?.KraTitle ?? "Quarterly Review")
+                .Replace("{{Action}}", decisionText.ToUpper())
+                .Replace("{{ActionFormatted}}", CultureInfo.CurrentCulture.TextInfo.ToTitleCase(decisionText))
+                .Replace("{{ActionDate}}", DateTime.UtcNow.ToString("dd-MMM-yyyy hh:mm tt"))
+                .Replace("{{PortalUrl}}", _config["AppSettings:PortalUrl"] ?? "#");
+
+            string subject = emailConfig.Subject
+                .Replace("{{EmployeeName}}", employeeUser.UserName ?? "")
+                .Replace("{{Action}}", decisionText.ToUpper());
+
+            await _emailSender.SendEmail(
+                employeeUser.Email,
+                subject,
+                body,
+                emailConfig.ToAddress,
+                emailConfig.CcAddress,
+                emailConfig.BccAddress,
+                emailConfig.FromAddress,
+                emailConfig.FromName,
+                ct);
+
+            await _audit.AddAsync(
+                "QuarterlyReviewEmail",
+                quarterlyReviewId.ToString(),
+                null,
+                new { employeeUser.UserId, decisionText },
+                $"[EMAIL] Quarterly review {decisionText} email sent to employee",
+                managerUserId,
+                ct);
+
+            AppLogger.Info($"[ReviewQuarterlyReviewAsync] Email sent to {employeeUser.Email}");
 
         }
 
@@ -1466,7 +1525,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 {
                     Kraid = employeeReview.Kraid,
                     ReviewerId = managerId,
-                    EvaluationType = "Reporting Manager",
+                    EvaluationType = TableConstants.ReportingManager,
                     RatingId = item.RatingId,
                     SummaryComment = item.SummaryComment,
                     QuarterlyReviewId = dto.QuarterlyReviewId,

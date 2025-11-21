@@ -110,9 +110,11 @@ namespace HRMS_Application.Services.UserOnboarding
             var approvalEntity = new PreofferApproval
             {
                 PreofferEmpDocId = id,
+                //ApprovalStatusId = pendingStatus.StatusId,
+                CreatedBy = _currentUser.UserIdInt(),
                 StatusId = pendingStatus.StatusId,
                 StatusDate=DateTime.UtcNow,
-                CreatedBy = tempUser.Candidate.CreatedBy,
+                //CreatedBy = tempUser.Candidate.CreatedBy,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true,
                 Comments = "Candidate"+tempUser.UserName+"-"+tempUser.EmployeeCode+ " uploaded document."
@@ -495,9 +497,9 @@ namespace HRMS_Application.Services.UserOnboarding
             return new
             {
                 entity.PreofferEmpDocId,
-                entity.StatusDate,
-                entity.StatusId,
-                StatusName = entity.Status?.StatusAction ?? string.Empty,
+                //entity.ApprovalDate,
+                //entity.ApprovalStatusId,
+                //ApprovalStatusName = entity.ApprovalStatus?.StatusAction ?? string.Empty,
                 entity.IsActive,
                 entity.CreatedBy,
                 CreatedByName = entity.CreatedByNavigation?.UserName ?? string.Empty,

@@ -12,6 +12,9 @@ using System.Threading.Tasks;
 
 namespace HRMS_API.Controllers
 {
+    /// <summary>
+    /// Controller for handling shift change requests.
+    /// </summary>
     [Authorize]
     [Route("api/[controller]")]
     [ApiController]
@@ -21,6 +24,12 @@ namespace HRMS_API.Controllers
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _permissions;
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="ShiftChangeRequestController"/> class.
+        /// </summary>
+        /// <param name="service">The service for handling shift change requests.</param>
+        /// <param name="user">The current user accessor.</param>
+        /// <param name="permissionSettings">The permission settings for the application.</param>
         public ShiftChangeRequestController(
             IShiftChangeRequestService service,
             CurrentUserAccessor user,
@@ -31,6 +40,12 @@ namespace HRMS_API.Controllers
             _permissions = permissionSettings?.Value ?? throw new ArgumentNullException(nameof(permissionSettings));
         }
 
+        /// <summary>
+        /// Creates a new shift change request.
+        /// </summary>
+        /// <param name="dto">The shift change request data.</param>
+        /// <param name="cancellationToken">The cancellation token for the operation.</param>
+        /// <returns>A response with the shift change request result.</returns>
         [HttpPost("request")]
         public async Task<ActionResult<ShiftChangeResponseDto>> RequestShiftChange(
             [FromBody] ShiftChangeRequestDto dto,
@@ -47,6 +62,13 @@ namespace HRMS_API.Controllers
             return Ok(response);
         }
 
+        /// <summary>
+        /// Approves a shift change request.
+        /// </summary>
+        /// <param name="requestId">The ID of the shift change request.</param>
+        /// <param name="dto">The data for the approval action.</param>
+        /// <param name="cancellationToken">The cancellation token for the operation.</param>
+        /// <returns>A response indicating the result of the approval.</returns>
         [HttpPost("approve/{requestId}")]
         public async Task<IActionResult> ApproveShiftChange(
          int requestId,
@@ -65,7 +87,13 @@ namespace HRMS_API.Controllers
             return Ok("Shift change approved.");
         }
 
-
+        /// <summary>
+        /// Rejects a shift change request.
+        /// </summary>
+        /// <param name="requestId">The ID of the shift change request.</param>
+        /// <param name="remarks">The remarks for the rejection.</param>
+        /// <param name="cancellationToken">The cancellation token for the operation.</param>
+        /// <returns>A response indicating the result of the rejection.</returns>
         [HttpPost("reject/{requestId}")]
         public async Task<IActionResult> RejectShiftChange(
             int requestId,
@@ -84,6 +112,11 @@ namespace HRMS_API.Controllers
             return Ok("Shift change rejected.");
         }
 
+        /// <summary>
+        /// Retrieves all shift change requests made by the current user.
+        /// </summary>
+        /// <param name="cancellationToken">The cancellation token for the operation.</param>
+        /// <returns>A list of the user's shift change requests.</returns>
         [HttpGet("myrequests")]
         public async Task<ActionResult<IEnumerable<ShiftChangeResponseDto>>> GetMyRequests(CancellationToken cancellationToken)
         {
@@ -95,6 +128,11 @@ namespace HRMS_API.Controllers
             return Ok(requests);
         }
 
+        /// <summary>
+        /// Retrieves all pending shift change requests that require manager approval.
+        /// </summary>
+        /// <param name="cancellationToken">The cancellation token for the operation.</param>
+        /// <returns>A list of pending shift change requests.</returns>
         [HttpGet("pending")]
         public async Task<ActionResult<IEnumerable<ShiftChangeResponseDto>>> GetPendingRequests(CancellationToken cancellationToken)
         {

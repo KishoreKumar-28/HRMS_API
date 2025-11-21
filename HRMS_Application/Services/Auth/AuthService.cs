@@ -24,12 +24,14 @@ namespace HRMS_Application.Services.Auth
         private readonly PasswordResetOptions _resetOpt;
         private readonly IAuditRepository _audit;
         private readonly CurrentUserAccessor _me;
+        private readonly PasswordResetRateLimitOptions _rateLimitOpt;
 
         public AuthService(
             IAuthRepo repo,
             IJwtService jwt,
             IOptions<JwtOptions> opt,
             IOptions<PasswordResetOptions> resetOpt,
+            IOptions<PasswordResetRateLimitOptions> rateLimitOpt,
             IEmailSender emailSender,
             IAuditRepository audit,
             CurrentUserAccessor me)
@@ -38,6 +40,7 @@ namespace HRMS_Application.Services.Auth
             _jwt = jwt;
             _opt = opt.Value;
             _resetOpt = resetOpt.Value;
+            _rateLimitOpt = rateLimitOpt.Value;
             _emailSender = emailSender;
             _audit = audit;
             _me = me;
@@ -207,25 +210,52 @@ namespace HRMS_Application.Services.Auth
             var user = await _repo.FindByUserOrEmailAsync(userOrEmail, ct)
                        ?? throw new ArgumentException("User not found");
 
-            var token = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
-            var expiresAt = DateTime.UtcNow.AddHours(_resetOpt.ExpiryHours);
+            var last = await _repo.GetLatestResetRequestAsync(user.UserId, ct);
+            var attemptsLastHour = await _repo.GetResetRequestCountLastHourAsync(user.UserId, ct);
 
-            var resetEntity = await _repo.StorePasswordResetTokenAsync(
-                user.UserId, user.CompanyId, (short?)user.BranchId, token, expiresAt, ct);
+            // enforce max per hour
+            if (attemptsLastHour >= _rateLimitOpt.MaxAttemptsPerHour)
+                throw new TooManyRequestsException("Too many reset attempts. Try again later.");
 
-            var resetUrl = $"{_resetOpt.BaseUrl.TrimEnd('/')}{_resetOpt.ResetPath}?token={token}&companyId={user.CompanyId}&branchId={user.BranchId}";
+            // handle cooldown logic
+            if (last != null)
+            {
+                int index = Math.Min(last.AttemptCount - 1, _rateLimitOpt.CooldownsInSeconds.Length - 1);
+                int requiredCooldown = _rateLimitOpt.CooldownsInSeconds[index];
 
-            var emailConfig = await _me.GetEmailConfigurationAsync(
+                var timeSinceLast = DateTime.Now - (last.LastRequestedAt ?? last.CreatedAt);
+
+                if (timeSinceLast.TotalSeconds < requiredCooldown)
+                {
+                    int wait = requiredCooldown - (int)timeSinceLast.TotalSeconds;
+                    throw new InvalidOperationException($"A reset link was already sent. Please wait {wait} seconds.");
+                }
+            }
+
+            // generate token
+            string token = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
+            DateTime expiresAt = DateTime.UtcNow.AddHours(_resetOpt.ExpiryHours);
+
+            int attemptCount = (last?.AttemptCount ?? 0) + 1;
+
+            var resetEntity = await _repo.CreatePasswordResetRequestAsync(
+                user.UserId,
                 user.CompanyId,
                 user.BranchId,
-                ModuleConstants.Authentication,
-                ModuleConstants.ForgotPassword,
+                token,
+                expiresAt,
+                attemptCount,
                 ct);
 
-            if (emailConfig == null)
-                throw new InvalidOperationException("Email configuration for Forgot Password not found.");
+            string resetUrl =
+                $"{_resetOpt.BaseUrl.TrimEnd('/')}{_resetOpt.ResetPath}?token={token}&companyId={user.CompanyId}&branchId={user.BranchId}";
 
-            var htmlBody = emailConfig.Body
+            var emailConfig = await _me.GetEmailConfigurationAsync(
+                user.CompanyId, user.BranchId,
+                ModuleConstants.Authentication, ModuleConstants.ForgotPassword,
+                ct);
+
+            string htmlBody = emailConfig.Body
                 .Replace("{{UserName}}", user.UserName ?? string.Empty)
                 .Replace("{{UserEmail}}", user.Email ?? string.Empty)
                 .Replace("{{ResetUrl}}", resetUrl)
@@ -239,20 +269,10 @@ namespace HRMS_Application.Services.Auth
                 emailConfig.ToAddress,
                 emailConfig.CcAddress,
                 emailConfig.BccAddress,
-                emailConfig.FromAddress,  
+                emailConfig.FromAddress,
                 emailConfig.FromName,
                 ct);
-
-            await _audit.AddAsync(
-                "PasswordResetTokens",
-                resetEntity.Id.ToString(),
-                null,
-                new { ResetUrl = resetUrl, ExpiresAt = expiresAt },
-                $"Password reset email sent | IP={_me.IpAddress} | UA={_me.UserAgent}",
-                user.UserId,
-                ct);
         }
-
         public async Task ResetPasswordAsync(string token, string newPassword, CancellationToken ct = default)
         {
             var entity = await _repo.GetValidPasswordResetTokenAsync(token, ct)
@@ -281,7 +301,7 @@ namespace HRMS_Application.Services.Auth
                        ?? throw new UnauthorizedAccessException("User not found or inactive.");
 
             var roleName = await _repo.GetRoleNameAsync(user.RoleId, ct);
-            if (roleName?.Equals("SuperAdmin", StringComparison.OrdinalIgnoreCase) == true)
+            if (roleName?.Equals("Super Admin", StringComparison.OrdinalIgnoreCase) == true)
                 return new[] { "ALL" };
 
             return await _repo.GetPermissionsByRoleIdAsync((short)(user.RoleId ?? 0), ct);
