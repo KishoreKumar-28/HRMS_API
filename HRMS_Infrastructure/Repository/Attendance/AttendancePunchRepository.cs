@@ -161,8 +161,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 raw.ShiftId,
                 ShiftDecimalToTimeSpan(raw.StartTime),
                 ShiftDecimalToTimeSpan(raw.EndTime),
-                raw.CrossMidnight
-                //,raw.MinHours
+                raw.CrossMidnight,
+                raw.ShiftCode
                 );
         }
 

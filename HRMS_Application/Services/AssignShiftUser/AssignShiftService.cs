@@ -195,14 +195,6 @@ namespace HRMS_Application.Services.AssignShiftUser
                     var validRecalcDates = dto.ShiftDates
                         .Where(d => d <= yesterday)
                         .ToList();
-
-                    var today = DateOnly.FromDateTime(DateTime.UtcNow);
-                    var yesterday = today.AddDays(-1);
-
-                    var validRecalcDates = dto.ShiftDates
-                        .Where(d => d <= yesterday)
-                        .ToList();
-
                     if (validRecalcDates.Any() && shiftCode != AttendanceConstants.WeekOffCode)
                     {
                         var attendanceService = _serviceProvider.GetRequiredService<IAttendancePunchService>();
