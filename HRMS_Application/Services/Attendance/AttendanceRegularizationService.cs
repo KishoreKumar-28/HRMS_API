@@ -9,6 +9,7 @@ using HRMS_Domain.Models.DTOs.Biometric;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Attendance;
 using HRMS_Domain.Utilities.Email;
+using HRMS_Domain.Utilities.Helpers;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
@@ -163,41 +164,45 @@ namespace HRMS_Application.Services.Attendance
             if (rangeTo >= today) rangeTo = today.AddDays(-1);
             if (rangeFrom > rangeTo) (rangeFrom, rangeTo) = (rangeTo, rangeFrom);
 
-            // 1. Load ALL attendance rows, not only absent rows
+            // 1. Load ALL attendance rows
             var attendanceRows = await _repo.GetAttendancesForUserRangeAsync(
                 userId, rangeFrom, rangeTo, ct);
 
             // 2. Load policy once
             var policy = await _repo.GetPolicyByUserIdAsync(userId, ct);
-            decimal minHours = policy?.Policy?.MinWorkingHours ?? 0;
-            decimal graceMinutes = policy?.Policy?.GracePeriodMinutes ?? 0;
-            decimal graceHours = Math.Round(graceMinutes / 60m, 2);
-            decimal halfDayThreshold = policy?.Policy?.HalfDayThresholdHours ?? 0;
 
-            // 3. Output list
+            // Convert POLICY → MINUTES
+            decimal minHoursDecimal = policy?.Policy?.MinWorkingHours ?? 0m;
+            decimal minFullDayMinutes = TimeConversionHelper.DecimalHHmmToMinutes(minHoursDecimal);
+
+            decimal graceMinutes = policy?.Policy?.GracePeriodMinutes ?? 0m;
+
+            decimal halfDayDecimal = policy?.Policy?.HalfDayThresholdHours ?? 0m;
+            decimal halfDayMinutes = TimeConversionHelper.DecimalHHmmToMinutes(halfDayDecimal);
+
             var finalList = new List<PendingRegularizationDto>();
 
             foreach (var att in attendanceRows)
             {
                 DateOnly date = att.AttendanceDate;
 
-                // Load leave rows correctly (CORRECT FIX)
+                // Load leaves
                 var leavesForDate = await _repo.GetLeavesForUserOnDateAsync(userId, date, ct);
 
                 // Load shift
                 var shift = await _repo.GetShiftForDateAsync(userId, date, ct);
                 bool crossMidnight = shift?.CrossMidnight ?? false;
 
-                // Build punch window
+                // Window
                 var (windowStart, windowEnd) =
                     AttendanceMergeHelper.GetShiftWindowStatic(date, crossMidnight);
 
-                // Load punches
+                // Web punches
                 var empCode = await _repo.GetEmployeeCodeAsync(userId, ct);
-
                 var webPunches = await _attendancePunchRepository.ListDayPunchesAsync(
                     userId, date, crossMidnight, shift?.StartTime, shift?.EndTime, ct);
 
+                // Bio punches
                 List<BiometricPunchDto> bioPunches;
                 try
                 {
@@ -205,90 +210,98 @@ namespace HRMS_Application.Services.Attendance
                         ? await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct)
                         : new List<BiometricPunchDto>();
                 }
-                catch (Exception ex)
+                catch
                 {
-                    AppLogger.Error($"[BioRepo] Error emp={empCode} date={date}: {ex.Message}");
                     bioPunches = new List<BiometricPunchDto>();
                 }
 
-                var events = AttendanceMergeHelper.MergePunchEvents(webPunches, bioPunches);
-
-                // Remove invalid timestamps (FIX for negative hours issue)
-                events = events
-                    .Where(e =>
-                        e.Timestamp.Year > 2000 &&
-                        e.Timestamp < DateTime.UtcNow.AddDays(2))
+                // Merge punches
+                var events = AttendanceMergeHelper.MergePunchEvents(webPunches, bioPunches)
+                    .Where(e => e.Timestamp.Year > 2000 && e.Timestamp < DateTime.UtcNow.AddDays(2))
                     .OrderBy(e => e.Timestamp)
                     .ToList();
 
-                // Compute working hours safely
-                decimal workingHours = 0;
+                // Compute WORKING MINUTES
+                decimal workingMinutes = 0m;
 
                 var firstIn = events.FirstOrDefault(e => e.Type == AttendanceConstants.PTCheckIn)?.Timestamp;
                 var lastOut = events.LastOrDefault(e => e.Type == AttendanceConstants.PTCheckOut)?.Timestamp;
 
-                if (!events.Any() || firstIn == null || lastOut == null)
+                if (firstIn == null || lastOut == null)
                 {
-                    workingHours = att.WorkingHours ?? 0;
+                    workingMinutes = att.WorkingHours.HasValue
+                        ? TimeConversionHelper.DecimalHHmmToMinutes(att.WorkingHours.Value)
+                        : 0m;
                 }
                 else
                 {
                     if (lastOut < firstIn)
                         lastOut = lastOut.Value.AddDays(1);
 
-                    decimal totalMinutes = (decimal)(lastOut.Value - firstIn.Value).TotalMinutes;
-                    decimal computedHours = Math.Round(totalMinutes / 60m, 2);
+                    decimal totalMin = (decimal)(lastOut.Value - firstIn.Value).TotalMinutes;
 
-                    if (computedHours < 0 || computedHours > 72)
+                    // Compute breaks
+                    var breakPairs = new List<(DateTime start, DateTime end)>();
+                    DateTime? openOut = null;
+
+                    foreach (var ev in events)
                     {
-                        AppLogger.Warn($"[WorkingHours] Suspect hours user={userId} date={date}: {computedHours}. Falling back.");
-                        workingHours = att.WorkingHours ?? 0;
+                        if (ev.Type == AttendanceConstants.PTCheckOut && openOut == null)
+                            openOut = ev.Timestamp;
+                        else if (ev.Type == AttendanceConstants.PTCheckIn && openOut != null)
+                        {
+                            breakPairs.Add((openOut.Value, ev.Timestamp));
+                            openOut = null;
+                        }
                     }
-                    else
-                    {
-                        workingHours = computedHours;
-                    }
+
+                    decimal breakMin = (decimal)breakPairs.Sum(b => (b.end - b.start).TotalMinutes);
+                    workingMinutes = totalMin - breakMin;
+                    if (workingMinutes < 0) workingMinutes = 0m;
                 }
 
-                // Final values to evaluate
+                // Convert minutes → HH.mm for returning
+                decimal workingHoursHHmm = TimeConversionHelper.MinutesToDecimalHHmm(workingMinutes);
+
+                // Current status
                 string status = att.AttendanceStatus?.StatusCode ?? AttendanceConstants.Absent;
+
                 bool isFH = status == AttendanceConstants.FirstHalf;
                 bool isSH = status == AttendanceConstants.SecondHalf;
                 bool isAbsent = status == AttendanceConstants.Absent;
-                decimal effectiveHours = workingHours + graceHours;
-                bool qualifiesHalfDay = workingHours >= halfDayThreshold;
 
-                // HALF-DAY LOGIC (CORRECTED)
+                // PREVENT duplicate regularization
+                if (await _repo.ExistsAsync(userId, date, ct))
+                    continue;
+
+                // ------------------------- HALF DAY --------------------------
                 if (isFH || isSH)
                 {
-                    int absentHalf = isFH ? LeaveDayPartConstants.SecondHalf : LeaveDayPartConstants.FirstHalf;
+                    int absentHalf = isFH ?
+                        LeaveDayPartConstants.SecondHalf :
+                        LeaveDayPartConstants.FirstHalf;
 
-                    // leaves that cover the absent half
                     var coveringLeaves = leavesForDate
                         .Where(l => IsHalfCoveredByLeave(l, date, absentHalf))
                         .ToList();
 
-                    // Approved leave → skip
-                    if (coveringLeaves.Any(l => l.LeaveStatus == LeaveStatusConstants.Approved))
-                        continue;
-
-                    // Pending leave → skip
-                    if (coveringLeaves.Any(l => l.LeaveStatus == LeaveStatusConstants.Pending))
-                        continue;
-
-                    // Rejected OR no leave → MUST REGULARIZE
-                    finalList.Add(new PendingRegularizationDto
+                    if (!coveringLeaves.Any(l => l.LeaveStatus == LeaveStatusConstants.Approved) &&
+                        !coveringLeaves.Any(l => l.LeaveStatus == LeaveStatusConstants.Pending))
                     {
-                        AttendanceId = att.AttendanceId,
-                        AttendanceDate = date,
-                        WorkingHours = workingHours,
-                        PolicyMinHours = minHours,
-                        AttendanceStatus = status
-                    });
+                        finalList.Add(new PendingRegularizationDto
+                        {
+                            AttendanceId = att.AttendanceId,
+                            AttendanceDate = date,
+                            WorkingHours = workingHoursHHmm,
+                            PolicyMinHours = minHoursDecimal,
+                            AttendanceStatus = status
+                        });
+                    }
+
                     continue;
                 }
 
-                // ABSENT LOGIC
+                // ------------------------- ABSENT --------------------------
                 if (isAbsent)
                 {
                     bool approved = leavesForDate.Any(l => l.LeaveStatus == LeaveStatusConstants.Approved);
@@ -300,25 +313,26 @@ namespace HRMS_Application.Services.Attendance
                         {
                             AttendanceId = att.AttendanceId,
                             AttendanceDate = date,
-                            WorkingHours = workingHours,
-                            PolicyMinHours = minHours,
+                            WorkingHours = workingHoursHHmm,
+                            PolicyMinHours = minHoursDecimal,
                             AttendanceStatus = status
                         });
-                        continue;
                     }
 
                     continue;
                 }
 
-                // PRESENT but low hours
-                if (effectiveHours < minHours)
+                // ------------------------- PRESENT BUT LOW HOURS --------------------------
+                decimal effectiveMinutes = workingMinutes + graceMinutes;
+
+                if (effectiveMinutes < minFullDayMinutes)
                 {
                     finalList.Add(new PendingRegularizationDto
                     {
                         AttendanceId = att.AttendanceId,
                         AttendanceDate = date,
-                        WorkingHours = workingHours,
-                        PolicyMinHours = minHours,
+                        WorkingHours = workingHoursHHmm,
+                        PolicyMinHours = minHoursDecimal,
                         AttendanceStatus = status
                     });
                 }

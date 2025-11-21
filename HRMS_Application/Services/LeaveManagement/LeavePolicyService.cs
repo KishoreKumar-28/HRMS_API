@@ -120,8 +120,8 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Validate effective dates
             var nowDate = DateOnly.FromDateTime(DateTime.UtcNow);
-            var effectiveFrom = leavePolicyDto.EffectiveFrom ?? throw new ArgumentException("EffectiveFrom is required.", nameof(leavePolicyDto.EffectiveFrom));
-            var effectiveTo = leavePolicyDto.EffectiveTo ?? DateOnly.MaxValue;
+            var effectiveFrom = leavePolicyDto.EffectiveFrom;
+            var effectiveTo = leavePolicyDto.EffectiveTo;
 
             if (leavePolicyDto.EffectiveTo.HasValue && effectiveFrom > effectiveTo)
                 throw new ArgumentException("EffectiveFrom must be on or before EffectiveTo.", nameof(leavePolicyDto.EffectiveFrom));
@@ -140,8 +140,8 @@ namespace HRMS_Application.Services.LeaveManagement
             // Check overlapping policies
             foreach (var existing in existingPoliciesForGrade)
             {
-                var existingFrom = existing.EffectiveFrom ?? DateOnly.MinValue;
-                var existingTo = existing.EffectiveTo ?? DateOnly.MaxValue;
+                var existingFrom = existing.EffectiveFrom;
+                var existingTo = existing.EffectiveTo;
 
                 bool overlaps = effectiveFrom <= existingTo && existingFrom <= effectiveTo;
                 if (overlaps)
@@ -153,7 +153,7 @@ namespace HRMS_Application.Services.LeaveManagement
             // Ensure new EffectiveFrom is after the last policy's EffectiveFrom (if any)
             if (existingPoliciesForGrade.Any())
             {
-                var latestStart = existingPoliciesForGrade.Max(p => p.EffectiveFrom ?? DateOnly.MinValue);
+                var latestStart = existingPoliciesForGrade.Max(p => p.EffectiveFrom);
                 if (effectiveFrom <= latestStart)
                 {
                     throw new ArgumentException("EffectiveFrom must be later than the most recent policy's EffectiveFrom.", nameof(leavePolicyDto.EffectiveFrom));
@@ -334,10 +334,10 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Validate effective dates
             var nowDate = DateOnly.FromDateTime(DateTime.UtcNow);
-            var effectiveFrom = leavePolicyDto.EffectiveFrom ?? throw new ArgumentException("EffectiveFrom is required.", nameof(leavePolicyDto.EffectiveFrom));
-            var effectiveTo = leavePolicyDto.EffectiveTo ?? DateOnly.MaxValue;
+            var effectiveFrom = leavePolicyDto.EffectiveFrom;
+            var effectiveTo = leavePolicyDto.EffectiveTo;
 
-            if (leavePolicyDto.EffectiveTo.HasValue && effectiveFrom > effectiveTo)
+            if (effectiveFrom > effectiveTo)
                 throw new ArgumentException("EffectiveFrom must be on or before EffectiveTo.", nameof(leavePolicyDto.EffectiveFrom));
 
             // Do not allow EffectiveTo in the past
@@ -352,8 +352,8 @@ namespace HRMS_Application.Services.LeaveManagement
             // Check overlapping policies (excluding current)
             foreach (var existing in existingPolicies)
             {
-                var existingFrom = existing.EffectiveFrom ?? DateOnly.MinValue;
-                var existingTo = existing.EffectiveTo ?? DateOnly.MaxValue;
+                var existingFrom = existing.EffectiveFrom;
+                var existingTo = existing.EffectiveTo;
 
                 bool overlaps = effectiveFrom <= existingTo && existingFrom <= effectiveTo;
                 if (overlaps)
@@ -365,7 +365,7 @@ namespace HRMS_Application.Services.LeaveManagement
             // Ensure new EffectiveFrom is after the last policy's EffectiveFrom (if any)
             if (existingPolicies.Any())
             {
-                var latestStart = existingPolicies.Max(p => p.EffectiveFrom ?? DateOnly.MinValue);
+                var latestStart = existingPolicies.Max(p => p.EffectiveFrom);
                 if (effectiveFrom <= latestStart)
                 {
                     throw new ArgumentException("EffectiveFrom must be later than the most recent policy's EffectiveFrom.", nameof(leavePolicyDto.EffectiveFrom));

@@ -52,7 +52,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     CreatedAt = DateTime.UtcNow,
                     IsActive = leavePolicyDto.IsActive,
                     GradeId = leavePolicyDto.GradeId ?? 0,
-                    EffectiveFrom = leavePolicyDto.EffectiveFrom.GetValueOrDefault(),
+                    EffectiveFrom = leavePolicyDto.EffectiveFrom,
                     EffectiveTo = leavePolicyDto.EffectiveTo
                 };
 
@@ -353,7 +353,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 existingLeavePolicy.UpdatedAt = DateTime.UtcNow;
                 existingLeavePolicy.IsActive = leavePolicyDto.IsActive;
                 existingLeavePolicy.GradeId = leavePolicyDto.GradeId ?? existingLeavePolicy.GradeId;
-                existingLeavePolicy.EffectiveFrom = leavePolicyDto.EffectiveFrom.GetValueOrDefault();
+                existingLeavePolicy.EffectiveFrom = leavePolicyDto.EffectiveFrom;
                 existingLeavePolicy.EffectiveTo = leavePolicyDto.EffectiveTo;
 
                 _context.LeavePolicies.Update(existingLeavePolicy);
@@ -387,7 +387,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 return false;
 
             var policyFrom = policy.EffectiveFrom;
-            var policyTo = policy.EffectiveTo ?? DateOnly.MaxValue;
+            var policyTo = policy.EffectiveTo;
 
             var inUse = await _context.LeaveTransactions
                 .AsNoTracking()

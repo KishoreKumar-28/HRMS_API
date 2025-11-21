@@ -149,7 +149,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         [Display(Name = "Effective From")]
         [Required(ErrorMessage = "{0} field is required.")]
         [Range(typeof(DateOnly), "2020-01-01", "2100-12-31", ErrorMessage = "{0} must be a valid date.")]
-        public DateOnly? EffectiveFrom { get; set; }
+        public DateOnly EffectiveFrom { get; set; }
 
         /// <summary>
         /// Date until which the leave policy is effective (optional).
