@@ -68,7 +68,7 @@ public class AssignShiftResponseDto
     public string EmployeeCode { get; set; } = string.Empty;
     public string EmployeeName { get; set; } = string.Empty;
     //public short ShiftId { get; set; }
-    //public DateOnly ShiftDate { get; set; }
+    public int? AssignedShiftCount { get; set; }
 
     public List<AssignShiftDetailsDto> Shifts { get; set; } = new();
 }
