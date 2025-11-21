@@ -1,13 +1,11 @@
-﻿using HRMS_Domain.Models.DTOs.Attendance;
-using HRMS_Domain.Models.DTOs.UserManagement;
-using HRMS_Domain.Models.Entity;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.Attendance;
+
 namespace HRMS_Domain.Context;
 
 public partial class HRMSDbContext : DbContext
@@ -17,7 +15,7 @@ public partial class HRMSDbContext : DbContext
     {
     }
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
-    public virtual DbSet<AchievementType> AchievementTypes { get; set; }
+    public virtual DbSet<AchievementType> AchievementTypes { get; set; }   
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
 
@@ -269,16 +267,6 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
-        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -1024,17 +1012,6 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_company_editedby");
-        });
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-
-        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
-        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
-        {
-            entity.HasNoKey();
         });
 
         modelBuilder.Entity<ContactAddress>(entity =>
@@ -2994,6 +2971,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Action).HasMaxLength(100);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.EntityId).HasMaxLength(100);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsRead).HasDefaultValue(false);
             entity.Property(e => e.Title).HasMaxLength(200);
 
@@ -3108,9 +3086,11 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("PasswordResetTokens_pkey");
 
+            entity.Property(e => e.AttemptCount).HasDefaultValue(1);
             entity.Property(e => e.CompanyId).HasDefaultValueSql("gen_random_uuid()");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsUsed).HasDefaultValue(false);
+            entity.Property(e => e.LastRequestedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.Token).HasMaxLength(200);
 
             entity.HasOne(d => d.Branch).WithMany(p => p.PasswordResetTokens)
@@ -4220,6 +4200,17 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
+        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {

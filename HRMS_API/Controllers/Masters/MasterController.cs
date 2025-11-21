@@ -2820,25 +2820,59 @@ namespace HRMS_API.Controllers.Masters
         /// <returns>Paged list of CheckList records.</returns>
 
         [HttpGet("CheckList")]
-        public async Task<ActionResult<PagedResult<CheckList>>> GetCheckLists(
+        public async Task<IActionResult> GetCheckLists(
      [FromQuery] short? id,
      [FromQuery] string? name,
      [FromQuery] string? sortOrder = "asc",
-     [FromQuery] int? pageNo = null,
-     [FromQuery] int? pageSize = null,
+     [FromQuery] int? pageNo = 1,
+     [FromQuery] int? pageSize = 11,
      CancellationToken ct = default)
         {
-            AppLogger.Info($"Fetching CheckLists. Id={id}, Name={name}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
+            // Normalize sort order
+            sortOrder = (sortOrder?.ToLower() == "desc") ? "desc" : "asc";
 
-            var checkLists = await _masterService.GetCheckListAsync(id, name, sortOrder, pageNo, pageSize, ct);
+            // Basic validation
+            if (pageNo <= 0 || pageSize <= 0)
+            {
+                AppLogger.Warn($"Invalid pagination values. PageNo={pageNo}, PageSize={pageSize}");
+                return BadRequest("Page number and page size must be positive values.");
+            }
 
-            if (!checkLists.Items.Any())
+            AppLogger.Info(
+                $"Fetching CheckLists. " +
+                $"Id={id}, Name={name}, SortOrder={sortOrder}, " +
+                $"PageNo={pageNo}, PageSize={pageSize}"
+            );
+
+            var checkLists = await _masterService.GetCheckListAsync(
+                id, name, sortOrder, pageNo, pageSize, ct
+            );
+
+            if (checkLists == null)
+            {
+                AppLogger.Error("MasterService returned NULL for GetCheckListAsync().");
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                                  "Unexpected error while fetching checklists.");
+            }
+
+            if (checkLists.Items == null || !checkLists.Items.Any())
+            {
                 AppLogger.Warn("No checklists found for the given criteria.");
-            else
-                AppLogger.Debug($"Fetched {checkLists.Items.Count()} checklists record(s). TotalCount={checkLists.TotalCount}");
+                return Ok(new PagedResult<CheckList>
+                {
+                    Items = Enumerable.Empty<CheckList>(),
+                    PageNo = pageNo!.Value,
+                    PageSize = pageSize!.Value,
+                    TotalCount = 0
+                });
+            }
+
+            AppLogger.Debug($"Fetched {checkLists.Items.Count()} checklist record(s). " +
+                            $"TotalCount={checkLists.TotalCount}");
 
             return Ok(checkLists);
         }
+
 
     }
 }

@@ -89,6 +89,7 @@ namespace HRMS_Application.Services.Notifications
                 Action = action.Trim(),
                 EntityId = entityId.Trim(),
                 IsRead = false,
+                IsActive = true,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -279,5 +280,21 @@ namespace HRMS_Application.Services.Notifications
         }
 
         #endregion
+
+        #region Soft Delete Notification
+        public async Task SoftDeleteAsync(int notificationId, CancellationToken ct)
+        {
+            await _notifRepo.SoftDeleteAsync(
+                notificationId,
+                _me.UserIdInt(),
+                _me.CompanyId(),
+                (short)_me.BranchId(),
+                ct);
+
+            AppLogger.Info($"Notification {notificationId} soft deleted by user {_me.UserIdInt()}");
+        }
+        #endregion 
+
+
     }
 }

@@ -60,6 +60,11 @@ namespace HRMS_Domain.Configuration
     {
         public string GlobalManageMasters { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Gets or sets the identifier or configuration value for managing leave type masters.
+        /// </summary>
+        public string ManageLeaveTypesMasters { get; set; } = string.Empty;
+
     }
     public class MRFPermissions
     {

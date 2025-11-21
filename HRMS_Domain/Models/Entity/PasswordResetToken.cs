@@ -21,6 +21,10 @@ public partial class PasswordResetToken
 
     public short? BranchId { get; set; }
 
+    public DateTime? LastRequestedAt { get; set; }
+
+    public int AttemptCount { get; set; } = 1;
+
     public virtual Branch? Branch { get; set; }
 
     public virtual Company Company { get; set; } = null!;
