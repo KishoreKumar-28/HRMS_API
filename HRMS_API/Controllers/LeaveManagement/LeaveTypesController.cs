@@ -1,8 +1,10 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.LeaveManagement
 {
@@ -21,16 +23,19 @@ namespace HRMS_API.Controllers.LeaveManagement
     {
         private readonly ILeaveTypeService _service;
         private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the LeaveTypesController class.
         /// </summary>
         /// <param name="service">Service for leave type business logic.</param>
         /// <param name="user">Current user accessor.</param>
-        public LeaveTypesController(ILeaveTypeService service, CurrentUserAccessor user)
+        /// <param name="options">Permission settings.</param>
+        public LeaveTypesController(ILeaveTypeService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _user = user ?? throw new ArgumentNullException(nameof(user));
+            _permissions = options?.Value ?? throw new ArgumentNullException(nameof(options));
         }
 
         /// <summary>
@@ -94,10 +99,13 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Create([FromBody] LeaveTypeDto leaveTypeDto)
         {
-            var canCreate = _user.Roles.Contains("Super Admin");
+            int userId = _user.UserIdInt();
+            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.GlobalMasters.ManageLeaveTypesMasters, default);
 
-            if (!canCreate)
+            if (!canPerformAction)
+            {
                 return Forbid();
+            }
 
             if (leaveTypeDto == null)
                 return BadRequest(new { message = "Leave type data cannot be null" });
@@ -134,11 +142,13 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Update(int id, [FromBody] LeaveTypeDto leaveTypeDto)
         {
+            int userId = _user.UserIdInt();
+            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.GlobalMasters.ManageLeaveTypesMasters, default);
 
-            var canUpdate = _user.Roles.Contains("Super Admin");
-
-            if (!canUpdate)
+            if (!canPerformAction)
+            {
                 return Forbid();
+            }
 
             if (leaveTypeDto == null)
                 return BadRequest(new { message = "Leave type data cannot be null" });
@@ -176,15 +186,17 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Delete(int id)
         {
-            var canDelete = _user.Roles.Contains("Super Admin");
-            if (!canDelete)
+            int userId = _user.UserIdInt();
+            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.GlobalMasters.ManageLeaveTypesMasters, default);
+
+            if (!canPerformAction)
+            {
                 return Forbid();
+            }
 
             var leaveType = await _service.GetLeaveTypeAsync(id);
             if (leaveType == null)
                 return NotFound(new { message = $"Leave type with ID {id} not found" });
-
-            var userId = _user.UserIdInt();
 
             await _service.DeleteLeaveTypeAsync(id, userId);
 
