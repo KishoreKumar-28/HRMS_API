@@ -89,6 +89,7 @@ namespace HRMS_Application.Services.Notifications
                 Action = action.Trim(),
                 EntityId = entityId.Trim(),
                 IsRead = false,
+                IsActive = true,
                 CreatedAt = DateTime.UtcNow
             };
 
