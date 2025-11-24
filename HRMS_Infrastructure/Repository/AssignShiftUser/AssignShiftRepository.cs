@@ -105,6 +105,13 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
                 .Select(s => s.ShiftName)
                 .FirstOrDefaultAsync(cancellationToken);
         }
+        public async Task<string?> GetShiftCodeAsync(int shiftId, CancellationToken cancellationToken = default)
+        {
+            return await _context.Shifts
+                .Where(s => s.ShiftId == shiftId)
+                .Select(s => s.ShiftCode)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
 
         public async Task<Dictionary<string, short>> GetShiftsByNamesAsync(
             List<string> shiftNames,
@@ -165,102 +172,133 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
 
         #region Query Operations
         public async Task<PagedResult<AssignShiftResponseDto>> GetAssignShiftsAsync(
-     int? assignShiftId,
-     string? searchTerm,
-     int? employeeId,
-     DateOnly? fromDate,
-     DateOnly? toDate,
-     int pageNumber,
-     int pageSize,
-     CancellationToken cancellationToken)
+      int? assignShiftId,
+      string? searchTerm,
+      List<int>? allowedEmployeeIds,
+      DateOnly start,
+      DateOnly end,
+      int pageNumber,
+      int pageSize,
+      CancellationToken cancellationToken = default)
         {
-            var query = _context.AssignShifts
-                .Include(x => x.User)
-                .Include(x => x.Shift)
-                .Where(x => x.IsActive);
+            // 1) base employees query (always include active users)
+            var employeesQuery = _context.Users
+                .Where(u => u.IsActive == true);
 
-            if (assignShiftId.HasValue)
-                query = query.Where(x => x.AssignShiftId == assignShiftId);
-
-            if (employeeId.HasValue)
-                query = query.Where(x => x.UserId == employeeId);
-
+            // search filter
             if (!string.IsNullOrWhiteSpace(searchTerm))
-                query = query.Where(x =>
-                    x.User.EmployeeCode.Contains(searchTerm) ||
-                    x.User.UserName.Contains(searchTerm));
+            {
+                string st = searchTerm.Trim();
+                employeesQuery = employeesQuery.Where(u =>
+                    u.EmployeeCode.Contains(st) ||
+                    u.UserName.Contains(st));
+            }
 
-            // Determine month date range
-            var start = fromDate ?? new DateOnly(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
-            var end = toDate ?? start.AddMonths(1).AddDays(-1);
+            // employee-level restriction (null => all employees)
+            if (allowedEmployeeIds != null && allowedEmployeeIds.Any())
+            {
+                employeesQuery = employeesQuery.Where(u => allowedEmployeeIds.Contains(u.UserId));
+            }
 
-            query = query.Where(x => x.ShiftDate >= start && x.ShiftDate <= end);
+            // total employees (for paging) — this is employee count, not shift count
+            var totalEmployees = await employeesQuery.CountAsync(cancellationToken);
 
-            var totalCount = await query.CountAsync(cancellationToken);
-
-            var rawData = await query
-                .OrderByDescending(x => x.ShiftDate)
+            // apply paging on employees (order by name)
+            var employeesPage = await employeesQuery
+                .OrderBy(u => u.UserName)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
+                .Select(u => new { u.UserId, u.EmployeeCode, u.UserName })
                 .ToListAsync(cancellationToken);
 
-            // Build ALL dates in the selected month
-            var allDates = Enumerable.Range(0, end.DayNumber - start.DayNumber + 1)
-                                     .Select(offset => start.AddDays(offset))
-                                     .ToList();
+            var employeeIdsPage = employeesPage.Select(e => e.UserId).ToList();
 
-            // GROUP BY EMPLOYEE
-            var result = rawData
-                .GroupBy(x => new { x.UserId, x.User.EmployeeCode, x.User.UserName })
-                .Select(g =>
+            // If no employees in this page, return empty result
+            if (!employeeIdsPage.Any())
+            {
+                return new PagedResult<AssignShiftResponseDto>(pageNumber, pageSize, totalEmployees, new List<AssignShiftResponseDto>());
+            }
+
+            // Fetch assign shifts for employees in page and in date range (and active)
+            var shiftsQuery = _context.AssignShifts
+                .Include(s => s.Shift)
+                .Where(s => s.IsActive
+                            && s.ShiftDate >= start
+                            && s.ShiftDate <= end
+                            && employeeIdsPage.Contains(s.UserId));
+
+            if (assignShiftId.HasValue)
+            {
+                shiftsQuery = shiftsQuery.Where(s => s.AssignShiftId == assignShiftId.Value);
+            }
+
+            var shiftsList = await shiftsQuery.ToListAsync(cancellationToken);
+
+            // Build all dates list inclusive
+            var allDates = new List<DateOnly>();
+            for (var d = start; d <= end; d = d.AddDays(1))
+                allDates.Add(d);
+
+            // Group shifts by employee id for quick lookup
+            var shiftsByUser = shiftsList.GroupBy(s => s.UserId)
+                                         .ToDictionary(g => g.Key, g => g.ToList());
+
+            // Build response per employee (ensuring employees with zero shifts get "No Shift Assigned" days)
+            var resultList = new List<AssignShiftResponseDto>(employeeIdsPage.Count);
+
+            foreach (var emp in employeesPage)
+            {
+                var assignedShiftsForUser = shiftsByUser.ContainsKey(emp.UserId) ? shiftsByUser[emp.UserId] : new List<AssignShift>();
+
+                // Map assigned shifts to dictionary keyed by ShiftDate
+                var assignedDict = assignedShiftsForUser
+                    .GroupBy(s => s.ShiftDate)
+                    .ToDictionary(
+                        g => g.Key,
+                        g => g.OrderByDescending(x => x.AssignShiftId).First() // if multiple same date, pick latest (policy)
+                    );
+
+                var assignedDetails = new Dictionary<DateOnly, AssignShiftDetailsDto>();
+                foreach (var kv in assignedDict)
                 {
-                    // Dictionary of ASSIGNED shifts
-                    var assigned = g.ToDictionary(
-                        s => s.ShiftDate,
-                        s => new AssignShiftDetailsDto
-                        {
-                            ShiftDate = s.ShiftDate,
-                            ShiftId = s.ShiftId,
-                            ShiftName = s.Shift.ShiftName,
-                            ShiftStart = ConvertDecimalToTime(s.Shift.StartTime),
-                            ShiftEnd = ConvertDecimalToTime(s.Shift.EndTime)
-                        });
-
-                    // Final list containing ALL DAYS
-                    var fullShiftList = allDates
-                        .Select(d =>
-                            assigned.ContainsKey(d)
-                                ? assigned[d]
-                                : new AssignShiftDetailsDto
-                                {
-                                    ShiftDate = d,
-                                    ShiftId = 0,
-                                    ShiftName = "No Shift Assigned",
-                                    ShiftStart = null,
-                                    ShiftEnd = null
-                                })
-                        .OrderBy(x => x.ShiftDate)
-                        .ToList();
-
-                    return new AssignShiftResponseDto
+                    var s = kv.Value;
+                    assignedDetails[kv.Key] = new AssignShiftDetailsDto
                     {
-                        EmployeeId = g.Key.UserId,
-                        EmployeeCode = g.Key.EmployeeCode ?? "",
-                        EmployeeName = g.Key.UserName ?? "",
-                        Shifts = fullShiftList
+                        ShiftDate = s.ShiftDate,
+                        ShiftId = s.ShiftId,
+                        ShiftName = s.Shift?.ShiftName ?? "",
+                        ShiftStart = s.Shift != null ? ConvertDecimalToTime(s.Shift.StartTime) : null,
+                        ShiftEnd = s.Shift != null ? ConvertDecimalToTime(s.Shift.EndTime) : null
                     };
-                })
-                .ToList();
+                }
 
-            // Return paged result
-            return new PagedResult<AssignShiftResponseDto>(
-                pageNumber,
-                pageSize,
-                totalCount,
-                result.AsReadOnly()
-            );
+                // Build full list for month
+                var fullShiftList = allDates
+                    .Select(d => assignedDetails.ContainsKey(d)
+                        ? assignedDetails[d]
+                        : new AssignShiftDetailsDto
+                        {
+                            ShiftDate = d,
+                            ShiftId = 0,
+                            ShiftName = "No Shift Assigned",
+                            ShiftStart = null,
+                            ShiftEnd = null
+                        })
+                    .OrderBy(x => x.ShiftDate)
+                    .ToList();
+
+                resultList.Add(new AssignShiftResponseDto
+                {
+                    EmployeeId = emp.UserId,
+                    EmployeeCode = emp.EmployeeCode ?? "",
+                    EmployeeName = emp.UserName ?? "",
+                    Shifts = fullShiftList,
+                    AssignedShiftCount = assignedDetails.Count
+                });
+            }
+
+            return new PagedResult<AssignShiftResponseDto>(pageNumber, pageSize, totalEmployees, resultList);
         }
-
 
 
         private static TimeOnly ConvertDecimalToTime(decimal value)

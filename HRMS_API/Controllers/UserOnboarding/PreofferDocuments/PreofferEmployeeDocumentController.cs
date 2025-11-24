@@ -100,13 +100,12 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             if (dtos == null || dtos.Count == 0)
                 return BadRequest("No employee documents provided.");
 
-            foreach (var dto in dtos)
-            {
-                await _preofferEmployeeDocumentService.CreatePreofferEmployeeDocumentAsync(dto, ct);
-            }
-
-            return StatusCode(StatusCodes.Status201Created,
-                "Pre-offer employee documents created successfully.");
+            bool result = await _preofferEmployeeDocumentService.CreatePreofferEmployeeDocumentBulkAsync(dtos, ct);
+            return result
+               ? StatusCode(StatusCodes.Status201Created,
+                "Pre-offer employee documents created successfully.")
+               : StatusCode(StatusCodes.Status500InternalServerError, "Failed to create Pre-offer employee document.");
+           
         }
         /// <summary>
         /// Updates an existing pre-offer employee document.
@@ -154,12 +153,11 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         {
             if (dtos == null || dtos.Count == 0)
                 return BadRequest("No employee documents provided.");
-            foreach (var dto in dtos)
-            {
-                var result = await _preofferEmployeeDocumentService.UpdatePreofferEmployeeDocumentAsync(dto, ct);
-            }
-            return Ok("Pre-offer employee document updated successfully.");
-
+           
+            bool result = await _preofferEmployeeDocumentService.UpadatePreofferEmployeeDocumentBulkAsync(dtos, ct);
+            return result
+              ? Ok("Pre-offer employee document updated successfully.")
+              : StatusCode(StatusCodes.Status500InternalServerError, "Failed to create Pre-offer employee document.");
         }
 
         /// <summary>
@@ -211,11 +209,12 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// Retrieves all pre-offer employee documents for a specific user.
         /// </summary>
         /// <param name="userId">The unique identifier of the user whose pre-offer documents are to be retrieved.</param>
+        /// <param name="type">The type of documents to filter by (optional).</param>
         /// <param name="ct">The cancellation token.</param>
         /// <returns>An <see cref="IActionResult"/> containing the list of pre-offer employee documents for the specified user.</returns>
 
-        [HttpGet("get-by-user/{userId:int}")]
-        public async Task<IActionResult> GetByEmployeeAsync(int userId, CancellationToken ct)
+        [HttpGet("get-by-user/{userId:int}/{type?}")]
+        public async Task<IActionResult> GetByEmployeeAsync(int userId, string? type, CancellationToken ct)
         {
             var loggedUserId = _user.UserIdInt();
             if (loggedUserId <= 0)
@@ -224,7 +223,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             var loggedCompanyId = _user.CompanyId();
             var isSuperAdmin = await _permissionValidator.IsSuperAdmin(loggedUserId, ct);
             if (isSuperAdmin)
-                return await GetByEmployeeAsyncInternal(userId, ct);
+                return await GetByEmployeeAsyncInternal(userId, type, ct);
             else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct) ||
                 await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsView, ct))
             {
@@ -233,20 +232,20 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                     return NotFound($"User {userId} not found.");
                 if (targetUser.CompanyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view Pre-offer documents for your assigned company.");
-                return await GetByEmployeeAsyncInternal(userId, ct);
+                return await GetByEmployeeAsyncInternal(userId,type, ct);
             }
             else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsOwn, ct))
             {
                 if (userId != loggedUserId)
                     throw new ForbiddenException("You can only update your own pre-offer employee documents.");
-                return await GetByEmployeeAsyncInternal(loggedUserId, ct);
+                return await GetByEmployeeAsyncInternal(loggedUserId,type, ct);
 
             }
             throw new ForbiddenException("You do not have permission to view Pre-offer documents.");
         }
-        private async Task<IActionResult> GetByEmployeeAsyncInternal(int userId, CancellationToken ct)
+        private async Task<IActionResult> GetByEmployeeAsyncInternal(int userId,string? type,  CancellationToken ct)
         {
-            var result = await _preofferEmployeeDocumentService.GetPreofferEmployeeDocumentsWithMasterAsync(userId, ct);
+            var result = await _preofferEmployeeDocumentService.GetPreofferEmployeeDocumentsWithMasterAsync(userId, type, ct);
             if (result == null || !result.Any())
                 return NotFound("No Pre-offer company documents found for this company.");
             return Ok(result);
@@ -285,7 +284,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                 var dto = await _preofferEmployeeDocumentService.GetPreofferEmployeeDocumentByIdAsync(id, ct);
                 if (dto.UserId != loggedUserId)
                     throw new ForbiddenException("You can only update your own pre-offer employee documents.");
-                return await GetByEmployeeAsyncInternal(loggedUserId, ct);
+                return await GetPreofferEmployeeDocumentByIdInternal(id, ct);
 
             }
             throw new ForbiddenException("You do not have permission to view Pre-offer documents.");

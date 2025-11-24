@@ -52,6 +52,7 @@ namespace HRMS_Domain.Models.Request
         /// Total number of leave days requested.
         /// </summary>
         [Required(ErrorMessage = "Number of Days is required.")]
+        [HalfOrWholeDecimal]
         [Range(0.5, 365, ErrorMessage = "Number of Days must be between {1} and {2}.")]
         public decimal NumberOfDays { get; set; }
 

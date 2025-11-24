@@ -29,6 +29,7 @@ namespace HRMS_Infrastructure.Repository.Masters
   
         public IQueryable<DocumentType> GetDocumentTypesQueryable(
             string? searchText = null,
+            string? type = null,
             int? masterId = null,
             bool? isActive = true,
             string? sortOrder = "asc",
@@ -50,6 +51,14 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (!string.IsNullOrWhiteSpace(searchText))
                 query = query.Where(d => d.DocumentTypeName.ToLower().Contains(searchText.ToLower()));
 
+            if (!string.IsNullOrWhiteSpace(type))
+            {
+                var normalizedType = type.Trim().ToUpper();
+
+                query = query.Where(d =>
+                    d.DocumentTypeMaster.Type != null &&
+                    d.DocumentTypeMaster.Type.ToUpper() == normalizedType);
+            }
             query = sortOrder?.ToLower() == "desc"
                 ? query.OrderByDescending(d => d.DocumentTypeName)
                 : query.OrderBy(d => d.DocumentTypeName);
@@ -60,11 +69,12 @@ namespace HRMS_Infrastructure.Repository.Masters
         
         public async Task<IEnumerable<DocumentTypeLoadDto>> GetAllDocumentTypesAsync(
             int? masterId = null,
+            string? type = null,
             bool? isActive = true,
             string? sortOrder = "asc",
             CancellationToken ct = default)
         {
-            var query = GetDocumentTypesQueryable(null, masterId, isActive, sortOrder, ct);
+            var query = GetDocumentTypesQueryable(null,type, masterId, isActive, sortOrder, ct);
 
             return await query
                 .Select(d => new DocumentTypeLoadDto

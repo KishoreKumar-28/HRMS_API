@@ -16,15 +16,16 @@ namespace HRMS_Application.Interfaces.AssignShiftUser
         /// <summary>
         /// Retrieves assigned shifts with optional filtering and pagination.
         /// </summary>
-        Task<PagedResult<AssignShiftResponseDto>> GetAssignShifts(
-       int? assignShiftId = null,
-       string? searchTerm = null,
-       int? employeeId = null,
-       DateOnly? fromDate = null,
-       DateOnly? toDate = null,
-       int pageNumber = 1,
-       int pageSize = 10,
-       CancellationToken cancellationToken = default);
+        Task<PagedResult<AssignShiftResponseDto>> GetAssignShiftsAsync(
+     int? assignShiftId,
+     string? searchTerm,
+     List<int>? allowedEmployeeIds,
+     DateOnly? fromDate,
+     DateOnly? toDate,
+     int pageNumber,
+     int pageSize,
+     CancellationToken cancellationToken = default);
+
 
         /// <summary>
         /// Updates existing shift assignments for specified users and date range.

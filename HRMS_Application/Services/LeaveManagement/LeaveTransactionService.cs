@@ -132,6 +132,8 @@ namespace HRMS_Application.Services.LeaveManagement
         public async Task<LeaveTransactionDto> GetLeaveTransactionByIdAsync(long id)
         {
             var leaveTransaction = await _repository.GetLeaveTransactionByIdAsync(id);
+            if (leaveTransaction.LeaveTransactionId <= 0)
+                throw new KeyNotFoundException("Leave transaction not found.");
 
             leaveTransaction.IsRead = true;
             await _repository.UpdateLeaveTransactionAsync(leaveTransaction);

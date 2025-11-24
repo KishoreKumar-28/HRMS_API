@@ -19,5 +19,7 @@ namespace HRMS_Application.Interfaces.Masters
   int? pageNo = null,
    int? pageSize = null,
    CancellationToken ct = default);
+        Task<bool> ExistsPrefixAsync(string prefix, CancellationToken ct = default);
     }
+
 }

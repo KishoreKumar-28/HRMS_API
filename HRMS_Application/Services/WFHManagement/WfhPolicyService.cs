@@ -38,8 +38,8 @@ namespace HRMS_Application.Services.WFHManagement
                 throw new KeyNotFoundException("The specified company does not exist.");
 
             // Validate employee grade exists
-            var gradeIdInt = (int)wfhPolicyDto.GradeId;
-            var existingGrade = await _employeeGradeService.GetEmployeeGradeAsync(gradeIdInt);
+            var gradeId = wfhPolicyDto.GradeId;
+            var existingGrade = await _employeeGradeService.GetEmployeeGradeAsync(gradeId);
             if (existingGrade == null)
                 throw new KeyNotFoundException("The specified employee grade does not exist.");
 
@@ -60,7 +60,7 @@ namespace HRMS_Application.Services.WFHManagement
                 throw new ArgumentException("EffectiveTo cannot be in the past.", nameof(wfhPolicyDto.EffectiveTo));
 
             // Fetch existing policies for same company & grade to validate overlaps and duplicates
-            var existingPolicies = await _repository.GetWfhPolicyAsync(wfhPolicyDto.CompanyId, (int?)gradeIdInt);
+            var existingPolicies = await _repository.GetWfhPolicyAsync(wfhPolicyDto.CompanyId, gradeId);
 
             // Check duplicate policy name within same company
             if (existingPolicies.Any(p => string.Equals(p.WfhPolicyName, wfhPolicyDto.WfhPolicyName, StringComparison.OrdinalIgnoreCase)))
@@ -130,7 +130,7 @@ namespace HRMS_Application.Services.WFHManagement
         }
 
         /// <inheritdoc />
-        public async Task<IEnumerable<WfhPolicyDto>> GetWfhPolicyAsync(Guid? companyId = null, int? employeeGradeId = null)
+        public async Task<IEnumerable<WfhPolicyDto>> GetWfhPolicyAsync(Guid? companyId = null, long? employeeGradeId = null)
         {
             var wfhPolicies = await _repository.GetWfhPolicyAsync(companyId, employeeGradeId);
             return wfhPolicies;
@@ -160,8 +160,8 @@ namespace HRMS_Application.Services.WFHManagement
                 throw new KeyNotFoundException("The specified company does not exist.");
 
             // Validate employee grade exists
-            var gradeIdInt = (int)wfhPolicyDto.GradeId;
-            var existingGrade = await _employeeGradeService.GetEmployeeGradeAsync(gradeIdInt);
+            var gradeId = wfhPolicyDto.GradeId;
+            var existingGrade = await _employeeGradeService.GetEmployeeGradeAsync(gradeId);
             if (existingGrade == null)
                 throw new KeyNotFoundException("The specified employee grade does not exist.");
 
@@ -178,7 +178,7 @@ namespace HRMS_Application.Services.WFHManagement
                 throw new ArgumentException("EffectiveTo cannot be in the past.", nameof(wfhPolicyDto.EffectiveTo));
 
             // Fetch existing policies for same company & grade to validate overlaps and duplicates. Exclude current policy.
-            var existingPolicies = (await _repository.GetWfhPolicyAsync(wfhPolicyDto.CompanyId, (int?)gradeIdInt))
+            var existingPolicies = (await _repository.GetWfhPolicyAsync(wfhPolicyDto.CompanyId, gradeId))
                                     .Where(p => p.WfhPolicyId != wfhPolicyDto.WfhPolicyId)
                                     .ToList();
 

@@ -214,8 +214,8 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// Retrieves all Pre-offer Company Documents with master and type details.
         /// Accessible by all roles for onboarding display and reporting.
         /// </summary>
-        [HttpGet("get-by-company-with-master/{companyId:guid}")]
-        public async Task<IActionResult> GetByCompanyWithMasterAsync(Guid companyId, CancellationToken ct)
+        [HttpGet("get-by-company-with-master/{companyId:guid}/{type?}")]
+        public async Task<IActionResult> GetByCompanyWithMasterAsync(Guid companyId,string? type, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
@@ -225,20 +225,20 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             var loggedCompanyId = _user.CompanyId();
             var isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, ct);
             if (isSuperAdmin)
-                return await GetByCompanyWithMasterAsyncInternal(companyId, ct);
+                return await GetByCompanyWithMasterAsyncInternal(companyId,type, ct);
             else if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct) ||
                 await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsView, ct))
             {
                 if (companyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view Pre-offer documents for your assigned company.");
-                return await GetByCompanyWithMasterAsyncInternal(companyId, ct);
+                return await GetByCompanyWithMasterAsyncInternal(companyId,type, ct);
             }
             throw new ForbiddenException("You do not have permission to view Pre-offer documents.");
         }
 
-        private async Task<IActionResult> GetByCompanyWithMasterAsyncInternal(Guid companyId, CancellationToken ct)
+        private async Task<IActionResult> GetByCompanyWithMasterAsyncInternal(Guid companyId,string? type, CancellationToken ct)
         {
-            var result = await _preofferCompanyDocumentService.GetPreofferCompanyDocumentsWithMasterAsync(companyId, ct);
+            var result = await _preofferCompanyDocumentService.GetPreofferCompanyDocumentsWithMasterAsync(companyId, type, ct);
             //if (result == null || !result.Any())
             //    return NotFound("No Pre-offer company documents with master details found.");
             return Ok(result);
