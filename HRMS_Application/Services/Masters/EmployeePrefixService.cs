@@ -39,10 +39,10 @@ namespace HRMS_Application.Services.Masters
                 throw new ArgumentException("Prefix is required.", nameof(dto.Prefix));
             var existPrefixVal = await _prefixRepo.ExistsPrefixAsync(dto.Prefix, ct);
             if (existPrefixVal)
-                throw new ArgumentException($"Prefix '{dto.Prefix}' already exists.");
+                throw new ArgumentException($"This prefix name '{dto.Prefix}' already exists. Please enter a unique prefix name.");
             var existPrefix = await _prefixRepo.GetPrefixesAsync(dto.CompanyId, dto.EmpTypeId,true);
             if (existPrefix.Any())
-                throw new ArgumentException($"Prefix already exists for the given CompanyId and EmpTypeId.");
+                throw new ArgumentException($"Prefix name already exists for this company and employee type.");
             int logUserId = _currentUser.UserIdInt();
 
             var entity = new EmployeePrefixMaster
@@ -87,7 +87,7 @@ namespace HRMS_Application.Services.Masters
                 throw new ArgumentException("Prefix is required.", nameof(dto.Prefix));
             var existPrefixVal = await _prefixRepo.ExcludePrefixExistAsync(dto.Prefix,dto.PrefixId,ct);
             if (existPrefixVal)
-                throw new ArgumentException($"Prefix '{dto.Prefix}' already exists.");
+                throw new ArgumentException($"This prefix name '{dto.Prefix}' already exists. Please enter a unique prefix name.");
             // Get current entity
             var entity = await _prefixRepo.GetPrefixByIdAsync(dto.PrefixId, ct);
             if (entity == null) throw new KeyNotFoundException($"PrefixId {dto.PrefixId} not found.");
@@ -274,6 +274,11 @@ namespace HRMS_Application.Services.Masters
                 PageNo = pageNo,
                 PageSize = pageSize
             };
+        }
+
+        public async Task<bool> ExistsPrefixAsync(string prefix, CancellationToken ct = default)
+        {
+            return await _prefixRepo.ExistsPrefixAsync(prefix, ct);
         }
 
         #endregion

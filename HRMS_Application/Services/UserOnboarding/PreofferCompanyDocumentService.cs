@@ -366,12 +366,12 @@ namespace HRMS_Application.Services.UserOnboarding
         #endregion
 
         #region Get by Company with Master Details
-        public async Task<IEnumerable<PreofferCompanyDocGetDto>> GetPreofferCompanyDocumentsWithMasterAsync(Guid companyId, CancellationToken ct)
+        public async Task<IEnumerable<PreofferCompanyDocGetDto>> GetPreofferCompanyDocumentsWithMasterAsync(Guid companyId,string? type, CancellationToken ct)
         {
             if (companyId == Guid.Empty)
                 throw new ArgumentException("CompanyId is required.");
             List<PreofferCompanyDocGetDto> preofferCompanyDocGetDtos = new List<PreofferCompanyDocGetDto>();
-            var docMasterIds = _documentTypeMasterRepo.GetDocumentTypeMastersIdQueryable(null, ct);
+            var docMasterIds = _documentTypeMasterRepo.GetDocumentTypeMastersIdQueryable(null, type, ct);
             var items = await docMasterIds.ToListAsync(ct);
             if (items == null || items.Count == 0)
             {

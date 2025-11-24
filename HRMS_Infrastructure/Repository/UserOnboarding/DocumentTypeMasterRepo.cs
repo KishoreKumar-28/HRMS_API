@@ -26,6 +26,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
         }
         public IQueryable<DocumentTypeMaster> GetDocumentTypeMastersIdQueryable(
             int? id = null,
+            string? type = null,
             CancellationToken ct = default)
         {
             var query = _context.DocumentTypeMasters
@@ -36,12 +37,21 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
 
             if (id.HasValue)
                 query = query.Where(d => d.DocumentTypeMasterId == id);
+           
+            if (!string.IsNullOrWhiteSpace(type))
+            {
+                var normalizedType = type.Trim().ToUpper();
 
+                query = query.Where(d =>
+                    d.Type != null &&
+                    d.Type.ToUpper() == normalizedType);
+            }
             return query;
         }
 
         public IQueryable<DocumentTypeMaster> GetDocumentTypeMastersQueryable(
             string? searchText = null,
+            string? type = null,
             bool? isActive = true,
             string? sortOrder = "asc",
             CancellationToken ct = default)
@@ -57,6 +67,44 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
 
             if (!string.IsNullOrWhiteSpace(searchText))
                 query = query.Where(d => d.DocumentTypeMasterName.ToLower().Contains(searchText.ToLower()));
+            if (!string.IsNullOrWhiteSpace(type))
+            {
+                var normalizedType = type.Trim().ToUpper();
+
+                query = query.Where(d =>
+                    d.Type != null &&
+                    d.Type.ToUpper() == normalizedType);
+            }
+            query = sortOrder?.ToLower() == "desc"
+                ? query.OrderByDescending(d => d.DocumentTypeMasterName)
+                : query.OrderBy(d => d.DocumentTypeMasterName);
+
+            return query;
+        }
+        public IQueryable<DocumentTypeMaster> GetDocumentTypeMastersTypeQueryable(
+            string? type = null,
+            bool? isActive = true,
+            string? sortOrder = "asc",
+            CancellationToken ct = default)
+        {
+            var query = _context.DocumentTypeMasters
+                .AsNoTracking()
+                .Include(d => d.CreatedByNavigation)
+                .Include(d => d.EditedByNavigation)
+                .AsQueryable();
+
+            if (isActive.HasValue)
+                query = query.Where(d => d.IsActive == isActive.Value);
+
+            if (!string.IsNullOrWhiteSpace(type))
+            {
+                var normalizedType = type.Trim().ToUpper();
+
+                query = query.Where(d =>
+                    d.Type != null &&
+                    d.Type.ToUpper() == normalizedType);
+            }
+
 
             query = sortOrder?.ToLower() == "desc"
                 ? query.OrderByDescending(d => d.DocumentTypeMasterName)
@@ -66,12 +114,12 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
         }
 
 
-        public async Task<IEnumerable<DocumentTypeMasterLoadDto>> GetAllDocumentTypeMastersAsync(
+        public async Task<IEnumerable<DocumentTypeMasterLoadDto>> GetAllDocumentTypeMastersAsync(string? type = null,
             bool? isActive = true,
             string? sortOrder = "asc",
             CancellationToken ct = default)
         {
-            var query = GetDocumentTypeMastersQueryable(null, isActive, sortOrder, ct);
+            var query = GetDocumentTypeMastersQueryable(null,type, isActive, sortOrder, ct);
 
             return await query.Select(d => new DocumentTypeMasterLoadDto
             {

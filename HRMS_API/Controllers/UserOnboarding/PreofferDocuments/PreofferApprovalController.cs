@@ -54,13 +54,17 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// <summary>
         /// Retrieves the list of pre-offer approval documents for a specified company.
         /// </summary>
-        /// <param name="companyId">The unique identifier of the company.</param>
+        /// <param name="pageNo">The page number for pagination (optional, default is 1).</param>
+        /// <param name="pageSize">The number of items per page for pagination (optional, default is 10).</param>
+        /// <param name="sortOrder">The sort order, either "asc" for ascending or "desc" for descending (optional, default is "asc").</param>
         /// <param name="ct">A cancellation token to cancel the operation.</param>
         /// <returns>
         /// An <see cref="IActionResult"/> containing the list of pre-offer approval documents if found; otherwise, a suitable error response.
         /// </returns>
-        [HttpGet("get-by-companyId/{companyId:Guid}")]
-        public async Task<IActionResult> GetPreofferApprovalsByCompanyIdAsync(Guid companyId, CancellationToken ct)
+        [HttpGet("get-by-companyId")]
+        public async Task<IActionResult> GetPreofferApprovalsByCompanyIdAsync(int? pageNo = 1,
+            int? pageSize = 10,
+            string? sortOrder = "asc", CancellationToken ct=default)
         {
             var loggedUserId = _user.UserIdInt();
             var loggedCompanyId = _user.CompanyId();
@@ -68,23 +72,26 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             if (loggedUserId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            var isSuperAdmin = await _permissionValidator.IsSuperAdmin(loggedUserId, ct);
-            if (isSuperAdmin)
-                return await GetPreofferApprovalsByCompanyIdListAsync(companyId, ct);
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            if(loggedCompanyId == Guid.Empty)
+                return BadRequest("Invalid company information in token.");
+            //var isSuperAdmin = await _permissionValidator.IsSuperAdmin(loggedUserId, ct);
+            //if (isSuperAdmin)
+            //    return await GetPreofferApprovalsByCompanyIdListAsync(loggedCompanyId, ct);
+            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
             {
-                if (companyId != loggedCompanyId)
-                    throw new ForbiddenException("You can only view Pre-offer approvals for your assigned company.");
-                return await GetPreofferApprovalsByCompanyIdListAsync(companyId, ct);
+                
+                return await GetPreofferApprovalsByCompanyIdListAsync(loggedCompanyId,pageNo,pageSize,sortOrder, ct);
             }
             throw new ForbiddenException("You do not have permission to view Pre-offer approval documents.");
         }
 
         private async Task<IActionResult> GetPreofferApprovalsByCompanyIdListAsync(
-    Guid companyId,
+    Guid companyId, int? pageNo = 1,
+            int? pageSize = 10,
+            string? sortOrder = "asc",
     CancellationToken ct = default)
         {
-            var result = await _preofferApproval.GetPreofferApprovalsAllUsersListAsync(companyId, ct);
+            var result = await _preofferApproval.GetPreofferApprovalsAllUsersListAsync(companyId,pageNo,pageSize,sortOrder, ct);
             return Ok(result);
         }
         /// <summary>
@@ -137,37 +144,53 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                 return NotFound("No Pre-offer approval documents found for this company.");
             return Ok(result);
         }
+        /// <summary>
+        /// Retrieves the list of pre-offer approval documents for a specified user.
+        /// </summary>
+        /// <param name="userId">The unique identifier of the user whose pre-offer approvals are requested.</param>
+        /// <param name="type">The type of pre-offer approval documents to retrieve.</param>
+        /// <param name="ct">A cancellation token to cancel the operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> containing the list of pre-offer approval documents for the specified user.
+        /// Returns <see cref="UnauthorizedObjectResult"/> when the current token does not contain valid user information.
+        /// Returns <see cref="NotFoundObjectResult"/> when the specified user does not exist.
+        /// Throws <see cref="SendGrid.Helpers.Errors.Model.ForbiddenException"/> when the caller lacks permission to view the resource.
+        /// </returns>
+        /// <remarks>
+        /// Secured endpoint. Route: <c>GET api/preoffer-approval/get-by-userid/{userId}</c>.
+        /// Super admins can retrieve any user's pre-offer approvals. Users with the onboarding document manage permission
+        /// can retrieve approvals only for users in their assigned company.
+        /// </remarks>
+        [HttpGet("get-by-userid")]
+    public async Task<IActionResult> GetPreofferApprovalsByUserIdAsync(int userId,string type, CancellationToken ct)
+    {
+        var loggedUserId = _user.UserIdInt();
+        var loggedCompanyId = _user.CompanyId();
 
-        [HttpGet("get-by-userid/{userId:int}")]
-        public async Task<IActionResult> GetPreofferApprovalsByUserIdAsync(int userId, CancellationToken ct)
+        if (loggedUserId <= 0)
+            return Unauthorized("Invalid user information in token.");
+
+        var isSuperAdmin = await _permissionValidator.IsSuperAdmin(loggedUserId, ct);
+        if (isSuperAdmin)
+            return await GetPreofferApprovalsByUserIdListAsync(userId,type, ct);
+        else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
         {
-            var loggedUserId = _user.UserIdInt();
-            var loggedCompanyId = _user.CompanyId();
-
-            if (loggedUserId <= 0)
-                return Unauthorized("Invalid user information in token.");
-
-            var isSuperAdmin = await _permissionValidator.IsSuperAdmin(loggedUserId, ct);
-            if (isSuperAdmin)
-                return await GetPreofferApprovalsByUserIdListAsync(userId, ct);
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
-            {
-                var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
-                if (targetUser == null)
-                    return NotFound("The specified user does not exist.");
-                if (targetUser.CompanyId != loggedCompanyId)
-                    throw new ForbiddenException("You can only view Pre-offer approvals for your assigned company.");
-                return await GetPreofferApprovalsByUserIdListAsync(userId, ct);
-            }
-            throw new ForbiddenException("You do not have permission to view Pre-offer approval documents.");
+            var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+            if (targetUser == null)
+                return NotFound("The specified user does not exist.");
+            if (targetUser.CompanyId != loggedCompanyId)
+                throw new ForbiddenException("You can only view Pre-offer approvals for your assigned company.");
+            return await GetPreofferApprovalsByUserIdListAsync(userId, type, ct);
         }
-        private async Task<IActionResult> GetPreofferApprovalsByUserIdListAsync(
-int userId,
+        throw new ForbiddenException("You do not have permission to view Pre-offer approval documents.");
+    }
+    private async Task<IActionResult> GetPreofferApprovalsByUserIdListAsync(
+int userId,string type,
 CancellationToken ct = default)
-        {
-            var result = await _preofferApproval.GetPreofferApprovalUserAsync(userId, ct);
-            return Ok(result);
-        }
+    {
+        var result = await _preofferApproval.GetPreofferApprovalUserAsync(userId,type, ct);
+        return Ok(result);
+    }
 
     }
 }
