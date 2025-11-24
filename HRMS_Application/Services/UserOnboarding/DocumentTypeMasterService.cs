@@ -39,18 +39,22 @@ namespace HRMS_Application.Services.Masters
 
             if (string.IsNullOrWhiteSpace(dto.DocumentTypeMasterName))
                 throw new ArgumentException("DocumentTypeMasterName is required.", nameof(dto.DocumentTypeMasterName));
+
+            if (string.IsNullOrWhiteSpace(dto.Type))
+                throw new ArgumentException("Type is required.", nameof(dto.Type));
         }
         #endregion
 
         public async Task<PagedResult<DocumentTypeMasterLoadDto>> GetDocumentTypeMasterListPagedAsync(
             string? searchText,
+            string? type,
             bool? isActive,
             int? pageNo = null,
             int? pageSize = null,
             string? sortOrder = "asc",
             CancellationToken ct = default)
         {
-            var query = _documentTypeMasterRepo.GetDocumentTypeMastersQueryable(searchText, isActive, sortOrder, ct);
+            var query = _documentTypeMasterRepo.GetDocumentTypeMastersQueryable(searchText, type, isActive, sortOrder, ct);
 
             var totalCount = await query.CountAsync(ct);
             List<DocumentTypeMaster> items;
@@ -85,6 +89,7 @@ namespace HRMS_Application.Services.Masters
             {
                 DocumentTypeMasterId = p.DocumentTypeMasterId,
                 DocumentTypeMasterName = p.DocumentTypeMasterName,
+                Type = p.Type,
                 IsActive = p.IsActive,
                 CreatedAt = p.CreatedAt,
                 EditedAt = p.EditedAt,
@@ -118,7 +123,7 @@ namespace HRMS_Application.Services.Masters
             var normalizedName = dto.DocumentTypeMasterName?.Trim();
             if (string.IsNullOrWhiteSpace(normalizedName))
                 throw new ArgumentException("DocumentTypeMasterName cannot be empty.");
-
+     
             var existing = await _documentTypeMasterRepo
     .GetByNameAsync(normalizedName, ct);
 
@@ -128,6 +133,7 @@ namespace HRMS_Application.Services.Masters
             var entity = new DocumentTypeMaster
             {
                 DocumentTypeMasterName = normalizedName,
+                Type= dto.Type?.Trim(),
                 CreatedBy = _currentUser.UserIdInt(),
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
@@ -160,8 +166,6 @@ namespace HRMS_Application.Services.Masters
             if (dto.DocumentTypeMasterId <= 0)
                 throw new ArgumentException("DocumentTypeMasterId is required.", nameof(dto.DocumentTypeMasterId));
 
-
-
             var entity = await _documentTypeMasterRepo.GetDocumentTypeMasterByIdAsync(dto.DocumentTypeMasterId, ct)
                          ?? throw new KeyNotFoundException($"DocumentTypeMaster ID {dto.DocumentTypeMasterId} not found.");
 
@@ -176,6 +180,7 @@ namespace HRMS_Application.Services.Masters
                 throw new InvalidOperationException($"Another active Document Type Master with name '{normalizedName}' already exists.");
 
             entity.DocumentTypeMasterName = normalizedName;
+            entity.Type = dto.Type?.Trim();
             entity.EditedBy = _currentUser.UserIdInt();
             entity.EditedAt = DateTime.UtcNow;
             entity.IsActive = true;
@@ -241,19 +246,20 @@ namespace HRMS_Application.Services.Masters
             return new DocumentTypeMasterCreateDto
             {
                 DocumentTypeMasterName = entity.DocumentTypeMasterName,
-
+                Type=entity.Type
             };
         }
 
 
         public async Task<IEnumerable<DocumentTypeMasterLoadDto>> GetDocumentTypeMasterListAsync(
     string? searchText,
+    string? type,
     bool? isActive,
     string? sortOrder = "asc",
     CancellationToken ct = default)
         {
             // 1️⃣ Base query with filters
-            var query = _documentTypeMasterRepo.GetDocumentTypeMastersQueryable(searchText, isActive, sortOrder, ct);
+            var query = _documentTypeMasterRepo.GetDocumentTypeMastersQueryable(searchText,type, isActive, sortOrder, ct);
 
             // 2️⃣ Retrieve all items
             var items = await query.ToListAsync(ct);
@@ -279,6 +285,7 @@ namespace HRMS_Application.Services.Masters
             {
                 DocumentTypeMasterId = p.DocumentTypeMasterId,
                 DocumentTypeMasterName = p.DocumentTypeMasterName,
+                Type = p.Type,
                 IsActive = p.IsActive,
                 CreatedAt = p.CreatedAt,
                 EditedAt = p.EditedAt,
@@ -295,10 +302,10 @@ namespace HRMS_Application.Services.Masters
             return result;
         }
 
-        public async Task<List<DocumentTypeMasterGetDto>> GetDocumentTypeMasterListAllAsync(int? id = null, CancellationToken ct = default)
+        public async Task<List<DocumentTypeMasterGetDto>> GetDocumentTypeMasterListAllAsync(int? id = null,string? type=null, CancellationToken ct = default)
         {
             List<DocumentTypeMasterGetDto> documentTypeMasterGetDtos = new List<DocumentTypeMasterGetDto>();
-            var docMasterIds = _documentTypeMasterRepo.GetDocumentTypeMastersIdQueryable(id, ct);
+            var docMasterIds = _documentTypeMasterRepo.GetDocumentTypeMastersIdQueryable(id, type, ct);
             var items = await docMasterIds.ToListAsync(ct);
             if (items == null || items.Count == 0)
             {
@@ -310,9 +317,10 @@ namespace HRMS_Application.Services.Masters
                 {
                     DocumentTypeMasterId = item.DocumentTypeMasterId,
                     DocumentTypeMasterName = item.DocumentTypeMasterName,
+                    Type= item.Type,
                     DocumentTypes = new List<DocumentTypeGetDto>()
                 };
-                var docItems = await _documentType.GetAllDocumentTypesAsync(item.DocumentTypeMasterId, true, "asc", ct);
+                var docItems = await _documentType.GetAllDocumentTypesAsync(item.DocumentTypeMasterId, type, true, "asc", ct);
                 documentTypeMasterGetDto.DocumentTypes = docItems
     .Select(d => new DocumentTypeGetDto
     {

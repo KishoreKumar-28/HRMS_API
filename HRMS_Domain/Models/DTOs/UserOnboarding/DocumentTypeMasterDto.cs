@@ -9,19 +9,21 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
     public class DocumentTypeMasterCreateDto
     {
         public string DocumentTypeMasterName { get; set; } = string.Empty;
-     
+        public string Type { get; set; } = string.Empty;
+
     }
     public class DocumentTypeMasterUpdateDto
     {
         public int DocumentTypeMasterId { get; set; }
-        public string DocumentTypeMasterName { get; set; } = string.Empty; 
+        public string DocumentTypeMasterName { get; set; } = string.Empty;
+        public string Type { get; set; } = string.Empty;
         public string? ReasonToEdit { get; set; }
     }
     public class DocumentTypeMasterLoadDto
     {
         public int DocumentTypeMasterId { get; set; }
         public string DocumentTypeMasterName { get; set; } = string.Empty;
-
+        public string Type { get; set; } = string.Empty;
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime EditedAt { get; set; }
@@ -40,6 +42,7 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
     {
         public int DocumentTypeMasterId { get; set; }
         public string DocumentTypeMasterName { get; set; } = string.Empty;
+        public string Type { get; set; } = string.Empty;
         public List<DocumentTypeGetDto> DocumentTypes { get; set; } = new List<DocumentTypeGetDto>();
     }
     public class DocumentTypeGetDto 

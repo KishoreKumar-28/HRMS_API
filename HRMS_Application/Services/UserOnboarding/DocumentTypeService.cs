@@ -48,6 +48,7 @@ namespace HRMS_Application.Services.Masters
         // ===================================================
         public async Task<PagedResult<DocumentTypeLoadDto>> GetDocumentTypeListPagedAsync(
             string? searchText,
+            string? type,
             int? documentTypeMasterId,
             bool? isActive,
             int? pageNo = null,
@@ -55,7 +56,7 @@ namespace HRMS_Application.Services.Masters
             string? sortOrder = "asc",
             CancellationToken ct = default)
         {
-            var query = _documentTypeRepo.GetDocumentTypesQueryable(searchText, documentTypeMasterId, isActive, sortOrder, ct);
+            var query = _documentTypeRepo.GetDocumentTypesQueryable(searchText, type, documentTypeMasterId, isActive, sortOrder, ct);
 
             var totalCount = await query.CountAsync(ct);
             List<DocumentType> items;
@@ -116,13 +117,14 @@ namespace HRMS_Application.Services.Masters
 
         public async Task<IEnumerable<DocumentTypeLoadDto>> GetDocumentTypeListAsync(
     string? searchText,
+    string? type,
     int? documentTypeMasterId,
     bool? isActive,
     string? sortOrder = "asc",
     CancellationToken ct = default)
         {
             // 1️⃣ Build base query with filters
-            var query = _documentTypeRepo.GetDocumentTypesQueryable(searchText, documentTypeMasterId, isActive, sortOrder, ct);
+            var query = _documentTypeRepo.GetDocumentTypesQueryable(searchText, type,documentTypeMasterId, isActive, sortOrder, ct);
 
             // 2️⃣ Fetch all matching records (no pagination)
             var items = await query.ToListAsync(ct);

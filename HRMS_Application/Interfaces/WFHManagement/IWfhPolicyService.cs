@@ -19,7 +19,7 @@ namespace HRMS_Application.Interfaces.WFHManagement
         /// <param name="companyId">Optional company identifier to filter by</param>
         /// <param name="employeeGradeId">Optional employee grade identifier to filter by</param>
         /// <returns>A filtered collection of WFH policies</returns>
-        Task<IEnumerable<WfhPolicyDto>> GetWfhPolicyAsync(Guid? companyId = null, int? employeeGradeId = null);
+        Task<IEnumerable<WfhPolicyDto>> GetWfhPolicyAsync(Guid? companyId = null, long? employeeGradeId = null);
 
         /// <summary>
         /// Retrieves a specific WFH policy by its identifier

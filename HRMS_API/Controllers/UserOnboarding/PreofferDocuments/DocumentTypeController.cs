@@ -169,6 +169,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         public async Task<IActionResult> GetListAsync(
             CancellationToken ct,
             string? searchText = null,
+            string? type = null,
             int? documentTypeMasterId= null,
             bool? isActive = true,
             int? pageNo = 1,
@@ -181,7 +182,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
 
             // All roles can view
             var result = await _documentTypeServices.GetDocumentTypeListPagedAsync(
-                searchText, documentTypeMasterId,isActive, pageNo, pageSize, sortOrder, ct);
+                searchText,type, documentTypeMasterId,isActive, pageNo, pageSize, sortOrder, ct);
 
             if (result == null || !result.Items.Any())
                 return NotFound("No document types found.");
@@ -194,6 +195,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         public async Task<IActionResult> GetDocTypeListAsync(
             CancellationToken ct,
             string? searchText = null,
+            string? type = null,
             int? documentTypeMasterId = null,
             bool? isActive = true,
             int? pageNo = 1,
@@ -206,7 +208,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
 
             // All roles can view
             var result = await _documentTypeServices.GetDocumentTypeListAsync(
-                searchText, documentTypeMasterId, isActive,sortOrder, ct);
+                searchText, type, documentTypeMasterId, isActive,sortOrder, ct);
 
             return Ok(result);
         }

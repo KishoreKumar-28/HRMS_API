@@ -20,7 +20,7 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         /// <returns>The requested employee grade DTO if found.</returns>
         /// <exception cref="ArgumentException">Thrown when employeeGradeId is invalid.</exception>
         /// <exception cref="KeyNotFoundException">Thrown when no employee grade with the specified ID exists.</exception>
-        Task<EmployeeGradeDto> GetEmployeeGradeAsync(int? employeeGradeId = null);
+        Task<EmployeeGradeDto> GetEmployeeGradeAsync(long? employeeGradeId = null);
 
         /// <summary>
         /// Creates a new employee grade.

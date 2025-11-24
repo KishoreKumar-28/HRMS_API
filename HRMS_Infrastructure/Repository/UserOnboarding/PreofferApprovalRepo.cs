@@ -91,7 +91,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
             return query.ToListAsync(ct);
         }
         public Task<List<PreofferApproval>> GetPreofferApprovalsUsersAsync(
-   int userId,
+   int userId,int masterId,
    CancellationToken ct = default)
         {
             // Start with base set and apply filter safely (guard against null navigation props)
@@ -101,12 +101,17 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 .Where(x => x.PreofferEmpDoc != null
                             && x.PreofferEmpDoc.User != null
                             && x.PreofferEmpDoc.User.TempUserId == userId);
-
+            query = query.Where(x =>
+    x.PreofferEmpDoc != null &&
+    x.PreofferEmpDoc.PreofferCompanyDoc != null &&
+    x.PreofferEmpDoc.PreofferCompanyDoc.DocumentType != null &&
+    x.PreofferEmpDoc.PreofferCompanyDoc.DocumentType.DocumentTypeMasterId == masterId);
             // Include the related entities (no duplicates)
             query = query
                 .Include(p => p.PreofferEmpDoc)
                     .ThenInclude(d => d.PreofferCompanyDoc)
                         .ThenInclude(c => c.DocumentType)
+                            
                 .Include(p => p.Status)
                 .Include(p => p.PreofferEmpDoc)
                     .ThenInclude(f => f.DocStatus)
