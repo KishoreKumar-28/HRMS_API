@@ -27,7 +27,10 @@ namespace HRMS_Application.Interfaces.UserOnboarding
         Task<long> CreatePreofferApprovalAsync(PreofferApproval entity, CancellationToken ct = default);
 
         Task UpdatePreofferApprovalAsync(PreofferApproval entity, CancellationToken ct = default);
-        Task<List<PreofferApprovalAllUsersDto>> GetPreofferApprovalsAllUsersListAsync(Guid companyId, CancellationToken ct = default);
-        Task<List<PreofferApprovalAllUsersDto>> GetPreofferApprovalUserAsync(int userId, CancellationToken ct = default);
+        Task<List<PreofferApprovalAllUsersDto>> GetPreofferApprovalsAllUsersListAsync(Guid companyId,
+     int? pageNo = 1,
+     int? pageSize = 10,
+     string? sortOrder = "asc", CancellationToken ct = default);
+        Task<List<PreofferDocApptovalGetDto>> GetPreofferApprovalUserAsync(int userId, string type, CancellationToken ct = default);
     }
 }

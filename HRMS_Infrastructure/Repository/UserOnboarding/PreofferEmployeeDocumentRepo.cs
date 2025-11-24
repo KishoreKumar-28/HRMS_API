@@ -156,10 +156,7 @@ namespace HRMS_Infrastructure.Repository.Preoffer
         {
             return await _dbContext.SaveChangesAsync(ct);
         }
-        public async Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken)
-        {
-            return await _dbContext.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action, cancellationToken);
-        }
+      
         #endregion
     }
 }

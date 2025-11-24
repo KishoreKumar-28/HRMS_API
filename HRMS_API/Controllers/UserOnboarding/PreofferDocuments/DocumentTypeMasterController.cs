@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using SendGrid.Helpers.Errors.Model;
+using System;
 
 namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
 {
@@ -131,6 +132,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// </summary>
         /// <param name="ct">Cancellation token to cancel the operation.</param>
         /// <param name="searchText">Optional search text to filter document types.</param>
+        /// <param name="type">Optional search text to filter document types.</param>
         /// <param name="isActive">Optional flag to filter by active status. Defaults to true.</param>
         /// <param name="pageNo">Optional page number (1-based). Defaults to 1.</param>
         /// <param name="pageSize">Optional page size. Defaults to 10.</param>
@@ -144,6 +146,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         public async Task<IActionResult> GetListAsync(
             CancellationToken ct,
             string? searchText = null,
+            string? type = null,
             bool? isActive = true,
             int? pageNo = 1,
             int? pageSize = 10, string? sortOrder = "asc")
@@ -152,7 +155,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             if (userId <= 0) return Unauthorized("Invalid user information in token.");
 
             // All roles can view
-            var result = await _documentTypeMasterServices.GetDocumentTypeMasterListPagedAsync(searchText, isActive, pageNo, pageSize, sortOrder,ct);
+            var result = await _documentTypeMasterServices.GetDocumentTypeMasterListPagedAsync(searchText, type, isActive, pageNo, pageSize, sortOrder,ct);
             if (result == null || !result.Items.Any())
                 return NotFound("No document type masters found.");
 
@@ -163,6 +166,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// </summary>
         /// <param name="ct">Cancellation token to cancel the operation.</param>
         /// <param name="searchText">Optional search text to filter document types.</param>
+        /// <param name="type">Optional search text to filter document types.</param>
         /// <param name="isActive">Optional flag to filter by active status. Defaults to true.</param>
         /// <param name="sortOrder">Optional sort order ("asc" or "desc"). Defaults to "asc".</param>
         /// <returns>ActionResult containing the list of document type masters or Unauthorized if token is invalid.</returns>
@@ -171,6 +175,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         public async Task<IActionResult> GetDocumentTypeMasterAsync(
             CancellationToken ct,
             string? searchText = null,
+            string? type = null,
             bool? isActive = true,
             string? sortOrder = "asc")
         {
@@ -178,7 +183,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             if (userId <= 0) return Unauthorized("Invalid user information in token.");
 
             // All roles can view
-            var result = await _documentTypeMasterServices.GetDocumentTypeMasterListAsync(searchText, isActive, sortOrder, ct);
+            var result = await _documentTypeMasterServices.GetDocumentTypeMasterListAsync(searchText,type, isActive, sortOrder, ct);
           
             return Ok(result);
         }
@@ -191,13 +196,13 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// Returns 200 OK with the list of document type masters, or 401 Unauthorized if user information in token is invalid.
         /// </returns>
         [HttpGet("get-document-type-list-all")]
-        public async Task<IActionResult> GetDocumentTypeMasterListAllAsync(int? id = null, CancellationToken ct = default)
+        public async Task<IActionResult> GetDocumentTypeMasterListAllAsync(int? id = null,string? type=null, CancellationToken ct = default)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0) return Unauthorized("Invalid user information in token.");
             
             // All roles can view
-            var result = await _documentTypeMasterServices.GetDocumentTypeMasterListAllAsync(id, ct);
+            var result = await _documentTypeMasterServices.GetDocumentTypeMasterListAllAsync(id, type,ct);
 
             return Ok(result);
         }

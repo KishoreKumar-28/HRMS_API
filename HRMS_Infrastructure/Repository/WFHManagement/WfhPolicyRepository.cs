@@ -4,6 +4,7 @@ using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.WFHManagement;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace HRMS_Infrastructure.Repository.WFHManagement
 {
@@ -138,7 +139,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 .ToListAsync();
         }
 
-        public async Task<IEnumerable<WfhPolicyDto>> GetWfhPolicyAsync(Guid? companyId = null, int? employeeGradeId = null)
+        public async Task<IEnumerable<WfhPolicyDto>> GetWfhPolicyAsync(Guid? companyId = null, long? employeeGradeId = null)
         {
             return await _context.WfhPolicies
                 .Where(wp => wp.IsActive &&
@@ -199,8 +200,12 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 if (existingPolicy == null)
                     return new();
 
-                var oldValue = JsonSerializer.Serialize(existingPolicy);
-                var newValue = JsonSerializer.Serialize(wfhPolicyDto);
+                var options = new JsonSerializerOptions
+                {
+                    ReferenceHandler = ReferenceHandler.Preserve
+                };
+                var oldValue = JsonSerializer.Serialize(existingPolicy, options);
+                var newValue = JsonSerializer.Serialize(wfhPolicyDto, options);
 
                 var auditLog = new AuditLog
                 {

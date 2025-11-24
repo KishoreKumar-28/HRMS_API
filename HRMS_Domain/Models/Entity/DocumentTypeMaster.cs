@@ -21,6 +21,8 @@ public partial class DocumentTypeMaster
 
     public long? ReasonId { get; set; }
 
+    public string? Type { get; set; }
+
     public virtual User? CreatedByNavigation { get; set; }
 
     public virtual ICollection<DocumentType> DocumentTypes { get; set; } = new List<DocumentType>();

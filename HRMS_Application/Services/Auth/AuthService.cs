@@ -223,7 +223,7 @@ namespace HRMS_Application.Services.Auth
                 int index = Math.Min(last.AttemptCount - 1, _rateLimitOpt.CooldownsInSeconds.Length - 1);
                 int requiredCooldown = _rateLimitOpt.CooldownsInSeconds[index];
 
-                var timeSinceLast = DateTime.Now - (last.LastRequestedAt ?? last.CreatedAt);
+                var timeSinceLast = DateTime.UtcNow - (last.LastRequestedAt ?? last.CreatedAt);
 
                 if (timeSinceLast.TotalSeconds < requiredCooldown)
                 {

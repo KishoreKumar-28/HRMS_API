@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Utilities.JWT;
+using Org.BouncyCastle.Ocsp;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -38,7 +39,8 @@ namespace HRMS_Application.Interfaces.Attendance
     int? designationId,
     List<int>? employeeIds,
     int page,
-    int pageSize);
+    int pageSize,
+    string SearchText);
 
     }
 }

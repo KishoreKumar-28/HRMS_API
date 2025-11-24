@@ -46,6 +46,7 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
        string? attendanceStatus,
        string? regularizationStatus,
        int? leaveStatus,
+       string? searchText,
        CancellationToken ct);
 
         Task<List<AttendanceSummaryDto>> GetAttendanceSummaryAsync(
@@ -57,6 +58,7 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
             int? divisionId,
             int? designationId,
             List<int>? employeeIds,
+            string SearchText,
             CancellationToken ct);
 
         Task<List<LateEarlyReportRawDto>> GetLateEarlyReportAsync(
@@ -67,6 +69,18 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
              int? departmentId,
              int? designationId,
              List<int>? employeeIds,
+             string SearchText,
              CancellationToken ct);
+        Task<Dictionary<int, List<AssignShift>>> GetAssignShiftsForUsersAsync(
+                  List<int?> userIds,
+                  DateOnly from,
+                  DateOnly to,
+                  CancellationToken ct);
+        Task<List<AttendancePunch>> GetAttendancePunchesForUsersAsync(
+            DateOnly from,
+            DateOnly to,
+            List<int?> userIds,
+            CancellationToken ct);
     }
+
 }

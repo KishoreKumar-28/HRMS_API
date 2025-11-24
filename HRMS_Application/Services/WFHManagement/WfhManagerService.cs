@@ -78,7 +78,7 @@ namespace HRMS_Application.Services.WFHManagement
                 {
                     uploadedDocumentUrl = await _wfhTransactionService.UploadWFHDocumentAsync(applyWfhRequest.WfhReasonDocument, applyWfhRequest.EmpId);
                 }
-                var wfhPolicies = await _wfhPolicyService.GetWfhPolicyAsync(employeeDetails.CompanyId, 0);
+                var wfhPolicies = await _wfhPolicyService.GetWfhPolicyAsync(employeeDetails.CompanyId, employeeDetails.GradeId);
                 var wfhPolicy = wfhPolicies?.FirstOrDefault();
                 if (wfhPolicy == null || !wfhPolicy.IsActive)
                 {
@@ -138,7 +138,7 @@ namespace HRMS_Application.Services.WFHManagement
                 if (wfhPolicy.RequiresManagerApproval)
                 {
                     var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
-                    if (managerDetails == null) return LeaveValidationResult.Invalid("Manager not found.");
+
                     // Notify the employee's reporting manager on the work from home application.
                     await _wfhNotificationService.NotifyWfhApplicationReview(wfhTransaction);
                     await _wfhEmailService.SendForApproval(wfhTransaction);
@@ -258,7 +258,7 @@ namespace HRMS_Application.Services.WFHManagement
                     return LeaveValidationResult.Invalid("Employee is invalid or inactive.");
 
                 // Validate work from home policy
-                var wfhPolicies = await _wfhPolicyService.GetWfhPolicyAsync(employee.CompanyId, 0);
+                var wfhPolicies = await _wfhPolicyService.GetWfhPolicyAsync(employee.CompanyId, employee.GradeId);
                 var wfhPolicy = wfhPolicies?.FirstOrDefault();
                 if (wfhPolicy == null || !wfhPolicy.IsActive)
                 {

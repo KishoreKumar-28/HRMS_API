@@ -1,10 +1,12 @@
 ﻿using HRMS_Application.Interfaces.UserOnboarding;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using HRMS_Infrastructure.Repository.UserOnboarding;
@@ -27,11 +29,12 @@ namespace HRMS_Application.Services.UserOnboarding
         private readonly IEmailSender _emailSender;
         private readonly PasswordResetOptions _resetOpt;
         private readonly IPreofferCompanyDocument _preofferCompanyDocumentRepo;
+        private readonly IStatusRepository _statusRepository;
         public PreofferEmployeeDocumentService(IDocumentTypeMaster documentTypeMasterRepo,
             IPreofferEmployeeDocument repo,
             IAuditRepository auditRepository,
             CurrentUserAccessor currentUser,
-            IPreofferApproval preofferApproval,IUserManagement userManagement,IEmailSender emailSender, IOptions<PasswordResetOptions> resetOpt,IPreofferCompanyDocument preofferCompanyDocumentRepo)
+            IPreofferApproval preofferApproval,IUserManagement userManagement,IEmailSender emailSender, IOptions<PasswordResetOptions> resetOpt,IPreofferCompanyDocument preofferCompanyDocumentRepo,IStatusRepository statusRepository)
         {
             _repo = repo;
             _auditRepository = auditRepository;
@@ -42,6 +45,7 @@ namespace HRMS_Application.Services.UserOnboarding
             _resetOpt = resetOpt.Value;
             _documentTypeMasterRepo = documentTypeMasterRepo;
             _preofferCompanyDocumentRepo = preofferCompanyDocumentRepo;
+            _statusRepository = statusRepository;
         }
 
         #region Create
@@ -67,10 +71,10 @@ namespace HRMS_Application.Services.UserOnboarding
             bool exists = await _repo.ExistsAsync(dto.PreofferCompanyDocId, dto.UserId, ct);
             if (exists)
                 throw new InvalidOperationException("A document already exists for this user under the selected company document.");
-            var providedStatus = await _repo.GetStatusByAction("Provided", ct);
+            var providedStatus = await _statusRepository.GetStatusByAction(StatusConstants.Provided, ct);
             if (providedStatus == null)
                 throw new Exception("Required statuses (Provided) are not properly configured in the database.");
-            var pendingStatus = await _repo.GetStatusByAction("Pending", ct);
+            var pendingStatus = await _statusRepository.GetStatusByAction(StatusConstants.Pending, ct);
             if (pendingStatus == null)
                 throw new Exception("Required statuses (Pending) are not properly configured in the database.");
             var entity = new PreofferEmployeeDocument
@@ -111,7 +115,7 @@ namespace HRMS_Application.Services.UserOnboarding
             {
                 PreofferEmpDocId = id,
                 //ApprovalStatusId = pendingStatus.StatusId,
-                CreatedBy = _currentUser.UserIdInt(),
+                CreatedBy = (int)tempUser.CreatedBy,
                 StatusId = pendingStatus.StatusId,
                 StatusDate=DateTime.UtcNow,
                 //CreatedBy = tempUser.Candidate.CreatedBy,
@@ -133,6 +137,24 @@ namespace HRMS_Application.Services.UserOnboarding
             approvalEntity.ReasonId = auditId;
             await _preofferApproval.UpdateAsync(approvalEntity, ct);
            
+
+            return true;
+        }
+
+        public async Task<bool> CreatePreofferEmployeeDocumentBulkAsync(IEnumerable<PreofferEmployeeDocumentCreateDto> dtos, CancellationToken ct)
+        {
+            if (dtos == null || !dtos.Any())
+                throw new ArgumentException("The list of PreofferEmployeeDocument DTOs cannot be null or empty.", nameof(dtos));
+            foreach (var dtoObj in dtos)
+            {
+                await CreatePreofferEmployeeDocumentAsync(dtoObj, ct);
+            }
+            var dto = dtos.First();
+            var tempUsers = await _userManagement.GetTempUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
+            var tempUser = tempUsers.FirstOrDefault();
+            if (tempUser == null)
+                throw new Exception("Temporary user not found for sending notification email.");
+
             if (tempUser != null)
             {
                 var emailBody = EmailTemplates.BuildEmployeeDocumentsUploadedEmail(
@@ -141,10 +163,10 @@ namespace HRMS_Application.Services.UserOnboarding
                 var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
                 await _emailSender.SendEmailAsync(hrUsers.Email, "Candidate uploaded documents", emailBody, ct);
             }
-            
 
             return true;
         }
+
         #endregion
 
         #region Update
@@ -165,16 +187,21 @@ namespace HRMS_Application.Services.UserOnboarding
             // Prevent accidental cross-user modification
             if (existing.UserId != dto.UserId)
                 throw new InvalidOperationException("UserId mismatch for the requested document.");
-
+            var providedStatus = await _statusRepository.GetStatusByAction(StatusConstants.Provided, ct);
+            if (providedStatus == null)
+                throw new Exception("Required statuses (Provided) are not properly configured in the database.");
+            var pendingStatus = await _statusRepository.GetStatusByAction(StatusConstants.Pending, ct);
+            if (pendingStatus == null)
+                throw new Exception("Required statuses (Pending) are not properly configured in the database.");
             var checkTempUser = await _userManagement.IsTemporaryUserAsync(dto.UserId, ct);
             if (!checkTempUser)
                 throw new InvalidOperationException("Documents can only be updated for temporary users.");
             var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(existing));
 
-            existing.PreofferCompanyDocId = dto.PreofferCompanyDocId;
+          
             existing.FilePath = dto.FilePath;
             existing.FileName = dto.FileName;
-            existing.DocStatusId = dto.DocStatusId;
+            existing.DocStatusId = providedStatus.StatusId;
             existing.EditedBy = _currentUser.UserIdInt();
             existing.EditedAt = DateTime.UtcNow;
 
@@ -192,10 +219,54 @@ namespace HRMS_Application.Services.UserOnboarding
 
             existing.ReasonId = auditId;
             await _repo.UpdateAsync(existing, ct);
+
             var tempUsers = await _userManagement.GetTempUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
             var tempUser = tempUsers.FirstOrDefault();
             if (tempUser == null)
                 throw new Exception("Temporary user not found for sending notification email.");
+            var approvalEntity = new PreofferApproval
+            {
+                PreofferEmpDocId = existing.PreofferEmpDocId,
+                //ApprovalStatusId = pendingStatus.StatusId,
+                CreatedBy = (int)tempUser.CreatedBy,
+                StatusId = pendingStatus.StatusId,
+                StatusDate = DateTime.UtcNow,
+                //CreatedBy = tempUser.Candidate.CreatedBy,
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true,
+                Comments = "Candidate" + tempUser.UserName + "-" + tempUser.EmployeeCode + " uploaded document."
+            };
+            var approverId = await _preofferApproval.AddAsync(approvalEntity, ct);
+
+            var auditapproverId = await _auditRepository.AddAsync(
+                nameof(PreofferApproval),
+                approverId.ToString(),
+                null,
+                JsonSerializer.Serialize(ToAuditApprovalObject(approvalEntity)),
+                "Updated new Preoffer Approval Document",
+                _currentUser.UserIdInt(),
+                ct);
+
+            approvalEntity.ReasonId = auditId;
+            await _preofferApproval.UpdateAsync(approvalEntity, ct);
+
+            return true;
+        }
+
+        public async Task<bool> UpadatePreofferEmployeeDocumentBulkAsync(IEnumerable<PreofferEmployeeDocumentUpdateDto> dtos, CancellationToken ct)
+        {
+            if (dtos == null || !dtos.Any())
+                throw new ArgumentException("The list of PreofferEmployeeDocument DTOs cannot be null or empty.", nameof(dtos));
+            foreach (var dtoObj in dtos)
+            {
+                await UpdatePreofferEmployeeDocumentAsync(dtoObj, ct);
+            }
+            var dto = dtos.First();
+            var tempUsers = await _userManagement.GetTempUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
+            var tempUser = tempUsers.FirstOrDefault();
+            if (tempUser == null)
+                throw new Exception("Temporary user not found for sending notification email.");
+
             if (tempUser != null)
             {
                 var emailBody = EmailTemplates.BuildEmployeeDocumentsUploadedEmail(
@@ -204,8 +275,10 @@ namespace HRMS_Application.Services.UserOnboarding
                 var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
                 await _emailSender.SendEmailAsync(hrUsers.Email, "Candidate uploaded documents", emailBody, ct);
             }
+
             return true;
         }
+
         #endregion
 
         #region Deactivate
@@ -274,7 +347,7 @@ namespace HRMS_Application.Services.UserOnboarding
             }).ToList();
         }
 
-        public async Task<IEnumerable<PreofferEmployeeDocGetDto>> GetPreofferEmployeeDocumentsWithMasterAsync(int userId, CancellationToken ct)
+        public async Task<IEnumerable<PreofferEmployeeDocGetDto>> GetPreofferEmployeeDocumentsWithMasterAsync(int userId,string? type, CancellationToken ct)
         {
             if (userId <= 0)
                 throw new ArgumentException("UserId must have positive values.", nameof(userId));
@@ -287,7 +360,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 throw new InvalidOperationException($"User with Id {userId} does not have a CompanyId.");
 
             // Get masters
-            var docMasterIdsQuery = _documentTypeMasterRepo.GetDocumentTypeMastersIdQueryable(null, ct);
+            var docMasterIdsQuery = _documentTypeMasterRepo.GetDocumentTypeMastersIdQueryable(null, type, ct);
             var masters = await docMasterIdsQuery.ToListAsync(ct); // keep ToListAsync if this is IQueryable; otherwise adjust
 
             if (masters == null || masters.Count == 0)

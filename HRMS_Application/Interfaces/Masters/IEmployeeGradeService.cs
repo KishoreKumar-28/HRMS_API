@@ -19,7 +19,7 @@ namespace HRMS_Application.Interfaces.Masters
         /// <param name="employeeGradeId">The ID of the employee grade to retrieve.</param>
         /// <returns>The employee grade with the specified ID if found.</returns>
         /// <exception cref="ArgumentException">Thrown when employeeGradeId is invalid.</exception>
-        Task<EmployeeGradeDto> GetEmployeeGradeAsync(int? employeeGradeId = null);
+        Task<EmployeeGradeDto> GetEmployeeGradeAsync(long? employeeGradeId = null);
 
         /// <summary>
         /// Creates a new employee grade.
