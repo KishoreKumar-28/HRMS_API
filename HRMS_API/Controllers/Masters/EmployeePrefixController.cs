@@ -38,7 +38,7 @@ namespace HRMS_API.Controllers.Masters
             _permissionValidator = permissionValidator;
             _userManagementService = userManagementService;
         }
-        
+
         [HttpPost("create")]
         public async Task<IActionResult> CreateEmployeePrefix([FromBody] EmployeePrefixInDto dto, CancellationToken ct)
         {
@@ -53,7 +53,7 @@ namespace HRMS_API.Controllers.Masters
 
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
             {
-               return await CreateEmployeePrefixAsync(dto, ct);
+                return await CreateEmployeePrefixAsync(dto, ct);
             }
             else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
@@ -62,7 +62,7 @@ namespace HRMS_API.Controllers.Masters
 
                 return await CreateEmployeePrefixAsync(dto, ct);
             }
-            
+
             throw new ForbiddenException("You do not have permission to create employee prefix data of users.");
 
         }
@@ -117,7 +117,7 @@ namespace HRMS_API.Controllers.Masters
             var userId = _user.UserIdInt();
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
-            if (prefixId<=0)
+            if (prefixId <= 0)
                 throw new ArgumentException("prefixId is required.");
 
             var loggedCompanyId = _user.CompanyId();
@@ -183,7 +183,7 @@ namespace HRMS_API.Controllers.Masters
             {
                 if (companyId.HasValue)
                 {
-                   if (companyId != loggedCompanyId)
+                    if (companyId != loggedCompanyId)
                         throw new ForbiddenException("You can only view passport data of users in your own company.");
 
                     return await GetPrefixDataListPaged(
@@ -208,7 +208,7 @@ namespace HRMS_API.Controllers.Masters
                     ct);
 
                 }
-                
+
 
             }
             throw new ForbiddenException("You do not have permission to view passport data of users.");
@@ -235,5 +235,15 @@ namespace HRMS_API.Controllers.Masters
 
             return Ok(result);
         }
+
+        [HttpGet("check-exists-create")]
+        public async Task<IActionResult> CheckPrefixExistsForCreateAsync(
+            [FromQuery] string prefix,
+            CancellationToken ct)
+        {
+            var exists = await _employeePrefix.ExistsPrefixAsync(prefix, ct);
+            return Ok(new { Exists = exists });
+        }
+
     }
 }

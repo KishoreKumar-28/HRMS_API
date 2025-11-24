@@ -167,7 +167,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             var query = _context.EmployeePrefixMasters.AsNoTracking()
                 .Where(u =>
-                    u.Prefix == prefix
+                    u.Prefix.ToLower().Trim() == prefix.ToLower().Trim()
                     );
             if (prefixId is int id)
                 query = query.Where(u => u.PrefixId != id);
@@ -179,7 +179,7 @@ namespace HRMS_Infrastructure.Repository.Masters
         {
 
             return await _context.EmployeePrefixMasters.AnyAsync(u =>
-                    u.Prefix == prefix,
+                    u.Prefix.ToLower().Trim() == prefix.ToLower().Trim(),
                     ct);
         }
 
