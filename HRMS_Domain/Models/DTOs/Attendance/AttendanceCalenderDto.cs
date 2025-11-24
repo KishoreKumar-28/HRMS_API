@@ -108,8 +108,8 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public string EmployeeCode { get; set; } = string.Empty;
         public string EmployeeName { get; set; } = string.Empty;
         public DateTime AttendanceDate { get; set; }
-        public TimeSpan CheckInTime { get; set; }
-        public TimeSpan CheckOutTime { get; set; }
+        public TimeSpan? CheckInTime { get; set; }
+        public TimeSpan? CheckOutTime { get; set; }
         public decimal WorkingHours { get; set; }
         public string AttendanceStatus { get; set; } = string.Empty;
         public bool IsLate { get; set; }
@@ -127,8 +127,8 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         string EmployeeCode,
         string EmployeeName,
         DateOnly AttendanceDate,
-        TimeOnly CheckInTime,
-        TimeOnly CheckOutTime,
+        TimeOnly? CheckInTime,
+        TimeOnly? CheckOutTime,
         decimal WorkingHours,
         string AttendanceStatus,
         bool IsLate,
@@ -159,7 +159,6 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public double Present { get; set; }
         public double Leave { get; set; }
         public double Absent { get; set; }
-        public double NA { get; set; }
         public double LOP { get; set; }
         public double Holiday { get; set; }
         public double Offs { get; set; }
@@ -177,8 +176,14 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public string RegularizationStatus { get; set; } = string.Empty;
         public string LeaveStatus { get; set; } = string.Empty;
 
-        public DateTime? CheckInTime { get; set; }
-        public DateTime? CheckOutTime { get; set; }
+        // Web (database) checkin/out — existing semantics preserved
+        public DateTime? WebCheckInTime { get; set; }
+        public DateTime? WebCheckOutTime { get; set; }
+
+
+        // Biometric device checkin/out (calculated using first-in & last-out in provided window)
+        public DateTime? BioCheckInTime { get; set; }
+        public DateTime? BioCheckOutTime { get; set; }
 
         public decimal WorkingHours { get; set; }
         public decimal ExtraHours { get; set; }

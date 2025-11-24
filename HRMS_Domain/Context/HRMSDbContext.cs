@@ -3090,7 +3090,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CompanyId).HasDefaultValueSql("gen_random_uuid()");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsUsed).HasDefaultValue(false);
-            entity.Property(e => e.LastRequestedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.LastRequestedAt).HasColumnType("timestamp with time zone");
             entity.Property(e => e.Token).HasMaxLength(200);
 
             entity.HasOne(d => d.Branch).WithMany(p => p.PasswordResetTokens)

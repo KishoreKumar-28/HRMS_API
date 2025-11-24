@@ -49,5 +49,7 @@ namespace HRMS_Infrastructure.Interfaces.Biometric
             DateTime start,
             DateTime end,
             CancellationToken ct);
+        Task<List<BiometricPunchDto>> GetBiometricLogsForEmployeeCodesAsync(List<string> empCodes, DateTime windowStartUtc, DateTime windowEndUtc, CancellationToken ct);
+
     }
 }
