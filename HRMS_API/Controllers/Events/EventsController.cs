@@ -37,7 +37,7 @@ namespace HRMS_API.Controllers
         /// <param name="cancellationToken">Cancellation token to manage request cancellation.</param>
         /// <returns>Returns a status code indicating the result of the event creation.</returns>
         [HttpPost("create")]
-        public async Task<IActionResult> CreateEvent([FromBody] EventDto dto, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> CreateEvent([FromBody] CreateEventDto dto, CancellationToken cancellationToken = default)
         {
             if (dto == null)
                 return BadRequest("Invalid event data");
@@ -66,7 +66,7 @@ namespace HRMS_API.Controllers
         /// <param name="cancellationToken">Cancellation token to manage request cancellation.</param>
         /// <returns>Returns a status code indicating the result of the event update.</returns>
         [HttpPut("update/{id}")]
-        public async Task<IActionResult> UpdateEvent(int id, [FromBody] EventDto dto, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> UpdateEvent(int id, [FromBody] UpdateEventDto dto, CancellationToken cancellationToken = default)
         {
             if (dto == null)
                 return BadRequest("Invalid event data");
