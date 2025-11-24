@@ -19,7 +19,11 @@ namespace HRMS_Infrastructure.Interfaces.AssignShiftUser
         // Shift operations
         Task<string?> GetShiftNameAsync(int shiftId, CancellationToken cancellationToken = default);
         Task<string?> GetShiftCodeAsync(int shiftId, CancellationToken cancellationToken = default);
-        Task<Dictionary<string, short>> GetShiftsByNamesAsync(List<string> shiftNames, CancellationToken cancellationToken = default);
+        Task<Dictionary<string, short>> GetShiftsByCodesAsync(
+         List<string> shiftCodes,
+         Guid companyId,
+         CancellationToken cancellationToken = default);
+
 
         // AssignShift CRUD
         Task AddAssignShiftAsync(AssignShift entity, CancellationToken cancellationToken = default);
@@ -52,6 +56,7 @@ namespace HRMS_Infrastructure.Interfaces.AssignShiftUser
         int userId,
         DateOnly shiftDate,
         CancellationToken cancellationToken = default);
+
 
     }
 
