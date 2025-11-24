@@ -33,7 +33,7 @@ namespace HRMS_Application.Services.Events
             _permissions = permissionSettings.Value;
         }
 
-        public async Task<List<int>> CreateEvent(EventDto dto, int userId, CancellationToken cancellationToken = default)
+        public async Task<List<int>> CreateEvent(CreateEventDto dto, int userId, CancellationToken cancellationToken = default)
         {
             Guard.NotNull(dto, nameof(dto));
 
@@ -82,7 +82,6 @@ namespace HRMS_Application.Services.Events
                 FromDate = dto.FromDate,
                 ToDate = dto.ToDate,
 
-                // ✅ Store role
                 CreatedByRole = isSuperAdmin ? "SuperAdmin" : "HRManager"
             };
 
@@ -105,7 +104,7 @@ namespace HRMS_Application.Services.Events
 
 
 
-        public async Task UpdateEvent(int eventId, EventDto dto, int userId, CancellationToken cancellationToken = default)
+        public async Task UpdateEvent(int eventId, UpdateEventDto dto, int userId, CancellationToken cancellationToken = default)
         {
             var existing = await _repo.GetEventById(eventId, cancellationToken);
             if (existing == null)
@@ -217,7 +216,7 @@ namespace HRMS_Application.Services.Events
             AppLogger.Info($"[Service] Event {eventId} deleted by User={userId}");
         }
 
-        public async Task<EventDto?> GetEventById(int eventId, CancellationToken cancellationToken = default)
+        public async Task<EventResponseDto?> GetEventById(int eventId, CancellationToken cancellationToken = default)
         {
             var entity = await _repo.GetEventById(eventId, cancellationToken);
             if (entity == null) return null;
@@ -228,19 +227,24 @@ namespace HRMS_Application.Services.Events
 
             AppLogger.Info($"[Service] Event {eventId} retrieved");
 
-            return new EventDto
+            return new EventResponseDto
             {
                 EventId = entity.EventId,
                 Title = entity.Title,
                 Description = entity.Description,
                 MediaUrl = entity.MediaUrl,
                 IsActive = entity.IsActive ?? true,
-                CreatedAt = (DateTime)entity.CreatedAt,
+                CreatedAt = entity.CreatedAt ?? DateTime.MinValue,
+                EditedAt = entity.EditedAt,
                 CompanyIds = entity.CompanyId,
-                BranchIds = entity.BranchId
+                BranchIds = entity.BranchId,
+                FromDate = entity.FromDate,
+                ToDate = entity.ToDate,
+                CreatedByRole = entity.CreatedByRole
             };
+
         }
-        public async Task<IEnumerable<EventDto>> GetAllEvents(bool? isActive, int userId, string? title, CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<EventResponseDto>> GetAllEvents(bool? isActive, int userId, string? title, CancellationToken cancellationToken = default)
         {
             var currentCompanyId = _currentUser.CompanyId();
             var currentUserBranchId = _currentUser.BranchId(); 
@@ -266,7 +270,7 @@ namespace HRMS_Application.Services.Events
 
             return events
                 .OrderByDescending(entity => entity.CreatedAt)
-                .Select(entity => new EventDto
+                .Select(entity => new EventResponseDto
                 {
                     EventId = entity.EventId,
                     Title = entity.Title,
@@ -274,7 +278,7 @@ namespace HRMS_Application.Services.Events
                     MediaUrl = entity.MediaUrl,
                     IsActive = entity.IsActive ?? true,
                     CreatedAt = entity.CreatedAt ?? DateTime.MinValue,
-                    EditedAt = entity.EditedAt ?? DateTime.MinValue,
+                    EditedAt = entity.EditedAt,
                     CompanyIds = entity.CompanyId,
                     BranchIds = entity.BranchId,
                     FromDate = entity.FromDate,
