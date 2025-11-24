@@ -15,7 +15,6 @@ namespace HRMS_Application.Interfaces.Attendance
     int userId, int year, int month, CancellationToken ct);
         Task<WorkScheduleDto> GetWorkScheduleAsync(int userId, CancellationToken ct);
         Task<List<CalendarRosterDto>> GetCalendarRosterAsync(int userId, int year, int month, CancellationToken ct);
-        Task<byte[]> GenerateExportFileAsync<T>(IReadOnlyList<T> data, string format, string reportType, CancellationToken ct);
         Task<PagedResult<EmployeeAttendanceGroupDto>> GetAttendanceListAsync(
                     AttendanceListRequestDto req,
                     CurrentUserAccessor me,
