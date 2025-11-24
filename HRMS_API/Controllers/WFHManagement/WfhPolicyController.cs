@@ -73,7 +73,7 @@ namespace HRMS_API.Controllers.WFHManagement
         /// <response code="500">If there was an internal server error</response>
         [HttpGet("filter")]
         [ProducesResponseType(typeof(IEnumerable<WfhPolicyDto>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetFiltered([FromQuery] Guid? companyId, [FromQuery] int? employeeGradeId)
+        public async Task<IActionResult> GetFiltered([FromQuery] Guid? companyId, [FromQuery] long? employeeGradeId)
         {
             var userId = _user.UserIdInt();
             var canView = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.ViewWfhPolicies);
