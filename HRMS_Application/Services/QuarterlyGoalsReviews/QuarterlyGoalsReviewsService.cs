@@ -11,14 +11,8 @@ using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
 using HRMS_Infrastructure.Interfaces.UserManagement;
-using HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository;
 using Microsoft.Extensions.Configuration;
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.QuarterlyGoalsReview
 {
@@ -316,7 +310,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         }
 
 
-         #region quarters1to4
+        #region quarters1to4
 
         /// <summary>
         /// Retrieves quarterly goals and reviews for a manager based on the active fiscal quarter
@@ -693,10 +687,10 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             // Update all KRAs
             foreach (var kra in userKras)
-            {                
+            {
                 kra.StatusId = newStatus.StatusId;
                 kra.EditedBy = managerUserId;
-                kra.EditedAt = DateTime.UtcNow;                
+                kra.EditedAt = DateTime.UtcNow;
             }
 
             await _repo.UpdateGoalKrasBulkAsync(userKras, ct);
@@ -973,7 +967,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 throw new ArgumentException("At least one review must be provided.");
 
             // Validate if Goal exists and all KRAs are complete
-            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId,userId, ct);
+            var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, userId, ct);
             if (totalWeightage < 100)
                 throw new InvalidOperationException(
                     $"You can only start reviews once all KRAs under this goal reach 100% weightage. Current total: {totalWeightage}%.");
@@ -1039,12 +1033,12 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                         review.RatingId,
                         review.StatusId
                     },
-                    "Employee submitted KRA Review (Pending with Manager)",                  
+                    "Employee submitted KRA Review (Pending with Manager)",
                     userId,
                     ct
                 );
             }
-           
+
         }
 
         // Overall comments api which is only commented when all the kra review is completed by the employee
@@ -1074,7 +1068,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 UserId = userId,
                 RevieweeId = dto.RevieweeId,
                 IsActive = true,
-                CreatedBy = userId,                
+                CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -1110,7 +1104,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 bool allCompleted = statusList.All(s => s.Contains("completed"));
                 bool allPendingWithManager = statusList.All(s => s.Contains("manager"));
                 bool anyPending = reviews.Any(r => r.RatingId == 0 || r.SummaryComment == null);
-                
+
                 if (allCompleted)
                     statusText = "Completed";
                 else if (allPendingWithManager)
@@ -1125,7 +1119,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             {
                 QuarterlyReviewId = review.ReviewId,
                 ReviewTitle = review.ReviewTitle,
-                YearRange = review.YearRange,                
+                YearRange = review.YearRange,
                 StatusText = statusText,
                 Reviews = reviews.Select(r => new GoalKraReviewItemDto
                 {
@@ -1143,19 +1137,19 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     {
                         CommentId = c.CommentId,
                         CommentText = c.CommentText,
-                        CommentedBy = c.User?.UserName ?? "N/A",   
+                        CommentedBy = c.User?.UserName ?? "N/A",
                         CreatedAt = c.CreatedAt
                     }).ToList()
                 }).ToList(),
-                SignOffComment = signOff == null 
+                SignOffComment = signOff == null
                     ? null
                     : new WorkforceSignOffGetDto
                     {
                         SignOffId = signOff.SignOffId,
-                        CommentText = signOff.CommentText,   
+                        CommentText = signOff.CommentText,
                         CreatedBy = signOff.CreatedBy,
                         CreatedAt = signOff.CreatedAt
-                    },                    
+                    },
                 OverallComments = overallComments.Select(c => new GoalKraOverallCommentGetDto
                 {
                     OverallCommentId = c.OverallCommentId,
@@ -1292,7 +1286,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 && (r.EvaluationType == TableConstants.Workforce || r.EvaluationType == TableConstants.ReportingManager))
                 .OrderBy(r => r.Kra.KraTitle)
                 .ThenBy(r => r.EvaluationType)
-                .ToList();                
+                .ToList();
 
                 var empComments = overallComments
                 .Where(c => c.RevieweeId == emp.UserId)
@@ -1422,7 +1416,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             }
             else
                 throw new ArgumentException("Action must be Approve or Reject.");
-           
+
             foreach (var review in reviews)
             {
                 review.StatusId = newStatus.StatusId;
@@ -1436,7 +1430,8 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 TableConstants.GoalKrareview,
                 $"QuarterlyReviewId={quarterlyReviewId}-UserId={userId}",
                 null,
-                reviews.Select(r => new {
+                reviews.Select(r => new
+                {
                     r.ReviewId,
                     r.Kraid,
                     r.StatusId,
@@ -1540,7 +1535,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             // Save manager reviews first (so we get ReviewIds)
             await _repo.AddManagerKraAndOverallReplyAsync(managerKraReviews, new List<GoalKrareviewComment>(), null, ct);
-            
+
             foreach (var item in dto.Reviews)
             {
                 if (string.IsNullOrWhiteSpace(item.CommentText))
@@ -1553,7 +1548,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
                 managerKraComments.Add(new GoalKrareviewComment
                 {
-                    ReviewId = createdManagerReview.ReviewId,                    
+                    ReviewId = createdManagerReview.ReviewId,
                     CommentText = item.CommentText,
                     UserId = managerId,
                     IsActive = true,
