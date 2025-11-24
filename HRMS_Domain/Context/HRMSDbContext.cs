@@ -278,7 +278,7 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
-        modelBuilder.Entity<LateEarlyReportDto>(entity =>
+        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
         {
             entity.HasNoKey();
         });

@@ -323,16 +323,17 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             var result = await _db.Set<LateEarlyReportRawDto>()
                 .FromSqlRaw(@"SELECT * FROM fn_late_early_report(
-                        @p_company_id, 
-                        @p_branch_id, 
-                        @p_from, 
-                        @p_to, 
-                        @p_department_id, 
-                        @p_designation_id,
-                        @p_employee_ids),
-                        @p_search", parameters)
+            @p_company_id, 
+            @p_branch_id, 
+            @p_from, 
+            @p_to, 
+            @p_department_id, 
+            @p_designation_id,
+            @p_employee_ids,
+            @p_search)", parameters)
                 .AsNoTracking()
                 .ToListAsync(ct);
+
 
             return result;
         }
