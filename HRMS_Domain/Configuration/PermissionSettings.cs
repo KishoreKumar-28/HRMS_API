@@ -33,7 +33,7 @@ namespace HRMS_Domain.Configuration
         public DashboardPermissions DashboardPermissions { get; set; } = new DashboardPermissions();
 
         public ShiftPermissions ShiftPermissions { get; set; } = new ShiftPermissions();
-
+        public TemplatePermissions Template { get; set; } = new();
 
     }
 
@@ -242,6 +242,14 @@ namespace HRMS_Domain.Configuration
     public class ShiftPermissions
     {
         public string ShiftManagerViewTeam { get; set; } = string.Empty;
+    }
+    public class TemplatePermissions
+    {
+        public string ViewTypes { get; set; } = string.Empty;
+        public string ManageTypes { get; set; } = string.Empty;
+
+        public string ViewMasters { get; set; } = string.Empty;
+        public string ManageMasters { get; set; } = string.Empty;
     }
 }
 

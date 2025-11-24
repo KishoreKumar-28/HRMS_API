@@ -1,9 +1,9 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
 using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -13,7 +13,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -248,6 +248,10 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<TempUser> TempUsers { get; set; }
 
+    public virtual DbSet<TemplateMaster> TemplateMasters { get; set; }
+
+    public virtual DbSet<TemplateTypeMaster> TemplateTypeMasters { get; set; }
+
     public virtual DbSet<User> Users { get; set; }
 
     public virtual DbSet<UserDevice> UserDevices { get; set; }
@@ -263,23 +267,21 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<WfhTransaction> WfhTransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder
+            .HasPostgresExtension("pgcrypto")
+            .HasPostgresExtension("uuid-ossp");
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AttendanceSummaryDto>(entity =>
         {
             entity.HasNoKey();
         });
-
-        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
+        modelBuilder.Entity<LateEarlyReportDto>(entity =>
         {
             entity.HasNoKey();
         });
-        modelBuilder
-            .HasPostgresExtension("pgcrypto")
-            .HasPostgresExtension("uuid-ossp");
-
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -3100,7 +3102,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CompanyId).HasDefaultValueSql("gen_random_uuid()");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsUsed).HasDefaultValue(false);
-            entity.Property(e => e.LastRequestedAt).HasColumnType("timestamp with time zone");
             entity.Property(e => e.Token).HasMaxLength(200);
 
             entity.HasOne(d => d.Branch).WithMany(p => p.PasswordResetTokens)
@@ -3973,6 +3974,33 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_tempuser_role");
         });
 
+        modelBuilder.Entity<TemplateMaster>(entity =>
+        {
+            entity.HasKey(e => e.TemplateId).HasName("TemplateMaster_pkey");
+
+            entity.ToTable("TemplateMaster");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Name).HasMaxLength(255);
+
+            entity.HasOne(d => d.TemplateType).WithMany(p => p.TemplateMasters)
+                .HasForeignKey(d => d.TemplateTypeId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_templatetype");
+        });
+
+        modelBuilder.Entity<TemplateTypeMaster>(entity =>
+        {
+            entity.HasKey(e => e.TemplateTypeId).HasName("TemplateTypeMaster_pkey");
+
+            entity.ToTable("TemplateTypeMaster");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Name).HasMaxLength(255);
+        });
+
         modelBuilder.Entity<User>(entity =>
         {
             entity.HasKey(e => e.UserId).HasName("Users_pkey");
@@ -4209,15 +4237,6 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.StatusChangedBy)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
-        });
-        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
-        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
-        {
-            entity.HasNoKey();
         });
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>

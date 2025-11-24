@@ -1,0 +1,36 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Domain.Models.DTOs.Template
+{
+    public record TemplateCreateDto(
+     int TemplateTypeId,
+     string Name,
+     string TemplateUrl,
+     Guid? CompanyId,
+     short? BranchId,
+     bool IsActive
+ );
+
+    public record TemplateUpdateDto(
+        int TemplateTypeId,
+        string Name,
+        string TemplateUrl,
+        Guid? CompanyId,
+        short? BranchId,
+        bool IsActive
+    );
+
+    public record TemplateOutDto(
+        int TemplateId,
+        int TemplateTypeId,
+        string Name,
+        string TemplateUrl,
+        Guid CompanyId,
+        short? BranchId,
+        bool IsActive
+    );
+}
