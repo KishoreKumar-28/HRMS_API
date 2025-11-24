@@ -30,7 +30,11 @@ namespace HRMS_Domain.Configuration
         public WFHPermissions WFHManagement { get; set; } = new();
         public EmailConfigurationPermission EmailConfiguration { get; set; } = new();
 
-        public DashboardPermissions DashboardPermissions { get; set; } = new();
+        public DashboardPermissions DashboardPermissions { get; set; } = new DashboardPermissions();
+
+        public ShiftPermissions ShiftPermissions { get; set; } = new ShiftPermissions();
+
+
     }
 
     public class AttendancePermissions
@@ -55,6 +59,11 @@ namespace HRMS_Domain.Configuration
     public class GlobalMasterPermissions
     {
         public string GlobalManageMasters { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets the identifier or configuration value for managing leave type masters.
+        /// </summary>
+        public string ManageLeaveTypesMasters { get; set; } = string.Empty;
 
     }
     public class MRFPermissions
@@ -228,6 +237,11 @@ namespace HRMS_Domain.Configuration
         /// Permission to view the executive dashboard.
         /// </summary>
         public string ViewDashboardExecutive { get; set; } = string.Empty;
+    }
+
+    public class ShiftPermissions
+    {
+        public string ShiftManagerViewTeam { get; set; } = string.Empty;
     }
 }
 

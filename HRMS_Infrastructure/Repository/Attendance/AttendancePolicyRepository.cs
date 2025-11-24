@@ -29,6 +29,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             // --- Automatically deactivate expired policies ---
             var expiredPolicies = await query
                     .Where(x => x.IsActive && x.EffectiveTo.HasValue && x.EffectiveTo.Value < DateOnly.FromDateTime(DateTime.UtcNow))
+                    .OrderByDescending(x => x.CreatedAt)
                     .ToListAsync(ct);
 
             if (expiredPolicies.Any())

@@ -123,10 +123,10 @@ namespace HRMS_Infrastructure.Repository.Masters
                 .ToListAsync();
         }
 
-        public async Task<EmployeeGradeDto> GetEmployeeGradeAsync(int? gradeId = null)
+        public async Task<EmployeeGradeDto> GetEmployeeGradeAsync(long? gradeId = null)
         {
             if (!gradeId.HasValue || gradeId <= 0)
-                throw new ArgumentException("Valid grade ID must be provided", nameof(gradeId));
+                throw new ArgumentException("Valid grade ID must be provided.", nameof(gradeId));
             var g = await _context.EmployeeGrades
                 .Where(x => x.GradeId == gradeId.Value)
                 .Select(x => new EmployeeGradeDto

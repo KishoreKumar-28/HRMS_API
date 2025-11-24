@@ -332,8 +332,6 @@ namespace HRMS_API.Controllers.LeaveManagement
             }
 
             var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(id);
-            if (leaveTransaction == null)
-                return NotFound(new { message = $"Leave transaction with ID {id} not found" });
 
             return Ok(leaveTransaction);
         }

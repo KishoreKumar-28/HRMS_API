@@ -33,7 +33,7 @@ namespace HRMS_Application.Services.Events
             _permissions = permissionSettings.Value;
         }
 
-        public async Task<List<int>> CreateEvent(EventDto dto, int userId, CancellationToken cancellationToken = default)
+        public async Task<List<int>> CreateEvent(CreateEventDto dto, int userId, CancellationToken cancellationToken = default)
         {
             Guard.NotNull(dto, nameof(dto));
 
@@ -82,7 +82,6 @@ namespace HRMS_Application.Services.Events
                 FromDate = dto.FromDate,
                 ToDate = dto.ToDate,
 
-                // ✅ Store role
                 CreatedByRole = isSuperAdmin ? "SuperAdmin" : "HRManager"
             };
 
@@ -102,10 +101,7 @@ namespace HRMS_Application.Services.Events
             AppLogger.Info($"[Service] Event {entity.EventId} created by {entity.CreatedByRole} (User={userId})");
             return new List<int> { entity.EventId };
         }
-
-
-
-        public async Task UpdateEvent(int eventId, EventDto dto, int userId, CancellationToken cancellationToken = default)
+        public async Task UpdateEvent(int eventId, UpdateEventDto dto, int userId, CancellationToken cancellationToken = default)
         {
             var existing = await _repo.GetEventById(eventId, cancellationToken);
             if (existing == null)
@@ -183,17 +179,24 @@ namespace HRMS_Application.Services.Events
 
             AppLogger.Info($"[Service] Event {eventId} updated by User={userId}");
         }
-
-
         public async Task DeleteEvent(int eventId, int userId, CancellationToken cancellationToken = default)
         {
             var existing = await _repo.GetEventById(eventId, cancellationToken);
             if (existing == null)
                 throw new KeyNotFoundException("Event not found");
 
-            var currentCompanyId = _currentUser.CompanyId();
-            if (!existing.CompanyId.Contains(currentCompanyId)) 
-                throw new UnauthorizedAccessException("You cannot delete events outside your company");
+            bool isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, cancellationToken);
+            if (!isSuperAdmin)
+            {
+                var currentCompanyId = _currentUser.CompanyId();
+                var currentBranchId = (short)_currentUser.BranchId();
+
+                if (!existing.CompanyId.Contains(currentCompanyId))
+                    throw new UnauthorizedAccessException("You cannot delete events outside your company");
+
+                if (!existing.BranchId.Contains(currentBranchId))
+                    throw new UnauthorizedAccessException("You cannot delete events outside your branch");
+            }
 
             var oldData = JsonSerializer.Serialize(existing, JsonOpts);
 
@@ -217,7 +220,7 @@ namespace HRMS_Application.Services.Events
             AppLogger.Info($"[Service] Event {eventId} deleted by User={userId}");
         }
 
-        public async Task<EventDto?> GetEventById(int eventId, CancellationToken cancellationToken = default)
+        public async Task<EventResponseDto?> GetEventById(int eventId, CancellationToken cancellationToken = default)
         {
             var entity = await _repo.GetEventById(eventId, cancellationToken);
             if (entity == null) return null;
@@ -228,19 +231,24 @@ namespace HRMS_Application.Services.Events
 
             AppLogger.Info($"[Service] Event {eventId} retrieved");
 
-            return new EventDto
+            return new EventResponseDto
             {
                 EventId = entity.EventId,
                 Title = entity.Title,
                 Description = entity.Description,
                 MediaUrl = entity.MediaUrl,
                 IsActive = entity.IsActive ?? true,
-                CreatedAt = (DateTime)entity.CreatedAt,
+                CreatedAt = entity.CreatedAt ?? DateTime.MinValue,
+                EditedAt = entity.EditedAt,
                 CompanyIds = entity.CompanyId,
-                BranchIds = entity.BranchId
+                BranchIds = entity.BranchId,
+                FromDate = entity.FromDate,
+                ToDate = entity.ToDate,
+                CreatedByRole = entity.CreatedByRole
             };
+
         }
-        public async Task<IEnumerable<EventDto>> GetAllEvents(bool? isActive, int userId, string? title, CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<EventResponseDto>> GetAllEvents(bool? isActive, int userId, string? title, CancellationToken cancellationToken = default)
         {
             var currentCompanyId = _currentUser.CompanyId();
             var currentUserBranchId = _currentUser.BranchId(); 
@@ -266,7 +274,7 @@ namespace HRMS_Application.Services.Events
 
             return events
                 .OrderByDescending(entity => entity.CreatedAt)
-                .Select(entity => new EventDto
+                .Select(entity => new EventResponseDto
                 {
                     EventId = entity.EventId,
                     Title = entity.Title,
@@ -274,7 +282,7 @@ namespace HRMS_Application.Services.Events
                     MediaUrl = entity.MediaUrl,
                     IsActive = entity.IsActive ?? true,
                     CreatedAt = entity.CreatedAt ?? DateTime.MinValue,
-                    EditedAt = entity.EditedAt ?? DateTime.MinValue,
+                    EditedAt = entity.EditedAt,
                     CompanyIds = entity.CompanyId,
                     BranchIds = entity.BranchId,
                     FromDate = entity.FromDate,
@@ -282,10 +290,6 @@ namespace HRMS_Application.Services.Events
                     CreatedByRole = entity.CreatedByRole
                 }).ToList();
         }
-
-
-
-
         public async Task<List<WhatsNewDto>> GetWhatsNewAsync(Guid companyId, short branchId, int loggedInUserId, CancellationToken ct = default)
         {
             if (companyId == Guid.Empty)
@@ -333,8 +337,6 @@ namespace HRMS_Application.Services.Events
             }
             return result;
         }
-
-
         public async Task<WhatsNewDto?> GetWhatsNewByUserAsync(int userId, string section, Guid companyId, CancellationToken ct = default)
         {
             var entity = await _repo.GetEventByUserAsync(userId, section, companyId, ct);
@@ -350,8 +352,6 @@ namespace HRMS_Application.Services.Events
                 ExtraInfo = entity.ExtraInfo
             };
         }
-
-
         public async Task<WhatsNewUserLeaveReportDto> GetUserLeaveReportAsync(int userId, CancellationToken ct = default)
         {
             var reports = await _repo.GetLeaveReportByUserAsync(userId, ct);
@@ -376,7 +376,5 @@ namespace HRMS_Application.Services.Events
                 LeaveReports = normalizedReports.OrderBy(r => r.LeaveTypeName).ToList()
             };
         }
-
-
     }
 }

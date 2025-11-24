@@ -93,7 +93,7 @@ namespace HRMS_Application.Services.Masters
             }
         }
 
-        public async Task<EmployeeGradeDto> GetEmployeeGradeAsync(int? employeeGradeId = null)
+        public async Task<EmployeeGradeDto> GetEmployeeGradeAsync(long? employeeGradeId = null)
         {
             AppLogger.Info($"GetEmployeeGradeAsync started for GradeId: {employeeGradeId}");
             try

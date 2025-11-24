@@ -72,7 +72,7 @@ namespace HRMS_Application.Services.Attendance
                 var from = e.EffectiveFrom;
                 var to = e.EffectiveTo.HasValue && e.EffectiveTo.Value < today ? e.EffectiveTo.Value : today;
 
-                if (from <= today)
+                if (from < today)
                 {
                     AppLogger.Info($"[RecalcTrigger] Policy created → Recalculating attendance | User={e.UserId} | Range={from}→{to}");
                     await _attendancePunchService.RecalculateAttendanceAsync(e.UserId, from, to, ct);
