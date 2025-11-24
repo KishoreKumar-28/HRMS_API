@@ -8,6 +8,7 @@ namespace HRMS_Domain.Models.DTOs.Biometric
 {
     public class BiometricPunchDto
     {
+        public string EmployeeCode { get; set; } = string.Empty;
         public DateTime LogDate { get; set; }
         public string Direction { get; set; } // "in" or "out"
     }
