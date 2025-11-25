@@ -72,14 +72,19 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
                 .Where(u => u.IsActive == true && !string.IsNullOrWhiteSpace(u.EmployeeCode))
                 .Where(u => normalizedCodes.Contains(u.EmployeeCode.Trim().ToLower()))
                 .ToDictionaryAsync(
-                    u => u.EmployeeCode.Trim().ToLower(),
-                    u => new UserCompanyBranchDto
-                    {
-                        UserId = u.UserId,
-                        CompanyId = u.CompanyId,
-                        BranchId = u.BranchId
-                    },
+        u => u.EmployeeCode.Trim().ToLower(),
+                u => new UserCompanyBranchDto
+                {
+                    UserId = u.UserId,
+                    CompanyId = u.CompanyId,
+                    BranchId = u.BranchId,
+                    EmployeeCode = u.EmployeeCode,   
+                    UserName = u.UserName,           
+                    Email = u.Email                 
+                },
+
                     cancellationToken);
+        
         }
 
         public async Task<List<ReportingUserDto>> GetReportingUsersAsync(int managerId, CancellationToken cancellationToken = default)
@@ -105,6 +110,7 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
                 .Select(s => s.ShiftName)
                 .FirstOrDefaultAsync(cancellationToken);
         }
+
         public async Task<string?> GetShiftCodeAsync(int shiftId, CancellationToken cancellationToken = default)
         {
             return await _context.Shifts
@@ -113,19 +119,29 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
-        public async Task<Dictionary<string, short>> GetShiftsByNamesAsync(
-            List<string> shiftNames,
-            CancellationToken cancellationToken = default)
+        public async Task<Dictionary<string, short>> GetShiftsByCodesAsync(
+         List<string> shiftCodes,
+         Guid companyId,
+         CancellationToken cancellationToken = default)
         {
-            var normalizedNames = shiftNames.Select(n => n.Trim().ToLower()).ToList();
+            var normalizedCodes = shiftCodes
+                .Where(c => !string.IsNullOrWhiteSpace(c))
+                .Select(c => c.Trim().ToLower())
+                .Distinct()
+                .ToList();
 
             return await _context.Shifts
-                .Where(s => s.IsActive && normalizedNames.Contains(s.ShiftName.Trim().ToLower()))
+                .Where(s =>
+                    s.IsActive &&
+                    s.CompanyId == companyId &&
+                    normalizedCodes.Contains(s.ShiftCode.Trim().ToLower()))
                 .ToDictionaryAsync(
-                    s => s.ShiftName.Trim().ToLower(),
+                    s => s.ShiftCode.Trim().ToLower(),
                     s => (short)s.ShiftId,
                     cancellationToken);
         }
+
+
         #endregion
 
         #region AssignShift CRUD
@@ -343,6 +359,10 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
             await _context.AuditLogs.AddRangeAsync(auditLogs, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
         }
+
+     
+
+
         #endregion
     }
 }
