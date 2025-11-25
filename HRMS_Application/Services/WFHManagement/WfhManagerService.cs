@@ -156,8 +156,8 @@ namespace HRMS_Application.Services.WFHManagement
                             EmpId = createdWfhTransactionDto.EmpId,
                             Year = currentYear,
                             Balance = caculatedBalance,
-                            WfhUsedInMonth = createdWfhTransactionDto.NumberOfDays,
-                            WfhUsedInYear = createdWfhTransactionDto.NumberOfDays,
+                            WfhUsedInMonth = 0.0m,
+                            WfhUsedInYear = 0.0m,
                             Month = (short)createdWfhTransactionDto.ToDate.Month,
                             LastUpdatedAt = DateTime.UtcNow,
                         };
@@ -280,8 +280,8 @@ namespace HRMS_Application.Services.WFHManagement
                         EmpId = wfhTransaction.EmpId,
                         Year = currentYear,
                         Balance = caculatedBalance,
-                        WfhUsedInMonth = wfhTransaction.NumberOfDays,
-                        WfhUsedInYear = wfhTransaction.NumberOfDays,
+                        WfhUsedInMonth = 0.0m,
+                        WfhUsedInYear = 0.0m,
                         Month = (short)wfhTransaction.ToDate.Month,
                         LastUpdatedAt = DateTime.UtcNow,
                     };
