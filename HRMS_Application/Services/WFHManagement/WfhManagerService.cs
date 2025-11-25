@@ -6,7 +6,6 @@ using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.WFHManagement;
-using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.JWT;
@@ -226,13 +225,13 @@ namespace HRMS_Application.Services.WFHManagement
                 if (!reportingTeamUserIds.Contains(wfhTransaction.EmpId))
                     throw new ArgumentException("Cannot approve work from home request. User is not a reporting manager.");
 
-                // Validate the leave application exists and is pending approval.
+                // Validate the work from home application exists and is pending approval.
                 if (wfhTransaction.Status != LeaveStatusConstants.Pending)
                     throw new ArgumentException("Cannot approve work from home request. Work from home request already approved.");
 
-                // Validate Leave application Backward and Forward dates
-                // Backward leave requests are allowed only up to 60 days from the current date.
-                // Forward leave requests are allowed only up to 180 days from the current date.
+                // Validate Work from Home application Backward and Forward dates
+                // Backward work from home requests are allowed only up to 60 days from the current date.
+                // Forward work from home requests are allowed only up to 180 days from the current date.
                 var backwardLimitDate = currentDate.AddDays(-60);
                 var forwardLimitDate = currentDate.AddDays(180);
                 if (wfhTransaction.FromDate < backwardLimitDate)
@@ -418,38 +417,27 @@ namespace HRMS_Application.Services.WFHManagement
                 bool canViewTeam = await _user.HasPermissionAsync(loggedInUserId, _permissions.WFHManagement.WfhViewTeam);
                 bool canViewCompany = await _user.HasPermissionAsync(loggedInUserId, _permissions.WFHManagement.WfhViewCompany);
 
-                // If WfhViewSelf is true, set EmpId to the current user's ID
-                if (canViewSelf && !canViewTeam)
+                var dbQuery = new WfhHistoryQuery();
+                // Always prioritize self access if query requests only own records
+                if (query.EmpId.HasValue && query.EmpId.Value == loggedInUserId && canViewSelf)
                 {
-                    query.EmpId = loggedInUserId;
-                    query.ReportingManagerId = null;
+                    dbQuery.EmpId = loggedInUserId;
                 }
-
-                // If WfhViewTeam is true, fetch work from home records for all team members under the current user's supervision
-                else if (canViewTeam)
+                // If ViewLeaveTeam is true, fetch work from home records for all team members under the current user's supervision
+                else if (query.ReportingManagerId.HasValue && query.ReportingManagerId.Value == loggedInUserId && canViewTeam)
                 {
                     // Get all team member user IDs reporting to current user
                     var teamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, CancellationToken.None);
-                    // If no team members, fallback to self
-                    if (teamUserIds == null || teamUserIds.Count == 0)
+
+                    if (teamUserIds != null && teamUserIds.Count > 0)
                     {
-                        query.EmpId = loggedInUserId;
-                        query.ReportingManagerId = null;
-                    }
-                    else
-                    {
-                        // If EmpId is not set, show all team members
-                        query.EmpId = null;
-                        query.ReportingManagerId = loggedInUserId;
+                        dbQuery.ReportingManagerId = loggedInUserId;
                     }
                 }
-
-                else if (canViewCompany)
+                else if (query.CompanyId.HasValue && query.CompanyId.Value == loggedInUserCompanyId && canViewCompany)
                 {
                     // Company-wide access, no need to filter by EmpId or ReportingManagerId
-                    query.EmpId = null;
-                    query.ReportingManagerId = null;
-                    query.CompanyId = loggedInUserCompanyId;
+                    dbQuery.CompanyId = loggedInUserCompanyId;
                 }
                 else
                 {
@@ -457,7 +445,7 @@ namespace HRMS_Application.Services.WFHManagement
                     return new PagedResult<WfhTransactionDto>();
                 }
 
-                var wfhHistory = await _wfhTransactionService.GetWFHTransactionsAsync(query);
+                var wfhHistory = await _wfhTransactionService.GetWFHTransactionsAsync(dbQuery);
 
                 AppLogger.Info($"GetWfhHistory completed for EmpId: {query?.EmpId}");
                 return wfhHistory ?? new PagedResult<WfhTransactionDto>();
@@ -521,7 +509,6 @@ namespace HRMS_Application.Services.WFHManagement
             AppLogger.Info($"RevokeWfh started for WfhTransactionId: {wfhTransactionId}");
             try
             {
-
                 var currentYear = (short)DateTime.UtcNow.Year;
 
                 var txn = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
@@ -545,6 +532,8 @@ namespace HRMS_Application.Services.WFHManagement
                 if (wfhBalance != null)
                 {
                     wfhBalance.Balance += txn.NumberOfDays;
+                    wfhBalance.WfhUsedInMonth -= txn.NumberOfDays;
+                    wfhBalance.WfhUsedInYear -= txn.NumberOfDays;
                     await _wfhBalanceService.UpdateWfhBalanceAsync(wfhBalance);
                 }
 

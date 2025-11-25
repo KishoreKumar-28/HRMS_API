@@ -250,6 +250,9 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
             }
 
+            if (leavePolicy.LeavePolicyId <= 0)
+                throw new KeyNotFoundException("Leave policy not found.");
+
             return leavePolicy;
         }
 
