@@ -70,6 +70,8 @@ namespace HRMS_Infrastructure.Repository.Template
 
                 var items = await qry
                     .Include(x => x.TemplateType)
+                    .Include(x => x.CreatedByNavigation)
+                    .Include(x => x.UpdatedByNavigation)
                     .OrderBy(x => x.Name)
                     .Skip((page - 1) * pageSize)
                     .Take(pageSize)
@@ -90,7 +92,7 @@ namespace HRMS_Infrastructure.Repository.Template
             AppLogger.Info($"TemplateRepository.GetAsync called | id={id}");
             try
             {
-                return await _db.Set<TemplateMaster>().Include(x => x.TemplateType).AsNoTracking().FirstOrDefaultAsync(x => x.TemplateId == id, ct);
+                return await _db.Set<TemplateMaster>().Include(x => x.TemplateType).Include(x => x.CreatedByNavigation).Include(x => x.UpdatedByNavigation).AsNoTracking().FirstOrDefaultAsync(x => x.TemplateId == id, ct);
             }
             catch (Exception ex)
             {

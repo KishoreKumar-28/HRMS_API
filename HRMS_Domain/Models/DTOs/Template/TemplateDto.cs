@@ -34,6 +34,10 @@ namespace HRMS_Domain.Models.DTOs.Template
         string TemplateUrl,
         Guid CompanyId,
         short? BranchId,
-        bool IsActive
+        bool IsActive,
+        string CreatedBy,
+        DateTime CreatedAt,
+        string? UpdatedBy,
+        DateTime? UpdatedAt
     );
 }
