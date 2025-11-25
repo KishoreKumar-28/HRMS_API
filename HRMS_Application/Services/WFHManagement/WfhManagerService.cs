@@ -57,9 +57,9 @@ namespace HRMS_Application.Services.WFHManagement
             _wfhBalanceService = wfhBalanceService;
         }
 
-        public async Task<LeaveValidationResult> ApplyWfh(ApplyWfhRequest applyWfhRequest, int createdBy)
+        public async Task<LeaveValidationResult> ApplyWfh(ApplyWfhRequest applyWfhRequest, int userId)
         {
-            AppLogger.Info($"ApplyWfh started for EmpId: {applyWfhRequest?.EmpId}");
+            AppLogger.Info($"ApplyWfh started for EmpId: {userId}");
             try
             {
                 ArgumentNullException.ThrowIfNull(applyWfhRequest, nameof(applyWfhRequest));
@@ -68,12 +68,12 @@ namespace HRMS_Application.Services.WFHManagement
                 var currentYear = (short)DateTime.UtcNow.Year;
                 var createdWfhTransactionDto = new WfhTransactionDto();
 
-                var employeeDetails = (await _userManagementService.GetUserListAsync(userId: applyWfhRequest.EmpId)).FirstOrDefault();
+                var employeeDetails = (await _userManagementService.GetUserListAsync(userId: userId)).FirstOrDefault();
                 if (employeeDetails == null) return LeaveValidationResult.Invalid("Employee not found.");
                 if (applyWfhRequest.NumberOfDays <= 0)
                     return LeaveValidationResult.Invalid("Number of days must be greater than zero.");
 
-                var canApply = await CanApplyWfh(applyWfhRequest.EmpId, applyWfhRequest.FromDate, applyWfhRequest.ToDate, applyWfhRequest.NumberOfDays);
+                var canApply = await CanApplyWfh(userId, applyWfhRequest.FromDate, applyWfhRequest.ToDate, applyWfhRequest.NumberOfDays);
 
                 if (!canApply.CanApply)
                     return canApply;
@@ -87,7 +87,7 @@ namespace HRMS_Application.Services.WFHManagement
 
                 if (applyWfhRequest.IsMedical && !string.IsNullOrWhiteSpace(applyWfhRequest.WfhReasonDocument))
                 {
-                    uploadedDocumentUrl = await _wfhTransactionService.UploadWFHDocumentAsync(applyWfhRequest.WfhReasonDocument, applyWfhRequest.EmpId);
+                    uploadedDocumentUrl = await _wfhTransactionService.UploadWFHDocumentAsync(applyWfhRequest.WfhReasonDocument, userId);
                 }
 
                 var wfhPolicies = await _wfhPolicyService.GetWfhPolicyAsync(employeeDetails.CompanyId, employeeDetails.GradeId);
@@ -105,7 +105,7 @@ namespace HRMS_Application.Services.WFHManagement
 
                 var wfhTransaction = new WfhTransactionDto
                 {
-                    EmpId = applyWfhRequest.EmpId,
+                    EmpId = userId,
                     FromDate = applyWfhRequest.FromDate,
                     ToDate = applyWfhRequest.ToDate,
                     NumberOfDays = totalCalendarDays,
@@ -115,7 +115,7 @@ namespace HRMS_Application.Services.WFHManagement
                     IsMedical = applyWfhRequest.IsMedical,
                     WfhReasonDocument = uploadedDocumentUrl,
                     EmergencyContact = applyWfhRequest.EmergencyContact,
-                    CreatedBy = createdBy,
+                    CreatedBy = userId,
                     CreatedAt = DateTime.UtcNow,
                     IsActive = true
                 };
@@ -183,7 +183,7 @@ namespace HRMS_Application.Services.WFHManagement
                     await _wfhEmailService.SendForApproval(createdWfhTransactionDto);
                     AppLogger.Info($"Notification sent to manager {managerDetails.UserId} for work from home request {createdWfhTransactionDto.WfhTransactionId}");
                 }
-                AppLogger.Info($"ApplyWfh completed for EmpId: {applyWfhRequest?.EmpId}");
+                AppLogger.Info($"ApplyWfh completed for EmpId: {userId}");
 
                 return new LeaveValidationResult
                 {

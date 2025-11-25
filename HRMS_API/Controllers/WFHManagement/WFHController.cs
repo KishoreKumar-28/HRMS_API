@@ -67,7 +67,7 @@ namespace HRMS_API.Controllers.WFHManagement
 
             var canApply = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhActionSelf, ct);
 
-            if (!canApply && applyWfhRequest.EmpId != userId)
+            if (!canApply)
                 return Forbid();
 
             if (applyWfhRequest == null)
