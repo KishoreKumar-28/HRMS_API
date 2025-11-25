@@ -11,6 +11,9 @@
         public const string DailyRegularizationReminder = "DailyRegularizationReminder";
         public const string ApplyRegularization = "ApplyRegularization";
         public const string RegularizationReview = "RegularizationReview";
+        public const string CompOffReview = "CompOffReview";
+        public const string CompOffRequest = "CompOffRequest";
+
 
         // Events Modules
         public const string Events = "Events";

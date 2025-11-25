@@ -7,6 +7,8 @@ using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using Microsoft.EntityFrameworkCore;
+using NLog.Filters;
+using SendGrid.Helpers.Errors.Model;
 
 namespace HRMS_Infrastructure.Repository.Attendance
 {
@@ -35,7 +37,18 @@ namespace HRMS_Infrastructure.Repository.Attendance
             _db.CompOffMasters.Add(entity);
             await _db.SaveChangesAsync(ct);
 
-            await _audit.AddAsync("CompOffMaster", entity.CompOffId.ToString(), null, entity, reason, createdBy, ct);
+            await _audit.AddAsync("CompOffMaster", entity.CompOffId.ToString(), null, new
+            {
+                entity.CompOffId,
+                entity.UserId,
+                entity.WorkDate,
+                entity.WorkedHours,
+                entity.RequiredHours,
+                entity.StatusId,
+                entity.CreatedBy,
+                entity.CreatedAt,
+                entity.IsActive
+            }, reason, createdBy, ct);
 
             await tx.CommitAsync(ct);
             return entity;
@@ -203,7 +216,23 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await _db.SaveChangesAsync(ct);
 
-            await _audit.AddAsync("CompOffMaster", id.ToString(), null, e, reason, approvedBy, ct);
+            await _audit.AddAsync(
+                "CompOffMaster",
+                id.ToString(),
+                null,
+                new
+                {
+                    e.StatusId,
+                    e.ApprovedBy,
+                    e.ApprovedAt,
+                    e.EditedBy,
+                    e.EditedAt
+                },
+                reason,
+                approvedBy,
+                ct
+            );
+
             await tx.CommitAsync(ct);
         }
 
@@ -230,7 +259,23 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await _db.SaveChangesAsync(ct);
 
-            await _audit.AddAsync("CompOffMaster", id.ToString(), null, e, reason, rejectedBy, ct);
+            await _audit.AddAsync(
+                "CompOffMaster",
+                id.ToString(),
+                null,
+                new
+                {
+                    e.StatusId,
+                    e.ApprovedBy,
+                    e.ApprovedAt,
+                    e.EditedBy,
+                    e.EditedAt
+                },
+                reason,
+                rejectedBy,
+                ct
+            );
+
             await tx.CommitAsync(ct);
         }
 
@@ -298,6 +343,36 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return await _db.CompOffMasters
                 .Include(c => c.User)
                 .FirstOrDefaultAsync(c => c.CompOffId == id && c.IsActive, ct);
+        }
+        /// <inheritdoc/>
+        public async Task<CompOffDetailsDto> GetById(int id, CancellationToken ct)
+        {
+            var query = _db.CompOffMasters
+               .AsNoTracking()
+               .Include(c => c.User)
+               .ThenInclude(u => u.Shift)
+               .Include(c => c.Status)
+               .Where(c => c.CompOffId == id && c.IsActive);
+
+            var data = await query
+               .Select(c => new CompOffDetailsDto(
+                   c.CompOffId,
+                   c.UserId,
+                   c.User.EmployeeCode ?? "N/A",
+                   c.User.UserName,
+                   c.WorkDate,
+                   c.User.Shift != null ? c.User.Shift.ShiftName : "N/A",
+                   c.WorkedHours,
+                   c.RequiredHours,
+                   c.Status.StatusId,
+                   c.Status.StatusName,
+                   c.Remarks,
+                   c.ApprovedBy,
+                   c.ApprovedAt,
+                   c.ExpiryDate,
+                   c.IsActive)).FirstOrDefaultAsync(ct);
+
+            return data ?? throw new KeyNotFoundException("No CompOff record found for this Id");
         }
     }
 }

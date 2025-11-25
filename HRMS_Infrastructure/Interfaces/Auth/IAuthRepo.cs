@@ -28,6 +28,6 @@ namespace HRMS_Infrastructure.Interfaces.Auth
             int userId, Guid companyId, short? branchId,
             string token, DateTime expiresAt, int attemptCount,
             CancellationToken ct);
-
+        Task<TempUser?> FindTempUserAsync(string userOrEmailOrEmpCode, CancellationToken ct = default);
     }
 }

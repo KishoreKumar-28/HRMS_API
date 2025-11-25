@@ -3999,10 +3999,20 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Name).HasMaxLength(255);
 
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.TemplateMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_template_createdby");
+
             entity.HasOne(d => d.TemplateType).WithMany(p => p.TemplateMasters)
                 .HasForeignKey(d => d.TemplateTypeId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_templatetype");
+
+            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.TemplateMasterUpdatedByNavigations)
+                .HasForeignKey(d => d.UpdatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_template_updatedby");
         });
 
         modelBuilder.Entity<TemplateTypeMaster>(entity =>
@@ -4014,6 +4024,16 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Name).HasMaxLength(255);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.TemplateTypeMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_templatetype_createdby");
+
+            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.TemplateTypeMasterUpdatedByNavigations)
+                .HasForeignKey(d => d.UpdatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_templatetype_updatedby");
         });
 
         modelBuilder.Entity<User>(entity =>

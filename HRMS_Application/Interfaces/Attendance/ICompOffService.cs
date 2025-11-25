@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.Entity;
 
 /// <summary>
 /// Service for managing Comp-Off operations including
@@ -46,4 +47,6 @@ public interface ICompOffService
     /// Bulk approve or reject multiple Comp-Off requests.
     /// </summary>
     Task BulkReviewAsync(CompOffBulkReviewDto dto, int reviewerId, CancellationToken ct);
+    Task<CompOffDetailsDto> GetById(int id, CancellationToken ct);
+    Task<CompOffMaster?> GetByUserAndDateAsync(int userId, DateOnly date, CancellationToken ct);
 }

@@ -311,6 +311,67 @@ namespace HRMS_Application.Services.Attendance
                         totalHours = 0m;
                         workingHours = 0m;
                     }
+                    // ----------------------------------------------------------
+                    // AUTO COMP-OFF CREATION (Using policy.MinWorkingHours)
+                    // ----------------------------------------------------------
+                    try
+                    {
+                        // Check WeekOff or Holiday (from repository)
+                        bool isWeekOff = await _repo.IsWeeklyOffAsync(userId, d, ct);
+                        bool isHoliday = await _repo.IsHolidayAsync(userId, d, ct);
+
+                        if (isHoliday || isWeekOff)
+                        {
+                            AppLogger.Info($"[Recalc][AUTO-COMPOFF] {d}: {(isHoliday ? "HOLIDAY" : "WEEKOFF")}");
+
+                            // Get attendance policy for that date
+                            var policy = await _repo.GetPolicyConfigForUserOnDateAsync(userId, d, ct);
+
+                            if (policy == null)
+                            {
+                                AppLogger.Warn("[Recalc][AUTO-COMPOFF] No policy found → skipping comp-off creation");
+                            }
+                            else
+                            {
+                                decimal minRequiredHours = policy.MinWorkingHours;
+
+                                AppLogger.Info($"[Recalc][AUTO-COMPOFF] Required={minRequiredHours} | Worked={workingHours}");
+
+                                if (workingHours >= minRequiredHours)
+                                {
+                                    // Prevent duplicate comp-off for same date
+                                    var existing = await _compOffService.GetByUserAndDateAsync(userId, d, ct);
+
+                                    if (existing == null)
+                                    {
+                                        AppLogger.Info($"[Recalc][AUTO-COMPOFF] Creating Comp-Off for User={userId} Date={d}");
+
+                                        await _compOffService.CreateAsync(
+                                            userId,
+                                            d,
+                                            workingHours ?? 0m,
+                                            minRequiredHours,
+                                            ct
+                                        );
+
+                                        AppLogger.Info($"[Recalc][AUTO-COMPOFF] SUCCESS: Comp-Off Created");
+                                    }
+                                    else
+                                    {
+                                        AppLogger.Info("[Recalc][AUTO-COMPOFF] Already exists → Skipped");
+                                    }
+                                }
+                                else
+                                {
+                                    AppLogger.Info("[Recalc][AUTO-COMPOFF] Working hours insufficient → No Comp-Off");
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"[Recalc][AUTO-COMPOFF-ERROR] {ex.Message}");
+                    }
 
                     // STATUS DECISION (minutes-based)
                     AppLogger.Info($"[Recalc] Fetching policy for {d}");

@@ -1,13 +1,17 @@
-﻿using HRMS_Application.Interfaces.Attendance;
+﻿using FirebaseAdmin.Messaging;
+using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Notifications;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
+using HRMS_Infrastructure.Interfaces.UserManagement;
+using NLog.Filters;
 
 namespace HRMS_Application.Services.Attendance
 {
@@ -16,19 +20,26 @@ namespace HRMS_Application.Services.Attendance
     {
         private readonly ICompOffRepository _repo;
         private readonly CurrentUserAccessor _me;
-        private readonly ILeaveManagerService _leaveManagerService;
-        private readonly INotificationService _notificationService;
+        private readonly IUserManagement _userRepo;
+        private readonly IEmailSender _emailSender;
+        private readonly INotificationService _notification;
+        private readonly INotificationConfigurationService _notifConfigService;
 
         public CompOffService(
             ICompOffRepository repo,
             CurrentUserAccessor me,
-            ILeaveManagerService leaveManagerService,
-            INotificationService notificationService)
+            IUserManagement userRepo,
+            IEmailSender emailSender,
+            INotificationService notificationService,
+            INotificationConfigurationService notifConfigService
+        )
         {
             _repo = repo;
             _me = me;
-            _leaveManagerService = leaveManagerService;
-            _notificationService = notificationService;
+            _userRepo = userRepo;
+            _emailSender = emailSender;
+            _notification = notificationService;
+            _notifConfigService = notifConfigService;
         }
         /// <inheritdoc />
         public async Task CreateAsync(
@@ -42,19 +53,17 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(workedHours, nameof(workedHours));
             Guard.Positive(requiredHours, nameof(requiredHours));
 
-            AppLogger.Info($"[CompOffService] Create | User={userId} | Date={workDate} | Worked={workedHours} | Required={requiredHours}");
+            AppLogger.Info($"[CompOffService] Create | User={userId} | Date={workDate}");
 
             // Check duplicate
             var exists = await _repo.GetByUserAndDateAsync(userId, workDate, ct);
             if (exists != null)
-            {
-                AppLogger.Warn($"[CompOffService] Duplicate CompOff | User={userId} | Date={workDate}");
                 throw new InvalidOperationException("Comp-Off already exists for this date.");
-            }
 
             // Get pending status
             var pendingStatusId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Pending, ct);
 
+            // Create entity
             var entity = new CompOffMaster
             {
                 UserId = userId,
@@ -70,8 +79,83 @@ namespace HRMS_Application.Services.Attendance
             };
 
             await _repo.CreateAsync(entity, "[CREATE] Manual Comp-Off creation", userId, ct);
-
             AppLogger.Info($"[CompOffService] Created successfully | CompOffId={entity.CompOffId}");
+
+            var applicant = await _userRepo.GetByIdAsync(userId, ct)
+                ?? throw new KeyNotFoundException("Applicant not found.");
+
+            if (applicant.ReportingTo == null)
+            {
+                AppLogger.Warn($"[CompOffService] No Reporting Manager found for User={userId}");
+                return;
+            }
+
+            var manager = await _userRepo.GetByIdAsync(applicant.ReportingTo.Value, ct)
+                ?? throw new KeyNotFoundException("Reporting Manager not found.");
+
+            // Email Configuration
+            var emailConfig = await _me.GetEmailConfigurationAsync(
+                entity.CompanyId,
+                entity.BranchId,
+                ModuleConstants.Attendance,
+                ModuleConstants.CompOffRequest,
+                ct);
+
+            if (emailConfig != null)
+            {
+                string body = emailConfig.Body
+                    .Replace("{{EmployeeName}}", applicant.UserName)
+                    .Replace("{{ReviewerName}}", manager.UserName)
+                    .Replace("{{Status}}", "PENDING")
+                    .Replace("{{CompOffDate}}", entity.WorkDate.ToString())
+                    .Replace("{{Reason}}", "New Comp-Off request submitted")
+                    .Replace("{{CurrentYear}}", DateTime.UtcNow.Year.ToString());
+
+                string subject = emailConfig.Subject
+                    .Replace("{{Status}}", "PENDING")
+                    .Replace("{{ReviewerName}}", manager.UserName);
+
+                await _emailSender.SendEmail(
+                    manager.Email,
+                    subject,
+                    body,
+                    emailConfig.ToAddress,
+                    emailConfig.CcAddress,
+                    emailConfig.BccAddress,
+                    emailConfig.FromAddress,
+                    emailConfig.FromName,
+                    ct
+                );
+
+                AppLogger.Info($"[CompOffService] Email sent to manager {manager.UserName}");
+            }
+
+            // Notification configuration
+            var notifConfigList = await _notifConfigService.GetByCompanyModuleAsync(
+                entity.CompanyId,
+                entity.BranchId,
+                ModuleConstants.Attendance,
+                ModuleConstants.CompOffRequest,
+                ct);
+
+            var notifConfig = notifConfigList?.FirstOrDefault();
+
+            string notifTitle = notifConfig?.Title
+                ?? "New Comp-Off Request Submitted";
+
+            string notifMessage = notifConfig?.Description
+                ?? $"{applicant.UserName} has submitted a new Comp-Off request.";
+
+            await _notification.SendNotificationAsync(
+                manager.UserId,
+                notifTitle,
+                notifMessage,
+                notifConfig?.Action ?? NotificationActions.COMPOFF_REVIEW,
+                entity.CompOffId.ToString(),
+                ct
+            );
+
+            AppLogger.Info($"[CompOffService] Notification sent to manager {manager.UserId}");
         }
 
         /// <inheritdoc />
@@ -114,40 +198,117 @@ namespace HRMS_Application.Services.Attendance
             Guard.NotNull(dto, "dto");
             Guard.Positive(dto.CompOffId, "CompOffId");
 
-            AppLogger.Info($"[CompOffService] Review | Reviewer={reviewerId} | Id={dto.CompOffId}");
+            AppLogger.Info($"[CompOff] Review | Reviewer={reviewerId} | Id={dto.CompOffId}");
 
             var compOff = await _repo.GetByIdWithUserAsync(dto.CompOffId, ct)
                 ?? throw new InvalidOperationException("Comp-Off record not found.");
 
             if (compOff.User?.ReportingTo != reviewerId)
-                throw new UnauthorizedAccessException("You are not authorized to review this request.");
+                throw new UnauthorizedAccessException("Not authorized to review.");
 
-            if (dto.Approve)
-            {
+            var applicant = compOff.User;
+            var reviewer = await _userRepo.GetByIdAsync(reviewerId, ct);
+
+            // Email configuration
+            var emailConfig = await _me.GetEmailConfigurationAsync(
+                compOff.CompanyId,
+                compOff.BranchId,
+                ModuleConstants.Attendance,
+                ModuleConstants.CompOffReview,
+                ct
+            );
+
+            if (emailConfig == null)
+                throw new InvalidOperationException("Email configuration missing.");
+
+            bool approve = dto.Approve;
+            string status = approve ? "APPROVED" : "REJECTED";
+
+            // Update DB (audit already handled inside repository)
+            if (approve)
                 await _repo.ApproveAsync(dto.CompOffId, dto.Remarks ?? "[APPROVED]", reviewerId, ct);
-            }
             else
-            {
                 await _repo.RejectAsync(dto.CompOffId, dto.Remarks ?? "[REJECTED]", reviewerId, ct);
-            }
 
-            AppLogger.Info($"[CompOffService] Review COMPLETE | Reviewer={reviewerId} | Id={dto.CompOffId}");
+            // Build Email Body
+            string body = emailConfig.Body
+                .Replace("{{EmployeeName}}", applicant.UserName)
+                .Replace("{{ReviewerName}}", reviewer?.UserName)
+                .Replace("{{Status}}", status)
+                .Replace("{{CompOffDate}}", compOff.WorkDate.ToString())
+                .Replace("{{Reason}}", dto.Remarks ?? status)
+                .Replace("{{CurrentYear}}", DateTime.UtcNow.Year.ToString());
+
+            string subject = emailConfig.Subject
+                .Replace("{{Status}}", status)
+                .Replace("{{ReviewerName}}", reviewer.UserName);
+
+            // Send Email
+            await _emailSender.SendEmail(
+                applicant.Email,
+                subject,
+                body,
+                emailConfig.ToAddress,
+                emailConfig.CcAddress,
+                emailConfig.BccAddress,
+                emailConfig.FromAddress,
+                emailConfig.FromName,
+                ct
+            );
+
+            // Notification config
+            var notifConfig = await _notifConfigService.GetByCompanyModuleAsync(
+                compOff.CompanyId,
+                compOff.BranchId,
+                ModuleConstants.Attendance,
+                ModuleConstants.CompOffReview,
+                ct
+            );
+            var notconfig = notifConfig.FirstOrDefault();
+            string notifTitle = notconfig?.Title ?? $"Comp-Off {status}";
+            string notifMessage = notconfig?.Description
+                ?? $"Your Comp-Off request has been {status.ToLower()} by {reviewer.UserName}.";
+
+            await _notification.SendNotificationAsync(
+                applicant.UserId,
+                notifTitle,
+                notifMessage,
+                notconfig?.Action ?? NotificationActions.COMPOFF_VIEW,
+                dto.CompOffId.ToString(),
+                ct
+            );
         }
 
-        /// <inheritdoc />
         public async Task BulkReviewAsync(CompOffBulkReviewDto dto, int reviewerId, CancellationToken ct)
         {
             Guard.NotNull(dto, "dto");
             Guard.Positive(dto.Ids.Count, "Ids");
 
-            AppLogger.Info($"[CompOffService] BulkReview START | Reviewer={reviewerId} | Count={dto.Ids.Count}");
+            AppLogger.Info($"[CompOff] BulkReview | Reviewer={reviewerId}");
 
-            if (dto.Approve)
-                await _repo.BulkApproveAsync(dto.Ids, dto.Remarks ?? "[BULK APPROVE]", reviewerId, ct);
-            else
-                await _repo.BulkRejectAsync(dto.Ids, dto.Remarks ?? "[BULK REJECT]", reviewerId, ct);
+            foreach (var id in dto.Ids)
+            {
+                try
+                {
+                    await ReviewAsync(
+                        new CompOffReviewDto
+                        (id, dto.Approve, dto.Remarks),
+                        reviewerId,
+                        ct
+                    );
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Warn($"[BulkReview] Skipped Id={id} | Reason={ex.Message}");
+                }
+            }
+        }
 
-            AppLogger.Info($"[CompOffService] BulkReview COMPLETE | Reviewer={reviewerId}");
+        public Task<CompOffDetailsDto> GetById(int id, CancellationToken ct)
+            => _repo.GetById(id, ct);
+        public async Task<CompOffMaster?> GetByUserAndDateAsync(int userId, DateOnly date, CancellationToken ct)
+        {
+            return await _repo.GetByUserAndDateAsync(userId, date, ct);
         }
     }
 }
