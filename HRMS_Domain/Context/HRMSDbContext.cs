@@ -1,9 +1,9 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
 using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -275,7 +275,15 @@ public partial class HRMSDbContext : DbContext
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
-
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -3991,20 +3999,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Name).HasMaxLength(255);
 
-            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.TemplateMasterCreatedByNavigations)
-                .HasForeignKey(d => d.CreatedBy)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_template_createdby");
-
             entity.HasOne(d => d.TemplateType).WithMany(p => p.TemplateMasters)
                 .HasForeignKey(d => d.TemplateTypeId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_templatetype");
-
-            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.TemplateMasterUpdatedByNavigations)
-                .HasForeignKey(d => d.UpdatedBy)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("fk_template_updatedby");
         });
 
         modelBuilder.Entity<TemplateTypeMaster>(entity =>
@@ -4016,16 +4014,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Name).HasMaxLength(255);
-
-            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.TemplateTypeMasterCreatedByNavigations)
-                .HasForeignKey(d => d.CreatedBy)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_templatetype_createdby");
-
-            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.TemplateTypeMasterUpdatedByNavigations)
-                .HasForeignKey(d => d.UpdatedBy)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("fk_templatetype_updatedby");
         });
 
         modelBuilder.Entity<User>(entity =>

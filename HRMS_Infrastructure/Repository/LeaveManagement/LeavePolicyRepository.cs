@@ -148,6 +148,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                        .Include(lp => lp.EmpType)
                        .Include(lp => lp.LeaveType)
                        .Include(lp => lp.MaritalStatuses)
+                       .Include(lp => lp.Grade)
                        .Select(lt => new LeavePolicyDto
                        {
                            LeavePolicyId = lt.LeavePolicyId,
@@ -176,6 +177,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                            UpdatedAt = lt.UpdatedAt,
                            AuditId = lt.AuditId,
                            GradeId = lt.GradeId,
+                           GradeName = lt.Grade != null ? lt.Grade.GradeName : null,
+                           GradeCode = lt.Grade != null ? lt.Grade.GradeCode : null,
                            EffectiveFrom = lt.EffectiveFrom,
                            EffectiveTo = lt.EffectiveTo
                        })
@@ -188,6 +191,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                         .Include(lp => lp.EmpType)
                         .Include(lp => lp.LeaveType)
                         .Include(lp => lp.MaritalStatuses)
+                        .Include(lp => lp.Grade)
                         .Where(lp =>
                             (!companyId.HasValue || lp.CompanyId == companyId) &&
                             (!empTypeId.HasValue || lp.EmpTypeId == empTypeId) &&
@@ -222,6 +226,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             UpdatedAt = lt.UpdatedAt,
                             AuditId = lt.AuditId,
                             GradeId = lt.GradeId,
+                            GradeName = lt.Grade != null ? lt.Grade.GradeName : null,
+                            GradeCode = lt.Grade != null ? lt.Grade.GradeCode : null,
                             EffectiveFrom = lt.EffectiveFrom,
                             EffectiveTo = lt.EffectiveTo
                         })
@@ -234,6 +240,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                    .Include(lp => lp.EmpType)
                                    .Include(lp => lp.LeaveType)
                                    .Include(lp => lp.MaritalStatuses)
+                                   .Include(lp => lp.Grade)
                                    .Where(lp => lp.LeavePolicyId == leavePolicyId)
                                    .Select(lt => new LeavePolicyDto
                                    {
@@ -263,6 +270,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        UpdatedAt = lt.UpdatedAt,
                                        AuditId = lt.AuditId,
                                        GradeId = lt.GradeId,
+                                       GradeName = lt.Grade != null ? lt.Grade.GradeName : null,
+                                       GradeCode = lt.Grade != null ? lt.Grade.GradeCode : null,
                                        EffectiveFrom = lt.EffectiveFrom,
                                        EffectiveTo = lt.EffectiveTo
                                    })

@@ -29,10 +29,21 @@ namespace HRMS_Infrastructure.Repository.Notifications
             using var tx = await _db.Database.BeginTransactionAsync(ct);
 
             var existingTokenGlobal = await _db.UserDevices
-                .FirstOrDefaultAsync(x => x.FcmToken == entity.FcmToken, ct);
+     .FirstOrDefaultAsync(x => x.FcmToken == entity.FcmToken, ct);
 
             if (existingTokenGlobal != null && existingTokenGlobal.UserId != entity.UserId)
             {
+                var duplicates = await _db.UserDevices
+                    .Where(x => x.FcmToken == entity.FcmToken &&
+                                x.UserDeviceId != existingTokenGlobal.UserDeviceId)
+                    .ToListAsync(ct);
+
+                if (duplicates.Count > 0)
+                {
+                    _db.UserDevices.RemoveRange(duplicates);
+                    await _db.SaveChangesAsync(ct);
+                }
+
                 var old = new
                 {
                     existingTokenGlobal.UserId,
@@ -54,7 +65,14 @@ namespace HRMS_Infrastructure.Repository.Notifications
                     "UserDevice",
                     existingTokenGlobal.UserDeviceId.ToString(),
                     old,
-                    existingTokenGlobal,
+                    new
+                    {
+                        existingTokenGlobal.UserId,
+                        existingTokenGlobal.CompanyId,
+                        existingTokenGlobal.BranchId,
+                        existingTokenGlobal.DeviceTypeId,
+                        existingTokenGlobal.IsActive
+                    },
                     "FCM token reassigned to new user",
                     _me.UserIdInt(),
                     ct);

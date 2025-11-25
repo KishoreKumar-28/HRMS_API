@@ -1052,6 +1052,8 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public string? Branch { get; set; } = string.Empty;
         public string? Team { get; set; } = string.Empty;
         public string? ProfileImage { get; set; } = string.Empty;
+        public string? GradeCode { get; set; } = null!;
+        public string? GradeName { get; set; } = null!;
         public List<PersonalDataDto> PersonalData { get; set; } = new();
         public List<DrivingDataDto> DrivingData { get; set; } = new();
         public List<MedicalDataDto> MedicalData { get; set; } = new();

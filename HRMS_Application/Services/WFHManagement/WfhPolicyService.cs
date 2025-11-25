@@ -90,6 +90,10 @@ namespace HRMS_Application.Services.WFHManagement
                 }
             }
 
+            // Validate MaxWfhPerMonth and MaxWfhPerYear
+            if (wfhPolicyDto.MaxWfhPerMonth == null && wfhPolicyDto.MaxWfhPerYear == null)
+                throw new ArgumentException("MaxWfhPerMonth or MaxWfhPerYear is required.", nameof(wfhPolicyDto.MaxWfhPerMonth));
+
             // All validations passed - create
             var createdEntity = await _repository.CreateWfhPolicyAsync(wfhPolicyDto);
             AppLogger.Info($"CreateWfhPolicyAsync completed. PolicyId: {createdEntity?.WfhPolicyId}");

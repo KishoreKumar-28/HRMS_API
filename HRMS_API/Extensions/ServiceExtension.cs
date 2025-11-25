@@ -26,6 +26,8 @@ using HRMS_Application.Interfaces.QuarterMasterService;
 using HRMS_Application.Interfaces.Reimbursement;
 using HRMS_Application.Interfaces.StatusService;
 using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Application.Interfaces.Template;
+using HRMS_Application.Interfaces.TemplateType;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserManagement.CertificationCourse;
 using HRMS_Application.Interfaces.UserManagement.CoreSkillsService;
@@ -64,6 +66,8 @@ using HRMS_Application.Services.QuarterMasterService;
 using HRMS_Application.Services.Reimbursement;
 using HRMS_Application.Services.StatusService;
 using HRMS_Application.Services.TalentAcquisition;
+using HRMS_Application.Services.Template;
+using HRMS_Application.Services.TemplateType;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Application.Services.UserManagement.CertificationCourse;
 using HRMS_Application.Services.UserManagement.CoreSkillsService;
@@ -107,6 +111,8 @@ using HRMS_Infrastructure.Interfaces.QuarterMasterRepository;
 using HRMS_Infrastructure.Interfaces.Reimbursement;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
+using HRMS_Infrastructure.Interfaces.Template;
+using HRMS_Infrastructure.Interfaces.TemplateType;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Interfaces.UserManagement.CertificationCourse;
 using HRMS_Infrastructure.Interfaces.UserManagement.CoreSkillsRepository;
@@ -149,6 +155,8 @@ using HRMS_Infrastructure.Repository.QuarterMasterRepository;
 using HRMS_Infrastructure.Repository.StatusRepo;
 using HRMS_Infrastructure.Repository.TalentAcquisition;
 using HRMS_Infrastructure.Repository.TalentAcquistion;
+using HRMS_Infrastructure.Repository.Template;
+using HRMS_Infrastructure.Repository.TemplateType;
 using HRMS_Infrastructure.Repository.UserManagement;
 using HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepository;
 using HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository;
@@ -438,6 +446,11 @@ namespace HRMS_API.Extensions
             });
 
             services.AddSingleton<ICacheService, MemoryCacheService>();
+
+            services.AddScoped<ITemplateTypeService, TemplateTypeService>();
+            services.AddScoped<ITemplateTypeRepository, TemplateTypeRepository>();
+            services.AddScoped<ITemplateRepository, TemplateRepository>();
+            services.AddScoped<ITemplateService, TemplateService>();
 
             return services;
         }

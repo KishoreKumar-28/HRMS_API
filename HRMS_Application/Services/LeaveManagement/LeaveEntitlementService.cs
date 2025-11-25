@@ -86,6 +86,9 @@ namespace HRMS_Application.Services.LeaveManagement
         public async Task<LeaveEntitlementDto> GetLeaveEntitlementByIdAsync(long id)
         {
             var dto = await _repository.GetLeaveEntitlementByIdAsync(id);
+            if (dto.LeaveEntitlementId <= 0)
+                throw new KeyNotFoundException("Leave entitlement not found.");
+
             FormatDecimalFields(dto);
             return dto;
         }
@@ -114,7 +117,7 @@ namespace HRMS_Application.Services.LeaveManagement
             decimal totalUsed = leaveEntitlementDto.TotalUsed;
             decimal potentialBalance = (totalAllocated + monthAllocation + carryForward);
 
-            if(totalUsed >= potentialBalance)
+            if (totalUsed >= potentialBalance)
             {
                 return Task.FromResult(0.0m);
             }

@@ -32,5 +32,6 @@ namespace HRMS_Application.Interfaces.UserOnboarding
      int? pageSize = 10,
      string? sortOrder = "asc", CancellationToken ct = default);
         Task<List<PreofferDocApptovalGetDto>> GetPreofferApprovalUserAsync(int userId, string type, CancellationToken ct = default);
+        Task<bool> UpadatePreofferApprovalBulkAsync(PreofferApprovalUpdateDto dto, CancellationToken ct);
     }
 }
