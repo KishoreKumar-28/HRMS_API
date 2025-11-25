@@ -124,7 +124,7 @@ namespace HRMS_Application.Services.Masters
                 RoleName = roleName,
                 CompanyId = companyId,
                 IsActive = true,
-               IsSuperAdmin = false,
+                IsSuperAdmin = false,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
             };
@@ -2577,7 +2577,7 @@ namespace HRMS_Application.Services.Masters
             var dtos = achievementTypes.Select(a => new AchievementTypeDto
             {
                 AchievementTypeId = a.AchievementTypeId,
-                AchievementTypeName = a.TypeName,
+                TypeName = a.TypeName,
                 IsActive = a.IsActive,
                 CreatedBy = a.CreatedBy,
                 EditedBy = a.EditedBy,
