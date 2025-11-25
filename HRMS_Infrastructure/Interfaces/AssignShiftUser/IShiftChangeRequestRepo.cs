@@ -58,8 +58,7 @@ namespace HRMS_Infrastructure.Interfaces
         /// <param name="shiftDate">The date of the shift.</param>
         /// <param name="cancellationToken">The cancellation token for the operation.</param>
         /// <returns><c>true</c> if the request exists; otherwise, <c>false</c>.</returns>
-        Task<bool> ExistsAsync(int assignShiftId, DateOnly shiftDate, CancellationToken cancellationToken = default);
-
+        Task<bool> ExistsAsync(DateOnly shiftDate, CancellationToken cancellationToken = default);
         /// <summary>
         /// Updates the shift assignment based on a shift change request.
         /// </summary>

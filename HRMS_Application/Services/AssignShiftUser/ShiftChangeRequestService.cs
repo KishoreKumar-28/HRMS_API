@@ -45,32 +45,30 @@ namespace HRMS_Application.Services
             _userAccessor = userAccessor;
         }
 
-      
+
         public async Task<ShiftChangeResponseDto> RequestShiftChangeAsync(
-            ShiftChangeRequestDto dto,
-            int currentUserId,
-            CancellationToken cancellationToken = default)
+    ShiftChangeRequestDto dto,
+    int currentUserId,
+    CancellationToken cancellationToken = default)
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
-            if (dto.AssignShiftId <= 0)
-                throw new ArgumentException("AssignShiftId is required.");
-
             if (dto.RequestedShiftId <= 0)
                 throw new ArgumentException("RequestedShiftId is required.");
 
-            var exists = await _repo.ExistsAsync(dto.AssignShiftId, dto.ShiftDate, cancellationToken);
+            // Remove the validation for AssignShiftId, and instead validate for ShiftDate
+            var exists = await _repo.ExistsAsync(dto.ShiftDate, cancellationToken);
             if (exists)
                 throw new InvalidOperationException("A shift change request already exists for this date.");
 
             Guid companyId = _userAccessor.CompanyId();
             short branchId = (short)_userAccessor.BranchId();
 
+            // Create the ShiftChangeRequest entity
             var entity = new ShiftChangeRequest
             {
                 UserId = currentUserId,
-                AssignShiftId = dto.AssignShiftId,
                 CurrentShiftId = dto.CurrentShiftId,
                 RequestedShiftId = dto.RequestedShiftId,
                 ShiftDate = dto.ShiftDate,
@@ -82,11 +80,12 @@ namespace HRMS_Application.Services
                 BranchId = branchId
             };
 
+            // Add the entity to the database
             await _repo.AddAsync(entity, cancellationToken);
 
             // Load user info
             var employee = await _userRepo.GetByIdAsync(currentUserId, cancellationToken)
-                ?? throw new KeyNotFoundException("Employee not found."); 
+                ?? throw new KeyNotFoundException("Employee not found.");
             var managerId = employee.ReportingTo ?? 0;
             if (managerId == 0)
                 throw new InvalidOperationException("Employee does not have a reporting manager.");
@@ -94,7 +93,7 @@ namespace HRMS_Application.Services
             var manager = await _userRepo.GetByIdAsync(managerId, cancellationToken)
                 ?? throw new KeyNotFoundException("Reporting manager not found.");
 
-
+            // Get email configuration
             var emailConfig = await _userAccessor.GetEmailConfigurationAsync(
                 companyId,
                 null,
@@ -108,7 +107,7 @@ namespace HRMS_Application.Services
             string approveUrl = $"{APPROVE_REJECT_BASE_URL}?requestId={entity.RequestId}&action=approve";
             string rejectUrl = $"{APPROVE_REJECT_BASE_URL}?requestId={entity.RequestId}&action=reject";
 
-
+            // Create email body
             string htmlBody = emailConfig.Body
                 .Replace("{{ManagerName}}", manager.UserName)
                 .Replace("{{EmployeeName}}", employee.UserName)
@@ -124,6 +123,7 @@ namespace HRMS_Application.Services
                 .Replace("{{EmployeeName}}", employee.UserName)
                 .Replace("{{ManagerName}}", manager.UserName);
 
+            // Send email to manager
             await _emailSender.SendEmail(
                 manager.Email,
                 subject,
@@ -135,6 +135,7 @@ namespace HRMS_Application.Services
                 emailConfig.FromName,
                 cancellationToken);
 
+            // Send notification to the manager
             var notifConfig = await _userAccessor.GetByCompanyModuleAsync(
                 companyId,
                 null,
@@ -157,13 +158,13 @@ namespace HRMS_Application.Services
                 entity.RequestId.ToString(),
                 cancellationToken);
 
+            // Add audit log
             await _audit.AddAsync(
                 "ShiftChangeRequest",
                 entity.RequestId.ToString(),
                 null,
                 new
                 {
-                    entity.AssignShiftId,
                     entity.CurrentShiftId,
                     entity.RequestedShiftId,
                     entity.ShiftDate
@@ -172,8 +173,10 @@ namespace HRMS_Application.Services
                 currentUserId,
                 cancellationToken);
 
+            // Log the creation of the shift change request
             AppLogger.Info($"Shift change request created & email sent to manager {manager.UserName}");
 
+            // Return the response DTO
             return new ShiftChangeResponseDto
             {
                 RequestId = entity.RequestId,
@@ -187,6 +190,7 @@ namespace HRMS_Application.Services
                 Status = entity.Status
             };
         }
+
 
 
         /// <summary>
@@ -271,9 +275,7 @@ namespace HRMS_Application.Services
         /// <summary>
         /// Gets all pending shift change requests assigned to the logged-in manager.
         /// </summary>
-        public async Task<IEnumerable<ShiftChangeResponseDto>> GetManagerPendingRequestsAsync(
-            int currentUserId,
-            CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<ShiftChangeResponseDto>> GetManagerPendingRequestsAsync(int currentUserId, CancellationToken cancellationToken = default)
         {
             var requests = await _repo.GetRequestsByManagerIdAsync(currentUserId, cancellationToken);
 
