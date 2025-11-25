@@ -4,6 +4,7 @@ using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.WFHManagement;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace HRMS_Infrastructure.Repository.WFHManagement
 {
@@ -145,8 +146,12 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 var entity = await _context.WfhBalances.FindAsync(wfhBalanceDto.WfhBalanceId);
                 if (entity == null) return null;
 
-                var oldValue = JsonSerializer.Serialize(entity);
-                var newValue = JsonSerializer.Serialize(wfhBalanceDto);
+                var options = new JsonSerializerOptions
+                {
+                    ReferenceHandler = ReferenceHandler.Preserve
+                };
+                var oldValue = JsonSerializer.Serialize(entity, options);
+                var newValue = JsonSerializer.Serialize(wfhBalanceDto, options);
 
                 var auditLog = new AuditLog
                 {
