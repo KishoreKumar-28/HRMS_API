@@ -34,6 +34,7 @@ namespace HRMS_Domain.Models.DTOs.AssignShift
     public class ShiftChangeActionDto
     {
         public string Remarks { get; set; } = string.Empty;
+        public int UserId { get; set; }
     }
     public class AssignShiftAuditDto
     {
