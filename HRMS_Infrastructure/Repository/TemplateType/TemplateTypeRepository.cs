@@ -110,7 +110,29 @@ namespace HRMS_Infrastructure.Repository.TemplateType
                 _db.Entry(newEntity).State = EntityState.Modified;
                 await _db.SaveChangesAsync(ct);
 
-                await _audit.AddAsync("TemplateTypeMaster", newEntity.TemplateTypeId.ToString(), oldEntity, newEntity, $"[UPDATE] {reason}", userId, ct);
+                var oldClean = new
+                {
+                    oldEntity.TemplateTypeId,
+                    oldEntity.Name,
+                    oldEntity.IsActive
+                };
+
+                var newClean = new
+                {
+                    newEntity.TemplateTypeId,
+                    newEntity.Name,
+                    newEntity.IsActive
+                };
+
+                await _audit.AddAsync(
+                    "TemplateTypeMaster",
+                    newEntity.TemplateTypeId.ToString(),
+                    oldClean,
+                    newClean,
+                    $"[UPDATE] {reason}",
+                    userId,
+                    ct
+                );
                 await tx.CommitAsync(ct);
                 return newEntity;
             }

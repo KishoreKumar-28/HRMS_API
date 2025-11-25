@@ -16,6 +16,8 @@ namespace HRMS_Domain.Models.DTOs.Template
  );
 
     public record TemplateUpdateDto(
+        int TemplateId,
+        string Reason,
         int TemplateTypeId,
         string Name,
         string TemplateUrl,
@@ -26,8 +28,9 @@ namespace HRMS_Domain.Models.DTOs.Template
 
     public record TemplateOutDto(
         int TemplateId,
-        int TemplateTypeId,
         string Name,
+        int TemplateTypeId,
+        string TemplateTypename,
         string TemplateUrl,
         Guid CompanyId,
         short? BranchId,
