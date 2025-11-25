@@ -50,19 +50,17 @@ namespace HRMS_Domain.Models.DTOs.WFHManagement
         /// Maximum number of WFH days allowed per month.
         /// </summary>
         [Display(Name = "Max WFH Per Month")]
-        [Required(ErrorMessage = "{0} field is required.")]
         [HalfOrWholeDecimal]
         [Range(0, 31, ErrorMessage = "{0} must be between {1} and {2}.")]
-        public short MaxWfhPerMonth { get; set; }
+        public short? MaxWfhPerMonth { get; set; }
 
         /// <summary>
         /// Maximum number of WFH days allowed per year.
         /// </summary>
         [Display(Name = "Max WFH Per Year")]
-        [Required(ErrorMessage = "{0} field is required.")]
         [HalfOrWholeDecimal]
         [Range(0, 366, ErrorMessage = "{0} must be between {1} and {2}.")]
-        public short MaxWfhPerYear { get; set; }
+        public short? MaxWfhPerYear { get; set; }
 
         /// <summary>
         /// Indicates if manager approval is required for WFH requests.
