@@ -96,7 +96,7 @@ namespace HRMS_Domain.Models.DTOs.Masters
     public class AchievementTypeDto
     {
         public int AchievementTypeId { get; set; }
-        public string AchievementTypeName { get; set; } = null!;
+        public string TypeName { get; set; } = null!;
         public bool IsActive { get; set; }
         public int CreatedBy { get; set; }
         public int? EditedBy { get; set; }
