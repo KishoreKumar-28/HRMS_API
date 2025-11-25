@@ -41,22 +41,26 @@ namespace HRMS_API.Controllers.Templatemanagement
         /// <param name="templateTypeId">The template type ID (optional).</param>
         /// <param name="isActive">The active status filter (optional).</param>
         /// <param name="q">The search query (optional).</param>
+        /// <param name="companyId"></param>
+        /// <param name="branchId"></param>
         /// <param name="page">The page number (default is 1).</param>
         /// <param name="pageSize">The page size (default is 20).</param>
         /// <param name="ct">The cancellation token.</param>
         /// <returns>The action result containing the template(s).</returns>
         [HttpGet]
         public async Task<IActionResult> GetOrList(
-            [FromQuery] int? id,
-            [FromQuery] int? templateTypeId,
-            [FromQuery] bool? isActive,
-            [FromQuery] string? q,
-            [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 20,
-            CancellationToken ct = default)
+                 [FromQuery] int? id,
+                 [FromQuery] int? templateTypeId,
+                 [FromQuery] bool? isActive,
+                 [FromQuery] string? q,
+                 [FromQuery] Guid? companyId,
+                 [FromQuery] short? branchId,
+                 [FromQuery] int page = 1,
+                 [FromQuery] int pageSize = 20,
+                 CancellationToken ct = default)
         {
             var userId = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(userId, _permissions.Template.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(userId, _permissions.Template.ViewMasters, ct))
                 throw new SecurityException("You do not have permission to view templates.");
 
             if (id.HasValue && id.Value > 0)
@@ -70,6 +74,13 @@ namespace HRMS_API.Controllers.Templatemanagement
             Guid userCompanyId = _me.CompanyId();
             short? userBranchId = (short)_me.BranchId();
 
+            // Non-superadmin CANNOT override company/branch filters
+            if (!isSuperAdmin)
+            {
+                companyId = userCompanyId;
+                branchId = userBranchId;
+            }
+
             var result = await _svc.PagedListAsync(
                 templateTypeId,
                 isActive,
@@ -77,10 +88,9 @@ namespace HRMS_API.Controllers.Templatemanagement
                 page,
                 pageSize,
                 isSuperAdmin,
-                userCompanyId,
-                userBranchId,
-                ct
-            );
+                companyId ?? userCompanyId,
+                branchId,
+                ct);
 
             return Ok(result);
         }
@@ -116,21 +126,19 @@ namespace HRMS_API.Controllers.Templatemanagement
         /// <summary>
         /// Updates an existing template.
         /// </summary>
-        /// <param name="id">The ID of the template to update.</param>
         /// <param name="dto">The data transfer object containing updated template details.</param>
-        /// <param name="reason">The reason for the update, provided in the "X-Reason" header.</param>
         /// <param name="ct">The cancellation token.</param>
         /// <returns>The action result containing the updated template.</returns>
-        [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] TemplateUpdateDto dto, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
+        [HttpPut]
+        public async Task<IActionResult> Update([FromBody] TemplateUpdateDto dto, CancellationToken ct)
         {
             var userId = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(userId, _permissions.Template.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to update templates.");
 
-            if (id <= 0) return BadRequest("id must be greater than zero.");
+            if (dto.TemplateId <= 0) return BadRequest("id must be greater than zero.");
             RequireUserId(out var uid);
-            var r = RequireReason(reason);
+            var r = RequireReason(dto.Reason);
 
             ValidateUpdate(dto, _me.IsSuperAdmin());
 
@@ -138,9 +146,9 @@ namespace HRMS_API.Controllers.Templatemanagement
             var userCompanyId = _me.CompanyId();
             var userBranchId = (short)_me.BranchId();
 
-            AppLogger.Info($"[Controller] Updating Template {id} by User={uid}, IsSuperAdmin={isSuperAdmin}, Reason={r}");
+            AppLogger.Info($"[Controller] Updating Template {dto.TemplateId} by User={uid}, IsSuperAdmin={isSuperAdmin}, Reason={r}");
 
-            return Ok(await _svc.UpdateAsync(id, dto, uid, isSuperAdmin, userCompanyId, userBranchId, r, ct));
+            return Ok(await _svc.UpdateAsync(dto.TemplateId, dto, uid, isSuperAdmin, userCompanyId, userBranchId, r, ct));
         }
 
         /// <summary>

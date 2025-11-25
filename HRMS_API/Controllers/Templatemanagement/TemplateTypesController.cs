@@ -86,25 +86,23 @@ namespace HRMS_API.Controllers.Templatemanagement
         /// <summary>
         /// Updates an existing template type.
         /// </summary>
-        /// <param name="id">Template type ID.</param>
         /// <param name="dto">Template type update data.</param>
-        /// <param name="reason">Reason for update (from header).</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>Updated template type.</returns>
-        [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] TemplateTypeUpdateDto dto, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
+        [HttpPut]
+        public async Task<IActionResult> Update([FromBody] TemplateTypeUpdateDto dto, CancellationToken ct)
         {
             var userId = _me.UserIdInt();
             if (!await _me.HasPermissionAsync(userId, _permissions.Template.ManageTypes, ct))
                 throw new SecurityException("You do not have permission to update template types.");
 
-            if (id <= 0) return BadRequest("id must be greater than zero.");
+            if (dto.TemplateTypeId <= 0) return BadRequest("id must be greater than zero.");
             ValidateUpdate(dto);
             RequireUserId(out var uid);
-            var r = RequireReason(reason);
+            var r = RequireReason(dto.Reason);
 
-            AppLogger.Info($"[Controller] Updating TemplateType {id} by User={uid}, Reason={r}");
-            return Ok(await _svc.UpdateAsync(id, dto, uid, r, ct));
+            AppLogger.Info($"[Controller] Updating TemplateType {dto.TemplateTypeId} by User={uid}, Reason={r}");
+            return Ok(await _svc.UpdateAsync(dto.TemplateTypeId, dto, uid, r, ct));
         }
 
         /// <summary>

@@ -117,6 +117,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
         public async Task<IEnumerable<WfhPolicyDto>> GetAllWfhPolicyAsync()
         {
             return await _context.WfhPolicies
+                .Include(g => g.Grade)
                 .Where(wp => wp.IsActive)
                 .Select(wp => new WfhPolicyDto
                 {
@@ -125,6 +126,8 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                     MaxWfhPerMonth = wp.MaxWfhPerMonth,
                     MaxWfhPerYear = wp.MaxWfhPerYear,
                     GradeId = wp.GradeId,
+                    GradeName = wp.Grade.GradeName,
+                    GradeCode = wp.Grade.GradeCode,
                     CompanyId = wp.CompanyId,
                     RequiresManagerApproval = wp.RequiresManagerApproval,
                     EffectiveFrom = wp.EffectiveFrom,
@@ -142,6 +145,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
         public async Task<IEnumerable<WfhPolicyDto>> GetWfhPolicyAsync(Guid? companyId = null, long? employeeGradeId = null)
         {
             return await _context.WfhPolicies
+                .Include(g => g.Grade)
                 .Where(wp => wp.IsActive &&
                     (!companyId.HasValue || wp.CompanyId == companyId) &&
                     (!employeeGradeId.HasValue || wp.GradeId == employeeGradeId))
@@ -152,6 +156,8 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                     MaxWfhPerMonth = wp.MaxWfhPerMonth,
                     MaxWfhPerYear = wp.MaxWfhPerYear,
                     GradeId = wp.GradeId,
+                    GradeName = wp.Grade.GradeName,
+                    GradeCode = wp.Grade.GradeCode,
                     CompanyId = wp.CompanyId,
                     RequiresManagerApproval = wp.RequiresManagerApproval,
                     EffectiveFrom = wp.EffectiveFrom,
@@ -169,6 +175,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
         public async Task<WfhPolicyDto> GetWfhPolicyByIdAsync(long wfhPolicyId)
         {
             return await _context.WfhPolicies
+                .Include(g => g.Grade)
                 .Where(wp => wp.WfhPolicyId == wfhPolicyId && wp.IsActive)
                 .Select(wp => new WfhPolicyDto
                 {
@@ -177,6 +184,8 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                     MaxWfhPerMonth = wp.MaxWfhPerMonth,
                     MaxWfhPerYear = wp.MaxWfhPerYear,
                     GradeId = wp.GradeId,
+                    GradeName = wp.Grade.GradeName,
+                    GradeCode = wp.Grade.GradeCode,
                     CompanyId = wp.CompanyId,
                     RequiresManagerApproval = wp.RequiresManagerApproval,
                     EffectiveFrom = wp.EffectiveFrom,

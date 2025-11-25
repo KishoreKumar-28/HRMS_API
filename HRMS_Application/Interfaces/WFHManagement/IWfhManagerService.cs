@@ -13,9 +13,9 @@ namespace HRMS_Application.Interfaces.WFHManagement
         /// Applies for work-from-home for an employee.
         /// </summary>
         /// <param name="applyWfhRequest">The request containing work-from-home application details.</param>
-        /// <param name="createdBy">The ID of the user who created the request.</param>
+        /// <param name="userId">The ID of the user who created the request.</param>
         /// <returns>The result of the work-from-home validation.</returns>
-        Task<LeaveValidationResult> ApplyWfh(ApplyWfhRequest applyWfhRequest, int createdBy);
+        Task<LeaveValidationResult> ApplyWfh(ApplyWfhRequest applyWfhRequest, int userId);
 
         /// <summary>
         /// Validates if an employee can apply for work-from-home.

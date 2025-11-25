@@ -69,6 +69,7 @@ namespace HRMS_Infrastructure.Repository.Template
                 var total = await qry.CountAsync(ct);
 
                 var items = await qry
+                    .Include(x => x.TemplateType)
                     .OrderBy(x => x.Name)
                     .Skip((page - 1) * pageSize)
                     .Take(pageSize)
@@ -89,7 +90,7 @@ namespace HRMS_Infrastructure.Repository.Template
             AppLogger.Info($"TemplateRepository.GetAsync called | id={id}");
             try
             {
-                return await _db.Set<TemplateMaster>().AsNoTracking().FirstOrDefaultAsync(x => x.TemplateId == id, ct);
+                return await _db.Set<TemplateMaster>().Include(x => x.TemplateType).AsNoTracking().FirstOrDefaultAsync(x => x.TemplateId == id, ct);
             }
             catch (Exception ex)
             {
@@ -151,7 +152,37 @@ namespace HRMS_Infrastructure.Repository.Template
                 _db.Entry(newEntity).State = EntityState.Modified;
                 await _db.SaveChangesAsync(ct);
 
-                await _audit.AddAsync("TemplateMaster", newEntity.TemplateId.ToString(), oldEntity, newEntity, $"[UPDATE] {reason}", userId, ct);
+                var oldClean = new
+                {
+                    oldEntity.TemplateId,
+                    oldEntity.TemplateTypeId,
+                    oldEntity.Name,
+                    oldEntity.TemplateUrl,
+                    oldEntity.CompanyId,
+                    oldEntity.BranchId,
+                    oldEntity.IsActive
+                };
+
+                var newClean = new
+                {
+                    newEntity.TemplateId,
+                    newEntity.TemplateTypeId,
+                    newEntity.Name,
+                    newEntity.TemplateUrl,
+                    newEntity.CompanyId,
+                    newEntity.BranchId,
+                    newEntity.IsActive
+                };
+
+                await _audit.AddAsync(
+                    "TemplateMaster",
+                    newEntity.TemplateId.ToString(),
+                    oldClean,
+                    newClean,
+                    $"[UPDATE] {reason}",
+                    userId,
+                    ct
+                );
                 await tx.CommitAsync(ct);
                 return newEntity;
             }

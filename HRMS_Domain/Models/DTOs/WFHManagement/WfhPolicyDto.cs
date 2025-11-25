@@ -30,6 +30,16 @@ namespace HRMS_Domain.Models.DTOs.WFHManagement
         public long GradeId { get; set; }
 
         /// <summary>
+        /// Gets or sets the name of the grade.
+        /// </summary>
+        public string? GradeName { get; set; } = null;
+
+        /// <summary>
+        /// Gets or sets the code for the grade.
+        /// </summary>
+        public string? GradeCode { get; set; } = null;
+
+        /// <summary>
         /// Company identifier this WFH policy belongs to.
         /// </summary>
         [Display(Name = "Company")]
