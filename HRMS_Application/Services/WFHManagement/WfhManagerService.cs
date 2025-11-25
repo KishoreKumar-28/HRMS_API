@@ -6,6 +6,7 @@ using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.WFHManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Models.Request;
 using HRMS_Domain.Models.Result;
 using HRMS_Domain.Utilities.JWT;
@@ -76,7 +77,10 @@ namespace HRMS_Application.Services.WFHManagement
                
                 if (!canApply.CanApply)
                     return canApply;
-                
+
+                // TODO: (Later)Get the real number of days excluding holidays and weekends if policy specifies
+                decimal totalCalendarDays = (decimal)((applyWfhRequest.ToDate.ToDateTime(TimeOnly.MinValue) - applyWfhRequest.FromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
+
                 if (applyWfhRequest.IsMedical && string.IsNullOrWhiteSpace(applyWfhRequest.WfhReasonDocument))
                     return LeaveValidationResult.Invalid("Work from home supporting document is required for medical request.");
                 string uploadedDocumentUrl = string.Empty;
@@ -99,15 +103,12 @@ namespace HRMS_Application.Services.WFHManagement
                     defaultTransactionStatus = LeaveStatusConstants.Approved;
                 }
 
-                // Get the real number of days excluding holidays and weekends if policy specifie
-
-
                 var wfhTransaction = new WfhTransactionDto
                 {
                     EmpId = applyWfhRequest.EmpId,
                     FromDate = applyWfhRequest.FromDate,
                     ToDate = applyWfhRequest.ToDate,
-                    NumberOfDays = applyWfhRequest.NumberOfDays,
+                    NumberOfDays = totalCalendarDays,
                     WfhReason = applyWfhRequest.WfhReason,
                     Remarks = applyWfhRequest.Remarks,
                     Status = defaultTransactionStatus,
@@ -125,10 +126,11 @@ namespace HRMS_Application.Services.WFHManagement
                 if (defaultTransactionStatus == LeaveStatusConstants.Approved)
                 {
                     var wfhBalances = await _wfhBalanceService.GetWfhBalanceAsync(empId: createdWfhTransactionDto.EmpId, year: currentYear);
-                    var wfhBalance = wfhBalances.FirstOrDefault();
-                    if (wfhBalance != null)
+                    var wfhBalance = wfhBalances.FirstOrDefault() ?? new();
+                    
+                    if (wfhBalance.WfhBalanceId != 0)
                     {
-                        wfhBalance.Balance -= createdWfhTransactionDto.NumberOfDays;
+                        wfhBalance.Balance =- createdWfhTransactionDto.NumberOfDays;
                         wfhBalance.WfhUsedInMonth += createdWfhTransactionDto.NumberOfDays;
                         wfhBalance.WfhUsedInYear += createdWfhTransactionDto.NumberOfDays;
                         wfhBalance.LastUpdatedAt = DateTime.UtcNow;
@@ -140,12 +142,21 @@ namespace HRMS_Application.Services.WFHManagement
                         {
                             EmpId = createdWfhTransactionDto.EmpId,
                             Year = currentYear,
-                            Balance = -createdWfhTransactionDto.NumberOfDays,
+                            Balance = (decimal)wfhPolicy.MaxWfhPerMonth,
                             WfhUsedInMonth = createdWfhTransactionDto.NumberOfDays,
                             WfhUsedInYear = createdWfhTransactionDto.NumberOfDays,
+                            Month = (short)createdWfhTransactionDto.ToDate.Month,
                             LastUpdatedAt = DateTime.UtcNow,
                         };
-                        await _wfhBalanceService.CreateWfhBalanceAsync(wfhBalance);
+
+                     var createdWfhBalance = await _wfhBalanceService.CreateWfhBalanceAsync(wfhBalance);
+
+                        // Update Balance after creation
+                       createdWfhBalance.Balance = (decimal)wfhPolicy.MaxWfhPerMonth;
+                       createdWfhBalance.WfhUsedInMonth = createdWfhTransactionDto.NumberOfDays;
+                       createdWfhBalance.WfhUsedInYear = createdWfhTransactionDto.NumberOfDays;
+                       createdWfhBalance.LastUpdatedAt = DateTime.UtcNow;
+                       await _wfhBalanceService.UpdateWfhBalanceAsync(createdWfhBalance);
                     }
                 }
 
@@ -160,8 +171,9 @@ namespace HRMS_Application.Services.WFHManagement
                     AppLogger.Info($"Notification sent to manager {managerDetails.UserId} for work from home request {createdWfhTransactionDto.WfhTransactionId}");
                 }
                 AppLogger.Info($"ApplyWfh completed for EmpId: {applyWfhRequest?.EmpId}");
-                
-                return new LeaveValidationResult {
+
+                return new LeaveValidationResult
+                {
                     CanApply = true,
                     Success = true,
                     Data = createdWfhTransactionDto
@@ -217,8 +229,9 @@ namespace HRMS_Application.Services.WFHManagement
 
                 // Deduct balance on approval
                 var wfhBalances = await _wfhBalanceService.GetWfhBalanceAsync(empId: wfhTransaction.EmpId, year: currentYear);
-                var wfhBalance = wfhBalances.FirstOrDefault();
-                if (wfhBalance != null)
+                var wfhBalance = wfhBalances.FirstOrDefault() ?? new();
+
+                if (wfhBalance.WfhBalanceId != 0)
                 {
                     wfhBalance.Balance -= wfhTransaction.NumberOfDays;
                     wfhBalance.WfhUsedInMonth += wfhTransaction.NumberOfDays;
@@ -232,13 +245,22 @@ namespace HRMS_Application.Services.WFHManagement
                     {
                         EmpId = wfhTransaction.EmpId,
                         Year = currentYear,
-                        Balance = -wfhTransaction.NumberOfDays,
+                        Balance = (decimal)wfhPolicy.MaxWfhPerMonth,
                         WfhUsedInMonth = wfhTransaction.NumberOfDays,
                         WfhUsedInYear = wfhTransaction.NumberOfDays,
+                        Month = (short)wfhTransaction.ToDate.Month,
                         LastUpdatedAt = DateTime.UtcNow,
                     };
 
-                    await _wfhBalanceService.CreateWfhBalanceAsync(wfhBalance);
+                    var createdWfhBalance = await _wfhBalanceService.CreateWfhBalanceAsync(wfhBalance);
+
+                    // Update Balance after creation
+                    createdWfhBalance.Balance -=  wfhTransaction.NumberOfDays;
+                    createdWfhBalance.WfhUsedInMonth = wfhTransaction.NumberOfDays;
+                    createdWfhBalance.WfhUsedInYear = wfhTransaction.NumberOfDays;
+                    createdWfhBalance.LastUpdatedAt = DateTime.UtcNow;
+                    
+                    await _wfhBalanceService.UpdateWfhBalanceAsync(createdWfhBalance);
                 }
 
                 wfhTransaction.Status = LeaveStatusConstants.Approved;
