@@ -2,7 +2,7 @@
 
 namespace HRMS_Application.Interfaces.OnboardingManagement
 {
-    public interface IOnboardingManager
+    public interface IOnboardingManagerService
     {
         Task<List<CandidateMrfDto>> GetOnboardingUsers();
     }

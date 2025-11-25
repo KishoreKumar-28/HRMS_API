@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using HRMS_Application.Interfaces.OnboardingManagement;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.OnboardingManagement
@@ -12,9 +13,19 @@ namespace HRMS_API.Controllers.OnboardingManagement
     [Produces("application/json")]
     public class ManageOnboardingController : ControllerBase
     {
-        public ManageOnboardingController()
+        private readonly IOnboardingManagerService _onboardingManagerService;
+        
+        public ManageOnboardingController(IOnboardingManagerService onboardingManagerService)
         {
-                
+            _onboardingManagerService = onboardingManagerService;
+        }
+
+
+        [HttpGet]
+        public async Task<IActionResult> GetOnboardingUsersAsync()
+        {
+            var result = await _onboardingManagerService.GetOnboardingUsers();
+            return Ok(result);
         }
     }
 }

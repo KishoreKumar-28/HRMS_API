@@ -4,10 +4,10 @@ using HRMS_Domain.Models.DTOs.UserOnboarding;
 
 namespace HRMS_Application.Services.OnboardingMangement
 {
-    public class OnboardingManager : IOnboardingManager
+    public class OnboardingManagerService : IOnboardingManagerService
     {
         private readonly IPreofferApprovalService _preofferApprovalService;
-        public OnboardingManager(IPreofferApprovalService preofferApprovalService)
+        public OnboardingManagerService(IPreofferApprovalService preofferApprovalService)
         {
             _preofferApprovalService = preofferApprovalService;
         }
