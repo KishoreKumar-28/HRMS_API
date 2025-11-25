@@ -37,8 +37,6 @@ public partial class ShiftChangeRequest
 
     public short BranchId { get; set; }
 
-    public virtual AssignShift AssignShift { get; set; } = null!;
-
     public virtual Branch Branch { get; set; } = null!;
 
     public virtual Company Company { get; set; } = null!;

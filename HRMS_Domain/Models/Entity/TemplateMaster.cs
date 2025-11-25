@@ -27,5 +27,9 @@ public partial class TemplateMaster
 
     public DateTime? UpdatedAt { get; set; }
 
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
     public virtual TemplateTypeMaster TemplateType { get; set; } = null!;
+
+    public virtual User? UpdatedByNavigation { get; set; }
 }

@@ -62,10 +62,10 @@ namespace HRMS_Infrastructure.Repositories
                 .ToListAsync(cancellationToken);
         }
 
-        public async Task<bool> ExistsAsync(int assignShiftId, DateOnly shiftDate, CancellationToken cancellationToken = default)
+        public async Task<bool> ExistsAsync(DateOnly shiftDate, CancellationToken cancellationToken = default)
         {
             return await _context.ShiftChangeRequests
-                .AnyAsync(r => r.AssignShiftId == assignShiftId && r.ShiftDate == shiftDate, cancellationToken);
+                .AnyAsync(r => r.ShiftDate == shiftDate && r.Status == "Pending", cancellationToken);
         }
 
         #region New Method to Update AssignShift after Approval
