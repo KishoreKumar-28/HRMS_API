@@ -959,6 +959,8 @@ namespace HRMS_Application.Services.UserManagement
                 Team = user.Team?.TeamName,
                 Role=user.Role?.RoleName,
                 ProfileImage = user.ProfileImage,
+                GradeCode = user.Grade?.GradeCode,
+                GradeName = user.Grade?.GradeName,
                 PersonalData = personalList?
                     .Where(p => p.IsActive == true)
                     .OrderByDescending(p => p.EditedAt ?? p.CreatedAt)
