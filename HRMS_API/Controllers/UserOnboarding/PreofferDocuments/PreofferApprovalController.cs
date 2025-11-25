@@ -3,6 +3,7 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Application.Services.UserOnboarding;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
@@ -140,8 +141,8 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
     CancellationToken ct = default)
         {
             var result = await _preofferApproval.GetPreofferApprovalsListAsync(preofferEmpDocId, preofferApprovalId, isActive, companyId, ct);
-            if (result == null || !result.Any())
-                return NotFound("No Pre-offer approval documents found for this company.");
+            //if (result == null || !result.Any())
+            //    return NotFound("No Pre-offer approval documents found for this company.");
             return Ok(result);
         }
         /// <summary>
@@ -191,6 +192,30 @@ CancellationToken ct = default)
         var result = await _preofferApproval.GetPreofferApprovalUserAsync(userId,type, ct);
         return Ok(result);
     }
+        /// <summary>
+        /// Updates the status of pre-offer approval documents in bulk for a specified user.
+        /// </summary>
+        /// <param name="dto">The DTO containing user ID, status ID, comments, and a list of pre-offer employee document IDs to update.</param>
+        /// <param name="ct">A cancellation token to cancel the operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> containing the result of the update operation.
+        /// Returns <see cref="UnauthorizedObjectResult"/> when the current token does not contain valid user information.
+        /// Throws <see cref="SendGrid.Helpers.Errors.Model.ForbiddenException"/> when the caller lacks permission to update the resource.
+        /// </returns>
+        [HttpPut("update-preoffer-approval-status")]
+        public async Task<IActionResult> UpdatePreofferApprovalStatusAsync(PreofferApprovalUpdateDto dto, CancellationToken ct=default)
+        {
+            var loggedUserId = _user.UserIdInt();
+            var loggedCompanyId = _user.CompanyId();
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            {
+                var result= await _preofferApproval.UpadatePreofferApprovalBulkAsync(dto, ct);
+                return Ok(result);
+            }
+            throw new ForbiddenException("You do not have permission to update Pre-offer approval documents.");
+        }
 
     }
 }
