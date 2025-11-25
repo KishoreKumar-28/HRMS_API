@@ -225,21 +225,21 @@ namespace HRMS_Application.Services.LeaveManagement
             }
         }
 
-        public async Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest, int createdBy)
+        public async Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest, int userId)
         {
-            AppLogger.Info($"ApplyLeave started for EmpId: {applyLeaveRequest?.EmpId}");
+            AppLogger.Info($"ApplyLeave started for EmpId: {userId}");
             try
             {
                 var leaveDocumentUrl = string.Empty;
 
-                LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.NumberOfDays, applyLeaveRequest.ToLeaveDayPart);
+                LeaveValidationResult canApply = await CanApplyLeave(userId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.NumberOfDays, applyLeaveRequest.ToLeaveDayPart);
 
                 // 2. Create a new leave transaction record.
                 if (!canApply.CanApply)
                     return canApply;
 
                 // Calculate number of days including both start and end dates with leave day parts
-                var leaveDaysResponse = await CalculateLeaveDays(applyLeaveRequest.EmpId, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
+                var leaveDaysResponse = await CalculateLeaveDays(userId, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
 
                 // Validate Leave document.
                 if (applyLeaveRequest.IsMedicalLeave)
@@ -253,13 +253,13 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Upload Leave Document to Blob Storage if exists.
                 if (applyLeaveRequest.LeaveDocument != null && applyLeaveRequest.LeaveDocument.Length > 0)
                 {
-                    var documentUrl = await _leaveTransactionService.UploadLeaveDocumentAsync(applyLeaveRequest.LeaveDocument, applyLeaveRequest.EmpId);
+                    var documentUrl = await _leaveTransactionService.UploadLeaveDocumentAsync(applyLeaveRequest.LeaveDocument, userId);
                     leaveDocumentUrl = documentUrl;
                 }
 
                 LeaveTransactionDto leaveTransaction = new()
                 {
-                    EmpId = applyLeaveRequest.EmpId,
+                    EmpId = userId,
                     LeaveTypeId = applyLeaveRequest.LeaveTypeId,
                     FromDate = applyLeaveRequest.FromDate,
                     FromLeaveDayPart = applyLeaveRequest.FromLeaveDayPart,
@@ -270,7 +270,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     Remarks = applyLeaveRequest.Remarks,
                     LeaveStatus = LeaveStatusConstants.Pending,
                     EmergencyContact = applyLeaveRequest.EmergencyContact,
-                    CreatedBy = createdBy,
+                    CreatedBy = userId,
                     CreatedAt = DateTime.UtcNow,
                     IsActive = true,
                     IsMedicalLeave = applyLeaveRequest.IsMedicalLeave,
@@ -285,7 +285,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 await _leaveNotificationService.NotifyLeaveApplicationReview(leaveTransaction);
                 await _leaveEmailService.SendForApproval(leaveTransaction);
 
-                AppLogger.Info($"ApplyLeave completed for EmpId: {applyLeaveRequest?.EmpId}");
+                AppLogger.Info($"ApplyLeave completed for EmpId: {userId}");
                 return result;
             }
             catch (Exception ex)

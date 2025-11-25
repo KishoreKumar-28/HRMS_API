@@ -110,7 +110,7 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             var canApply = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionSelf, ct);
 
-            if (!canApply && applyLeaveRequest.EmpId != userId)
+            if (!canApply)
                 return Forbid();
 
             if (applyLeaveRequest == null)

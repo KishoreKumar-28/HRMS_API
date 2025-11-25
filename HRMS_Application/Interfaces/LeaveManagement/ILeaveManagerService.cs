@@ -24,9 +24,9 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// Applies for leave for an employee.
         /// </summary>
         /// <param name="applyLeaveRequest">The request containing leave application details.</param>
-        /// <param name="createdBy">The ID of the user who created the request.</param>
+        /// <param name="userId">The ID of the user who created the request.</param>
         /// <returns>The result of the leave validation.</returns>
-        Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest, int createdBy);
+        Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest, int userId);
 
         /// <summary>
         /// Validates if an employee can apply for leave.
