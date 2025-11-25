@@ -45,22 +45,19 @@ namespace HRMS_Application.Services
             _userAccessor = userAccessor;
         }
 
-      
+
         public async Task<ShiftChangeResponseDto> RequestShiftChangeAsync(
-            ShiftChangeRequestDto dto,
-            int currentUserId,
-            CancellationToken cancellationToken = default)
+    ShiftChangeRequestDto dto,
+    int currentUserId,
+    CancellationToken cancellationToken = default)
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
-            if (dto.AssignShiftId <= 0)
-                throw new ArgumentException("AssignShiftId is required.");
-
             if (dto.RequestedShiftId <= 0)
                 throw new ArgumentException("RequestedShiftId is required.");
 
-            var exists = await _repo.ExistsAsync(dto.AssignShiftId, dto.ShiftDate, cancellationToken);
+            var exists = await _repo.ExistsAsync(dto.ShiftDate, cancellationToken);
             if (exists)
                 throw new InvalidOperationException("A shift change request already exists for this date.");
 
@@ -70,7 +67,6 @@ namespace HRMS_Application.Services
             var entity = new ShiftChangeRequest
             {
                 UserId = currentUserId,
-                AssignShiftId = dto.AssignShiftId,
                 CurrentShiftId = dto.CurrentShiftId,
                 RequestedShiftId = dto.RequestedShiftId,
                 ShiftDate = dto.ShiftDate,
@@ -84,16 +80,14 @@ namespace HRMS_Application.Services
 
             await _repo.AddAsync(entity, cancellationToken);
 
-            // Load user info
             var employee = await _userRepo.GetByIdAsync(currentUserId, cancellationToken)
-                ?? throw new KeyNotFoundException("Employee not found."); 
+                ?? throw new KeyNotFoundException("Employee not found.");
             var managerId = employee.ReportingTo ?? 0;
             if (managerId == 0)
                 throw new InvalidOperationException("Employee does not have a reporting manager.");
 
             var manager = await _userRepo.GetByIdAsync(managerId, cancellationToken)
                 ?? throw new KeyNotFoundException("Reporting manager not found.");
-
 
             var emailConfig = await _userAccessor.GetEmailConfigurationAsync(
                 companyId,
@@ -107,7 +101,6 @@ namespace HRMS_Application.Services
 
             string approveUrl = $"{APPROVE_REJECT_BASE_URL}?requestId={entity.RequestId}&action=approve";
             string rejectUrl = $"{APPROVE_REJECT_BASE_URL}?requestId={entity.RequestId}&action=reject";
-
 
             string htmlBody = emailConfig.Body
                 .Replace("{{ManagerName}}", manager.UserName)
@@ -163,7 +156,6 @@ namespace HRMS_Application.Services
                 null,
                 new
                 {
-                    entity.AssignShiftId,
                     entity.CurrentShiftId,
                     entity.RequestedShiftId,
                     entity.ShiftDate
@@ -184,9 +176,11 @@ namespace HRMS_Application.Services
                 CurrentShiftName = entity.CurrentShift?.ShiftName,
                 RequestedShiftName = entity.RequestedShift?.ShiftName,
                 Reason = entity.Reason,
-                Status = entity.Status
+                Status = entity.Status,
+                CreatedAt = (DateTime)entity.CreatedAt
             };
         }
+
 
 
         /// <summary>
@@ -271,9 +265,7 @@ namespace HRMS_Application.Services
         /// <summary>
         /// Gets all pending shift change requests assigned to the logged-in manager.
         /// </summary>
-        public async Task<IEnumerable<ShiftChangeResponseDto>> GetManagerPendingRequestsAsync(
-            int currentUserId,
-            CancellationToken cancellationToken = default)
+        public async Task<IEnumerable<ShiftChangeResponseDto>> GetManagerPendingRequestsAsync(int currentUserId, CancellationToken cancellationToken = default)
         {
             var requests = await _repo.GetRequestsByManagerIdAsync(currentUserId, cancellationToken);
 

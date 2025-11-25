@@ -79,13 +79,21 @@ namespace HRMS_API.Controllers
             if (managerId <= 0)
                 return Unauthorized("Invalid user.");
 
+            // Check if the user has HR permissions
             var isHR = await _user.HasPermissionAsync(managerId, _permissions.UserManagement.ManageHr, cancellationToken);
-            if (!isHR)
+
+            // Check if the user is a reporting manager of the employee making the request
+            var reportees = await _user.GetReportingTeamUserIdsAsync(managerId, cancellationToken);
+            var isReportingManager = reportees.Contains(dto.UserId);  // Check if the manager is a reporting manager for the user requesting the shift change
+
+            // Allow approval if the user is HR or the reporting manager of the employee making the request
+            if (!isHR && !isReportingManager)
                 return Forbid("You do not have permission to approve shift changes.");
 
             await _service.ApproveShiftChangeAsync(requestId, managerId, dto.Remarks, cancellationToken);
             return Ok("Shift change approved.");
         }
+
 
         /// <summary>
         /// Rejects a shift change request.
@@ -96,21 +104,29 @@ namespace HRMS_API.Controllers
         /// <returns>A response indicating the result of the rejection.</returns>
         [HttpPost("reject/{requestId}")]
         public async Task<IActionResult> RejectShiftChange(
-            int requestId,
-            [FromBody] string remarks,
-            CancellationToken cancellationToken)
+        int requestId,
+        [FromBody] string remarks,
+        CancellationToken cancellationToken)
         {
             var managerId = _user.UserIdInt();
             if (managerId <= 0)
                 return Unauthorized("Invalid user.");
 
+            // Check if the user has HR permissions
             var isHR = await _user.HasPermissionAsync(managerId, _permissions.UserManagement.ManageHr, cancellationToken);
-            if (!isHR)
+
+            // Check if the user is a reporting manager of the employee making the request
+            var reportees = await _user.GetReportingTeamUserIdsAsync(managerId, cancellationToken);
+            var isReportingManager = reportees.Contains(requestId);  // Check if the manager is a reporting manager for the user requesting the shift change
+
+            // Allow rejection if the user is HR or the reporting manager of the employee making the request
+            if (!isHR && !isReportingManager)
                 return Forbid("You do not have permission to reject shift changes.");
 
             await _service.RejectShiftChangeAsync(requestId, managerId, remarks, cancellationToken);
             return Ok("Shift change rejected.");
         }
+
 
         /// <summary>
         /// Retrieves all shift change requests made by the current user.
@@ -133,17 +149,19 @@ namespace HRMS_API.Controllers
         /// </summary>
         /// <param name="cancellationToken">The cancellation token for the operation.</param>
         /// <returns>A list of pending shift change requests.</returns>
-        [HttpGet("pending")]
+        [HttpGet("GetPendingRequests")]
         public async Task<ActionResult<IEnumerable<ShiftChangeResponseDto>>> GetPendingRequests(CancellationToken cancellationToken)
         {
             var managerId = _user.UserIdInt();
             if (managerId <= 0)
                 return Unauthorized("Invalid user.");
 
-            var isHR = await _user.HasPermissionAsync(managerId, _permissions.UserManagement.ManageHr, cancellationToken);
-            if (!isHR)
+            // Check for reportees
+            var reportees = await _user.GetReportingTeamUserIdsAsync(managerId, cancellationToken);
+            if (reportees == null || !reportees.Any())
                 return Forbid("You do not have permission to view pending requests.");
 
+            // Fetch pending requests for the manager
             var requests = await _service.GetManagerPendingRequestsAsync(managerId, cancellationToken);
             return Ok(requests);
         }

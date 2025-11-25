@@ -206,6 +206,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<PreofferCompanyDocument> PreofferCompanyDocuments { get; set; }
 
+    public virtual DbSet<PreofferEmployeeDetail> PreofferEmployeeDetails { get; set; }
+
     public virtual DbSet<PreofferEmployeeDocument> PreofferEmployeeDocuments { get; set; }
 
     public virtual DbSet<PreofferTemplate> PreofferTemplates { get; set; }
@@ -3065,6 +3067,17 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_panelmembers_company");
         });
 
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
+        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
         modelBuilder.Entity<PassportDatum>(entity =>
         {
             entity.HasKey(e => e.PassportId).HasName("PassportData_pkey");
@@ -3274,6 +3287,13 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.ReasonId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("PreofferCompanyDocuments_ReasonId_fkey");
+        });
+
+        modelBuilder.Entity<PreofferEmployeeDetail>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToTable("PreofferEmployeeDetail");
         });
 
         modelBuilder.Entity<PreofferEmployeeDocument>(entity =>
@@ -3796,11 +3816,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Status)
                 .HasMaxLength(20)
                 .HasDefaultValueSql("'Pending'::character varying");
-
-            entity.HasOne(d => d.AssignShift).WithMany(p => p.ShiftChangeRequests)
-                .HasForeignKey(d => d.AssignShiftId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("ShiftChangeRequest_AssignShiftId_fkey");
 
             entity.HasOne(d => d.Branch).WithMany(p => p.ShiftChangeRequests)
                 .HasForeignKey(d => d.BranchId)
