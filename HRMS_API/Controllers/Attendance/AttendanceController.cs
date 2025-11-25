@@ -259,7 +259,7 @@ namespace HRMS_API.Controllers.Attendance
             var result = await _svc.GetLateEarlyReportAsync(
                 from, to, _me, ct,
                 req.DepartmentId, req.DesignationId, req.EmployeeIds,
-                req.Page, req.PageSize
+                req.Page, req.PageSize, req.SearchText
             );
 
             return Ok(result);

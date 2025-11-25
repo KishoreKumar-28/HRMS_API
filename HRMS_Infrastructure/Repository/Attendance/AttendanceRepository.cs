@@ -57,6 +57,54 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .ToListAsync(ct)
                 .ConfigureAwait(false);
         }
+        public async Task<Dictionary<int, List<AssignShift>>> GetAssignShiftsForUsersAsync(
+           List<int?> userIds,
+           DateOnly from,
+           DateOnly to,
+           CancellationToken ct)
+        {
+            if (userIds == null || userIds.Count == 0)
+                return new Dictionary<int, List<AssignShift>>();
+
+            var rows = await _db.Set<AssignShift>()
+                .AsNoTracking()
+                .Include(x => x.Shift)
+                .Where(a => userIds.Contains(a.UserId)
+                            && a.ShiftDate >= from
+                            && a.ShiftDate <= to
+                            && a.IsActive)
+                .ToListAsync(ct);
+
+            return rows.GroupBy(r => r.UserId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+        }
+        public async Task<List<AttendancePunch>> GetAttendancePunchesForUsersAsync(
+           DateOnly from,
+           DateOnly to,
+           List<int?> userIds,
+           CancellationToken ct)
+        {
+            if (userIds == null || userIds.Count == 0)
+                return new List<AttendancePunch>();
+
+            // convert to UTC window covering entire days (small extra margin is ok)
+            var istZone = TimeZoneInfo.FindSystemTimeZoneById("India Standard Time");
+            var startLocal = from.ToDateTime(TimeOnly.MinValue);
+            var endLocal = to.ToDateTime(new TimeOnly(23, 59, 59)).AddTicks(9999);
+            var startUtc = TimeZoneInfo.ConvertTimeToUtc(startLocal, istZone);
+            var endUtc = TimeZoneInfo.ConvertTimeToUtc(endLocal, istZone);
+
+            // assume attendance punches table has CompanyId/BranchId/UserId and PunchDateTime in UTC
+            var punches = await _db.Set<AttendancePunch>()
+                .AsNoTracking()
+                .Include(p => p.PunchMode) // PunchMode may be null sometimes
+                .Where(p => p.PunchDateTime >= startUtc && p.PunchDateTime <= endUtc
+                            && userIds.Contains(p.UserId)
+                            && p.IsActive)
+                .ToListAsync(ct);
+
+            return punches;
+        }
 
         public async Task<IReadOnlyList<DailyAttendance>> GetDailyAttendanceAsync(
             int userId, DateOnly from, DateOnly to, CancellationToken ct)
@@ -171,37 +219,37 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
 
         public async Task<List<VwCaptureAttendance>> GetCaptureAttendanceAsync(
-                    Guid companyId,
-                    short branchId,
-                    DateOnly from,
-                    DateOnly to,
-                    int? departmentId,
-                    int? divisionId,
-                    int? designationId,
-                    List<int>? employeeIds,
-                    string? attendanceStatus,
-                    string? regularizationStatus,
-                    int? leaveStatus,
-                    CancellationToken ct)
+                  Guid companyId,
+                  short branchId,
+                  DateOnly from,
+                  DateOnly to,
+                  int? departmentId,
+                  int? divisionId,
+                  int? designationId,
+                  List<int>? employeeIds,
+                  string? attendanceStatus,
+                  string? regularizationStatus,
+                  int? leaveStatus,
+                  string? searchText,
+                  CancellationToken ct)
         {
             var qry = _db.Set<VwCaptureAttendance>()
                 .AsNoTracking()
-                .Where(a => a.AttendanceDate >= from && a.AttendanceDate <= to);
+                .Where(a => a.AttendanceDate >= from && a.AttendanceDate <= to && a.CompanyId == companyId && a.BranchId == branchId);
 
-            if (departmentId.HasValue)
-                qry = qry.Where(a => a.DepartmentId == departmentId.Value);
-            if (divisionId.HasValue)
-                qry = qry.Where(a => a.DivisionId == divisionId.Value);
-            if (designationId.HasValue)
-                qry = qry.Where(a => a.DesignationId == designationId.Value);
-            if (employeeIds is { Count: > 0 })
-                qry = qry.Where(a => employeeIds.Contains((int)a.UserId));
-            if (!string.IsNullOrWhiteSpace(attendanceStatus))
-                qry = qry.Where(a => a.AttendanceStatus == attendanceStatus);
-            if (!string.IsNullOrWhiteSpace(regularizationStatus))
-                qry = qry.Where(a => a.RegularizationStatus == regularizationStatus);
-            if (leaveStatus.HasValue)
-                qry = qry.Where(a => a.LeaveStatus == leaveStatus.Value);
+            if (departmentId.HasValue) qry = qry.Where(a => a.DepartmentId == departmentId.Value);
+            if (divisionId.HasValue) qry = qry.Where(a => a.DivisionId == divisionId.Value);
+            if (designationId.HasValue) qry = qry.Where(a => a.DesignationId == designationId.Value);
+            if (employeeIds is { Count: > 0 }) qry = qry.Where(a => employeeIds.Contains((int)a.UserId));
+            if (!string.IsNullOrWhiteSpace(attendanceStatus)) qry = qry.Where(a => a.AttendanceStatus == attendanceStatus);
+            if (!string.IsNullOrWhiteSpace(regularizationStatus)) qry = qry.Where(a => a.RegularizationStatus == regularizationStatus);
+            if (leaveStatus.HasValue) qry = qry.Where(a => a.LeaveStatus == leaveStatus.Value);
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                string s = searchText.Trim().ToLower();
+                qry = qry.Where(a => a.EmployeeCode.ToLower().Contains(s) || a.UserName.ToLower().Contains(s));
+            }
 
             return await qry
                 .OrderBy(a => a.EmployeeCode)
@@ -218,6 +266,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             int? divisionId,
             int? designationId,
             List<int>? employeeIds,
+            string search,
             CancellationToken ct)
         {
             var employeeArray = employeeIds?.Any() == true
@@ -233,11 +282,12 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 new NpgsqlParameter("p_department_id", (object?)departmentId ?? DBNull.Value),
                 new NpgsqlParameter("p_division_id", (object?)divisionId ?? DBNull.Value),
                 new NpgsqlParameter("p_designation_id", (object?)designationId ?? DBNull.Value),
-                new NpgsqlParameter("p_employee_ids", employeeArray.Length > 0 ? employeeArray : DBNull.Value)
+                new NpgsqlParameter("p_employee_ids", employeeArray.Length > 0 ? employeeArray : DBNull.Value),
+                new NpgsqlParameter("p_search", (object?)search ?? DBNull.Value)
             };
 
             return await _db.Set<AttendanceSummaryDto>()
-                .FromSqlRaw("SELECT * FROM fn_attendance_summary(@p_company_id,@p_branch_id,@p_from,@p_to,@p_department_id,@p_division_id,@p_designation_id,@p_employee_ids)", parameters)
+                .FromSqlRaw("SELECT * FROM fn_attendance_summary(@p_company_id,@p_branch_id,@p_from,@p_to,@p_department_id,@p_division_id,@p_designation_id,@p_employee_ids,@p_search)", parameters)
                 .AsNoTracking()
                 .ToListAsync(ct);
         }
@@ -250,6 +300,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             int? departmentId,
             int? designationId,
             List<int>? employeeIds,
+            string search,
             CancellationToken ct)
         {
             var fromDt = from.ToDateTime(TimeOnly.MinValue);
@@ -266,20 +317,23 @@ namespace HRMS_Infrastructure.Repository.Attendance
         new NpgsqlParameter("p_employee_ids", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Integer)
         {
             Value = (object?)employeeIds?.ToArray() ?? DBNull.Value
-        }
+        },
+        new NpgsqlParameter("p_search", (object?)search ?? DBNull.Value)
     };
 
             var result = await _db.Set<LateEarlyReportRawDto>()
                 .FromSqlRaw(@"SELECT * FROM fn_late_early_report(
-                        @p_company_id, 
-                        @p_branch_id, 
-                        @p_from, 
-                        @p_to, 
-                        @p_department_id, 
-                        @p_designation_id,
-                        @p_employee_ids)", parameters)
+            @p_company_id, 
+            @p_branch_id, 
+            @p_from, 
+            @p_to, 
+            @p_department_id, 
+            @p_designation_id,
+            @p_employee_ids,
+            @p_search)", parameters)
                 .AsNoTracking()
                 .ToListAsync(ct);
+
 
             return result;
         }
