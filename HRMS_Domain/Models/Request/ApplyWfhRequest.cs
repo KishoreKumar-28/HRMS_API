@@ -1,11 +1,5 @@
 ﻿using HRMS_Domain.Utilities.Validation;
-using Microsoft.AspNetCore.Http;
-using System;
-using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace HRMS_Domain.Models.Request
 {
@@ -14,13 +8,6 @@ namespace HRMS_Domain.Models.Request
     /// </summary>
     public class ApplyWfhRequest
     {
-        /// <summary>
-        /// Gets or sets the employee ID of the applicant.
-        /// </summary>
-        [Required(ErrorMessage = "Employee ID is required.")]
-        [Range(1, int.MaxValue, ErrorMessage = "Employee ID must be a positive value.")]
-        public int EmpId { get; set; }
-
         /// <summary>
         /// Gets or sets the start date of the WFH period.
         /// </summary>
@@ -81,6 +68,7 @@ namespace HRMS_Domain.Models.Request
         /// <summary>
         /// Gets or sets the emergency contact details for WFH. Optional.
         /// </summary>
+        [MaxLength(50, ErrorMessage = "Emergency Contact cannot exceed {1} characters.")]
         public string? EmergencyContact { get; set; } = null!;
     }
 }

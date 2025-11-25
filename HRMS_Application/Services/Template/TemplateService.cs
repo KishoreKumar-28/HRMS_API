@@ -42,15 +42,12 @@ namespace HRMS_Application.Services.Template
             AppLogger.Info($"TemplateService.PagedListAsync called | templateTypeId={templateTypeId}, isActive={isActive}, q={q}, page={page}, pageSize={pageSize}, isSuperAdmin={isSuperAdmin}, userCompanyId={userCompanyId}, userBranchId={userBranchId}");
             try
             {
-                Guid? companyFilter = isSuperAdmin ? null : userCompanyId;
-                short? branchFilter = isSuperAdmin ? null : userBranchId;
-
                 var result = await _repo.PagedListAsync(
                     templateTypeId,
                     isActive,
                     q,
-                    companyFilter,
-                    branchFilter,
+                    userCompanyId,
+                    userBranchId,
                     page,
                     pageSize,
                     ct
@@ -63,8 +60,9 @@ namespace HRMS_Application.Services.Template
                     result.Items.Select(e =>
                         new TemplateOutDto(
                             e.TemplateId,
-                            e.TemplateTypeId,
                             e.Name,
+                            e.TemplateTypeId,
+                            e.TemplateType.Name,
                             e.TemplateUrl,
                             e.CompanyId,
                             e.BranchId,
@@ -87,7 +85,7 @@ namespace HRMS_Application.Services.Template
             {
                 Guard.Positive(id, nameof(id));
                 var e = await _repo.GetAsync(id, ct);
-                return e is null ? null : new TemplateOutDto(e.TemplateId, e.TemplateTypeId, e.Name, e.TemplateUrl, e.CompanyId, e.BranchId, e.IsActive);
+                return e is null ? null : new TemplateOutDto(e.TemplateId, e.Name, e.TemplateTypeId, e.TemplateType.Name, e.TemplateUrl, e.CompanyId, e.BranchId, e.IsActive);
             }
             catch (Exception ex)
             {
@@ -105,8 +103,8 @@ namespace HRMS_Application.Services.Template
                 Guard.NotNull(dto, nameof(dto));
                 Guard.Positive(createdBy, nameof(createdBy));
                 Guard.Reason(reason);
-                Guard.Name(dto.Name, 255, nameof(dto.Name));
-                if (dto.TemplateTypeId <= 0) throw new ArgumentException("TemplateTypeId is required.");
+                Guard.Name(dto?.Name, 255, nameof(dto.Name));
+                if (dto?.TemplateTypeId <= 0) throw new ArgumentException("TemplateTypeId is required.");
 
                 // Ensure template type exists
                 var tt = await _typeRepo.GetAsync(dto.TemplateTypeId, ct) ?? throw new InvalidOperationException("Template type not found.");
@@ -144,7 +142,7 @@ namespace HRMS_Application.Services.Template
                 };
 
                 entity = await _repo.CreateAsync(entity, reason, createdBy, ct);
-                return new TemplateOutDto(entity.TemplateId, entity.TemplateTypeId, entity.Name, entity.TemplateUrl, entity.CompanyId, entity.BranchId, entity.IsActive);
+                return new TemplateOutDto(entity.TemplateId, entity.Name, entity.TemplateTypeId, entity.TemplateType.Name, entity.TemplateUrl, entity.CompanyId, entity.BranchId, entity.IsActive);
             }
             catch (Exception ex)
             {
@@ -209,7 +207,7 @@ namespace HRMS_Application.Services.Template
                 entity.UpdatedAt = DateTime.UtcNow;
 
                 entity = await _repo.UpdateAsync(old, entity, reason, editedBy, ct);
-                return new TemplateOutDto(entity.TemplateId, entity.TemplateTypeId, entity.Name, entity.TemplateUrl, entity.CompanyId, entity.BranchId, entity.IsActive);
+                return new TemplateOutDto(entity.TemplateId, entity.Name, entity.TemplateTypeId, entity.TemplateType.Name, entity.TemplateUrl, entity.CompanyId, entity.BranchId, entity.IsActive);
             }
             catch (Exception ex)
             {
