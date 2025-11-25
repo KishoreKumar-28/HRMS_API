@@ -543,6 +543,14 @@ public partial class User
 
     public virtual ICollection<TempUser> TempUsers { get; set; } = new List<TempUser>();
 
+    public virtual ICollection<TemplateMaster> TemplateMasterCreatedByNavigations { get; set; } = new List<TemplateMaster>();
+
+    public virtual ICollection<TemplateMaster> TemplateMasterUpdatedByNavigations { get; set; } = new List<TemplateMaster>();
+
+    public virtual ICollection<TemplateTypeMaster> TemplateTypeMasterCreatedByNavigations { get; set; } = new List<TemplateTypeMaster>();
+
+    public virtual ICollection<TemplateTypeMaster> TemplateTypeMasterUpdatedByNavigations { get; set; } = new List<TemplateTypeMaster>();
+
     public virtual ICollection<WfhBalance> WfhBalances { get; set; } = new List<WfhBalance>();
 
     public virtual ICollection<WfhTransaction> WfhTransactionEmps { get; set; } = new List<WfhTransaction>();

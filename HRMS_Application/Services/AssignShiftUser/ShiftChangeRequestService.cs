@@ -187,7 +187,8 @@ namespace HRMS_Application.Services
                 CurrentShiftName = entity.CurrentShift?.ShiftName,
                 RequestedShiftName = entity.RequestedShift?.ShiftName,
                 Reason = entity.Reason,
-                Status = entity.Status
+                Status = entity.Status,
+                CreatedAt = (DateTime)entity.CreatedAt
             };
         }
 

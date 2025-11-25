@@ -13,7 +13,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -206,6 +206,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<PreofferCompanyDocument> PreofferCompanyDocuments { get; set; }
 
+    public virtual DbSet<PreofferEmployeeDetail> PreofferEmployeeDetails { get; set; }
+
     public virtual DbSet<PreofferEmployeeDocument> PreofferEmployeeDocuments { get; set; }
 
     public virtual DbSet<PreofferTemplate> PreofferTemplates { get; set; }
@@ -248,6 +250,10 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<TempUser> TempUsers { get; set; }
 
+    public virtual DbSet<TemplateMaster> TemplateMasters { get; set; }
+
+    public virtual DbSet<TemplateTypeMaster> TemplateTypeMasters { get; set; }
+
     public virtual DbSet<User> Users { get; set; }
 
     public virtual DbSet<UserDevice> UserDevices { get; set; }
@@ -263,19 +269,9 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<WfhTransaction> WfhTransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
-        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -3063,6 +3059,17 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_panelmembers_company");
         });
 
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
+        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
         modelBuilder.Entity<PassportDatum>(entity =>
         {
             entity.HasKey(e => e.PassportId).HasName("PassportData_pkey");
@@ -3100,7 +3107,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CompanyId).HasDefaultValueSql("gen_random_uuid()");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsUsed).HasDefaultValue(false);
-            entity.Property(e => e.LastRequestedAt).HasColumnType("timestamp with time zone");
             entity.Property(e => e.Token).HasMaxLength(200);
 
             entity.HasOne(d => d.Branch).WithMany(p => p.PasswordResetTokens)
@@ -3273,6 +3279,13 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.ReasonId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("PreofferCompanyDocuments_ReasonId_fkey");
+        });
+
+        modelBuilder.Entity<PreofferEmployeeDetail>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToTable("PreofferEmployeeDetail");
         });
 
         modelBuilder.Entity<PreofferEmployeeDocument>(entity =>
@@ -3796,11 +3809,6 @@ public partial class HRMSDbContext : DbContext
                 .HasMaxLength(20)
                 .HasDefaultValueSql("'Pending'::character varying");
 
-            entity.HasOne(d => d.AssignShift).WithMany(p => p.ShiftChangeRequests)
-                .HasForeignKey(d => d.AssignShiftId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("ShiftChangeRequest_AssignShiftId_fkey");
-
             entity.HasOne(d => d.Branch).WithMany(p => p.ShiftChangeRequests)
                 .HasForeignKey(d => d.BranchId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -3971,6 +3979,53 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.Role).WithMany(p => p.TempUsers)
                 .HasForeignKey(d => d.RoleId)
                 .HasConstraintName("fk_tempuser_role");
+        });
+
+        modelBuilder.Entity<TemplateMaster>(entity =>
+        {
+            entity.HasKey(e => e.TemplateId).HasName("TemplateMaster_pkey");
+
+            entity.ToTable("TemplateMaster");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Name).HasMaxLength(255);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.TemplateMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_template_createdby");
+
+            entity.HasOne(d => d.TemplateType).WithMany(p => p.TemplateMasters)
+                .HasForeignKey(d => d.TemplateTypeId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_templatetype");
+
+            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.TemplateMasterUpdatedByNavigations)
+                .HasForeignKey(d => d.UpdatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_template_updatedby");
+        });
+
+        modelBuilder.Entity<TemplateTypeMaster>(entity =>
+        {
+            entity.HasKey(e => e.TemplateTypeId).HasName("TemplateTypeMaster_pkey");
+
+            entity.ToTable("TemplateTypeMaster");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Name).HasMaxLength(255);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.TemplateTypeMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_templatetype_createdby");
+
+            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.TemplateTypeMasterUpdatedByNavigations)
+                .HasForeignKey(d => d.UpdatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_templatetype_updatedby");
         });
 
         modelBuilder.Entity<User>(entity =>
@@ -4209,15 +4264,6 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.StatusChangedBy)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
-        });
-        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
-        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
-        {
-            entity.HasNoKey();
         });
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
