@@ -66,7 +66,11 @@ namespace HRMS_Application.Services.Template
                             e.TemplateUrl,
                             e.CompanyId,
                             e.BranchId,
-                            e.IsActive
+                            e.IsActive,
+                            e.CreatedByNavigation.UserName,
+                            e.CreatedAt,
+                            e.UpdatedByNavigation?.UserName ?? null,
+                            e.UpdatedAt ?? null
                         )).ToList()
                 );
             }
@@ -85,7 +89,7 @@ namespace HRMS_Application.Services.Template
             {
                 Guard.Positive(id, nameof(id));
                 var e = await _repo.GetAsync(id, ct);
-                return e is null ? null : new TemplateOutDto(e.TemplateId, e.Name, e.TemplateTypeId, e.TemplateType.Name, e.TemplateUrl, e.CompanyId, e.BranchId, e.IsActive);
+                return e is null ? null : new TemplateOutDto(e.TemplateId, e.Name, e.TemplateTypeId, e.TemplateType?.Name ?? "", e.TemplateUrl, e.CompanyId, e.BranchId, e.IsActive, e.CreatedByNavigation?.UserName ?? "", e.CreatedAt, e.UpdatedByNavigation?.UserName ?? null, e.UpdatedAt ?? null);
             }
             catch (Exception ex)
             {
@@ -142,7 +146,7 @@ namespace HRMS_Application.Services.Template
                 };
 
                 entity = await _repo.CreateAsync(entity, reason, createdBy, ct);
-                return new TemplateOutDto(entity.TemplateId, entity.Name, entity.TemplateTypeId, entity.TemplateType.Name, entity.TemplateUrl, entity.CompanyId, entity.BranchId, entity.IsActive);
+                return new TemplateOutDto(entity.TemplateId, entity.Name, entity.TemplateTypeId, entity.TemplateType?.Name ?? "", entity.TemplateUrl, entity.CompanyId, entity.BranchId, entity.IsActive, null, DateTime.UtcNow, null, null);
             }
             catch (Exception ex)
             {
@@ -207,7 +211,7 @@ namespace HRMS_Application.Services.Template
                 entity.UpdatedAt = DateTime.UtcNow;
 
                 entity = await _repo.UpdateAsync(old, entity, reason, editedBy, ct);
-                return new TemplateOutDto(entity.TemplateId, entity.Name, entity.TemplateTypeId, entity.TemplateType.Name, entity.TemplateUrl, entity.CompanyId, entity.BranchId, entity.IsActive);
+                return new TemplateOutDto(entity.TemplateId, entity.Name, entity.TemplateTypeId, entity.TemplateType?.Name ?? "", entity.TemplateUrl, entity.CompanyId, entity.BranchId, entity.IsActive, entity.CreatedBy.ToString(), entity.CreatedAt, entity.UpdatedByNavigation?.UserName ?? null, entity.UpdatedAt ?? null);
             }
             catch (Exception ex)
             {
