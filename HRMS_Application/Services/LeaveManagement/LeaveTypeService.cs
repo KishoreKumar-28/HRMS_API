@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Data;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
@@ -112,6 +113,9 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Check If leave type exists
             var leaveType = await _leaveTypeRepository.GetLeaveTypeAsync(leaveTypeId) ?? throw new KeyNotFoundException("Leave type not found.");
+
+            if (leaveType.LeaveTypeId <= 0)
+                throw new KeyNotFoundException("Leave type not found.");
 
             return leaveType;
         }

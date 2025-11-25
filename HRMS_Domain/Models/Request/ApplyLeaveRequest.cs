@@ -10,13 +10,6 @@ namespace HRMS_Domain.Models.Request
     public class ApplyLeaveRequest
     {
         /// <summary>
-        /// Employee ID of the applicant.
-        /// </summary>
-        [Required(ErrorMessage = "Employee ID is required.")]
-        [Range(1, int.MaxValue, ErrorMessage = "Employee ID must be a positive value.")]
-        public int EmpId { get; set; }
-
-        /// <summary>
         /// Identifier for the type of leave being applied for.
         /// </summary>
         [Required(ErrorMessage = "Leave Type ID is required.")]
@@ -96,6 +89,7 @@ namespace HRMS_Domain.Models.Request
         /// <summary>
         /// Gets or sets the emergency contact details.
         /// </summary>
-        public string? EmergencyContact { get;set; } = null!;
+        [MaxLength(50, ErrorMessage = "Emergency Contact cannot exceed {1} characters.")]
+        public string? EmergencyContact { get; set; } = null!;
     }
 }

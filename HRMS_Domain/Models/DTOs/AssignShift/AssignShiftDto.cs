@@ -20,14 +20,15 @@ public class AssignShiftExcelDto
 {
     [Required(ErrorMessage = "EmployeeCode is required.")]
     [StringLength(50)]
-    public string? EmployeeCode { get; set; }
+    public string EmployeeCode { get; set; } = null!;
 
     [Required(ErrorMessage = "ShiftName is required.")]
     [StringLength(100)]
-    public string? ShiftName { get; set; }
+    public string ShiftCode { get; set; } = null!;
 
     [Required]
-    public List<DateOnly> ShiftDates { get; set; } = new(); 
+    public List<DateOnly> ShiftDates { get; set; } = new();
+    public int UserId { get; set; }
 }
 
 
@@ -50,24 +51,12 @@ public class UpdateAssignShiftDto
 }
 
 
-//public class AssignShiftResponseDto
-//{
-//    public int AssignShiftId { get; set; }
-//    public int UserId { get; set; }
-//    public short ShiftId { get; set; }
-//    public DateOnly ShiftDate { get; set; }
-//    public string? ShiftName { get; set; }
-//    public string? EmployeeCode { get; set; }
-//    public string? EmployeeName { get; set; }
-//    public decimal? StartTime { get; set; }
-//    public decimal? EndTime { get; set; }
-//}
+
 public class AssignShiftResponseDto
 {
     public int EmployeeId { get; set; }
     public string EmployeeCode { get; set; } = string.Empty;
     public string EmployeeName { get; set; } = string.Empty;
-    //public short ShiftId { get; set; }
     public int? AssignedShiftCount { get; set; }
 
     public List<AssignShiftDetailsDto> Shifts { get; set; } = new();
@@ -129,6 +118,9 @@ public class UserCompanyBranchDto
     public int UserId { get; set; }
     public Guid CompanyId { get; set; }
     public short? BranchId { get; set; }
+    public string? EmployeeCode { get; set; } = string.Empty; 
+    public string UserName { get; set; } = string.Empty;     
+    public string Email { get; set; } = string.Empty;
 }
 public class ExistingShiftDto
 {

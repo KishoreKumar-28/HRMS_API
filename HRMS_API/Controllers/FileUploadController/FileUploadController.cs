@@ -145,29 +145,44 @@ namespace HRMS_API.Controllers.FileUploadController
             if (request == null || string.IsNullOrWhiteSpace(request.Base64File))
                 return BadRequest("Invalid file payload.");
 
-            string? companyName = _user.CompanyName;
-            if (string.IsNullOrWhiteSpace(companyName))
-                return BadRequest("CompanyName not found in token.");
+            string? companyName;
+            string? branchName;
 
-            string? branchName = _user.BranchName;
-            if (string.IsNullOrWhiteSpace(branchName))
-                return BadRequest("BranchName not found in token.");
-
-            string? empCode = _user.EmpCode;
+            string empCode = _user.EmpCode;
             if (string.IsNullOrWhiteSpace(empCode))
                 return BadRequest("EmpCode not found in token.");
 
+            if (_user.IsSuperAdmin())
+            {
+                if (string.IsNullOrWhiteSpace(request.CompanyName))
+                    return BadRequest("CompanyName is required for Super Admin.");
+
+                if (string.IsNullOrWhiteSpace(request.BranchName))
+                    return BadRequest("BranchName is required for Super Admin.");
+              
+                companyName = request.CompanyName;
+                branchName = request.BranchName;
+            }
+            else
+            {
+                companyName = _user.CompanyName;
+                if (string.IsNullOrWhiteSpace(companyName))
+                    return BadRequest("CompanyName not found in token.");
+
+                branchName = _user.BranchName;
+                if (string.IsNullOrWhiteSpace(branchName))
+                    return BadRequest("BranchName not found in token.");               
+            }
             try
             {
                 var response = await _service.UploadBase64File(
                     request.Base64File,
                     request.FileName,
-                    companyName,
-                    branchName,
+                    companyName!,
+                    branchName!,
                     empCode,
                     request.FolderName
                     );
-
                 return Created("", response);
             }
             catch (InvalidOperationException ex)

@@ -67,7 +67,7 @@ namespace HRMS_API.Controllers.WFHManagement
 
             var canApply = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhActionSelf, ct);
 
-            if (!canApply && applyWfhRequest.EmpId != userId)
+            if (!canApply)
                 return Forbid();
 
             if (applyWfhRequest == null)
@@ -78,7 +78,7 @@ namespace HRMS_API.Controllers.WFHManagement
             var result = await _wfhManagerService.ApplyWfh(applyWfhRequest, userId);
 
             return result.CanApply
-                ? Ok(new { message = "Wfh applied successfully" })
+                ? Ok(new { message = "Wfh applied successfully", data = result.Data })
                 : BadRequest(new { message = $"Cannot apply Wfh. {result.FailureReason}" });
         }
 

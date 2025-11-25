@@ -147,6 +147,16 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         public long? GradeId { get; set; }
 
         /// <summary>
+        /// Gets or sets the name of the grade.
+        /// </summary>
+        public string? GradeName { get; set; } = null;
+
+        /// <summary>
+        /// Gets or sets the code for the grade.
+        /// </summary>
+        public string? GradeCode { get; set; } = null;
+
+        /// <summary>
         /// Date from which the leave policy is effective.
         /// </summary>
         [Display(Name = "Effective From")]
