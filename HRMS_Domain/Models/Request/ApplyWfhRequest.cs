@@ -68,6 +68,7 @@ namespace HRMS_Domain.Models.Request
         /// <summary>
         /// Gets or sets the emergency contact details for WFH. Optional.
         /// </summary>
+        [MaxLength(50, ErrorMessage = "Emergency Contact cannot exceed {1} characters.")]
         public string? EmergencyContact { get; set; } = null!;
     }
 }
