@@ -121,7 +121,7 @@ namespace HRMS_API.Controllers.LeaveManagement
             var result = await _leaveManagerService.ApplyLeave(applyLeaveRequest, userId);
 
             return result.CanApply
-                ? Ok(new { message = "Leave applied successfully" })
+                ? Ok(new { message = "Leave applied successfully", data = result.Data })
                 : BadRequest(new { message = $"Cannot apply leave. {result.FailureReason}" });
         }
 

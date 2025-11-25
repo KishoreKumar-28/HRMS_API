@@ -2,7 +2,6 @@
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Masters;
-using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
@@ -277,15 +276,21 @@ namespace HRMS_Application.Services.LeaveManagement
                     LeaveDocument = leaveDocumentUrl
                 };
 
-                await _leaveTransactionService.CreateLeaveTransactionAsync(leaveTransaction);
+               var createdLeaveTransaction = await _leaveTransactionService.CreateLeaveTransactionAsync(leaveTransaction);
 
                 // 4. Return success or failure status.
-                var result = LeaveValidationResult.Valid();
+                var result =   new LeaveValidationResult
+                {
+                    CanApply = true,
+                    Success = true,
+                    Data = createdLeaveTransaction
+                };
 
-                await _leaveNotificationService.NotifyLeaveApplicationReview(leaveTransaction);
-                await _leaveEmailService.SendForApproval(leaveTransaction);
+                await _leaveNotificationService.NotifyLeaveApplicationReview(createdLeaveTransaction);
+                await _leaveEmailService.SendForApproval(createdLeaveTransaction);
 
                 AppLogger.Info($"ApplyLeave completed for EmpId: {userId}");
+                
                 return result;
             }
             catch (Exception ex)
