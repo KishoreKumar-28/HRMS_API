@@ -137,6 +137,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (!gradeId.HasValue || gradeId <= 0)
                 throw new ArgumentException("Valid grade ID must be provided.", nameof(gradeId));
             var g = await _context.EmployeeGrades
+                .Include(x => x.Band)
                 .Where(x => x.GradeId == gradeId.Value)
                 .Select(x => new EmployeeGradeDto
                 {
@@ -145,6 +146,8 @@ namespace HRMS_Infrastructure.Repository.Masters
                     GradeName = x.GradeName,
                     Description = x.Description,
                     CompanyId = x.CompanyId,
+                    BandId = x.BandId,
+                    BandCode = x.Band != null ? x.Band.BandCode : null,
                     IsActive = x.IsActive,
                     CreatedBy = x.CreatedBy,
                     EditedBy = x.EditedBy,
