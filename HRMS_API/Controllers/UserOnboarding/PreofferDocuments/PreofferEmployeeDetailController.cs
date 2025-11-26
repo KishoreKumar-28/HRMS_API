@@ -1,0 +1,130 @@
+﻿using HRMS_Application.Interfaces.Permissions;
+using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Interfaces.UserOnboarding;
+using HRMS_Domain.Configuration;
+using HRMS_Domain.Utilities.JWT;
+using iTextSharp.text;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
+using System.Threading;
+
+namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
+{
+    /// <summary>
+    /// API controller responsible for managing and retrieving 
+    /// pre-offer employee details during the onboarding process.
+    /// </summary>
+    [Authorize]
+    [Route("api/preoffer-employee-detail")]
+    [ApiController]
+    public class PreofferEmployeeDetailController : ControllerBase
+    {
+        private readonly IPreofferEmployeeDetailService _preofferEmployeeDetailService;
+        private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
+        private readonly IUserPermissionValidator _permissionValidator;
+        private readonly IUserManagementService _userManagementService;
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PreofferEmployeeDetailController"/> class.
+        /// </summary>
+        /// <param name="preofferEmployeeDetailService">
+        /// Service for retrieving and managing pre-offer employee detail data.
+        /// </param>
+        /// <param name="user">Accessor for retrieving the currently logged-in user.</param>
+        /// <param name="permissionValidator">Service to validate user permissions.</param>
+        /// <param name="userManagementService">Service for user-related operations.</param>
+        /// <param name="options">Permission settings configured in the application.</param>
+
+        public PreofferEmployeeDetailController(
+            IPreofferEmployeeDetailService preofferEmployeeDetailService,
+            CurrentUserAccessor user,
+            IUserPermissionValidator permissionValidator,
+            IUserManagementService userManagementService,
+            IOptions<PermissionSettings> options)
+        {
+            _preofferEmployeeDetailService = preofferEmployeeDetailService;
+            _user = user;
+            _permissionValidator = permissionValidator;
+            _userManagementService = userManagementService;
+            _options = options.Value;
+        }
+        /// <summary>
+        /// Calculates a salary breakup from the provided compensation components.
+        /// </summary>
+        /// <param name="annualCTC">The annual cost to company.</param>
+        /// <param name="pfMonthly">Monthly provident fund amount.</param>
+        /// <param name="performancePay">Performance pay amount.</param>
+        /// <param name="retentionPay">Retention pay amount.</param>
+        /// <param name="medicalInsurance">Medical insurance amount.</param>
+        /// <param name="ct">Cancellation token to cancel the operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> containing the calculated salary breakup (typically a <c>SalaryBreakupResult</c>).
+        /// Returns <see cref="UnauthorizedObjectResult"/> when token doesn't contain valid user information,
+        /// <see cref="BadRequestObjectResult"/> when company information in token is invalid,
+        /// or throws <see cref="ForbiddenException"/> when the caller lacks permission.
+        /// </returns>
+        [HttpGet("calculate-salary-breakup")]
+        public async Task<IActionResult> CalculateSalaryBreakup(decimal annualCTC,
+    decimal performancePay,
+    decimal retentionPay,
+    decimal medicalInsurance, decimal pfMonthly=1800, CancellationToken ct=default)
+        {
+            var loggedUserId = _user.UserIdInt();
+            var loggedCompanyId = _user.CompanyId();
+
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+
+            if (loggedCompanyId == Guid.Empty)
+                return BadRequest("Invalid company information in token.");
+            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            {
+
+                var result= _preofferEmployeeDetailService.CalculateSalaryBreakup(annualCTC, pfMonthly, performancePay, retentionPay, medicalInsurance);
+                return Ok(result);
+            }
+            throw new ForbiddenException("You do not have permission to calculate salary breakup");
+        }
+        /// <summary>
+        /// Calculates an ESI-aware salary breakup from the provided compensation components.
+        /// </summary>
+        /// <param name="annualCTC">The annual cost to company.</param>
+        /// <param name="pfMonthly">Monthly provident fund amount.</param>
+        /// <param name="performancePay">Performance pay amount.</param>
+        /// <param name="retentionPay">Retention pay amount.</param>
+        /// <param name="medicalInsurance">Medical insurance amount.</param>
+        /// <param name="ct">Cancellation token to cancel the operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> containing the calculated ESI salary breakup (a <c>ESISalaryBreakupResult</c>).
+        /// Returns <see cref="UnauthorizedObjectResult"/> when token doesn't contain valid user information,
+        /// <see cref="BadRequestObjectResult"/> when company information in token is invalid,
+        /// or throws <see cref="ForbiddenException"/> when the caller lacks permission.
+        /// </returns>
+         [HttpGet("calculate-esi-salary-breakup")]
+        public async Task<IActionResult> CalculateESISalaryBreakup(decimal annualCTC,
+    decimal performancePay,
+    decimal retentionPay,
+    decimal medicalInsurance, decimal pfMonthly = 1800, CancellationToken ct = default)
+        {
+            var loggedUserId = _user.UserIdInt();
+            var loggedCompanyId = _user.CompanyId();
+
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+
+            if (loggedCompanyId == Guid.Empty)
+                return BadRequest("Invalid company information in token.");
+            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            {
+
+                var result = _preofferEmployeeDetailService.CalculateESISalaryBreakup(annualCTC, pfMonthly, performancePay, retentionPay, medicalInsurance);
+                return Ok(result);
+            }
+            throw new ForbiddenException("You do not have permission to calculate salary breakup");
+        }
+    }
+}
