@@ -39,6 +39,18 @@ namespace HRMS_Domain.Models.DTOs.Masters
         public Guid? CompanyId { get; set; }
 
         /// <summary>
+        /// Gets or sets the band identifier.
+        /// </summary>
+        [Required(ErrorMessage = "Band ID is required.")]
+        [Range(1, long.MaxValue, ErrorMessage = "Band ID must be a positive number.")]
+        public long? BandId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the code representing the band. 
+        /// </summary>
+        public string? BandCode { get; set; }
+
+        /// <summary>
         /// Gets or sets a value indicating whether the grade is active.
         /// </summary>
         public bool IsActive { get; set; }

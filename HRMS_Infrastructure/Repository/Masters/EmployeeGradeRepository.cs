@@ -30,10 +30,12 @@ namespace HRMS_Infrastructure.Repository.Masters
                     GradeName = dto.GradeName.Trim(),
                     Description = dto.Description,
                     CompanyId = dto.CompanyId,
+                    BandId = dto.BandId,
                     IsActive = dto.IsActive,
                     CreatedBy = dto.CreatedBy,
                     CreatedAt = DateTime.UtcNow
                 };
+
                 _context.EmployeeGrades.Add(entity);
                 await _context.SaveChangesAsync();
 
@@ -47,6 +49,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                     EditBy = dto.CreatedBy,
                     EditedAt = DateTime.UtcNow
                 };
+                
                 _context.AuditLogs.Add(auditLog);
                 await _context.SaveChangesAsync();
 
@@ -55,7 +58,8 @@ namespace HRMS_Infrastructure.Repository.Masters
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
-                return await GetEmployeeGradeAsync((int)entity.GradeId);
+                
+                return await GetEmployeeGradeAsync(entity.GradeId);
             }
             catch
             {
@@ -88,12 +92,14 @@ namespace HRMS_Infrastructure.Repository.Masters
                     EditBy = deletedBy,
                     EditedAt = DateTime.UtcNow
                 };
+                
                 _context.AuditLogs.Add(auditLog);
                 await _context.SaveChangesAsync();
                 entity.AuditId = auditLog.AuditId;
                 _context.EmployeeGrades.Update(entity);
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
+                
                 return true;
             }
             catch
@@ -106,6 +112,7 @@ namespace HRMS_Infrastructure.Repository.Masters
         public async Task<IEnumerable<EmployeeGradeDto>> GetAllEmployeeGradesAsync()
         {
             return await _context.EmployeeGrades
+                .Include(global => global.Band)
                 .Select(g => new EmployeeGradeDto
                 {
                     GradeId = g.GradeId,
@@ -113,6 +120,8 @@ namespace HRMS_Infrastructure.Repository.Masters
                     GradeName = g.GradeName,
                     Description = g.Description,
                     CompanyId = g.CompanyId,
+                    BandId = g.BandId,
+                    BandCode = g.Band != null ? g.Band.BandCode : null,
                     IsActive = g.IsActive,
                     CreatedBy = g.CreatedBy,
                     EditedBy = g.EditedBy,
@@ -145,6 +154,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 })
                 .FirstOrDefaultAsync();
             if (g == null) throw new KeyNotFoundException($"Employee grade with ID {gradeId} not found.");
+            
             return g;
         }
 
@@ -162,6 +172,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 entity.GradeCode = dto.GradeCode.Trim();
                 entity.GradeName = dto.GradeName.Trim();
                 entity.Description = dto.Description;
+                entity.BandId = dto.BandId;
                 entity.IsActive = dto.IsActive;
                 entity.EditedBy = dto.EditedBy;
                 entity.UpdatedAt = DateTime.UtcNow;
@@ -176,6 +187,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                     EditBy = dto.EditedBy,
                     EditedAt = DateTime.UtcNow
                 };
+                
                 _context.EmployeeGrades.Update(entity);
                 _context.AuditLogs.Add(auditLog);
                 await _context.SaveChangesAsync();
@@ -183,7 +195,8 @@ namespace HRMS_Infrastructure.Repository.Masters
                 _context.EmployeeGrades.Update(entity);
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
-                return await GetEmployeeGradeAsync((int)entity.GradeId);
+                
+                return await GetEmployeeGradeAsync(entity.GradeId);
             }
             catch
             {
