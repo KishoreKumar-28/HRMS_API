@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.Entity;
+﻿using HRMS_Domain.Models.DTOs.UserOnboarding;
+using HRMS_Domain.Models.Entity;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -88,9 +89,12 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public bool? IsAddCandidate { get; set; }
         public ICollection<InterviewDto> Interviews { get; set; } = new List<InterviewDto>();
         public IList<CandidateExperienceDto> Experiences { get; set; } = new List<CandidateExperienceDto>();
-
-
-
+        public List<PreofferDocApptovalGetDto>? PreJoiningDocuments { get; set; }
+        public List<PreofferDocApptovalGetDto>? PostJoiningDocuments { get; set; }
+        public List<PreofferDocApptovalGetDto>? PreApprovalStatus { get; set; }
+        public List<PreofferDocApptovalGetDto>? PreOfferStatus { get; set; }
+        public List<PreofferDocApptovalGetDto>? PostJoiningApprovalStatus { get; set; }
+        public List<PreofferDocApptovalGetDto>? PreOfferUpdateStatus { get; set; }
     }
     public class CandidateScreeningDtos
     {
@@ -141,6 +145,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string? Reason { get; set; }
         public ICollection<InterviewDto> Interviews { get; set; } = new List<InterviewDto>();
         public IList<CandidateExperienceDto> Experiences { get; set; } = new List<CandidateExperienceDto>();
+        
 
 
     }

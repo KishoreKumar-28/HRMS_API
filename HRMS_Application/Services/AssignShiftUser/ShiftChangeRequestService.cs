@@ -47,9 +47,9 @@ namespace HRMS_Application.Services
 
 
         public async Task<ShiftChangeResponseDto> RequestShiftChangeAsync(
-    ShiftChangeRequestDto dto,
-    int currentUserId,
-    CancellationToken cancellationToken = default)
+        ShiftChangeRequestDto dto,
+        int currentUserId,
+        CancellationToken cancellationToken = default)
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
@@ -64,6 +64,19 @@ namespace HRMS_Application.Services
             Guid companyId = _userAccessor.CompanyId();
             short branchId = (short)_userAccessor.BranchId();
 
+            // Fetch the employee details
+            var employee = await _userRepo.GetByIdAsync(currentUserId, cancellationToken)
+                ?? throw new KeyNotFoundException("Employee not found.");
+
+            // Get the manager's ID (reporting manager)
+            var managerId = employee.ReportingTo ?? 0;
+            if (managerId == 0)
+                throw new InvalidOperationException("Employee does not have a reporting manager.");
+
+            var manager = await _userRepo.GetByIdAsync(managerId, cancellationToken)
+                ?? throw new KeyNotFoundException("Reporting manager not found.");
+
+            // Create the ShiftChangeRequest entity
             var entity = new ShiftChangeRequest
             {
                 UserId = currentUserId,
@@ -75,20 +88,14 @@ namespace HRMS_Application.Services
                 CreatedBy = currentUserId,
                 CreatedAt = DateTime.UtcNow,
                 CompanyId = companyId,
-                BranchId = branchId
+                BranchId = branchId,
+                ManagerId = managerId // Store the manager's ID here
             };
 
+            // Add the entity to the repository
             await _repo.AddAsync(entity, cancellationToken);
 
-            var employee = await _userRepo.GetByIdAsync(currentUserId, cancellationToken)
-                ?? throw new KeyNotFoundException("Employee not found.");
-            var managerId = employee.ReportingTo ?? 0;
-            if (managerId == 0)
-                throw new InvalidOperationException("Employee does not have a reporting manager.");
-
-            var manager = await _userRepo.GetByIdAsync(managerId, cancellationToken)
-                ?? throw new KeyNotFoundException("Reporting manager not found.");
-
+            // Email notification logic...
             var emailConfig = await _userAccessor.GetEmailConfigurationAsync(
                 companyId,
                 null,
@@ -128,6 +135,7 @@ namespace HRMS_Application.Services
                 emailConfig.FromName,
                 cancellationToken);
 
+            // Notification logic...
             var notifConfig = await _userAccessor.GetByCompanyModuleAsync(
                 companyId,
                 null,
@@ -137,8 +145,7 @@ namespace HRMS_Application.Services
 
             string notifTitle = notifConfig?.Title ?? "Shift Change Request";
             string notifMessage =
-                notifConfig?.Description ??
-                $"{employee.UserName} has requested a shift change on {dto.ShiftDate:yyyy-MM-dd}.";
+                notifConfig?.Description ?? $"{employee.UserName} has requested a shift change on {dto.ShiftDate:yyyy-MM-dd}.";
 
             string notifAction = notifConfig?.Action ?? NotificationActions.HOME_WHATS_NEW;
 
@@ -166,6 +173,7 @@ namespace HRMS_Application.Services
 
             AppLogger.Info($"Shift change request created & email sent to manager {manager.UserName}");
 
+            // Return the response DTO with the manager's ID
             return new ShiftChangeResponseDto
             {
                 RequestId = entity.RequestId,
@@ -177,9 +185,11 @@ namespace HRMS_Application.Services
                 RequestedShiftName = entity.RequestedShift?.ShiftName,
                 Reason = entity.Reason,
                 Status = entity.Status,
-                CreatedAt = (DateTime)entity.CreatedAt
+                CreatedAt = (DateTime)entity.CreatedAt,
+                ManagerId = entity.ManagerId
             };
         }
+
 
 
 
@@ -256,7 +266,7 @@ namespace HRMS_Application.Services
                 Reason = r.Reason,
                 Status = r.Status,
                 ResponseRemarks = r.ResponseRemarks,
-                ManagerName = r.ManagerId?.ToString() ?? string.Empty,
+                ManagerId = r.ManagerId,
                 CreatedAt = (DateTime)r.CreatedAt,
                 UpdatedAt = r.UpdatedAt
             });
@@ -281,7 +291,7 @@ namespace HRMS_Application.Services
                 Reason = r.Reason,
                 Status = r.Status,
                 ResponseRemarks = r.ResponseRemarks,
-                ManagerName = r.ManagerId?.ToString() ?? string.Empty,
+                ManagerId = r.ManagerId,
                 CreatedAt = (DateTime)r.CreatedAt,
                 UpdatedAt = r.UpdatedAt
             });

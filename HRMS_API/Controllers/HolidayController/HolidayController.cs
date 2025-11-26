@@ -76,7 +76,7 @@ namespace HRMS_API.Controllers.HolidayController
             await _service.AddHoliday(dto, userId, ct);
             
             AppLogger.Info($"[HolidayController] Holiday '{dto.HolidayName}' added successfully by User={userId}");
-            return StatusCode(StatusCodes.Status201Created, "Holiday added successfully.");
+            return StatusCode(StatusCodes.Status201Created, new { message = "Holiday added successfully." });
         }
         
         
@@ -116,7 +116,7 @@ namespace HRMS_API.Controllers.HolidayController
             await _service.UpdateHoliday(dto, userId, ct);
             
             AppLogger.Info($"[HolidayController] Holiday '{dto.HolidayId}' updated successfully by User={userId}");
-            return Ok("Holiday updated successfully.");
+            return Ok(new { message = "Holiday updated successfully." });
         }
         
         /// <summary>
@@ -278,8 +278,8 @@ namespace HRMS_API.Controllers.HolidayController
             await _service.DeleteHolidays(holidayId, userId, companyId, branchId, ct);
             
             AppLogger.Warn($"[HolidayController] Holiday {holidayId} deleted by User={userId}");
-            
-            return NoContent();
+
+            return Ok(new { message = "Holiday deleted successfully." });
         }        
     }
 }
