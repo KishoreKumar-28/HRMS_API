@@ -302,10 +302,10 @@ namespace HRMS_Application.Services.WFHManagement
                 wfhTransaction.UpdatedAt = DateTime.UtcNow;
                 wfhTransaction.IsRead = true;
 
-                await _wfhTransactionService.UpdateWFHTransactionAsync(wfhTransaction);
+                var updatedWfhTransaction = await _wfhTransactionService.UpdateWFHTransactionAsync(wfhTransaction);
 
-                await _wfhNotificationService.NotifyWfhApplicationResponse(wfhTransaction);
-                await _wfhEmailService.SendResponse(wfhTransaction);
+                await _wfhNotificationService.NotifyWfhApplicationResponse(updatedWfhTransaction);
+                await _wfhEmailService.SendResponse(updatedWfhTransaction);
 
                 AppLogger.Info($"ApproveWfh completed for WfhTransactionId: {wfhTransactionId}");
                 return true;
@@ -445,6 +445,16 @@ namespace HRMS_Application.Services.WFHManagement
                     return new PagedResult<WfhTransactionDto>();
                 }
 
+                // Add other filters from the query
+                dbQuery.Status = query.Status;
+                dbQuery.PageNumber = query.PageNumber;
+                dbQuery.PageSize = query.PageSize;
+                dbQuery.SortBy = query.SortBy;
+                dbQuery.SortOrder = query.SortOrder;
+                dbQuery.SearchTerm = query.SearchTerm;
+                dbQuery.FromDate = query.FromDate;
+                dbQuery.ToDate = query.ToDate;
+
                 var wfhHistory = await _wfhTransactionService.GetWFHTransactionsAsync(dbQuery);
 
                 AppLogger.Info($"GetWfhHistory completed for EmpId: {query?.EmpId}");
@@ -490,9 +500,9 @@ namespace HRMS_Application.Services.WFHManagement
                 wfhTransaction.UpdatedAt = DateTime.UtcNow;
                 wfhTransaction.IsRead = true;
 
-                await _wfhTransactionService.UpdateWFHTransactionAsync(wfhTransaction);
-                await _wfhNotificationService.NotifyWfhApplicationResponse(wfhTransaction);
-                await _wfhEmailService.SendResponse(wfhTransaction);
+                var updatedWfhTransaction = await _wfhTransactionService.UpdateWFHTransactionAsync(wfhTransaction);
+                await _wfhNotificationService.NotifyWfhApplicationResponse(updatedWfhTransaction);
+                await _wfhEmailService.SendResponse(updatedWfhTransaction);
 
                 AppLogger.Info($"RejectWfh completed for WfhTransactionId: {wfhTransactionId}");
                 return true;

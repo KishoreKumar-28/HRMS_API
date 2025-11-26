@@ -232,7 +232,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             return true;
         }
 
-        
+
         public async Task<CandidateExperience?> GetByExperienceIdAsync(int experienceId, CancellationToken ct = default)
         {
             return await _dbContext.CandidateExperiences
@@ -249,7 +249,6 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .ToListAsync(ct);
         }
 
-       
 
         public async Task AddRangeAsync(IEnumerable<CandidateExperience> entities, CancellationToken ct = default)
         {
