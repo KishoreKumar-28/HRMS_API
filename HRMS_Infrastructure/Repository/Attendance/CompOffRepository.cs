@@ -94,6 +94,24 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     c.User.UserName.ToLower().Contains(keyword));
             }
 
+            if (filter.FromDate.HasValue && filter.ToDate.HasValue)
+            {
+                query = query.Where(c =>
+                c.WorkDate >= DateOnly.FromDateTime(filter.FromDate.Value) &&
+                c.WorkDate <= DateOnly.FromDateTime(filter.ToDate.Value));
+            }
+
+            else if (filter.FromDate.HasValue)
+            {
+                query = query.Where(c =>
+                c.WorkDate >= DateOnly.FromDateTime(filter.FromDate.Value));
+            }
+            else if (filter.ToDate.HasValue)
+            {
+                query = query.Where(c =>
+                c.WorkDate <= DateOnly.FromDateTime(filter.ToDate.Value));
+            }
+
             var totalCount = await query.CountAsync(ct);
 
             var data = await query
@@ -166,6 +184,31 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     c.User.UserName.ToLower().Contains(keyword));
             }
 
+            if (filter.FromDate.HasValue && filter.ToDate.HasValue)
+            {
+                var f = DateOnly.FromDateTime(filter.FromDate.Value);
+                var t = DateOnly.FromDateTime(filter.ToDate.Value);
+
+                query = query.Where(c =>
+                    c.WorkDate >= f &&
+                    c.WorkDate <= t);
+            }
+            else if (filter.FromDate.HasValue)
+            {
+                var f = DateOnly.FromDateTime(filter.FromDate.Value);
+
+                query = query.Where(c =>
+                    c.WorkDate >= f);
+            }
+            else if (filter.ToDate.HasValue)
+            {
+                var t = DateOnly.FromDateTime(filter.ToDate.Value);
+
+                query = query.Where(c =>
+                    c.WorkDate <= t);
+            }
+
+
             var totalCount = await query.CountAsync(ct);
 
             var data = await query
@@ -209,6 +252,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 throw new InvalidOperationException("Only pending Comp-Off records can be approved.");
 
             e.StatusId = approvedId;
+            e.Remarks = reason;
             e.ApprovedBy = approvedBy;
             e.ApprovedAt = DateTime.UtcNow;
             e.EditedBy = approvedBy;
@@ -252,6 +296,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 throw new InvalidOperationException("Only pending Comp-Off records can be rejected.");
 
             e.StatusId = rejectedId;
+            e.Remarks = reason;
             e.ApprovedBy = rejectedBy;
             e.ApprovedAt = DateTime.UtcNow;
             e.EditedBy = rejectedBy;
