@@ -276,10 +276,10 @@ namespace HRMS_Application.Services.LeaveManagement
                     LeaveDocument = leaveDocumentUrl
                 };
 
-               var createdLeaveTransaction = await _leaveTransactionService.CreateLeaveTransactionAsync(leaveTransaction);
+                var createdLeaveTransaction = await _leaveTransactionService.CreateLeaveTransactionAsync(leaveTransaction);
 
                 // 4. Return success or failure status.
-                var result =   new LeaveValidationResult
+                var result = new LeaveValidationResult
                 {
                     CanApply = true,
                     Success = true,
@@ -290,7 +290,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 await _leaveEmailService.SendForApproval(createdLeaveTransaction);
 
                 AppLogger.Info($"ApplyLeave completed for EmpId: {userId}");
-                
+
                 return result;
             }
             catch (Exception ex)
@@ -505,6 +505,16 @@ namespace HRMS_Application.Services.LeaveManagement
                     return new PagedResult<LeaveTransactionDto>();
                 }
 
+                // Assign other filters from the query
+                dbQuery.Status = query.Status;
+                dbQuery.PageNumber = query.PageNumber;
+                dbQuery.PageSize = query.PageSize;
+                dbQuery.SortBy = query.SortBy;
+                dbQuery.SortOrder = query.SortOrder;
+                dbQuery.SearchTerm = query.SearchTerm;
+                dbQuery.FromDate = query.FromDate;
+                dbQuery.ToDate = query.ToDate;
+
                 var leaveHistory = await _leaveTransactionService.GetLeaveTransactionsAsync(dbQuery);
 
                 AppLogger.Info($"GetLeaveHistory completed for EmpId: {query?.EmpId}");
@@ -609,13 +619,14 @@ namespace HRMS_Application.Services.LeaveManagement
                         leaveTransaction.NumberOfDays = approvedDays;
                         leaveTransaction.StatusChangedBy = loggedInUserId;
                         leaveTransaction.UpdatedAt = DateTime.UtcNow;
+
                         leaveTransaction.EditedBy = loggedInUserId;
 
-                        await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                        var updatedLeaveTransactionLop = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
-                        // Notify the employee on the leave application approval.
-                        await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
-                        await _leaveEmailService.SendLeaveResponse(leaveTransaction);
+                        // Notify the employee on the leave application approval. ( LOP )
+                        await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransactionLop);
+                        await _leaveEmailService.SendLeaveResponse(updatedLeaveTransactionLop);
 
                         AppLogger.Info($"ApproveLeave completed for LeaveTransactionId: {LeaveTransactionId}");
                     }
@@ -676,7 +687,11 @@ namespace HRMS_Application.Services.LeaveManagement
                         leaveTransaction.EditedBy = loggedInUserId;
                         leaveTransaction.IsRead = true;
 
-                        await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                        var updatedLeaveTransactionReqLeave = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                        
+                        // Notify the employee on the leave application approval.( Requested Leave )
+                        await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransactionReqLeave);
+                        await _leaveEmailService.SendLeaveResponse(updatedLeaveTransactionReqLeave);
 
                         if (lopEntitlementUser != null)
                         {
@@ -716,21 +731,13 @@ namespace HRMS_Application.Services.LeaveManagement
                             lopTransaction.UpdatedAt = DateTime.UtcNow;
                             lopTransaction.EditedBy = loggedInUserId;
 
-                            await _leaveTransactionService.UpdateLeaveTransactionAsync(lopTransaction);
+                            var updatedLeaveTransactionReqPlusLop = await _leaveTransactionService.UpdateLeaveTransactionAsync(lopTransaction);
+
+                            // Notify the employee on the leave application approval. ( LOP )
+                            await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransactionReqPlusLop);
+                            await _leaveEmailService.SendLeaveResponse(updatedLeaveTransactionReqPlusLop);
                         }
                     }
-
-                    // Get employee details
-                    var employeeDetails = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
-                    if (employeeDetails == null) return false;
-
-                    // Get manager details
-                    var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
-                    if (managerDetails == null) return false;
-
-                    // Notify the employee on the leave application approval.
-                    await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
-                    await _leaveEmailService.SendLeaveResponse(leaveTransaction);
 
                     AppLogger.Info($"ApproveLeave completed for LeaveTransactionId: {LeaveTransactionId}");
                     return true;
@@ -748,12 +755,12 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.StatusChangedBy = loggedInUserId;
                     leaveTransaction.UpdatedAt = DateTime.UtcNow;
                     leaveTransaction.EditedBy = loggedInUserId;
-                    leaveTransaction.IsRead = true;
-                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                    leaveTransaction.IsRead = true; 
+                    var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
-                    // Notify the employee on the leave application approval.
-                    await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
-                    await _leaveEmailService.SendLeaveResponse(leaveTransaction);
+                    // Notify the employee on the leave application approval. ( Requested Leave )
+                    await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransaction);
+                    await _leaveEmailService.SendLeaveResponse(updatedLeaveTransaction);
 
                     AppLogger.Info($"ApproveLeave completed for LeaveTransactionId: {LeaveTransactionId}");
 
@@ -798,18 +805,15 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Rejected;
                     leaveTransaction.StatusChangedBy = rejectedBy;
                     leaveTransaction.IsRead = true;
-                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                    var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
-                    await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
-                    await _leaveEmailService.SendLeaveResponse(leaveTransaction);
+                    // Notify the employee on the leave application rejection.
+                    await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransaction);
+                    await _leaveEmailService.SendLeaveResponse(updatedLeaveTransaction);
 
                     AppLogger.Info($"RejectLeave completed for LeaveTransactionId: {leaveTransactionId}");
                     return true;
                 }
-
-                // Notify the employee on the leave application rejected.
-                await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
-                await _leaveEmailService.SendLeaveResponse(leaveTransaction);
 
                 return false;
             }
@@ -847,7 +851,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Revoked;
                     leaveTransaction.StatusChangedBy = cancelledBy;
                     leaveTransaction.IsRead = true;
-                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                   var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                     // RevokeLeave should restore used leave
                     var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);
@@ -902,7 +906,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Withdrawn;
                     leaveTransaction.StatusChangedBy = withdrawnBy;
                     leaveTransaction.IsRead = true;
-                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                   var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
                     AppLogger.Info($"WithdrawLeave completed for LeaveTransactionId: {LeaveTransactionId}");
                     return true;
                 }

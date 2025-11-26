@@ -79,7 +79,8 @@ namespace HRMS_Application.Services.Auth
                     CompanyName = tempUser.Company?.Name ?? string.Empty,
                     BranchId = tempUser.BranchId ?? 0,
                     BranchName = tempUser.Branch?.BranchName ?? string.Empty,
-                    Roles = new[] { roleName }
+                    Roles = new[] { roleName },
+                    EmployeeType = "TempUser"
                 };
 
                 var (access, accessExp) = _jwt.CreateAccessToken(identity);
@@ -136,7 +137,8 @@ namespace HRMS_Application.Services.Auth
                     CompanyName = user.Company?.Name ?? string.Empty,
                     BranchId = user.BranchId ?? 0,
                     BranchName = user.Branch?.BranchName ?? string.Empty,
-                    Roles = roleName is null ? Array.Empty<string>() : new[] { roleName }
+                    Roles = roleName is null ? Array.Empty<string>() : new[] { roleName },
+                    ReportingToId=user.ReportingTo
                 };
 
                 var (access, accessExp) = _jwt.CreateAccessToken(identity);
