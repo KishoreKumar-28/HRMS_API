@@ -452,6 +452,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<ITemplateRepository, TemplateRepository>();
             services.AddScoped<ITemplateService, TemplateService>();
 
+            services.AddScoped<IPreofferEmployeeDetail, PreofferEmployeeDetailRepo>();
+            services.AddScoped<IPreofferEmployeeDetailService, PreofferEmployeeDetailService>();
             return services;
         }
 
