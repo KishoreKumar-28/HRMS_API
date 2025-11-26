@@ -79,7 +79,8 @@ namespace HRMS_Application.Services.Auth
                     CompanyName = tempUser.Company?.Name ?? string.Empty,
                     BranchId = tempUser.BranchId ?? 0,
                     BranchName = tempUser.Branch?.BranchName ?? string.Empty,
-                    Roles = new[] { roleName }
+                    Roles = new[] { roleName },
+                    EmployeeType = "TempUser"
                 };
 
                 var (access, accessExp) = _jwt.CreateAccessToken(identity);
