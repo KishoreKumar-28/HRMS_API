@@ -4,6 +4,6 @@ namespace HRMS_Infrastructure.Interfaces.OnboardingMangement
 {
     public interface IOnboardingManagerRepository
     {
-        Task<List<CandidateMrfDto>> GetAllCandidatesForOnboardingAsync();
+        Task<List<CandidateMrfDto>> GetAllCandidatesForOnboardingAsync(Guid companyId);
     }
 }

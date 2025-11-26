@@ -1,12 +1,8 @@
-﻿using HRMS_Domain.Context;
+﻿using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Infrastructure.Interfaces.OnboardingMangement;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Repository.OnboardingManagement
 {
@@ -19,7 +15,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
             _context = context;
         }
 
-        public async Task<List<CandidateMrfDto>> GetAllCandidatesForOnboardingAsync()
+        public async Task<List<CandidateMrfDto>> GetAllCandidatesForOnboardingAsync(Guid companyId)
         {
             var candidateMrfList = new List<CandidateMrfDto>();
 
@@ -27,23 +23,24 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                 .Include(pa => pa.Status)
                 .Include(pa => pa.PreofferEmpDoc)
                     .ThenInclude(doc => doc.User)
-                .Where(pa => pa.Status.StatusAction == "Approved")
+                .Where(pa => pa.Status.StatusAction == StatusConstants.Approved
+                    && pa.PreofferEmpDoc.User.CompanyId == companyId)
                 .ToListAsync();
 
             foreach (var approval in approvedPreofferApprovals)
             {
                 var tempUser = approval.PreofferEmpDoc.User;
-                if (tempUser == null) continue;
+                if (tempUser == null || tempUser.CompanyId != companyId) continue;
 
                 var candidateId = tempUser.CandidateId;
                 var candidateScreening = await _context.CandidateScreenings
                     .Include(cs => cs.Mrf)
-                    .FirstOrDefaultAsync(cs => cs.CandidateId == candidateId);
+                    .FirstOrDefaultAsync(cs => cs.CandidateId == candidateId && cs.CompanyId == companyId);
 
                 if (candidateScreening == null) continue;
 
                 var mrf = candidateScreening.Mrf;
-                if (mrf == null) continue;
+                if (mrf == null || mrf.CompanyId != companyId) continue;
 
                 candidateMrfList.Add(new CandidateMrfDto
                 {

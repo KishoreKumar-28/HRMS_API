@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.OnboardingManagement;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
+using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,14 +21,16 @@ namespace HRMS_API.Controllers.OnboardingManagement
     public class ManageOnboardingController : ControllerBase
     {
         private readonly IOnboardingManagerService _onboardingManagerService;
+        private readonly CurrentUserAccessor _currentUserAccessor;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ManageOnboardingController"/> class.
         /// </summary>
         /// <param name="onboardingManagerService">The service used to manage onboarding operations. Cannot be null.</param>
-        public ManageOnboardingController(IOnboardingManagerService onboardingManagerService)
+        public ManageOnboardingController(IOnboardingManagerService onboardingManagerService,CurrentUserAccessor currentUserAccessor)
         {
             _onboardingManagerService = onboardingManagerService ?? throw new ArgumentNullException(nameof(onboardingManagerService));
+            _currentUserAccessor = currentUserAccessor ?? throw new ArgumentNullException(nameof(currentUserAccessor));
         }
 
         /// <summary>
@@ -48,7 +51,11 @@ namespace HRMS_API.Controllers.OnboardingManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetOnboardingUsersAsync()
         {
-            var result = await _onboardingManagerService.GetOnboardingUsers();
+            var userId = _currentUserAccessor.UserIdInt();
+
+            var companyId = _currentUserAccessor.CompanyIdInt();
+
+            var result = await _onboardingManagerService.GetOnboardingUsers(companyId);
             return Ok(result);
         }
     }
