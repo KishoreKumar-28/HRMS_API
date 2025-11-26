@@ -445,6 +445,16 @@ namespace HRMS_Application.Services.WFHManagement
                     return new PagedResult<WfhTransactionDto>();
                 }
 
+                // Add other filters from the query
+                dbQuery.Status = query.Status;
+                dbQuery.PageNumber = query.PageNumber;
+                dbQuery.PageSize = query.PageSize;
+                dbQuery.SortBy = query.SortBy;
+                dbQuery.SortOrder = query.SortOrder;
+                dbQuery.SearchTerm = query.SearchTerm;
+                dbQuery.FromDate = query.FromDate;
+                dbQuery.ToDate = query.ToDate;
+
                 var wfhHistory = await _wfhTransactionService.GetWFHTransactionsAsync(dbQuery);
 
                 AppLogger.Info($"GetWfhHistory completed for EmpId: {query?.EmpId}");
