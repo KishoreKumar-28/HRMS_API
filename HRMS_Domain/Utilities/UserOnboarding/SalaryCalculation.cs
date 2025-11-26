@@ -27,8 +27,8 @@ namespace HRMS_Domain.Utilities.UserOnboarding
             var hra = basic * 0.60m;                   // 60% of basic
             var conveyance = 19200m;                   // Fixed yearly
             var medicalAllowance = 15000m;             // Fixed yearly
-            decimal gratuity = Math.Round(basic * 0.0481m, 2);
-            var specialAllowance = salaryPool - (basic + hra + conveyance + medicalAllowance);
+            decimal gratuity = Math.Round(basic * 0.05m, 2);
+            var specialAllowance = salaryPool - (basic + hra + conveyance + medicalAllowance) - gratuity - 1800;
 
             return new SalaryBreakupResult
             {
@@ -78,7 +78,7 @@ namespace HRMS_Domain.Utilities.UserOnboarding
             decimal monthlyHRA = Math.Round(hraAnnual / 12, 2);
 
             // Gratuity = 4.81% of basic annual
-            decimal gratuity = Math.Round(basicAnnual * 0.0481m, 2);
+            decimal gratuity = Math.Round(basicAnnual * 0.05m, 2);
 
             // Monthly Gross Calculation (placeholder before ESI & Special Allowance)
             decimal grossWithoutSpecial = monthlyBasic + monthlyHRA + conveyanceMonthly + medicalMonthly;

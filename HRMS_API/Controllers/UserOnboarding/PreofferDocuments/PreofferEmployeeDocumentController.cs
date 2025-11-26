@@ -3,6 +3,7 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Application.Services.UserOnboarding;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
@@ -74,23 +75,21 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             // HR Permission (DocumentsManage)
             if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
             {
-                var targetUser = await _userManagementService.GetUserByIdAsync(dtoUserId, ct);
+                var targetUser = await _userManagementService.GetTempUserByIdAsync(dtoUserId, ct);
                 if (targetUser == null)
                     return NotFound($"User {dtoUserId} not found.");
                 if (targetUser.CompanyId != loggedCompanyId)
                     throw new ForbiddenException("You can only configure your own company pre-offer employee documents.");
                 return await CreateEmployeeDocumentAsync(dto, ct);
             }
-            else 
-            if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsOwn, ct))
+            else if (string.Equals(_user.EmpType, UserOnboardingConstants.TempUser, StringComparison.Ordinal))
             {
-                if(dtoUserId != userId)
+                if (dtoUserId != userId)
                     throw new ForbiddenException("You can only create your own pre-offer employee documents.");
                 return await CreateEmployeeDocumentAsync(dto, ct);
-
             }
 
-          throw new ForbiddenException("You do not have permission to create Pre-offer employee documents.");
+            throw new ForbiddenException("You do not have permission to create Pre-offer employee documents.");
         }
 
         private async Task<IActionResult> CreateEmployeeDocumentAsync(
@@ -130,14 +129,14 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
 
             if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
             {
-                var targetUser = await _userManagementService.GetUserByIdAsync(dtoUserId, ct);
+                var targetUser = await _userManagementService.GetTempUserByIdAsync(dtoUserId, ct);
                 if (targetUser == null)
                     return NotFound($"User {dtoUserId} not found.");
                 if (targetUser.CompanyId != loggedCompanyId)
                     throw new ForbiddenException("You can only update and configure Pre-offer documents for your assigned company.");
                 return await UpdateEmployeeDocumentAsync(dto, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsOwn, ct))
+            else if (string.Equals(_user.EmpType, UserOnboardingConstants.TempUser, StringComparison.Ordinal))
             {
                 if (dtoUserId != userId)
                     throw new ForbiddenException("You can only update your own pre-offer employee documents.");
@@ -181,14 +180,14 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             var dto = await _preofferEmployeeDocumentService.GetPreofferEmployeeDocumentByIdAsync(id, ct);
             if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
             { 
-                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
+                var targetUser = await _userManagementService.GetTempUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
                     return NotFound($"User {dto.UserId} not found.");
                 if (targetUser.CompanyId != loggedCompanyId)
                     throw new ForbiddenException("You can only update and configure Pre-offer documents for your assigned company.");
                 return await DeactivateEmployeeDocumentAsync(id, reason, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsOwn, ct))
+            else if (string.Equals(_user.EmpType, UserOnboardingConstants.TempUser, StringComparison.Ordinal))
             {
                 if (dto.UserId != userId)
                     throw new ForbiddenException("You can only update your own pre-offer employee documents.");
@@ -227,14 +226,14 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct) ||
                 await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsView, ct))
             {
-                var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+                var targetUser = await _userManagementService.GetTempUserByIdAsync(userId, ct);
                 if (targetUser == null)
                     return NotFound($"User {userId} not found.");
                 if (targetUser.CompanyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view Pre-offer documents for your assigned company.");
                 return await GetByEmployeeAsyncInternal(userId,type, ct);
             }
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsOwn, ct))
+            else if (string.Equals(_user.EmpType, UserOnboardingConstants.TempUser, StringComparison.Ordinal))
             {
                 if (userId != loggedUserId)
                     throw new ForbiddenException("You can only update your own pre-offer employee documents.");
@@ -272,14 +271,14 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                 await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsView, ct))
             {
                 var dto = await _preofferEmployeeDocumentService.GetPreofferEmployeeDocumentByIdAsync(id, ct);
-                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
+                var targetUser = await _userManagementService.GetTempUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
                     return NotFound($"User {loggedUserId} not found.");
                 if (targetUser.CompanyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view Pre-offer documents for your assigned company.");
                 return await GetPreofferEmployeeDocumentByIdInternal(id, ct);
             }
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsOwn, ct))
+            else if (string.Equals(_user.EmpType, UserOnboardingConstants.TempUser, StringComparison.Ordinal))
             {
                 var dto = await _preofferEmployeeDocumentService.GetPreofferEmployeeDocumentByIdAsync(id, ct);
                 if (dto.UserId != loggedUserId)
