@@ -126,6 +126,7 @@ namespace HRMS_Domain.Utilities.JWT
 
         public string? CompanyName => User?.FindFirst(JwtClaims.CompanyName)?.Value;
         public string? BranchName => User?.FindFirst(JwtClaims.BranchName)?.Value;
+        public string? EmpType => User?.FindFirst(JwtClaims.EmployeeType)?.Value;
         public IPAddress? IpAddress => _http.HttpContext?.Connection?.RemoteIpAddress;
         public string UserAgent => _http.HttpContext?.Request?.Headers["User-Agent"].ToString() ?? "unknown";
 
