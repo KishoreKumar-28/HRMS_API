@@ -599,6 +599,26 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             await _repo.AddSignOffAsync(signoff, ct);
 
+            var hrPendingStatus = await _repo.GetStatusByActionAsync("Pending HR Manager", ct)
+                ?? throw new InvalidOperationException("Pending with HR Manager status missing.");
+
+            var allReviews = await _repo.GetAllReviewsForQuarterAndEmployeeAsync(
+                dto.QuarterlyReviewId,
+                employeeUserId,
+                ct);
+
+            if (!allReviews.Any())
+                throw new InvalidOperationException("No reviews found for this quarterly review.");
+
+            foreach (var review in allReviews)
+            {
+                review.StatusId = hrPendingStatus.StatusId;
+                review.EditedBy = employeeUserId;
+                review.EditedAt = DateTime.UtcNow;
+            }
+
+            await _repo.UpdateGoalKraReviewsBulkAsync(allReviews, ct);
+
             await _audit.AddAsync(
                 TableConstants.WorkforceSignOffComment,
                 signoff.SignOffId.ToString(),
@@ -610,7 +630,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     signoff.UserId,
                     signoff.CommentText
                 },
-                "Employee submitted workforce sign-off comment",
+                "Employee submitted sign-off and moved to HR Manager",
                 employeeUserId,
                 ct
             );
@@ -1400,7 +1420,8 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             if (action.Equals("Approve", StringComparison.OrdinalIgnoreCase))
             {
-                newStatus = await _repo.GetStatusByActionAsync("Completed", ct)
+                //newStatus = await _repo.GetStatusByActionAsync("Completed", ct)
+                newStatus = await _repo.GetStatusByActionAsync("Pending", ct) // (new flow checking now)
                     ?? throw new InvalidOperationException("Completed status missing.");
 
                 auditMessage = $"Quarterly Review {quarterlyReviewId} approved.";
@@ -1508,7 +1529,8 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             var managerKraReviews = new List<GoalKrareview>();
             var managerKraComments = new List<GoalKrareviewComment>();
 
-            var status = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
+            //var status = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
+            var status = await _repo.GetStatusByActionAsync("Pending with Employee", ct) // change for new flow 
                 ?? throw new InvalidOperationException("Pending with Manager status not configured.");
 
             foreach (var item in dto.Reviews)
@@ -1580,6 +1602,38 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
         }
 
+
+        #region Disagree with manager comment/rating
+        public async Task DisputeManagerReviewAsync(int quarterlyReviewId, int employeeId, CancellationToken ct = default)
+        {
+            var disputeStatus = await _repo.GetStatusByActionAsync("Disputed by Employee", ct)
+                ?? throw new InvalidOperationException("Status missing.");
+
+            var managerReviews = await _repo.GetManagerReviewsAsync(quarterlyReviewId, employeeId, ct);
+
+            if (!managerReviews.Any())
+                throw new InvalidOperationException("No manager reviews found to dispute.");
+
+            foreach (var review in managerReviews)
+            {
+                review.StatusId = disputeStatus.StatusId;
+                review.EditedBy = employeeId;
+                review.EditedAt = DateTime.UtcNow;
+            }
+
+            await _repo.UpdateGoalKraReviewsBulkAsync(managerReviews, ct);
+
+            await _audit.AddAsync(
+                "GoalKRAReview",
+                $"Dispute-Q{quarterlyReviewId}-E{employeeId}",
+                null,
+                new { employeeId, quarterlyReviewId },
+                "Employee disputed manager review",
+                employeeId,
+                ct
+                );
+        }
+        #endregion
 
 
         #endregion
