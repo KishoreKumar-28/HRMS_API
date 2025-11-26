@@ -459,6 +459,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<IPreofferEmployeeDetailService, PreofferEmployeeDetailService>();
             services.AddScoped<IOnboardingManagerService, OnboardingManagerService>();
             services.AddScoped<IOnboardingManagerRepository, OnboardingManagerRepository>();
+
+            services.AddScoped<IEmployeeBandRepository, EmployeeBandRepository>();
+            services.AddScoped<IEmployeeBandService, EmployeeBandService>();
+
             return services;
         }
 
