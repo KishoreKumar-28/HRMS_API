@@ -37,15 +37,27 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
        
     }
 
+    //public class UpdateCandidateExperienceDto
+    //{
+    //    public string? Experience { get; init; }
+    //    public string? JobTitle { get; init; }
+    //    public string? CompanyName { get; init; }
+    //    public DateOnly? StartDate { get; init; }
+    //    public DateOnly? EndDate { get; init; }
+    //    public string? Address { get; init; }
+    //    public string? ContactInfo { get; init; }
+       
+    //}
     public class UpdateCandidateExperienceDto
     {
-        public string? Experience { get; init; }
-        public string? JobTitle { get; init; }
-        public string? CompanyName { get; init; }
-        public DateOnly? StartDate { get; init; }
-        public DateOnly? EndDate { get; init; }
-        public string? Address { get; init; }
-        public string? ContactInfo { get; init; }
-       
+        public int ExperienceId { get; set; }
+        public string? Experience { get; set; }
+        public string? JobTitle { get; set; }
+        public string? CompanyName { get; set; }
+        public DateOnly? StartDate { get; set; }
+        public DateOnly? EndDate { get; set; }
+        public string? Address { get; set; }
+        public string? ContactInfo { get; set; }
     }
+
 }
