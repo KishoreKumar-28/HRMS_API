@@ -602,5 +602,21 @@ CancellationToken ct = default)
                 //.Include(u => u.Grade)
                 .ToListAsync(ct);
         }
+
+        public async Task<TempUser?> GetTempUserByIdAsync(int userId, CancellationToken ct)
+        {
+            var user = await _hRMSDbContext.TempUsers
+                 .Include(u => u.Department)
+                 .Include(u => u.Role)
+                 .Include(u => u.Company)
+                 .Include(u => u.EmpType)
+                             .Include(u => u.Candidate)
+                 //.AsNoTracking()
+                 .FirstOrDefaultAsync(u => u.TempUserId == userId, ct);
+            if (user == null)
+                throw new NotFoundException($"User with ID {userId} not found.");
+
+            return user;
+        }
     }
 }

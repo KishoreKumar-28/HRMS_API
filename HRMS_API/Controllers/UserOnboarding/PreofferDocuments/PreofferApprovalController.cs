@@ -79,8 +79,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             //if (isSuperAdmin)
             //    return await GetPreofferApprovalsByCompanyIdListAsync(loggedCompanyId, ct);
             if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
-            {
-                
+            {                
                 return await GetPreofferApprovalsByCompanyIdListAsync(loggedCompanyId,pageNo,pageSize,sortOrder, ct);
             }
             throw new ForbiddenException("You do not have permission to view Pre-offer approval documents.");
