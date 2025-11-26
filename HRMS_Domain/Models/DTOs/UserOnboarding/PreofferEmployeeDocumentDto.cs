@@ -67,6 +67,8 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public string? DocumentTypeName { get; set; }
 
         public string? Reason { get; set; }
+        public int? StatusId { get; set; }
+        public string? StatusName { get; set; }
     }
 
     public class PreofferEmployeeDocGetDto

@@ -119,6 +119,7 @@ namespace HRMS_Infrastructure.Repository.Preoffer
                 .Include(p => p.PreofferCompanyDoc).ThenInclude(p => p.DocumentType).ThenInclude(p => p.DocumentTypeMaster)
                 .Include(p => p.DocStatus)
                 .Include(p => p.Reason)
+                .Include(p => p.PreofferApprovals).ThenInclude(x=>x.Status)
                 .ToListAsync(ct);
         }
 

@@ -282,6 +282,8 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
+
+
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
