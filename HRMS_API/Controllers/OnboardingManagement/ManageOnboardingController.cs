@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.OnboardingManagement;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -27,7 +28,8 @@ namespace HRMS_API.Controllers.OnboardingManagement
         /// Initializes a new instance of the <see cref="ManageOnboardingController"/> class.
         /// </summary>
         /// <param name="onboardingManagerService">The service used to manage onboarding operations. Cannot be null.</param>
-        public ManageOnboardingController(IOnboardingManagerService onboardingManagerService,CurrentUserAccessor currentUserAccessor)
+        /// <param name="currentUserAccessor">The accessor for current user information. Cannot be null.</param>
+        public ManageOnboardingController(IOnboardingManagerService onboardingManagerService, CurrentUserAccessor currentUserAccessor)
         {
             _onboardingManagerService = onboardingManagerService ?? throw new ArgumentNullException(nameof(onboardingManagerService));
             _currentUserAccessor = currentUserAccessor ?? throw new ArgumentNullException(nameof(currentUserAccessor));
@@ -39,6 +41,7 @@ namespace HRMS_API.Controllers.OnboardingManagement
         /// <remarks>
         /// Requires authenticated user.
         /// </remarks>
+        /// <param name="paginationQuery">Pagination parameters for the request.</param>
         /// <returns>
         /// HTTP 200 with a collection of onboarding users, or HTTP 500 on error.
         /// </returns>
@@ -49,13 +52,13 @@ namespace HRMS_API.Controllers.OnboardingManagement
         [ProducesResponseType(typeof(IEnumerable<CandidateMrfDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> GetOnboardingUsersAsync()
+        public async Task<IActionResult> GetOnboardingUsersAsync([FromQuery] PaginationQuery paginationQuery)
         {
             var userId = _currentUserAccessor.UserIdInt();
 
             var companyId = _currentUserAccessor.CompanyId();
 
-            var result = await _onboardingManagerService.GetOnboardingUsers(companyId);
+            var result = await _onboardingManagerService.GetOnboardingUsers(companyId, paginationQuery);
             return Ok(result);
         }
     }

@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.OnboardingManagement;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.OnboardingMangement;
 
 namespace HRMS_Application.Services.OnboardingMangement
@@ -13,9 +14,9 @@ namespace HRMS_Application.Services.OnboardingMangement
             _onboardingManagerRepository = onboardingManagerRepository;
         }
 
-        public async Task<List<CandidateMrfDto>> GetOnboardingUsers(Guid companyId)
+        public async Task<PagedResult<CandidateMrfDto>> GetOnboardingUsers(Guid companyId, PaginationQuery query)
         {
-            var candidatesToOnboard = await _onboardingManagerRepository.GetAllCandidatesForOnboardingAsync(companyId);
+            var candidatesToOnboard = await _onboardingManagerRepository.GetAllCandidatesForOnboardingAsync(companyId, query);
 
             return candidatesToOnboard;
         }

@@ -1,6 +1,7 @@
 ﻿using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.OnboardingMangement;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,10 +16,8 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
             _context = context;
         }
 
-        public async Task<List<CandidateMrfDto>> GetAllCandidatesForOnboardingAsync(Guid companyId)
+        public async Task<PagedResult<CandidateMrfDto>> GetAllCandidatesForOnboardingAsync(Guid companyId, PaginationQuery query)
         {
-            var candidateMrfList = new List<CandidateMrfDto>();
-
             var approvedPreofferApprovals = await _context.PreofferApprovals
                 .Include(pa => pa.Status)
                 .Include(pa => pa.PreofferEmpDoc)
@@ -26,6 +25,8 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                 .Where(pa => pa.Status.StatusAction == StatusConstants.Approved
                     && pa.PreofferEmpDoc.User.CompanyId == companyId)
                 .ToListAsync();
+
+            var candidateMrfList = new List<CandidateMrfDto>();
 
             foreach (var approval in approvedPreofferApprovals)
             {
@@ -52,7 +53,19 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                 });
             }
 
-            return candidateMrfList;
+            var totalCount = candidateMrfList.Count;
+            var pagedList = candidateMrfList
+                .Skip((query.PageNumber - 1) * query.PageSize)
+                .Take(query.PageSize)
+                .ToList();
+
+            return new PagedResult<CandidateMrfDto>
+            {
+                Items = pagedList,
+                TotalCount = totalCount,
+                PageNo = query.PageNumber,
+                PageSize = query.PageSize
+            };
         }
     }
 }
