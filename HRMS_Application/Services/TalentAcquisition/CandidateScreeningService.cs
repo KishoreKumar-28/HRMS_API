@@ -3,6 +3,7 @@ using HRMS_Application.Interfaces.FileUploadService;
 using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.DTOs.UserManagement;
@@ -42,7 +43,8 @@ namespace HRMS_Application.Services.TalentAcquisition
         private readonly IFileUploadService _fileUploadService;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IConfiguration _configuration;
-        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender, IEmployeePrefix employeePrefix, INotificationService notificationService, IPreOfferMasterRepo preofferrepo, IMRFRepo mrfrepo, IFileUploadService fileUploadService, IHttpClientFactory httpClientFactory,IConfiguration configuration)
+        private readonly IPreofferApprovalService _preofferApprovalService;
+        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IPreofferApprovalService preofferApprovalService, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender, IEmployeePrefix employeePrefix, INotificationService notificationService, IPreOfferMasterRepo preofferrepo, IMRFRepo mrfrepo, IFileUploadService fileUploadService, IHttpClientFactory httpClientFactory,IConfiguration configuration)
         {
             _candidateRepo = candidateRepo;
             _auditRepo = auditRepo;
@@ -56,18 +58,19 @@ namespace HRMS_Application.Services.TalentAcquisition
             _fileUploadService = fileUploadService;
             _httpClientFactory= httpClientFactory;
             _configuration = configuration;
+            _preofferApprovalService = preofferApprovalService;
 
         }
 
         public async Task<PagedResult<CandidateScreeningDto>> GetCandidateListAsync(
-     int loggedInUserId,
-     int? candidateId = null,
-     int? mrfId = null,
-     bool? isActive = true,
-     string? searchText = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default)
+         int loggedInUserId,
+         int? candidateId = null,
+         int? mrfId = null,
+         bool? isActive = true,
+         string? searchText = null,
+         int pageNo = 1,
+         int pageSize = 10,
+         CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching candidates. User={loggedInUserId}, Candidate={candidateId}, MRF={mrfId}, Search={searchText}");
 
@@ -79,6 +82,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 pageSize: pageSize,
                 ct: ct
             );
+
             data = data.Where(c => c.IsActive).ToList();
             data = data.Where(c => c.CreatedBy == loggedInUserId).ToList();
 
@@ -95,9 +99,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 ).ToList();
             }
 
-
             int totalCount = data.Count();
-
 
             data = data
                 .OrderByDescending(c => c.CreatedAt)
@@ -105,91 +107,116 @@ namespace HRMS_Application.Services.TalentAcquisition
                 .Take(pageSize)
                 .ToList();
 
-            var result = data.Select(c => new CandidateScreeningDto
-            {
-                CandidateId = c.CandidateId,
-                Mrfid = c.Mrfid,
-                CandidateName = c.CandidateName,
-                Gender = c.Gender,
-                EmailId = c.EmailId,
-                ReferralEmployeeId = c.ReferralEmployeeId,
-                ContactNumber = c.ContactNumber,
-                ResumeName = c.ResumeName,
-                ResumeUrl = c.ResumeUrl,
-                //Dob = c.Dob,
-                NoticePeriod = c.NoticePeriod,
-                //EducationStartDate = c.EducationStartDate,
-                //EducationEndDate = c.EducationEndDate,
-                Percentage = c.Percentage,
-                HighestQualification = c.HighestQualification,
-                Specialization = c.Specialization,
-                Institution = c.Institution,
-                CurrentCtc = c.CurrentCtc,
-                ExpectedCtc = c.ExpectedCtc,
-                Location = c.Location,
-                Hrremark = c.Hrremark,
-                DepartmentId = c.DepartmentId,
-                DepartmentName = c.Department?.DepartmentName,
-                StatusId = c.StatusId,
-                Status = c.Status?.StatusAction ?? string.Empty,
-                Reason = c.Reason,
-                EmployeeSource = c.EmployeeSource,
-                OverallStatusId = c.OverallStatusId,
-                OverallStatusName = c.OverallStatus?.StatusAction ?? string.Empty,
-                IsActive = c.IsActive,
-                IsAddCandidate = c.IsAddCandidate,
-                CreatedBy = c.CreatedBy,
-                CreatedByName = c.CreatedByNavigation?.UserName,
-                EditedAt = c.EditedAt,
-                EditedBy = c.EditedBy,
-                EditedByName = c.EditedByNavigation?.UserName,
+            var result = new List<CandidateScreeningDto>();
 
-                // Map Interviews
-                Interviews = c.Interviews?.Select(i => new InterviewDto
+            foreach (var c in data)
+            {
+                var candidateDto = new CandidateScreeningDto
                 {
-                    InterviewId = i.InterviewId,
-                    CandidateScreeningId = i.CandidateScreeningId,
-                    InterviewModeId = i.InterviewModeId,
-                    InterviewModeName = i.InterviewMode?.InterviewModeName,
-                    ScheduledDate = i.ScheduledDate,
-                    InterviewRound = i.InterviewRound,
-                    Feedback = i.Feedback ?? string.Empty,
-                    Status = i.Status?.StatusAction ?? string.Empty,
-                    StatusId = i.StatusId,
-                    PrimaryInterviewer = i.PrimaryInterviewer,
-                    SecondaryInterviewer = i.SecondaryInterviewer,
-                    FromTime = i.FromTime,
-                    ToTime = i.ToTime,
-                    MeetingLink = i.MeetingLink,
-                    IsActive = i.IsActive,
-                    CreatedBy = i.CreatedBy,
-                    CreatedByName = i.CreatedByNavigation?.UserName,
-                    CreatedAt = i.CreatedAt,
-                    EditedBy = i.EditedBy,
-                    EditedByName = i.EditedByNavigation?.UserName,
-                    UpdatedAt = i.UpdatedAt
-                }).ToList() ?? new List<InterviewDto>(),
-                Experiences = c.CandidateExperiences?
-             .Where(e => e.IsActive)
-             .OrderByDescending(e => e.StartDate)
-             .Select(e => new CandidateExperienceDto
-             {
-                 ExperienceId = e.ExperienceId,
-                 Experience = e.Experience,
-                 JobTitle = e.JobTitle,
-                 CompanyName = e.CompanyName,
-                 StartDate = e.StartDate,
-                 EndDate = e.EndDate,
-                 Address = e.Address,
-                 ContactInfo = e.ContactInfo,
-                 CandidateId = e.CandidateId,
-                 CreatedBy = e.CreatedBy,
-                 EditedBy = e.EditedBy,
-                 CreatedAt = e.CreatedAt,
-                 EditedAt = e.EditedAt,
-                 IsActive = e.IsActive
-             }).ToList() ?? new List<CandidateExperienceDto>()
-            }).ToList();
+                    CandidateId = c.CandidateId,
+                    Mrfid = c.Mrfid,
+                    CandidateName = c.CandidateName,
+                    Gender = c.Gender,
+                    EmailId = c.EmailId,
+                    ReferralEmployeeId = c.ReferralEmployeeId,
+                    ContactNumber = c.ContactNumber,
+                    ResumeName = c.ResumeName,
+                    ResumeUrl = c.ResumeUrl,
+                    NoticePeriod = c.NoticePeriod,
+                    Percentage = c.Percentage,
+                    HighestQualification = c.HighestQualification,
+                    Specialization = c.Specialization,
+                    Institution = c.Institution,
+                    CurrentCtc = c.CurrentCtc,
+                    ExpectedCtc = c.ExpectedCtc,
+                    Location = c.Location,
+                    Hrremark = c.Hrremark,
+                    DepartmentId = c.DepartmentId,
+                    DepartmentName = c.Department?.DepartmentName,
+                    StatusId = c.StatusId,
+                    Status = c.Status?.StatusAction ?? string.Empty,
+                    Reason = c.Reason,
+                    EmployeeSource = c.EmployeeSource,
+                    OverallStatusId = c.OverallStatusId,
+                    OverallStatusName = c.OverallStatus?.StatusAction ?? string.Empty,
+                    IsActive = c.IsActive,
+                    IsAddCandidate = c.IsAddCandidate,
+                    CreatedBy = c.CreatedBy,
+                    CreatedByName = c.CreatedByNavigation?.UserName,
+                    EditedAt = c.EditedAt,
+                    EditedBy = c.EditedBy,
+                    EditedByName = c.EditedByNavigation?.UserName,
+
+                    // Map Interviews
+                    Interviews = c.Interviews?.Select(i => new InterviewDto
+                    {
+                        InterviewId = i.InterviewId,
+                        CandidateScreeningId = i.CandidateScreeningId,
+                        InterviewModeId = i.InterviewModeId,
+                        InterviewModeName = i.InterviewMode?.InterviewModeName,
+                        ScheduledDate = i.ScheduledDate,
+                        InterviewRound = i.InterviewRound,
+                        Feedback = i.Feedback ?? string.Empty,
+                        Status = i.Status?.StatusAction ?? string.Empty,
+                        StatusId = i.StatusId,
+                        PrimaryInterviewer = i.PrimaryInterviewer,
+                        SecondaryInterviewer = i.SecondaryInterviewer,
+                        FromTime = i.FromTime,
+                        ToTime = i.ToTime,
+                        MeetingLink = i.MeetingLink,
+                        IsActive = i.IsActive,
+                        CreatedBy = i.CreatedBy,
+                        CreatedByName = i.CreatedByNavigation?.UserName,
+                        CreatedAt = i.CreatedAt,
+                        EditedBy = i.EditedBy,
+                        EditedByName = i.EditedByNavigation?.UserName,
+                        UpdatedAt = i.UpdatedAt
+                    }).ToList() ?? new List<InterviewDto>(),
+
+                    // Map Experiences
+                    Experiences = c.CandidateExperiences?
+                        .Where(e => e.IsActive)
+                        .OrderByDescending(e => e.StartDate)
+                        .Select(e => new CandidateExperienceDto
+                        {
+                            ExperienceId = e.ExperienceId,
+                            Experience = e.Experience,
+                            JobTitle = e.JobTitle,
+                            CompanyName = e.CompanyName,
+                            StartDate = e.StartDate,
+                            EndDate = e.EndDate,
+                            Address = e.Address,
+                            ContactInfo = e.ContactInfo,
+                            CandidateId = e.CandidateId,
+                            CreatedBy = e.CreatedBy,
+                            EditedBy = e.EditedBy,
+                            CreatedAt = e.CreatedAt,
+                            EditedAt = e.EditedAt,
+                            IsActive = e.IsActive
+                        }).ToList() ?? new List<CandidateExperienceDto>(),
+
+                    PreJoiningDocuments = await _preofferApprovalService.GetPreofferApprovalUserAsync(
+                        c.CandidateId, "PreJoiningDocument", ct),
+
+                    PreApprovalStatus = await _preofferApprovalService.GetPreofferApprovalUserAsync(
+                        c.CandidateId, "PreApprovalStatus", ct),
+
+                    PreOfferStatus = await _preofferApprovalService.GetPreofferApprovalUserAsync(
+                        c.CandidateId, "PreOfferStatus", ct),
+
+                    PostJoiningDocuments = await _preofferApprovalService.GetPreofferApprovalUserAsync(
+                        c.CandidateId, "PostJoiningDocument", ct),
+
+                    PostJoiningApprovalStatus = await _preofferApprovalService.GetPreofferApprovalUserAsync(
+                        c.CandidateId, "PostJoiningApprovalStatus", ct),
+
+                    PreOfferUpdateStatus = await _preofferApprovalService.GetPreofferApprovalUserAsync(
+                        c.CandidateId, "PreOfferUpdateStatus", ct)
+                };
+
+                result.Add(candidateDto);
+            }
+
             return new PagedResult<CandidateScreeningDto>
             {
                 Items = result,

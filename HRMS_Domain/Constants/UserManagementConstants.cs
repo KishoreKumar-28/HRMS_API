@@ -42,4 +42,8 @@ namespace HRMS_Domain.Constants
         public const string Provided = "Provided";
     }
 
+    public static class UserOnboardingConstants
+    {
+        public const string TempUser = "TempUser";
+    }
 }

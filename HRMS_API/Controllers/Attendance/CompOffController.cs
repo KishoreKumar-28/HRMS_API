@@ -53,7 +53,9 @@ namespace HRMS_API.Controllers.Attendance
             [FromQuery] string? search,
             [FromQuery] string? status,
             [FromQuery] long? id,
-            [FromQuery] int page = 1,
+            [FromQuery] DateTime? fromDate,
+            [FromQuery] DateTime? toDate,
+            [FromQuery] int page = 1,   
             [FromQuery] int pageSize = 10,
             CancellationToken ct = default)
         {
@@ -63,6 +65,8 @@ namespace HRMS_API.Controllers.Attendance
             {
                 Search = search,
                 Status = status,
+                FromDate = fromDate,
+                ToDate = toDate,
                 Page = page,
                 PageSize = pageSize
             };
@@ -82,6 +86,8 @@ namespace HRMS_API.Controllers.Attendance
             [FromQuery] string? search,
             [FromQuery] string? status,
             [FromQuery] long? id,
+            [FromQuery] DateTime? fromDate,
+            [FromQuery] DateTime? toDate,
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 10,
             CancellationToken ct = default)
@@ -92,6 +98,8 @@ namespace HRMS_API.Controllers.Attendance
             {
                 Search = search,
                 Status = status,
+                FromDate = fromDate,
+                ToDate = toDate,
                 Page = page,
                 PageSize = pageSize
             };
