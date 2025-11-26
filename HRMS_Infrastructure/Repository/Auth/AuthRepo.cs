@@ -190,6 +190,19 @@ namespace HRMS_Infrastructure.Repository.Auth
             return entity;
         }
 
+        public Task<TempUser?> FindTempUserAsync(string userOrEmailOrEmpCode, CancellationToken ct = default)
+        {
+            return _db.TempUsers
+                .Include(t => t.Company)
+                .Include(t => t.Branch)
+                .Include(t => t.Role)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t =>
+                    t.IsActive == true &&
+                    (t.Email == userOrEmailOrEmpCode ||
+                     t.EmployeeCode == userOrEmailOrEmpCode),
+                    ct);
+        }
 
         public string HashRawToken(string raw) => HashToken(raw);
         public IPAddress? ParseIp(string? ip) => ParseIpOrNull(ip);

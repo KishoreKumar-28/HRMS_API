@@ -103,5 +103,6 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<CompOffMaster?> GetByIdWithUserAsync(
             long id,
             CancellationToken ct = default);
+        Task<CompOffDetailsDto> GetById(int id, CancellationToken ct);
     }
 }

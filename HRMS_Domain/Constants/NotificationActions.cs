@@ -20,8 +20,8 @@ namespace HRMS_Domain.Constants
         public const string VIEW_PROFILE = "VIEW_PROFILE";
 
         // Compensatory off
-        public const string COMPOFF_REVIEW = "COMPOFF_REVIEW";
-        public const string COMPOFF_VIEW = "COMPOFF_VIEW";
+        public const string COMPOFF_REVIEW = "APPROVE_COMP_OFF";
+        public const string COMPOFF_VIEW = "VIEW_COMP_OFF";
 
 
         // Leave

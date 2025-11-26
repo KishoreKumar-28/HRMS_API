@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace HRMS_Domain.Models.DTOs.Auth
 {
-    public sealed record LoginRequest(string UserNameOrEmailOrEmpCode, string Password);
+    public sealed record LoginRequest(string UserNameOrEmailOrEmpCode, string Password, bool IsTempUser);
 
     public sealed record UserSummary(int UserId, string UserName, string Email, short? RoleId, string? RoleName);
 
