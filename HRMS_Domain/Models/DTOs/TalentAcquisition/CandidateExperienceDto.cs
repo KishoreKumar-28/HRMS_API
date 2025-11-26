@@ -50,6 +50,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     //}
     public class UpdateCandidateExperienceDto
     {
+        public int candidateId { get; set; }
         public int ExperienceId { get; set; }
         public string? Experience { get; set; }
         public string? JobTitle { get; set; }
