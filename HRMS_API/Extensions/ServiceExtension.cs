@@ -107,6 +107,7 @@ using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using HRMS_Infrastructure.Interfaces.Master;
 using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.Notifications;
+using HRMS_Infrastructure.Interfaces.OnboardingMangement;
 using HRMS_Infrastructure.Interfaces.Permissions;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
 using HRMS_Infrastructure.Interfaces.QuarterMasterRepository;
@@ -150,6 +151,7 @@ using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.MRF;
 using HRMS_Infrastructure.Repository.Notifications;
+using HRMS_Infrastructure.Repository.OnboardingManagement;
 using HRMS_Infrastructure.Repository.Permissions;
 using HRMS_Infrastructure.Repository.Preoffer;
 using HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository;
@@ -453,10 +455,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<ITemplateTypeRepository, TemplateTypeRepository>();
             services.AddScoped<ITemplateRepository, TemplateRepository>();
             services.AddScoped<ITemplateService, TemplateService>();
-            services.AddScoped<IOnboardingManagerService, OnboardingManagerService>();
-
             services.AddScoped<IPreofferEmployeeDetail, PreofferEmployeeDetailRepo>();
             services.AddScoped<IPreofferEmployeeDetailService, PreofferEmployeeDetailService>();
+            services.AddScoped<IOnboardingManagerService, OnboardingManagerService>();
+            services.AddScoped<IOnboardingManagerRepository, OnboardingManagerRepository>();
             return services;
         }
 
