@@ -169,8 +169,8 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
         /// <param name="loggedInUserId">ID of the user performing the update (used for EditedBy).</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>True if update succeeded; otherwise false.</returns>
-        Task<bool> UpdateAsync(int experienceId, UpdateCandidateExperienceDto dto, int loggedInUserId, CancellationToken ct = default);
-
+        Task<bool> UpdateAsync( List<UpdateCandidateExperienceDto> dtos,int loggedInUserId,CancellationToken ct = default);
+            
         /// <summary>
         /// Delete a candidate experience entry (soft-delete).
         /// </summary>
