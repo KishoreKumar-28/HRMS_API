@@ -505,6 +505,16 @@ namespace HRMS_Application.Services.LeaveManagement
                     return new PagedResult<LeaveTransactionDto>();
                 }
 
+                // Assign other filters from the query
+                dbQuery.Status = query.Status;
+                dbQuery.PageNumber = query.PageNumber;
+                dbQuery.PageSize = query.PageSize;
+                dbQuery.SortBy = query.SortBy;
+                dbQuery.SortOrder = query.SortOrder;
+                dbQuery.SearchTerm = query.SearchTerm;
+                dbQuery.FromDate = query.FromDate;
+                dbQuery.ToDate = query.ToDate;
+
                 var leaveHistory = await _leaveTransactionService.GetLeaveTransactionsAsync(dbQuery);
 
                 AppLogger.Info($"GetLeaveHistory completed for EmpId: {query?.EmpId}");
