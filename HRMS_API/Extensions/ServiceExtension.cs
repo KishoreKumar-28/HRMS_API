@@ -20,6 +20,7 @@ using HRMS_Application.Interfaces.Master;
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.Metadata;
 using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.OnboardingManagement;
 using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Application.Interfaces.QuarterMasterService;
@@ -60,6 +61,7 @@ using HRMS_Application.Services.Masters;
 using HRMS_Application.Services.Metadata;
 using HRMS_Application.Services.MRF;
 using HRMS_Application.Services.Notifications;
+using HRMS_Application.Services.OnboardingMangement;
 using HRMS_Application.Services.Permissions;
 using HRMS_Application.Services.QuarterlyGoalsReview;
 using HRMS_Application.Services.QuarterMasterService;
@@ -451,6 +453,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<ITemplateTypeRepository, TemplateTypeRepository>();
             services.AddScoped<ITemplateRepository, TemplateRepository>();
             services.AddScoped<ITemplateService, TemplateService>();
+            services.AddScoped<IOnboardingManagerService, OnboardingManagerService>();
 
             return services;
         }
