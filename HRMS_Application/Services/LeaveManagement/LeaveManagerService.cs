@@ -739,18 +739,6 @@ namespace HRMS_Application.Services.LeaveManagement
                         }
                     }
 
-                    // Get employee details
-                    var employeeDetails = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
-                    if (employeeDetails == null) return false;
-
-                    // Get manager details
-                    var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
-                    if (managerDetails == null) return false;
-
-                    // Notify the employee on the leave application approval.
-                    await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransaction);
-                    await _leaveEmailService.SendLeaveResponse(updatedLeaveTransaction);
-
                     AppLogger.Info($"ApproveLeave completed for LeaveTransactionId: {LeaveTransactionId}");
                     return true;
                 }
