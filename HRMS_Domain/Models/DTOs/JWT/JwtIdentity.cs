@@ -29,7 +29,7 @@ namespace HRMS_Domain.Models.DTOs.JWT
         public int? DepartmentId { get; init; }
         public int? DesignationId { get; init; }
         public int? ReportingToId { get; init; }
-
+        public string EmployeeType { get; init; } = string.Empty;
         public IEnumerable<Claim> ToClaims()
         {
             var claims = new List<Claim>
@@ -40,7 +40,8 @@ namespace HRMS_Domain.Models.DTOs.JWT
                 new(JwtClaims.CompanyId, CompanyId.ToString()),
                 new(JwtClaims.CompanyName, CompanyName),
                 new(JwtClaims.BranchId, BranchId.ToString()),
-                new(JwtClaims.BranchName, BranchName)
+                new(JwtClaims.BranchName, BranchName),
+                new(JwtClaims.EmployeeType, EmployeeType)
             };
             if(!string.IsNullOrWhiteSpace(UserProfileUrl))
                 claims.Add(new(JwtClaims.UserProfileUrl, UserProfileUrl));
