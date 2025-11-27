@@ -214,8 +214,8 @@ namespace HRMS_Application.Services.OnboardingMangement
                             CompanyName = experience.CompanyName ?? "Not Specified",
                             FromDate = experience.StartDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.MinValue,
                             ToDate = experience.EndDate?.ToDateTime(TimeOnly.MinValue),
-                            RoleId = null, // Will need to be mapped if available
-                            DesignationId = null, // Will need to be mapped if available
+                            RoleId = null, 
+                            DesignationId = null,
                             Salary = null, // Not available in CandidateExperience
                             FunctionalArea = experience.Experience, // Using Experience field as functional area
                             Location = experience.Address,
