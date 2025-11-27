@@ -89,8 +89,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public bool? IsAddCandidate { get; set; }
         public ICollection<InterviewDto> Interviews { get; set; } = new List<InterviewDto>();
         public IList<CandidateExperienceDto> Experiences { get; set; } = new List<CandidateExperienceDto>();
-        public List<PreofferDocApptovalGetDto>? PreJoiningDocuments { get; set; }
-        public List<PreofferDocApptovalGetDto>? PostJoiningDocuments { get; set; }
+        public List<PreofferDocApptovalGetDto>? PreJoiningDocumentsStatus { get; set; }
+        public List<PreofferDocApptovalGetDto>? PostJoiningDocumentsStatus { get; set; }
         public List<PreofferDocApptovalGetDto>? PreApprovalStatus { get; set; }
         public List<PreofferDocApptovalGetDto>? PreOfferStatus { get; set; }
         public List<PreofferDocApptovalGetDto>? PostJoiningApprovalStatus { get; set; }
