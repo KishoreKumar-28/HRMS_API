@@ -47,6 +47,7 @@ namespace HRMS_Domain.Models.DTOs.Masters
         /// <summary>
         /// Gets or sets the company identifier associated with the band.
         /// </summary>
+        [Required(ErrorMessage = "Company ID is required.")]
         public Guid? CompanyId { get; set; }
 
         /// <summary>
