@@ -12,7 +12,7 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         /// </summary>
         [Required]
         [MinLength(1, ErrorMessage = "At least one candidate ID must be provided.")]
-        public List<long> CandidateIds { get; set; } = new();
+        public List<int> CandidateIds { get; set; } = new();
 
         /// <summary>
         /// The new Date of Joining to set for the candidates.
@@ -32,8 +32,8 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         /// Candidate ID to update.
         /// </summary>
         [Required]
-        [Range(1, long.MaxValue, ErrorMessage = "CandidateId must be a positive number.")]
-        public long CandidateId { get; set; }
+        [Range(1, int.MaxValue, ErrorMessage = "CandidateId must be a positive number.")]
+        public int CandidateId { get; set; }
 
         /// <summary>
         /// The new Date of Joining to set for the candidate.
