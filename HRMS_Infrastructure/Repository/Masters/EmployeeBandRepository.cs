@@ -203,8 +203,9 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<bool> IsEmployeeBandInUseAsync(int bandId, CancellationToken ct = default)
         {
-            // TODO: check if any users are using this band (adjust as per your schema)
-            return false;
+            // Checks if any active EmployeeGrade uses this band
+            return await _context.EmployeeGrades.AnyAsync(
+                g => g.BandId == bandId && g.IsActive, ct);
         }
     }
 }

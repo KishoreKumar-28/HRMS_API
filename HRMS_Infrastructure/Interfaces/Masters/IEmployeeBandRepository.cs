@@ -53,6 +53,13 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         /// <exception cref="InvalidOperationException">Thrown when deletion fails.</exception>
         Task<bool> DeleteEmployeeBandAsync(int employeeBandId, int deletedBy);
 
+        /// <summary>
+        /// Asynchronously determines whether the specified employee band is currently assigned to any employee.
+        /// </summary>
+        /// <param name="employeeBandId">The unique identifier of the employee band to check for usage. Must be a valid, existing band ID.</param>
+        /// <param name="ct">A cancellation token that can be used to cancel the asynchronous operation.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result is <see langword="true"/> if the employee
+        /// band is in use; otherwise, <see langword="false"/>.</returns>
         Task<bool> IsEmployeeBandInUseAsync(int employeeBandId, CancellationToken ct = default);
     }
 }

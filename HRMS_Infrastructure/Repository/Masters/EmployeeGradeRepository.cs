@@ -210,8 +210,15 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<bool> IsEmployeeGradeInUseAsync(int gradeId, CancellationToken ct = default)
         {
-            // TODO: check if any users are using this grade (adjust as per your schema)
-            return false;
+            // Checks if any active LeavePolicy or WfhPolicy uses this grade
+            var leavePolicyInUse = await _context.LeavePolicies.AnyAsync(
+                lp => lp.GradeId == gradeId && lp.IsActive, ct);
+            if (leavePolicyInUse)
+                return true;
+
+            var wfhPolicyInUse = await _context.WfhPolicies.AnyAsync(
+                wp => wp.GradeId == gradeId && wp.IsActive, ct);
+            return wfhPolicyInUse;
         }
     }
 }
