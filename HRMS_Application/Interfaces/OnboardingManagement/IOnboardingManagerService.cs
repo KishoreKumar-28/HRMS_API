@@ -3,8 +3,30 @@ using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Interfaces.OnboardingManagement
 {
+    /// <summary>
+    /// Provides operations for managing onboarding candidates, including retrieving paged lists of users and updating
+    /// candidate information.
+    /// </summary>
+    /// <remarks>This service defines methods for accessing and modifying onboarding data for candidates
+    /// within a company. Implementations should ensure appropriate authorization and validation when performing
+    /// operations.</remarks>
     public interface IOnboardingManagerService
     {
+        /// <summary>
+        /// Retrieves a paged list of onboarding users for the specified company.
+        /// </summary>
+        /// <param name="companyId">The unique identifier of the company for which onboarding users are to be retrieved.</param>
+        /// <param name="query">The pagination parameters that define the page size, number, and sorting options for the result set.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result contains a paged collection of onboarding
+        /// user data transfer objects. The collection will be empty if no onboarding users are found for the specified
+        /// company.</returns>
         Task<PagedResult<CandidateMrfDto>> GetOnboardingUsers(Guid companyId, PaginationQuery query);
+
+        /// <summary>
+        /// Updates the Date of Joining (DOJ) for a list of candidates.
+        /// </summary>
+        /// <param name="request">The request containing candidate IDs and the new DOJ.</param>
+        /// <returns>True if update is successful, otherwise false.</returns>
+        Task<bool> UpdateCandidatesDojAsync(UpdateCandidateDojRequest request);
     }
 }

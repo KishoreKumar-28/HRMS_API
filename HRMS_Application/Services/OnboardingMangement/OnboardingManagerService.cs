@@ -5,20 +5,33 @@ using HRMS_Infrastructure.Interfaces.OnboardingMangement;
 
 namespace HRMS_Application.Services.OnboardingMangement
 {
+    /// <summary>
+    /// Provides onboarding management operations for candidates, including retrieving onboarding users and updating
+    /// their date of joining information.
+    /// </summary>
+    /// <remarks>This service acts as an application layer for onboarding-related functionality, delegating
+    /// data access to an underlying repository. It is typically used by higher-level components to manage candidate
+    /// onboarding workflows within a company.</remarks>
     public class OnboardingManagerService : IOnboardingManagerService
     {
         private readonly IOnboardingManagerRepository _onboardingManagerRepository;
-        
+
         public OnboardingManagerService(IOnboardingManagerRepository onboardingManagerRepository)
         {
             _onboardingManagerRepository = onboardingManagerRepository;
         }
 
+        /// <inheritdoc />
         public async Task<PagedResult<CandidateMrfDto>> GetOnboardingUsers(Guid companyId, PaginationQuery query)
         {
             var candidatesToOnboard = await _onboardingManagerRepository.GetAllCandidatesForOnboardingAsync(companyId, query);
-
             return candidatesToOnboard;
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> UpdateCandidatesDojAsync(UpdateCandidateDojRequest request)
+        {
+            return await _onboardingManagerRepository.UpdateCandidatesDojAsync(request);
         }
     }
 }
