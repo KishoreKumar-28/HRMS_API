@@ -274,5 +274,17 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             await _dbContext.SaveChangesAsync(ct);
             return entity;
         }
+
+        //public async Task<TempUser?> getTempUser(int candidateId)
+        //{
+        //    var user = _dbContext.TempUsers.Where(x => x.CandidateId == candidateId).FirstOrDefault();
+        //    return user;
+        //}
+        public async Task<TempUser?> getTempUser(int candidateId)
+        {
+            return await _dbContext.TempUsers
+                .FirstOrDefaultAsync(x => x.CandidateId == candidateId);
+        }
+       
     }
 }
