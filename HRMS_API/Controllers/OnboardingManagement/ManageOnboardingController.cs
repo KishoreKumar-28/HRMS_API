@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.OnboardingManagement;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Utilities.JWT;
@@ -23,16 +24,22 @@ namespace HRMS_API.Controllers.OnboardingManagement
     public class ManageOnboardingController : ControllerBase
     {
         private readonly IOnboardingManagerService _onboardingManagerService;
+        private readonly IUserManagementService _userManagementService;
         private readonly CurrentUserAccessor _currentUserAccessor;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ManageOnboardingController"/> class.
         /// </summary>
         /// <param name="onboardingManagerService">The service used to manage onboarding operations. Cannot be null.</param>
+        /// <param name="userManagementService">The service used to manage user operations. Cannot be null.</param>
         /// <param name="currentUserAccessor">The accessor for current user information. Cannot be null.</param>
-        public ManageOnboardingController(IOnboardingManagerService onboardingManagerService, CurrentUserAccessor currentUserAccessor)
+        public ManageOnboardingController(
+            IOnboardingManagerService onboardingManagerService, 
+            IUserManagementService userManagementService,
+            CurrentUserAccessor currentUserAccessor)
         {
             _onboardingManagerService = onboardingManagerService ?? throw new ArgumentNullException(nameof(onboardingManagerService));
+            _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _currentUserAccessor = currentUserAccessor ?? throw new ArgumentNullException(nameof(currentUserAccessor));
         }
 
@@ -174,6 +181,107 @@ namespace HRMS_API.Controllers.OnboardingManagement
             {
                 // Log the exception details (you might want to use your logging service here)
                 return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while fetching candidate details.");
+            }
+        }
+
+        /// <summary>
+        /// Creates a new workforce user from candidate data during the onboarding process.
+        /// </summary>
+        /// <param name="request">The request containing candidate ID and optional field overrides.</param>
+        /// <returns>HTTP 201 if workforce creation is successful, 400 for invalid input, 404 if candidate not found, 500 for server error.</returns>
+        /// <response code="201">Workforce user created successfully</response>
+        /// <response code="400">Invalid request</response>
+        /// <response code="404">Candidate not found or not eligible</response>
+        /// <response code="500">Internal server error</response>
+        [HttpPost("create-workforce")]
+        [ProducesResponseType(typeof(CreateWorkforceResponse), StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> CreateWorkforce([FromBody] CreateWorkforceFromCandidateRequest request)
+        {
+            if (request == null || request.CandidateId <= 0)
+            {
+                return BadRequest("Invalid request. Valid candidate ID is required.");
+            }
+
+            try
+            {
+                var createdBy = _currentUserAccessor.UserIdInt();
+                var result = await _onboardingManagerService.CreateWorkforceFromCandidateAsync(request, createdBy);
+
+                if (result == null)
+                {
+                    return NotFound($"Candidate with ID {request.CandidateId} not found or not eligible for workforce creation.");
+                }
+
+                return StatusCode(StatusCodes.Status201Created, result);
+            }
+            catch (Exception ex)
+            {
+                // Log the exception details
+                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while creating workforce user.");
+            }
+        }
+
+        /// <summary>
+        /// Creates a new workforce user directly from provided user details (manual workforce creation).
+        /// </summary>
+        /// <param name="userDetails">The complete user details for workforce creation.</param>
+        /// <returns>HTTP 201 if workforce creation is successful, 400 for invalid input, 500 for server error.</returns>
+        /// <response code="201">Workforce user created successfully</response>
+        /// <response code="400">Invalid request</response>
+        /// <response code="500">Internal server error</response>
+        [HttpPost("create-workforce-manual")]
+        [ProducesResponseType(typeof(object), StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> CreateWorkforceManual([FromBody] UserInDto userDetails)
+        {
+            if (userDetails == null)
+            {
+                return BadRequest("Invalid request. User details are required.");
+            }
+
+            // Basic validation
+            if (string.IsNullOrWhiteSpace(userDetails.UserName) || 
+                string.IsNullOrWhiteSpace(userDetails.Email) ||
+                userDetails.CompanyId == Guid.Empty)
+            {
+                return BadRequest("Invalid request. UserName, Email, and CompanyId are required.");
+            }
+
+            try
+            {
+                // Ensure the user is creating for their own company
+                var currentUserCompanyId = _currentUserAccessor.CompanyId();
+                if (userDetails.CompanyId != currentUserCompanyId)
+                {
+                    return BadRequest("You can only create workforce users for your own company.");
+                }
+
+                // Set UserId to 0 for new user creation
+                userDetails.UserId = 0;
+                userDetails.ReasonToEdit = userDetails.ReasonToEdit ?? "Manual workforce creation";
+
+                var newUserId = await _userManagementService.CreateUserAsync(userDetails);
+
+                if (newUserId <= 0)
+                {
+                    return StatusCode(StatusCodes.Status500InternalServerError, "Failed to create workforce user.");
+                }
+
+                return StatusCode(StatusCodes.Status201Created, new
+                {
+                    UserId = newUserId,
+                    Message = $"Workforce user created successfully with ID: {newUserId}",
+                    UserDetails = new { userDetails.UserName, userDetails.Email, UserId = newUserId }
+                });
+            }
+            catch (Exception ex)
+            {
+                // Log the exception details
+                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while creating workforce user.");
             }
         }
     }

@@ -53,5 +53,13 @@ namespace HRMS_Application.Interfaces.OnboardingManagement
         /// <param name="companyId">The company ID for validation.</param>
         /// <returns>UserInDto populated with candidate data or null if not found.</returns>
         Task<UserInDto?> FetchCandidateDetailsForWorkforceAsync(int candidateId, Guid companyId);
+
+        /// <summary>
+        /// Creates a new workforce user from candidate data during onboarding process.
+        /// </summary>
+        /// <param name="request">The request containing candidate ID and optional overrides.</param>
+        /// <param name="createdBy">The user ID who is creating this workforce entry.</param>
+        /// <returns>CreateWorkforceResponse with the new user ID and details.</returns>
+        Task<CreateWorkforceResponse?> CreateWorkforceFromCandidateAsync(CreateWorkforceFromCandidateRequest request, int createdBy);
     }
 }

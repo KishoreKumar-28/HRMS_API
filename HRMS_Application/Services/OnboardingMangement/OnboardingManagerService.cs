@@ -1,6 +1,8 @@
 ﻿using HRMS_Application.Interfaces.OnboardingManagement;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.OnboardingMangement;
 
@@ -16,10 +18,14 @@ namespace HRMS_Application.Services.OnboardingMangement
     public class OnboardingManagerService : IOnboardingManagerService
     {
         private readonly IOnboardingManagerRepository _onboardingManagerRepository;
+        private readonly IUserManagementService _userManagementService;
 
-        public OnboardingManagerService(IOnboardingManagerRepository onboardingManagerRepository)
+        public OnboardingManagerService(
+            IOnboardingManagerRepository onboardingManagerRepository,
+            IUserManagementService userManagementService)
         {
             _onboardingManagerRepository = onboardingManagerRepository;
+            _userManagementService = userManagementService;
         }
 
         /// <inheritdoc />
@@ -52,6 +58,108 @@ namespace HRMS_Application.Services.OnboardingMangement
         public async Task<UserInDto?> FetchCandidateDetailsForWorkforceAsync(int candidateId, Guid companyId)
         {
             return await _onboardingManagerRepository.FetchCandidateDetailsForWorkforceAsync(candidateId, companyId);
+        }
+
+        /// <inheritdoc />
+        public async Task<CreateWorkforceResponse?> CreateWorkforceFromCandidateAsync(CreateWorkforceFromCandidateRequest request, int createdBy)
+        {
+            try
+            {
+                // First, get the company ID of the user creating the workforce
+                var creatorUser = await _userManagementService.GetUserByIdAsync(createdBy, ct: CancellationToken.None);
+                if (creatorUser == null)
+                {
+                    AppLogger.Warn($"Creator user not found: {createdBy}");
+                    return null;
+                }
+
+                // Fetch candidate details for workforce creation
+                var candidateDetails = await _onboardingManagerRepository.FetchCandidateDetailsForWorkforceAsync(
+                    request.CandidateId, creatorUser.CompanyId);
+
+                if (candidateDetails == null)
+                {
+                    AppLogger.Warn($"Candidate details not found for CandidateId: {request.CandidateId}");
+                    return null;
+                }
+
+                // Apply any overrides provided in the request
+                if (request.Overrides != null)
+                {
+                    ApplyWorkforceOverrides(candidateDetails, request.Overrides);
+                }
+
+                // Ensure the created by user is set for audit purposes
+                candidateDetails.ReasonToEdit = request.Overrides?.ReasonToEdit ?? "Workforce created from candidate onboarding";
+
+                // Create the user using UserManagementService
+                var newUserId = await _userManagementService.CreateUserAsync(candidateDetails);
+
+                if (newUserId <= 0)
+                {
+                    AppLogger.Error($"Failed to create user for CandidateId: {request.CandidateId}");
+                    return null;
+                }
+
+                // Update the UserInDto with the new UserId for the response
+                candidateDetails.UserId = newUserId;
+
+                AppLogger.Info($"Successfully created workforce for CandidateId: {request.CandidateId}, New UserId: {newUserId}");
+
+                return new CreateWorkforceResponse
+                {
+                    UserId = newUserId,
+                    Message = $"Workforce user created successfully with ID: {newUserId}",
+                    UserDetails = new CreatedUserDetails
+                    {
+                        UserId = newUserId,
+                        UserName = candidateDetails.UserName,
+                        Email = candidateDetails.Email,
+                        CompanyId = candidateDetails.CompanyId,
+                        JoiningDate = candidateDetails.JoiningDate
+                    }
+                };
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error creating workforce for CandidateId: {request.CandidateId}. Error: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Applies workforce overrides to the candidate details.
+        /// </summary>
+        /// <param name="userDetails">The candidate details to modify.</param>
+        /// <param name="overrides">The overrides to apply.</param>
+        private static void ApplyWorkforceOverrides(UserInDto userDetails, WorkforceOverrides overrides)
+        {
+            if (!string.IsNullOrWhiteSpace(overrides.UserName))
+                userDetails.UserName = overrides.UserName;
+
+            if (!string.IsNullOrWhiteSpace(overrides.Email))
+                userDetails.Email = overrides.Email;
+
+            if (overrides.ReportingTo.HasValue)
+                userDetails.ReportingTo = overrides.ReportingTo.Value;
+
+            if (overrides.ShiftId.HasValue)
+                userDetails.ShiftId = overrides.ShiftId.Value;
+
+            if (overrides.TeamId.HasValue)
+                userDetails.TeamId = overrides.TeamId.Value;
+
+            if (overrides.BranchId.HasValue)
+                userDetails.BranchId = overrides.BranchId.Value;
+
+            if (overrides.DepartmentId.HasValue)
+                userDetails.DepartmentId = overrides.DepartmentId.Value;
+
+            if (overrides.RoleId.HasValue)
+                userDetails.RoleId = overrides.RoleId.Value;
+
+            if (!string.IsNullOrWhiteSpace(overrides.ReasonToEdit))
+                userDetails.ReasonToEdit = overrides.ReasonToEdit;
         }
     }
 }
