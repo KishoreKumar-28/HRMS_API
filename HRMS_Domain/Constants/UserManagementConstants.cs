@@ -46,4 +46,11 @@ namespace HRMS_Domain.Constants
     {
         public const string TempUser = "TempUser";
     }
+
+    public static class DocumentTypeConstants
+    {
+        public const string Preoffer = "Pre-offer";
+        public const string Postoffer = "Post-offer";
+       
+    }
 }

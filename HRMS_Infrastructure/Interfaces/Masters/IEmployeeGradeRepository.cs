@@ -53,6 +53,13 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         /// <exception cref="InvalidOperationException">Thrown when deletion fails.</exception>
         Task<bool> DeleteEmployeeGradeAsync(int employeeGradeId, int deletedBy);
 
+        /// <summary>
+        /// Asynchronously determines whether the specified employee grade is currently assigned to any employee.
+        /// </summary>
+        /// <param name="employeeGradeId">The unique identifier of the employee grade to check for usage. Must be a valid, existing grade ID.</param>
+        /// <param name="ct">A cancellation token that can be used to cancel the asynchronous operation.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result is <see langword="true"/> if the employee
+        /// grade is in use; otherwise, <see langword="false"/>.</returns>
         Task<bool> IsEmployeeGradeInUseAsync(int employeeGradeId, CancellationToken ct = default);
     }
 }

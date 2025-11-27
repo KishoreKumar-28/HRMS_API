@@ -51,6 +51,8 @@ public partial class Company
 
     public virtual ICollection<EmailConfiguration> EmailConfigurations { get; set; } = new List<EmailConfiguration>();
 
+    public virtual ICollection<EmployeeBand> EmployeeBands { get; set; } = new List<EmployeeBand>();
+
     public virtual ICollection<EmployeeGrade> EmployeeGrades { get; set; } = new List<EmployeeGrade>();
 
     public virtual ICollection<EmployeePrefixMaster> EmployeePrefixMasters { get; set; } = new List<EmployeePrefixMaster>();
