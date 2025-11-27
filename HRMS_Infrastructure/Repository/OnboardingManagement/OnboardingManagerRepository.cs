@@ -1,6 +1,7 @@
 ﻿using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.OnboardingMangement;
 using Microsoft.EntityFrameworkCore;
@@ -80,22 +81,52 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
         /// <inheritdoc/>
         public async Task<bool> UpdateCandidatesDojAsync(UpdateCandidateDojRequest request)
         {
-            if (request == null || request.CandidateIds == null || request.CandidateIds.Count == 0)
-                return false;
-
-            var candidates = await _context.CandidateScreenings
-                .Where(cs => request.CandidateIds.Contains(cs.CandidateId))
-                .ToListAsync();
-
-            if (candidates.Count == 0)
-                return false;
-
-            foreach (var candidate in candidates)
+            if (request == null)
             {
-                candidate.DateOfJoining = request.DateOfJoining;
+                AppLogger.Warn("UpdateCandidatesDojAsync: Request is null");
+                return false;
+            }
+
+            var candidateId = request.CandidateId;
+            var candidate = await _context.CandidateScreenings
+                .Include(cs => cs.TempUsers)
+                .FirstOrDefaultAsync(cs => cs.CandidateId == candidateId);
+
+            if (candidate == null)
+            {
+                AppLogger.Warn($"Candidate not found for CandidateId: {candidateId}");
+                return false;
+            }
+
+            int updatedCount = 0;
+            if (candidate.IsOfferReleased ?? false)
+            {
+                throw new InvalidOperationException($"Offer already released for CandidateId: {candidateId}. Cannot update DOJ.");
+            }
+
+            foreach (var tempUser in candidate.TempUsers)
+            {
+                // Update TempUser.JoiningDate (DateOnly to DateOnly)
+                tempUser.JoiningDate = request.DateOfJoining;
+
+                var preofferDetails = await _context.PreofferEmployeeDetails
+                    .Where(ped => ped.TempUserId == tempUser.TempUserId)
+                    .ToListAsync();
+                foreach (var ped in preofferDetails)
+                {
+                    ped.Doj = request.DateOfJoining.ToDateTime(TimeOnly.MinValue);
+                    updatedCount++;
+                }
+            }
+
+            if (updatedCount == 0)
+            {
+                AppLogger.Warn($"No records were updated for CandidateId: {candidateId}. Check if offer is released and preoffer details exist.");
+                return false;
             }
 
             await _context.SaveChangesAsync();
+            AppLogger.Info($"Successfully updated DOJ for CandidateId: {candidateId}.");
             return true;
         }
     }
