@@ -77,6 +77,14 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int? StatusId { get; set; }
         public string Status { get; set; }
         public string? Reason { get; set; }
+        // Status from Approval service
+
+        public string? PreJoiningDocumentsStatus { get; set; }
+        public string? PostJoiningDocumentsStatus { get; set; }
+        public string? PreApprovalStatus { get; set; }
+        public string? PreOfferStatus { get; set; }
+        public string? PostJoiningApprovalStatus { get; set; }
+        public string? PreOfferUpdateStatus { get; set; }
 
         // Audit fields
         public DateTime CreatedAt { get; set; }
@@ -87,14 +95,10 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string? EditedByName { get; set; }
         public bool IsActive { get; set; }
         public bool? IsAddCandidate { get; set; }
+
         public ICollection<InterviewDto> Interviews { get; set; } = new List<InterviewDto>();
         public IList<CandidateExperienceDto> Experiences { get; set; } = new List<CandidateExperienceDto>();
-        public List<PreofferDocApptovalGetDto>? PreJoiningDocumentsStatus { get; set; }
-        public List<PreofferDocApptovalGetDto>? PostJoiningDocumentsStatus { get; set; }
-        public List<PreofferDocApptovalGetDto>? PreApprovalStatus { get; set; }
-        public List<PreofferDocApptovalGetDto>? PreOfferStatus { get; set; }
-        public List<PreofferDocApptovalGetDto>? PostJoiningApprovalStatus { get; set; }
-        public List<PreofferDocApptovalGetDto>? PreOfferUpdateStatus { get; set; }
+     
     }
     public class CandidateScreeningDtos
     {

@@ -59,8 +59,6 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         /// Add a CandidateOfferStatus record.
         /// </summary>
         Task<CandidateOfferStatus> AddAsync(CandidateOfferStatus entity, CancellationToken ct = default);
-
-        
-
+        Task<TempUser?> getTempUser(int candudateId);
     }
 }
