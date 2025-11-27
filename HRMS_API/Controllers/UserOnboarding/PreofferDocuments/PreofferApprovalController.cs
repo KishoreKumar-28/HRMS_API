@@ -63,7 +63,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// An <see cref="IActionResult"/> containing the list of pre-offer approval documents if found; otherwise, a suitable error response.
         /// </returns>
         [HttpGet("get-by-companyId")]
-        public async Task<IActionResult> GetPreofferApprovalsByCompanyIdAsync(int? pageNo = 1,
+        public async Task<IActionResult> GetPreofferApprovalsByCompanyIdAsync(string type,string? searchText = null, int? pageNo = 1,
             int? pageSize = 10,
             string? sortOrder = "asc", CancellationToken ct=default)
         {
@@ -80,18 +80,18 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             //    return await GetPreofferApprovalsByCompanyIdListAsync(loggedCompanyId, ct);
             if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
             {                
-                return await GetPreofferApprovalsByCompanyIdListAsync(loggedCompanyId,pageNo,pageSize,sortOrder, ct);
+                return await GetPreofferApprovalsByCompanyIdListAsync(loggedCompanyId, type, searchText,pageNo, pageSize,sortOrder, ct);
             }
             throw new ForbiddenException("You do not have permission to view Pre-offer approval documents.");
         }
 
         private async Task<IActionResult> GetPreofferApprovalsByCompanyIdListAsync(
-    Guid companyId, int? pageNo = 1,
+    Guid companyId, string type, string? searchText = null, int? pageNo = 1,
             int? pageSize = 10,
             string? sortOrder = "asc",
     CancellationToken ct = default)
         {
-            var result = await _preofferApproval.GetPreofferApprovalsAllUsersListAsync(companyId,pageNo,pageSize,sortOrder, ct);
+            var result = await _preofferApproval.GetPreofferApprovalsAllUsersListAsync(companyId, type, searchText,pageNo, pageSize,sortOrder, ct);
             return Ok(result);
         }
         /// <summary>
