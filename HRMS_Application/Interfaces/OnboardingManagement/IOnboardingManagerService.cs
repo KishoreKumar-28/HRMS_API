@@ -23,6 +23,15 @@ namespace HRMS_Application.Interfaces.OnboardingManagement
         Task<PagedResult<CandidateMrfDto>> GetOnboardingUsers(Guid companyId, PaginationQuery query);
 
         /// <summary>
+        /// Retrieves a paged list of candidates with their DOJ information for the specified company.
+        /// </summary>
+        /// <param name="companyId">The unique identifier of the company for which candidate DOJ information is to be retrieved.</param>
+        /// <param name="query">The pagination parameters that define the page size, number, and sorting options for the result set.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result contains a paged collection of candidate
+        /// DOJ data transfer objects.</returns>
+        Task<PagedResult<CandidateDojDto>> GetCandidatesDoj(Guid companyId, PaginationQuery query);
+
+        /// <summary>
         /// Updates the Date of Joining (DOJ) for a list of candidates.
         /// </summary>
         /// <param name="request">The request containing candidate IDs and the new DOJ.</param>

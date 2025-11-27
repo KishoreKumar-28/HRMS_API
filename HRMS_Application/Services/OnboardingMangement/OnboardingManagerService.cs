@@ -29,6 +29,12 @@ namespace HRMS_Application.Services.OnboardingMangement
         }
 
         /// <inheritdoc />
+        public async Task<PagedResult<CandidateDojDto>> GetCandidatesDoj(Guid companyId, PaginationQuery query)
+        {
+            return await _onboardingManagerRepository.GetCandidatesDojAsync(companyId, query);
+        }
+
+        /// <inheritdoc />
         public async Task<bool> UpdateCandidatesDojAsync(UpdateCandidateDojRequest request)
         {
             return await _onboardingManagerRepository.UpdateCandidatesDojAsync(request);

@@ -78,6 +78,38 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
             };
         }
 
+        public async Task<PagedResult<CandidateDojDto>> GetCandidatesDojAsync(Guid companyId, PaginationQuery query)
+        {
+            var candidatesWithDoj = await _context.TempUsers
+                .Include(tu => tu.Candidate)
+                    .ThenInclude(cs => cs.Mrf)
+                .Include(tu => tu.PreofferEmployeeDetails)
+                .Where(tu => tu.CompanyId == companyId && tu.IsActive)
+                .Select(tu => new CandidateDojDto
+                {
+                    CandidateId = tu.CandidateId.ToString(),
+                    Name = tu.Candidate.CandidateName ?? "Unknown",
+                    Designation = tu.Candidate.Mrf != null ? tu.Candidate.Mrf.PositionName : "N/A",
+                    OfferStatus = tu.Candidate.IsOfferReleased == true ? "Accepted" : "Pending",
+                    UpdateDOJ = tu.JoiningDate
+                })
+                .ToListAsync();
+
+            var totalCount = candidatesWithDoj.Count;
+            var pagedList = candidatesWithDoj
+                .Skip((query.PageNumber - 1) * query.PageSize)
+                .Take(query.PageSize)
+                .ToList();
+
+            return new PagedResult<CandidateDojDto>
+            {
+                Items = pagedList,
+                TotalCount = totalCount,
+                PageNo = query.PageNumber,
+                PageSize = query.PageSize
+            };
+        }
+
         /// <inheritdoc/>
         public async Task<bool> UpdateCandidatesDojAsync(UpdateCandidateDojRequest request)
         {
