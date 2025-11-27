@@ -74,20 +74,10 @@ namespace HRMS_API.Controllers.OnboardingManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateCandidatesDoj([FromBody] UpdateCandidateDojRequest request)
         {
-            if (request == null || request.CandidateIds == null || request.CandidateIds.Count == 0)
-                return BadRequest("CandidateIds and DateOfJoining are required.");
-            try
-            {
-                var result = await _onboardingManagerService.UpdateCandidatesDojAsync(request);
-                if (!result)
-                    return BadRequest("No candidates were updated. Please check the candidate IDs.");
-                return Ok(true);
-            }
-            catch (Exception ex)
-            {
-                // Optionally log the exception
-                return StatusCode(500, $"An error occurred: {ex.Message}");
-            }
+            var result = await _onboardingManagerService.UpdateCandidatesDojAsync(request);
+            if (!result)
+                return BadRequest("Candidate details were not updated.");
+            return Ok(true);
         }
     }
 }
