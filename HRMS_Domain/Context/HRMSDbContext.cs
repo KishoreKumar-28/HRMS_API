@@ -1,7 +1,7 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
-using HRMS_Domain.Models.DTOs.Attendance;
-using System;
+﻿using System;
 using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 
@@ -64,6 +64,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<CoreSkill> CoreSkills { get; set; }
 
+    public virtual DbSet<CostCenter> CostCenters { get; set; }
+
     public virtual DbSet<Country> Countries { get; set; }
 
     public virtual DbSet<DailyAttendance> DailyAttendances { get; set; }
@@ -89,6 +91,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<EmployeeAchievement> EmployeeAchievements { get; set; }
 
     public virtual DbSet<EmployeeAttendancePolicy> EmployeeAttendancePolicies { get; set; }
+
+    public virtual DbSet<EmployeeBand> EmployeeBands { get; set; }
 
     public virtual DbSet<EmployeeBankInfo> EmployeeBankInfos { get; set; }
 
@@ -1119,6 +1123,16 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_core_skills_user");
         });
 
+        modelBuilder.Entity<CostCenter>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToTable("CostCenter");
+
+            entity.Property(e => e.CostCenterCode).HasMaxLength(15);
+            entity.Property(e => e.CostCenterName).HasMaxLength(500);
+        });
+
         modelBuilder.Entity<Country>(entity =>
         {
             entity.HasKey(e => e.CountryId).HasName("Country_pkey");
@@ -1525,6 +1539,43 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("FK_EmpPolicy_User");
         });
 
+        modelBuilder.Entity<EmployeeBand>(entity =>
+        {
+            entity.HasKey(e => e.BandId).HasName("EmployeeBand_pkey");
+
+            entity.ToTable("EmployeeBand");
+
+            entity.HasIndex(e => e.BandCode, "uq_employeebands_code").IsUnique();
+
+            entity.Property(e => e.BandId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.BandCode).HasMaxLength(20);
+            entity.Property(e => e.BandName).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MaxSalary).HasPrecision(12, 2);
+            entity.Property(e => e.MinSalary).HasPrecision(12, 2);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.EmployeeBands)
+                .HasForeignKey(d => d.AuditId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_employeebands_audit");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.EmployeeBands)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_employeebands_companyid");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeBandCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_employeebands_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.EmployeeBandEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_employeebands_editedby");
+        });
+
         modelBuilder.Entity<EmployeeBankInfo>(entity =>
         {
             entity.HasKey(e => e.BankInfoId).HasName("EmployeeBankInfo_pkey");
@@ -1626,6 +1677,11 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.AuditId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_employeegrades_audit");
+
+            entity.HasOne(d => d.Band).WithMany(p => p.EmployeeGrades)
+                .HasForeignKey(d => d.BandId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_employeegrades_band");
 
             entity.HasOne(d => d.Company).WithMany(p => p.EmployeeGrades)
                 .HasForeignKey(d => d.CompanyId)
@@ -3286,6 +3342,10 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("PreofferEmployeeDetail");
 
+            entity.HasIndex(e => e.GradeId, "fki_fk_preofferemployeedetail_employeegrade");
+
+            entity.HasIndex(e => e.TempUserId, "fki_fk_preofferemployeedetail_tempuser");
+
             entity.Property(e => e.PreofferEmpDetailId).ValueGeneratedNever();
             entity.Property(e => e.AnnualCtc).HasColumnName("AnnualCTC");
             entity.Property(e => e.CandidateName).HasMaxLength(250);
@@ -3298,6 +3358,16 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.PerformanceLinkedPay).HasColumnName(" PerformanceLinkedPay");
             entity.Property(e => e.RetentionPay).HasColumnName(" RetentionPay");
             entity.Property(e => e.SplitMethod).HasMaxLength(100);
+
+            entity.HasOne(d => d.Grade).WithMany(p => p.PreofferEmployeeDetails)
+                .HasForeignKey(d => d.GradeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_preofferemployeedetail_employeegrade");
+
+            entity.HasOne(d => d.TempUser).WithMany(p => p.PreofferEmployeeDetails)
+                .HasForeignKey(d => d.TempUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_preofferemployeedetail_tempuser");
         });
 
         modelBuilder.Entity<PreofferEmployeeDocument>(entity =>

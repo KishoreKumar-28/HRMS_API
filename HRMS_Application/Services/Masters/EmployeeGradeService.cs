@@ -11,11 +11,13 @@ namespace HRMS_Application.Services.Masters
     {
         private readonly IEmployeeGradeRepository _repository;
         private readonly ICompanyService _companyService;
+        private readonly IEmployeeBandService _employeeBandService;
 
-        public EmployeeGradeService(IEmployeeGradeRepository repository, ICompanyService companyService)
+        public EmployeeGradeService(IEmployeeGradeRepository repository, ICompanyService companyService, IEmployeeBandService employeeBandService)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
             _companyService = companyService ?? throw new ArgumentNullException(nameof(companyService));
+            _employeeBandService = employeeBandService ?? throw new ArgumentNullException(nameof(employeeBandService));
         }
 
         public async Task<EmployeeGradeDto> CreateEmployeeGradeAsync(EmployeeGradeDto employeeGradeDto)
@@ -42,6 +44,15 @@ namespace HRMS_Application.Services.Masters
                     throw new ArgumentException("Employee grade name already exists.");
                 if (isCodeDuplicate)
                     throw new ArgumentException("Employee grade code already exists.");
+
+                // Validate Band exists if BandId is provided
+                var bandExists = await _employeeBandService.GetByCompanyIdAsync(company.CompanyId);
+                if (employeeGradeDto.BandId.HasValue)
+                {
+                    var band = bandExists.FirstOrDefault(b => b.BandId == employeeGradeDto.BandId.Value);
+                    if (band == null)
+                        throw new KeyNotFoundException("The specified employee band does not exist.");
+                }
 
                 employeeGradeDto.IsActive = true;
                 var created = await _repository.CreateEmployeeGradeAsync(employeeGradeDto);

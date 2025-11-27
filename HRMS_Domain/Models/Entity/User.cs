@@ -231,6 +231,10 @@ public partial class User
 
     public virtual ICollection<EmployeeAttendancePolicy> EmployeeAttendancePolicies { get; set; } = new List<EmployeeAttendancePolicy>();
 
+    public virtual ICollection<EmployeeBand> EmployeeBandCreatedByNavigations { get; set; } = new List<EmployeeBand>();
+
+    public virtual ICollection<EmployeeBand> EmployeeBandEditedByNavigations { get; set; } = new List<EmployeeBand>();
+
     public virtual ICollection<EmployeeBankInfo> EmployeeBankInfoCreatedByNavigations { get; set; } = new List<EmployeeBankInfo>();
 
     public virtual ICollection<EmployeeBankInfo> EmployeeBankInfoEditedByNavigations { get; set; } = new List<EmployeeBankInfo>();

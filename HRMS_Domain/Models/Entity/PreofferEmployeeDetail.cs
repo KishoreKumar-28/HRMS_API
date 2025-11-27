@@ -62,4 +62,24 @@ public partial class PreofferEmployeeDetail
     public string? PayFrequency { get; set; }
 
     public string? SplitMethod { get; set; }
+
+    public int? PreofferStatusId { get; set; }
+
+    public int? PostofferStatusId { get; set; }
+
+    public bool? IsActive { get; set; }
+
+    public int? CreatedBy { get; set; }
+
+    public DateTime? CreatedAt { get; set; }
+
+    public int? EditedBy { get; set; }
+
+    public DateTime? EditedAt { get; set; }
+
+    public long? ReasonId { get; set; }
+
+    public virtual EmployeeGrade Grade { get; set; } = null!;
+
+    public virtual TempUser TempUser { get; set; } = null!;
 }
