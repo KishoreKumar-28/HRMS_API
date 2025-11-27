@@ -78,4 +78,8 @@ public partial class PreofferEmployeeDetail
     public DateTime? EditedAt { get; set; }
 
     public long? ReasonId { get; set; }
+
+    public virtual EmployeeGrade Grade { get; set; } = null!;
+
+    public virtual TempUser TempUser { get; set; } = null!;
 }
