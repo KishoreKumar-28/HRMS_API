@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.DTOs.UserOnboarding;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Infrastructure.Interfaces.OnboardingMangement
@@ -43,5 +44,13 @@ namespace HRMS_Infrastructure.Interfaces.OnboardingMangement
         /// <param name="request">The request containing candidate ID and the new DOJ.</param>
         /// <returns>True if update is successful, otherwise false.</returns>
         Task<bool> UpdateCandidateDojAsync(UpdateSingleCandidateDojRequest request);
+
+        /// <summary>
+        /// Fetches candidate details required for workforce creation.
+        /// </summary>
+        /// <param name="candidateId">The candidate ID to fetch details for.</param>
+        /// <param name="companyId">The company ID for validation.</param>
+        /// <returns>UserInDto populated with candidate data or null if not found.</returns>
+        Task<UserInDto?> FetchCandidateDetailsForWorkforceAsync(int candidateId, Guid companyId);
     }
 }

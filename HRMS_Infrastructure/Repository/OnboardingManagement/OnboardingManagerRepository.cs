@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
@@ -126,7 +127,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
             }
 
             int totalUpdatedCount = 0;
-            var failedUpdates = new List<long>();
+            var failedUpdates = new List<int>();
 
             foreach (var candidateId in request.CandidateIds)
             {
@@ -217,11 +218,109 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
             // Convert single candidate request to multiple candidates request
             var multiRequest = new UpdateCandidateDojRequest
             {
-                CandidateIds = new List<long> { request.CandidateId },
+                CandidateIds = new List<int> { request.CandidateId },
                 DateOfJoining = request.DateOfJoining
             };
 
             return await UpdateCandidatesDojAsync(multiRequest);
+        }
+
+        /// <inheritdoc/>
+        public async Task<UserInDto?> FetchCandidateDetailsForWorkforceAsync(int candidateId, Guid companyId)
+        {
+            try
+            {
+                // Get the TempUser with all related data needed for UserInDto
+                var tempUser = await _context.TempUsers
+                    .Include(tu => tu.Candidate)
+                        .ThenInclude(cs => cs.Mrf)
+                            .ThenInclude(mrf => mrf.Designation)
+                    .Include(tu => tu.Candidate)
+                        .ThenInclude(cs => cs.Mrf)
+                            .ThenInclude(mrf => mrf.Team)
+                    .Include(tu => tu.Candidate)
+                        .ThenInclude(cs => cs.Mrf)
+                            .ThenInclude(mrf => mrf.ReportingManager)
+                    .Include(tu => tu.PreofferEmployeeDetails)
+                        .ThenInclude(ped => ped.Grade)
+                    .Include(tu => tu.Branch)
+                    .Include(tu => tu.Department)
+                    .Include(tu => tu.EmpType)
+                    .Include(tu => tu.Role)
+                    .Where(tu => tu.CandidateId == candidateId 
+                              && tu.CompanyId == companyId 
+                              && tu.IsActive)
+                    .FirstOrDefaultAsync();
+
+                if (tempUser == null)
+                {
+                    AppLogger.Warn($"TempUser not found for CandidateId: {candidateId}, CompanyId: {companyId}");
+                    return null;
+                }
+
+                // Validate that the candidate has offer released
+                if (tempUser.Candidate?.IsOfferReleased != true)
+                {
+                    AppLogger.Warn($"Candidate offer is not released for CandidateId: {candidateId}");
+                    return null;
+                }
+
+                // Get the latest preoffer employee detail
+                var preofferDetail = tempUser.PreofferEmployeeDetails
+                    .Where(ped => ped.IsActive == true)
+                    .OrderByDescending(ped => ped.CreatedAt)
+                    .FirstOrDefault();
+
+                if (preofferDetail == null)
+                {
+                    AppLogger.Warn($"No active PreofferEmployeeDetail found for TempUserId: {tempUser.TempUserId}");
+                    return null;
+                }
+
+                // Get default shift (assuming first active shift as default)
+                var defaultShift = await _context.Shifts
+                    .Where(s => s.IsActive && s.CompanyId == companyId)
+                    .Select(s => s.ShiftId)
+                    .FirstOrDefaultAsync();
+
+                // Map to UserInDto
+                var userInDto = new UserInDto
+                {
+                    UserId = 0, // New user, so ID is 0
+                    UserName = tempUser.UserName,
+                    Email = tempUser.Email,
+                    PersonalEmail = tempUser.Candidate?.EmailId ?? string.Empty,
+                    CompanyId = tempUser.CompanyId,
+                    RoleId = tempUser.RoleId ?? 2, // Default to employee role if not specified
+                    BranchId = tempUser.BranchId ?? tempUser.Candidate?.BranchId ?? 1,
+                    DepartmentId = tempUser.DepartmentId ?? tempUser.Candidate?.DepartmentId ?? 1,
+                    TeamId = (short)(tempUser.Candidate?.Mrf?.TeamId ?? 1), // From MRF or default
+                    DesignationId = tempUser.Candidate?.Mrf?.DesignationId ?? 1, // From MRF
+                    ReportingTo = tempUser.Candidate?.Mrf?.ReportingManagerId ?? 1, // From MRF
+                    ShiftId = defaultShift > 0 ? defaultShift : (short)1, // First active shift or default
+                    IsActive = true,
+                    ReasonToEdit = null,
+                    IsProbation = tempUser.IsProbation,
+                    IsConfirmed = tempUser.IsConfirmed,
+                    ConfirmedDate = null,
+                    RelievedDate = null,
+                    ProbationMonths = preofferDetail.ProbationPeriod,
+                    JoiningDate = tempUser.JoiningDate,
+                    EmpTypeId = tempUser.EmpTypeId ?? preofferDetail.EmpTypId,
+                    Gender = tempUser.Gender ?? tempUser.Candidate?.Gender,
+                    GradeId = preofferDetail.GradeId,
+                    GradeCode = preofferDetail.Grade?.GradeCode,
+                    GradeName = preofferDetail.Grade?.GradeName
+                };
+
+                AppLogger.Info($"Successfully fetched candidate details for CandidateId: {candidateId}");
+                return userInDto;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error fetching candidate details for CandidateId: {candidateId}. Error: {ex.Message}");
+                return null;
+            }
         }
     }
 }

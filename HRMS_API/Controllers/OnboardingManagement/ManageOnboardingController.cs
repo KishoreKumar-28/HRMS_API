@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.OnboardingManagement;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
@@ -49,7 +50,7 @@ namespace HRMS_API.Controllers.OnboardingManagement
         /// <response code="401">If user is not authenticated</response>
         /// <response code="500">If there was an internal server error</response>
         [HttpGet("/candidate-to-onboard")]
-        [ProducesResponseType(typeof(IEnumerable<CandidateMrfDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(PagedResult<CandidateMrfDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetOnboardingUsersAsync([FromQuery] PaginationQuery paginationQuery)
@@ -75,7 +76,7 @@ namespace HRMS_API.Controllers.OnboardingManagement
         /// <response code="401">If user is not authenticated</response>
         /// <response code="500">If there was an internal server error</response>
         [HttpGet("/candidates-doj")]
-        [ProducesResponseType(typeof(IEnumerable<CandidateDojDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(PagedResult<CandidateDojDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetCandidatesDojAsync([FromQuery] PaginationQuery paginationQuery)
@@ -134,6 +135,46 @@ namespace HRMS_API.Controllers.OnboardingManagement
             if (!result)
                 return BadRequest("Candidate details were not updated. Please check the logs for more information.");
             return Ok(new { message = "Candidate Date of Joining Updated Successfully" });
+        }
+
+        /// <summary>
+        /// Fetches candidate details required for workforce creation from TempUsers, PreofferEmployeeDetail, and CandidateScreenings.
+        /// </summary>
+        /// <param name="request">The request containing candidate ID to fetch details for.</param>
+        /// <returns>HTTP 200 with UserInDto containing candidate details, 400 for invalid input, 404 if not found, 500 for server error.</returns>
+        /// <response code="200">Returns UserInDto with candidate details</response>
+        /// <response code="400">Invalid request</response>
+        /// <response code="404">Candidate not found</response>
+        /// <response code="500">Internal server error</response>
+        [HttpPost("fetch-candidate-details-to-onboard")]
+        [ProducesResponseType(typeof(UserInDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> FetchCandidateDetailsToOnboard([FromBody] FetchCandidateDetailsRequest request)
+        {
+            if (request == null || request.CandidateId <= 0)
+            {
+                return BadRequest("Invalid request. Valid candidate ID is required.");
+            }
+
+            try
+            {
+                var companyId = _currentUserAccessor.CompanyId();
+                var candidateDetails = await _onboardingManagerService.FetchCandidateDetailsForWorkforceAsync(request.CandidateId, companyId);
+
+                if (candidateDetails == null)
+                {
+                    return NotFound($"Candidate with ID {request.CandidateId} not found or not eligible for workforce creation.");
+                }
+
+                return Ok(candidateDetails);
+            }
+            catch (Exception ex)
+            {
+                // Log the exception details (you might want to use your logging service here)
+                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while fetching candidate details.");
+            }
         }
     }
 }

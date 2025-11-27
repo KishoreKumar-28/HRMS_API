@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.OnboardingManagement;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.OnboardingMangement;
@@ -45,6 +46,12 @@ namespace HRMS_Application.Services.OnboardingMangement
         public async Task<bool> UpdateCandidateDojAsync(UpdateSingleCandidateDojRequest request)
         {
             return await _onboardingManagerRepository.UpdateCandidateDojAsync(request);
+        }
+
+        /// <inheritdoc />
+        public async Task<UserInDto?> FetchCandidateDetailsForWorkforceAsync(int candidateId, Guid companyId)
+        {
+            return await _onboardingManagerRepository.FetchCandidateDetailsForWorkforceAsync(candidateId, companyId);
         }
     }
 }
