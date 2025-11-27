@@ -73,9 +73,10 @@ namespace HRMS_API.Controllers.OnboardingManagement
         /// Retrieves a list of candidates with their Date of Joining information.
         /// </summary>
         /// <remarks>
-        /// Requires authenticated user.
+        /// Requires authenticated user. Supports search functionality across multiple candidate fields.
         /// </remarks>
         /// <param name="paginationQuery">Pagination parameters for the request.</param>
+        /// <param name="searchText">Optional search text to filter candidates by name, employee code, email, designation, department, branch, qualification, etc.</param>
         /// <returns>
         /// HTTP 200 with a collection of candidates and their DOJ information, or HTTP 500 on error.
         /// </returns>
@@ -86,11 +87,13 @@ namespace HRMS_API.Controllers.OnboardingManagement
         [ProducesResponseType(typeof(PagedResult<CandidateDojDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> GetCandidatesDojAsync([FromQuery] PaginationQuery paginationQuery)
+        public async Task<IActionResult> GetCandidatesDojAsync(
+            [FromQuery] PaginationQuery paginationQuery,
+            [FromQuery] string? searchText = null)
         {
             var userId = _currentUserAccessor.UserIdInt();
             var companyId = _currentUserAccessor.CompanyId();
-            var result = await _onboardingManagerService.GetCandidatesDoj(companyId, paginationQuery);
+            var result = await _onboardingManagerService.GetCandidatesDoj(companyId, paginationQuery, searchText);
             return Ok(result);
         }
 

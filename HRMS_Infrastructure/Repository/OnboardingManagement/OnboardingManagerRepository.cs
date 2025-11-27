@@ -80,13 +80,42 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
             };
         }
 
-        public async Task<PagedResult<CandidateDojDto>> GetCandidatesDojAsync(Guid companyId, PaginationQuery query)
+        /// <inheritdoc/>
+        public async Task<PagedResult<CandidateDojDto>> GetCandidatesDojAsync(Guid companyId, PaginationQuery query, string? searchText = null)
         {
-            var candidatesWithDoj = await _context.TempUsers
+            var candidatesQuery = _context.TempUsers
                 .Include(tu => tu.Candidate)
                     .ThenInclude(cs => cs.Mrf)
                 .Include(tu => tu.PreofferEmployeeDetails)
-                .Where(tu => tu.CompanyId == companyId && tu.IsActive)
+                    .ThenInclude(ped => ped.Grade)
+                .Include(tu => tu.Department)
+                .Include(tu => tu.Branch)
+                .Include(tu => tu.EmpType)
+                .Include(tu => tu.Role)
+                .Where(tu => tu.CompanyId == companyId && tu.IsActive);
+
+            // Apply search filter if provided
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var lowerSearchText = searchText.ToLower();
+                candidatesQuery = candidatesQuery.Where(tu =>
+                    (tu.Candidate.CandidateName != null && tu.Candidate.CandidateName.ToLower().Contains(lowerSearchText)) ||
+                    (tu.EmployeeCode != null && tu.EmployeeCode.ToLower().Contains(lowerSearchText)) ||
+                    (tu.Email != null && tu.Email.ToLower().Contains(lowerSearchText)) ||
+                    (tu.Candidate.Mrf != null && tu.Candidate.Mrf.PositionName != null && tu.Candidate.Mrf.PositionName.ToLower().Contains(lowerSearchText)) ||
+                    (tu.Candidate.ContactNumber != null && tu.Candidate.ContactNumber.Contains(searchText)) ||
+                    (tu.Department != null && tu.Department.DepartmentName != null && tu.Department.DepartmentName.ToLower().Contains(lowerSearchText)) ||
+                    (tu.Branch != null && tu.Branch.BranchName != null && tu.Branch.BranchName.ToLower().Contains(lowerSearchText)) ||
+                    (tu.EmpType != null && tu.EmpType.EmpTypeName != null && tu.EmpType.EmpTypeName.ToLower().Contains(lowerSearchText)) ||
+                    (tu.Candidate.HighestQualification != null && tu.Candidate.HighestQualification.ToLower().Contains(lowerSearchText)) ||
+                    (tu.Candidate.Specialization != null && tu.Candidate.Specialization.ToLower().Contains(lowerSearchText)) ||
+                    (tu.Candidate.Institution != null && tu.Candidate.Institution.ToLower().Contains(lowerSearchText)) ||
+                    (tu.Candidate.Location != null && tu.Candidate.Location.ToLower().Contains(lowerSearchText)) ||
+                    (tu.Role != null && tu.Role.RoleName != null && tu.Role.RoleName.ToLower().Contains(lowerSearchText))
+                );
+            }
+
+            var candidatesWithDoj = await candidatesQuery
                 .Select(tu => new CandidateDojDto
                 {
                     CandidateId = tu.CandidateId.ToString(),

@@ -28,9 +28,10 @@ namespace HRMS_Infrastructure.Interfaces.OnboardingMangement
         /// </summary>
         /// <param name="companyId">The unique identifier of the company for which candidate DOJ information is to be retrieved.</param>
         /// <param name="query">The pagination parameters that define the page size, number, and sorting options for the result set.</param>
+        /// <param name="searchText">Optional search text to filter candidates by name, employee code, email, designation, or other relevant fields.</param>
         /// <returns>A task that represents the asynchronous operation. The task result contains a paged result of candidate
         /// DOJ data transfer objects.</returns>
-        Task<PagedResult<CandidateDojDto>> GetCandidatesDojAsync(Guid companyId, PaginationQuery query);
+        Task<PagedResult<CandidateDojDto>> GetCandidatesDojAsync(Guid companyId, PaginationQuery query, string? searchText = null);
 
         /// <summary>
         /// Updates the Date of Joining (DOJ) for a list of candidates.
