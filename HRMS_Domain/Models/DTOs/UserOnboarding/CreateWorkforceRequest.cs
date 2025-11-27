@@ -88,6 +88,11 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public string Message { get; set; } = string.Empty;
 
         /// <summary>
+        /// Number of experience records saved as previous employment.
+        /// </summary>
+        public int ExperienceRecordsSaved { get; set; }
+
+        /// <summary>
         /// Created user basic details.
         /// </summary>
         public CreatedUserDetails? UserDetails { get; set; }

@@ -19,13 +19,16 @@ namespace HRMS_Application.Services.OnboardingMangement
     {
         private readonly IOnboardingManagerRepository _onboardingManagerRepository;
         private readonly IUserManagementService _userManagementService;
+        private readonly IPreviousEmploymentService _previousEmploymentService;
 
         public OnboardingManagerService(
             IOnboardingManagerRepository onboardingManagerRepository,
-            IUserManagementService userManagementService)
+            IUserManagementService userManagementService,
+            IPreviousEmploymentService previousEmploymentService)
         {
             _onboardingManagerRepository = onboardingManagerRepository;
             _userManagementService = userManagementService;
+            _previousEmploymentService = previousEmploymentService;
         }
 
         /// <inheritdoc />
@@ -101,15 +104,31 @@ namespace HRMS_Application.Services.OnboardingMangement
                     return null;
                 }
 
+                // Fetch and save candidate experience as previous employment
+                var experiencesSaved = await SaveCandidateExperienceAsPreviousEmploymentAsync(
+                    request.CandidateId, newUserId, createdBy);
+
+                // Mark candidate as onboarded in the repository
+                var markResult = await _onboardingManagerRepository.MarkCandidateAsOnboardedAsync(
+                    request.CandidateId, newUserId, createdBy);
+
+                if (!markResult)
+                {
+                    AppLogger.Warn($"User created but failed to mark candidate as onboarded for CandidateId: {request.CandidateId}, UserId: {newUserId}");
+                    // Note: User was created successfully, but onboarding status update failed
+                    // You might want to implement rollback logic here depending on business requirements
+                }
+
                 // Update the UserInDto with the new UserId for the response
                 candidateDetails.UserId = newUserId;
 
-                AppLogger.Info($"Successfully created workforce for CandidateId: {request.CandidateId}, New UserId: {newUserId}");
+                AppLogger.Info($"Successfully created workforce for CandidateId: {request.CandidateId}, New UserId: {newUserId}, Experience records saved: {experiencesSaved}");
 
                 return new CreateWorkforceResponse
                 {
                     UserId = newUserId,
                     Message = $"Workforce user created successfully with ID: {newUserId}",
+                    ExperienceRecordsSaved = experiencesSaved,
                     UserDetails = new CreatedUserDetails
                     {
                         UserId = newUserId,
@@ -160,6 +179,77 @@ namespace HRMS_Application.Services.OnboardingMangement
 
             if (!string.IsNullOrWhiteSpace(overrides.ReasonToEdit))
                 userDetails.ReasonToEdit = overrides.ReasonToEdit;
+        }
+
+        /// <summary>
+        /// Fetches candidate experience records and saves them as previous employment for the new user.
+        /// </summary>
+        /// <param name="candidateId">The candidate ID to fetch experience for.</param>
+        /// <param name="newUserId">The newly created user ID.</param>
+        /// <param name="createdBy">The user ID who is creating the records.</param>
+        /// <returns>Number of experience records successfully saved.</returns>
+        private async Task<int> SaveCandidateExperienceAsPreviousEmploymentAsync(int candidateId, int newUserId, int createdBy)
+        {
+            try
+            {
+                // Fetch candidate experience records
+                var candidateExperiences = await _onboardingManagerRepository.GetCandidateExperienceAsync(candidateId);
+
+                if (!candidateExperiences.Any())
+                {
+                    AppLogger.Info($"No experience records found for CandidateId: {candidateId}");
+                    return 0;
+                }
+
+                int savedCount = 0;
+
+                // Convert and save each experience record
+                foreach (var experience in candidateExperiences)
+                {
+                    try
+                    {
+                        var previousEmploymentDto = new PreviousEmploymentInDto
+                        {
+                            UserId = newUserId,
+                            CompanyName = experience.CompanyName ?? "Not Specified",
+                            FromDate = experience.StartDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.MinValue,
+                            ToDate = experience.EndDate?.ToDateTime(TimeOnly.MinValue),
+                            RoleId = null, // Will need to be mapped if available
+                            DesignationId = null, // Will need to be mapped if available
+                            Salary = null, // Not available in CandidateExperience
+                            FunctionalArea = experience.Experience, // Using Experience field as functional area
+                            Location = experience.Address,
+                            Others = $"Job Title: {experience.JobTitle ?? "N/A"}" +
+                                   (string.IsNullOrWhiteSpace(experience.ContactInfo) ? "" : $", Contact: {experience.ContactInfo}")
+                        };
+
+                        var result = await _previousEmploymentService.CreatePreviousEmploymentAsync(
+                            previousEmploymentDto, createdBy, CancellationToken.None);
+
+                        if (result)
+                        {
+                            savedCount++;
+                            AppLogger.Info($"Successfully saved experience record for CandidateId: {candidateId}, Company: {experience.CompanyName}");
+                        }
+                        else
+                        {
+                            AppLogger.Warn($"Failed to save experience record for CandidateId: {candidateId}, Company: {experience.CompanyName}");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"Error saving individual experience record for CandidateId: {candidateId}, Company: {experience.CompanyName}. Error: {ex.Message}");
+                    }
+                }
+
+                AppLogger.Info($"Saved {savedCount} out of {candidateExperiences.Count} experience records for CandidateId: {candidateId}");
+                return savedCount;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error saving candidate experience as previous employment for CandidateId: {candidateId}. Error: {ex.Message}");
+                return 0;
+            }
         }
     }
 }

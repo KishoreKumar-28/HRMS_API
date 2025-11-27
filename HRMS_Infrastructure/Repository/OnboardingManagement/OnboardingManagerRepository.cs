@@ -2,6 +2,7 @@
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.OnboardingMangement;
@@ -361,6 +362,26 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
             {
                 AppLogger.Error($"Error marking candidate {candidateId} as onboarded: {ex.Message}");
                 return false;
+            }
+        }
+
+        /// <inheritdoc/>
+        public async Task<List<CandidateExperience>> GetCandidateExperienceAsync(int candidateId)
+        {
+            try
+            {
+                var candidateExperiences = await _context.CandidateExperiences
+                    .Where(ce => ce.CandidateId == candidateId && ce.IsActive)
+                    .OrderBy(ce => ce.StartDate)
+                    .ToListAsync();
+
+                AppLogger.Info($"Retrieved {candidateExperiences.Count} experience records for CandidateId: {candidateId}");
+                return candidateExperiences;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error retrieving candidate experience for CandidateId: {candidateId}. Error: {ex.Message}");
+                return new List<CandidateExperience>();
             }
         }
     }

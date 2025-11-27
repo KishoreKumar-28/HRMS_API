@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Infrastructure.Interfaces.OnboardingMangement
@@ -61,5 +62,12 @@ namespace HRMS_Infrastructure.Interfaces.OnboardingMangement
         /// <param name="createdBy">The user ID who created the workforce entry.</param>
         /// <returns>True if successful, false otherwise.</returns>
         Task<bool> MarkCandidateAsOnboardedAsync(int candidateId, int newUserId, int createdBy);
+
+        /// <summary>
+        /// Retrieves candidate experience records for a specific candidate.
+        /// </summary>
+        /// <param name="candidateId">The candidate ID to fetch experience for.</param>
+        /// <returns>List of candidate experience records.</returns>
+        Task<List<CandidateExperience>> GetCandidateExperienceAsync(int candidateId);
     }
 }
