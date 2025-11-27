@@ -86,7 +86,7 @@ namespace HRMS_Application.Services.Attendance
             IQueryable<AttendanceRegularization> qry = await _repo.QueryAsync(ct);
 
             // Permission scope
-            if (canViewAll)
+            if (canViewAll && !canViewTeam)
             {
                 if (req.DepartmentId.HasValue)
                     qry = qry.Where(r => r.User.DepartmentId == req.DepartmentId);
@@ -769,10 +769,16 @@ namespace HRMS_Application.Services.Attendance
             {
                 var s = req.Search.ToLower();
 
+                //qry = qry.Where(r =>
+                //   (r.User.UserName != null && r.User.UserName.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
+                //   (r.Remarks != null && r.Remarks.Contains(s, StringComparison.OrdinalIgnoreCase))
+                //);
+
                 qry = qry.Where(r =>
-                   (r.User.UserName != null && r.User.UserName.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
-                   (r.Remarks != null && r.Remarks.Contains(s, StringComparison.OrdinalIgnoreCase))
+                (r.User.UserName != null && r.User.UserName.ToLower().Contains(s)) ||
+                (r.Remarks != null && r.Remarks.ToLower().Contains(s))
                 );
+
             }
 
             var total = await qry.CountAsync(ct);
