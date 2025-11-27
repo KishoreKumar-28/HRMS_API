@@ -194,7 +194,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                         // Update related PreofferEmployeeDetails
                         foreach (var ped in tempUser.PreofferEmployeeDetails)
                         {
-                            ped.Doj = request.DateOfJoining.ToDateTime(TimeOnly.MinValue);
+                            ped.Doj = DateTime.SpecifyKind(request.DateOfJoining.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
                             candidateUpdatedCount++;
                         }
                     }
