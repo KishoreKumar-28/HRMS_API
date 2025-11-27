@@ -30,10 +30,12 @@ namespace HRMS_Infrastructure.Repository.Masters
                     GradeName = dto.GradeName.Trim(),
                     Description = dto.Description,
                     CompanyId = dto.CompanyId,
+                    BandId = dto.BandId,
                     IsActive = dto.IsActive,
                     CreatedBy = dto.CreatedBy,
                     CreatedAt = DateTime.UtcNow
                 };
+
                 _context.EmployeeGrades.Add(entity);
                 await _context.SaveChangesAsync();
 
@@ -47,6 +49,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                     EditBy = dto.CreatedBy,
                     EditedAt = DateTime.UtcNow
                 };
+                
                 _context.AuditLogs.Add(auditLog);
                 await _context.SaveChangesAsync();
 
@@ -55,7 +58,8 @@ namespace HRMS_Infrastructure.Repository.Masters
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
-                return await GetEmployeeGradeAsync((int)entity.GradeId);
+                
+                return await GetEmployeeGradeAsync(entity.GradeId);
             }
             catch
             {
@@ -88,12 +92,14 @@ namespace HRMS_Infrastructure.Repository.Masters
                     EditBy = deletedBy,
                     EditedAt = DateTime.UtcNow
                 };
+                
                 _context.AuditLogs.Add(auditLog);
                 await _context.SaveChangesAsync();
                 entity.AuditId = auditLog.AuditId;
                 _context.EmployeeGrades.Update(entity);
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
+                
                 return true;
             }
             catch
@@ -106,6 +112,7 @@ namespace HRMS_Infrastructure.Repository.Masters
         public async Task<IEnumerable<EmployeeGradeDto>> GetAllEmployeeGradesAsync()
         {
             return await _context.EmployeeGrades
+                .Include(global => global.Band)
                 .Select(g => new EmployeeGradeDto
                 {
                     GradeId = g.GradeId,
@@ -113,6 +120,8 @@ namespace HRMS_Infrastructure.Repository.Masters
                     GradeName = g.GradeName,
                     Description = g.Description,
                     CompanyId = g.CompanyId,
+                    BandId = g.BandId,
+                    BandCode = g.Band != null ? g.Band.BandCode : null,
                     IsActive = g.IsActive,
                     CreatedBy = g.CreatedBy,
                     EditedBy = g.EditedBy,
@@ -128,6 +137,7 @@ namespace HRMS_Infrastructure.Repository.Masters
             if (!gradeId.HasValue || gradeId <= 0)
                 throw new ArgumentException("Valid grade ID must be provided.", nameof(gradeId));
             var g = await _context.EmployeeGrades
+                .Include(x => x.Band)
                 .Where(x => x.GradeId == gradeId.Value)
                 .Select(x => new EmployeeGradeDto
                 {
@@ -136,6 +146,8 @@ namespace HRMS_Infrastructure.Repository.Masters
                     GradeName = x.GradeName,
                     Description = x.Description,
                     CompanyId = x.CompanyId,
+                    BandId = x.BandId,
+                    BandCode = x.Band != null ? x.Band.BandCode : null,
                     IsActive = x.IsActive,
                     CreatedBy = x.CreatedBy,
                     EditedBy = x.EditedBy,
@@ -145,6 +157,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 })
                 .FirstOrDefaultAsync();
             if (g == null) throw new KeyNotFoundException($"Employee grade with ID {gradeId} not found.");
+            
             return g;
         }
 
@@ -162,10 +175,11 @@ namespace HRMS_Infrastructure.Repository.Masters
                 entity.GradeCode = dto.GradeCode.Trim();
                 entity.GradeName = dto.GradeName.Trim();
                 entity.Description = dto.Description;
+                entity.BandId = dto.BandId;
                 entity.IsActive = dto.IsActive;
                 entity.EditedBy = dto.EditedBy;
                 entity.UpdatedAt = DateTime.UtcNow;
-                var newValue = JsonSerializer.Serialize(entity);
+                var newValue = JsonSerializer.Serialize(entity, options);
                 var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(EmployeeGrade))?.GetTableName(),
@@ -176,6 +190,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                     EditBy = dto.EditedBy,
                     EditedAt = DateTime.UtcNow
                 };
+                
                 _context.EmployeeGrades.Update(entity);
                 _context.AuditLogs.Add(auditLog);
                 await _context.SaveChangesAsync();
@@ -183,7 +198,8 @@ namespace HRMS_Infrastructure.Repository.Masters
                 _context.EmployeeGrades.Update(entity);
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
-                return await GetEmployeeGradeAsync((int)entity.GradeId);
+                
+                return await GetEmployeeGradeAsync(entity.GradeId);
             }
             catch
             {
@@ -194,8 +210,15 @@ namespace HRMS_Infrastructure.Repository.Masters
 
         public async Task<bool> IsEmployeeGradeInUseAsync(int gradeId, CancellationToken ct = default)
         {
-            // TODO: check if any users are using this grade (adjust as per your schema)
-            return false;
+            // Checks if any active LeavePolicy or WfhPolicy uses this grade
+            var leavePolicyInUse = await _context.LeavePolicies.AnyAsync(
+                lp => lp.GradeId == gradeId && lp.IsActive, ct);
+            if (leavePolicyInUse)
+                return true;
+
+            var wfhPolicyInUse = await _context.WfhPolicies.AnyAsync(
+                wp => wp.GradeId == gradeId && wp.IsActive, ct);
+            return wfhPolicyInUse;
         }
     }
 }

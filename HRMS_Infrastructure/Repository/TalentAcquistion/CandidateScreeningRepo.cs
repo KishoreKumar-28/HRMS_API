@@ -232,7 +232,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             return true;
         }
 
-        
+
         public async Task<CandidateExperience?> GetByExperienceIdAsync(int experienceId, CancellationToken ct = default)
         {
             return await _dbContext.CandidateExperiences
@@ -249,7 +249,6 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .ToListAsync(ct);
         }
 
-       
 
         public async Task AddRangeAsync(IEnumerable<CandidateExperience> entities, CancellationToken ct = default)
         {
@@ -275,5 +274,17 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             await _dbContext.SaveChangesAsync(ct);
             return entity;
         }
+
+        //public async Task<TempUser?> getTempUser(int candidateId)
+        //{
+        //    var user = _dbContext.TempUsers.Where(x => x.CandidateId == candidateId).FirstOrDefault();
+        //    return user;
+        //}
+        public async Task<TempUser?> getTempUser(int candidateId)
+        {
+            return await _dbContext.TempUsers
+                .FirstOrDefaultAsync(x => x.CandidateId == candidateId);
+        }
+       
     }
 }

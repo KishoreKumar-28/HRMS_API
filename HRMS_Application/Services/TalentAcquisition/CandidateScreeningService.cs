@@ -26,6 +26,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using static iTextSharp.text.pdf.events.IndexEvents;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace HRMS_Application.Services.TalentAcquisition
 {
@@ -44,6 +45,7 @@ namespace HRMS_Application.Services.TalentAcquisition
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IConfiguration _configuration;
         private readonly IPreofferApprovalService _preofferApprovalService;
+        
         public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IPreofferApprovalService preofferApprovalService, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender, IEmployeePrefix employeePrefix, INotificationService notificationService, IPreOfferMasterRepo preofferrepo, IMRFRepo mrfrepo, IFileUploadService fileUploadService, IHttpClientFactory httpClientFactory,IConfiguration configuration)
         {
             _candidateRepo = candidateRepo;
@@ -111,6 +113,17 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             foreach (var c in data)
             {
+                Guid companyId = _currentUser.CompanyId();
+
+                string preJoiningDocsStatus = await GetDocumentStatusAsync(companyId, "Pre-offer", c.CandidateId);
+                string postJoiningDocsStatus = await GetDocumentStatusAsync(companyId, "Post-offer", c.CandidateId);
+
+                string preApprovalStatus = await GetPreApprovalStatusAsync(companyId, "Pre-offer", c.CandidateId);
+                string postJoiningApprovalStatus = await GetPreApprovalStatusAsync(companyId, "Post-offer", c.CandidateId);
+
+                string preOfferStatus = preJoiningDocsStatus;           
+                string preOfferUpdateStatus = preApprovalStatus;  
+
                 var candidateDto = new CandidateScreeningDto
                 {
                     CandidateId = c.CandidateId,
@@ -146,8 +159,17 @@ namespace HRMS_Application.Services.TalentAcquisition
                     EditedAt = c.EditedAt,
                     EditedBy = c.EditedBy,
                     EditedByName = c.EditedByNavigation?.UserName,
+                    EducationStartDate = c.EducationStartDate,
+                    EducationEndDate = c.EducationEndDate,
 
-                    // Map Interviews
+                    PreJoiningDocumentsStatus = preJoiningDocsStatus,
+                    PostJoiningDocumentsStatus = postJoiningDocsStatus,
+                    PreApprovalStatus = preApprovalStatus,
+                    PreOfferStatus = preOfferStatus,
+                    PreOfferUpdateStatus = preOfferUpdateStatus,
+                    PostJoiningApprovalStatus = postJoiningApprovalStatus,
+
+                    // Interviews
                     Interviews = c.Interviews?.Select(i => new InterviewDto
                     {
                         InterviewId = i.InterviewId,
@@ -173,7 +195,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                         UpdatedAt = i.UpdatedAt
                     }).ToList() ?? new List<InterviewDto>(),
 
-                    // Map Experiences
+                    // Experiences
                     Experiences = c.CandidateExperiences?
                         .Where(e => e.IsActive)
                         .OrderByDescending(e => e.StartDate)
@@ -194,24 +216,6 @@ namespace HRMS_Application.Services.TalentAcquisition
                             EditedAt = e.EditedAt,
                             IsActive = e.IsActive
                         }).ToList() ?? new List<CandidateExperienceDto>(),
-
-                    PreJoiningDocuments = await _preofferApprovalService.GetPreofferApprovalUserAsync(
-                        c.CandidateId, "PreJoiningDocument", ct),
-
-                    PreApprovalStatus = await _preofferApprovalService.GetPreofferApprovalUserAsync(
-                        c.CandidateId, "PreApprovalStatus", ct),
-
-                    PreOfferStatus = await _preofferApprovalService.GetPreofferApprovalUserAsync(
-                        c.CandidateId, "PreOfferStatus", ct),
-
-                    PostJoiningDocuments = await _preofferApprovalService.GetPreofferApprovalUserAsync(
-                        c.CandidateId, "PostJoiningDocument", ct),
-
-                    PostJoiningApprovalStatus = await _preofferApprovalService.GetPreofferApprovalUserAsync(
-                        c.CandidateId, "PostJoiningApprovalStatus", ct),
-
-                    PreOfferUpdateStatus = await _preofferApprovalService.GetPreofferApprovalUserAsync(
-                        c.CandidateId, "PreOfferUpdateStatus", ct)
                 };
 
                 result.Add(candidateDto);
@@ -225,6 +229,40 @@ namespace HRMS_Application.Services.TalentAcquisition
                 PageSize = pageSize
             };
         }
+
+        private async Task<int?> GetTempUserIdAsync(int candidateId)
+        {
+            var tempUser = await _candidateRepo.getTempUser(candidateId);
+            return tempUser?.TempUserId;
+        }
+
+        private async Task<string> GetDocumentStatusAsync(Guid companyId, string type, int candidateId)
+        {
+            var tempUserId = await GetTempUserIdAsync(candidateId);
+
+            if (tempUserId == null)
+                return StatusConstants.Pending;
+
+            return await _preofferApprovalService.CheckEmployeeDocumentStatus(
+                companyId, tempUserId.Value, type
+            );
+        }
+
+        private async Task<string> GetPreApprovalStatusAsync(Guid companyId, string type, int candidateId)
+        {
+            var tempUserId = await GetTempUserIdAsync(candidateId);
+
+            if (tempUserId == null)
+                return StatusConstants.Pending;
+
+            return await _preofferApprovalService.CheckEmployeePreApprovalDocumentStatus(
+                companyId, tempUserId.Value, type
+            );
+        }
+
+
+
+
         public async Task<CandidateScreeningDto?> GetByIdAsync(int candidateId, CancellationToken ct = default)
         {
             var entity = await _candidateRepo.GetByIdAsync(candidateId, ct);
@@ -1235,30 +1273,47 @@ namespace HRMS_Application.Services.TalentAcquisition
 
 
 
-        public async Task<bool> UpdateAsync(int experienceId, UpdateCandidateExperienceDto dto, int loggedInUserId, CancellationToken ct = default)
+        public async Task<bool> UpdateAsync(
+
+       List<UpdateCandidateExperienceDto> dtoList,
+       int loggedInUserId,
+       CancellationToken ct = default)
         {
-            if (loggedInUserId <= 0)
-                throw new UnauthorizedAccessException("Invalid logged-in user.");
+            bool updated = false;
 
-            var entity = await _candidateRepo.GetByExperienceIdAsync(experienceId, ct);
-            if (entity == null) return false;
+            foreach (var item in dtoList)
+            {
+                // Fetch the specific experience for given candidate
+                var entity = await _candidateRepo
+                    .GetByExperienceIdAsync( item.ExperienceId, ct);
 
-            entity.Experience = dto.Experience ?? entity.Experience;
-            entity.JobTitle = dto.JobTitle ?? entity.JobTitle;
-            entity.CompanyName = dto.CompanyName ?? entity.CompanyName;
-            entity.StartDate = dto.StartDate ?? entity.StartDate;
-            entity.EndDate = dto.EndDate ?? entity.EndDate;
-            entity.Address = dto.Address ?? entity.Address;
-            entity.ContactInfo = dto.ContactInfo ?? entity.ContactInfo;
-            entity.EditedBy = loggedInUserId;
-            entity.EditedAt = DateTime.UtcNow;
-            entity.IsActive = true;
+                if (entity == null)
+                    continue;
 
-            await _candidateRepo.UpdateAsync(entity, ct);
-            await _candidateRepo.SaveChangesAsync(ct);
+                updated = true;
 
-            return true;
+                // Apply updates from DTO
+                entity.Experience = item.Experience ?? entity.Experience;
+                entity.JobTitle = item.JobTitle ?? entity.JobTitle;
+                entity.CompanyName = item.CompanyName ?? entity.CompanyName;
+                entity.StartDate = item.StartDate ?? entity.StartDate;
+                entity.EndDate = item.EndDate ?? entity.EndDate;
+                entity.Address = item.Address ?? entity.Address;
+                entity.ContactInfo = item.ContactInfo ?? entity.ContactInfo;
+
+                entity.EditedBy = loggedInUserId;
+                entity.EditedAt = DateTime.UtcNow;
+
+                await _candidateRepo.UpdateAsync(entity, ct);
+            }
+
+            if (updated)
+                await _candidateRepo.SaveChangesAsync(ct);
+
+            return updated;
         }
+
+
 
         public async Task<bool> DeleteAsync(int experienceId, int userId, CancellationToken ct = default)
         {

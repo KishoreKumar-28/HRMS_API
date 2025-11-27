@@ -81,11 +81,15 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 if (leaveType == null)
                     return false;
 
+                var options = new JsonSerializerOptions
+                {
+                    ReferenceHandler = ReferenceHandler.Preserve
+                };
                 var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeaveType))?.GetTableName(),
                     RecordId = leaveTypeId.ToString(),
-                    OldValue = JsonSerializer.Serialize(leaveType),
+                    OldValue = JsonSerializer.Serialize(leaveType, options),
                     NewValue = null,
                     AuditInfo = $"Deleted Leave Type: {leaveType.LeaveTypeName}",
                     EditBy = deletedBy,
@@ -98,7 +102,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveType.EditedBy = deletedBy;
 
                 // Update Audit Log with new value
-                auditLog.NewValue = JsonSerializer.Serialize(leaveType);
+                auditLog.NewValue = JsonSerializer.Serialize(leaveType, options);
 
                 _context.AuditLogs.Add(auditLog);
                 _context.LeaveTypes.Update(leaveType);

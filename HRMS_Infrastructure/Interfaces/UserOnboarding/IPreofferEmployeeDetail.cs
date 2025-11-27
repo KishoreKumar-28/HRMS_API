@@ -1,4 +1,5 @@
-﻿using System;
+﻿using HRMS_Domain.Models.Entity;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -8,5 +9,9 @@ namespace HRMS_Infrastructure.Interfaces.UserOnboarding
 {
     public interface IPreofferEmployeeDetail
     {
+        Task<long> AddAsync(PreofferEmployeeDetail entity, CancellationToken ct = default);
+        Task<bool> ExistsByTempUserIdAsync(int tempUserId, CancellationToken ct = default);
+        Task<PreofferEmployeeDetail?> GetByTempUserIdAsync(int tempUserId, CancellationToken ct = default);
+        Task UpdateAsync(PreofferEmployeeDetail entity, CancellationToken ct = default);
     }
 }

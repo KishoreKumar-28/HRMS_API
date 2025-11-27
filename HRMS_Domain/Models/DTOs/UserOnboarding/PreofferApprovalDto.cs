@@ -46,12 +46,16 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
 
     public class PreofferApprovalAllUsersDto
     {
+        public int MRFId { get; set; }
         public int UserId { get; set; }
+        public string PositionName { get; set; } = string.Empty;
         public string UserName { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Gender { get; set; } = string.Empty;
         public string EmployeeCode { get; set; } = string.Empty;
-        public int StatusId { get; set; }
+        public string DocStatusName { get; set; } = string.Empty;
         public string StatusName { get; set; } = string.Empty;
-        public DateTime? StatusDate { get; set; }
+      
     }
 
     public class PreofferApprovalUpdateDto

@@ -70,11 +70,13 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// <summary>
         /// Gets or sets the start date for the range filter.
         /// </summary>
+        [DataType(DataType.Date)]
         public DateOnly? FromDate { get; set; } = null;
 
         /// <summary>
         /// Gets or sets the end date of the range, or null if no end date is specified.
         /// </summary>
+        [DataType(DataType.Date)]
         public DateOnly? ToDate { get; set; } = null;
     }
 }

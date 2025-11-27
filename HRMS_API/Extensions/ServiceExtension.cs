@@ -20,6 +20,7 @@ using HRMS_Application.Interfaces.Master;
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.Metadata;
 using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.OnboardingManagement;
 using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Application.Interfaces.QuarterMasterService;
@@ -60,6 +61,7 @@ using HRMS_Application.Services.Masters;
 using HRMS_Application.Services.Metadata;
 using HRMS_Application.Services.MRF;
 using HRMS_Application.Services.Notifications;
+using HRMS_Application.Services.OnboardingMangement;
 using HRMS_Application.Services.Permissions;
 using HRMS_Application.Services.QuarterlyGoalsReview;
 using HRMS_Application.Services.QuarterMasterService;
@@ -105,6 +107,7 @@ using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using HRMS_Infrastructure.Interfaces.Master;
 using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.Notifications;
+using HRMS_Infrastructure.Interfaces.OnboardingMangement;
 using HRMS_Infrastructure.Interfaces.Permissions;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
 using HRMS_Infrastructure.Interfaces.QuarterMasterRepository;
@@ -148,6 +151,7 @@ using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.MRF;
 using HRMS_Infrastructure.Repository.Notifications;
+using HRMS_Infrastructure.Repository.OnboardingManagement;
 using HRMS_Infrastructure.Repository.Permissions;
 using HRMS_Infrastructure.Repository.Preoffer;
 using HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository;
@@ -451,9 +455,14 @@ namespace HRMS_API.Extensions
             services.AddScoped<ITemplateTypeRepository, TemplateTypeRepository>();
             services.AddScoped<ITemplateRepository, TemplateRepository>();
             services.AddScoped<ITemplateService, TemplateService>();
-
             services.AddScoped<IPreofferEmployeeDetail, PreofferEmployeeDetailRepo>();
             services.AddScoped<IPreofferEmployeeDetailService, PreofferEmployeeDetailService>();
+            services.AddScoped<IOnboardingManagerService, OnboardingManagerService>();
+            services.AddScoped<IOnboardingManagerRepository, OnboardingManagerRepository>();
+
+            services.AddScoped<IEmployeeBandRepository, EmployeeBandRepository>();
+            services.AddScoped<IEmployeeBandService, EmployeeBandService>();
+
             return services;
         }
 

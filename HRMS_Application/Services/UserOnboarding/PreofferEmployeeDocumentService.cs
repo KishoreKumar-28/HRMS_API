@@ -426,8 +426,10 @@ namespace HRMS_Application.Services.UserOnboarding
                             FilePath = "",
                             FileName =  string.Empty,
                             DocStatusId = null,
-                            DocStatusName = ""
-                            
+                            DocStatusName = "",
+                            StatusId = null,
+                            StatusName = ""
+
                         };
 
                         masterDto.DocumentTypes.Add(mapped);
@@ -458,7 +460,9 @@ namespace HRMS_Application.Services.UserOnboarding
                             EditedAt = emp.EditedAt,
                             IsActive = emp.IsActive,
                             ReasonId = emp.ReasonId,
-                            Reason = emp.Reason
+                            Reason = emp.Reason,
+                            StatusId = emp.StatusId,
+                            StatusName=emp.StatusName
                         };
 
                         masterDto.DocumentTypes.Add(mapped);
@@ -501,7 +505,9 @@ namespace HRMS_Application.Services.UserOnboarding
                 IsActive = x.IsActive,
                 ReasonId = x.ReasonId,
                 DocumentTypeName = x.PreofferCompanyDoc?.DocumentType?.DocumentTypeName,
-                Reason = x.Reason?.AuditInfo
+                Reason = x.Reason?.AuditInfo,
+                StatusId=x.PreofferApprovals.Where(pa=>pa.PreofferEmpDocId==x.PreofferEmpDocId && pa.IsActive==true).OrderByDescending(pa=>pa.StatusDate).FirstOrDefault().StatusId,
+                StatusName=x.PreofferApprovals.Where(pa=>pa.PreofferEmpDocId==x.PreofferEmpDocId && pa.IsActive == true).OrderByDescending(pa=>pa.StatusDate).FirstOrDefault().Status?.StatusAction
             }).ToList();
         }
 
