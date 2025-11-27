@@ -3,6 +3,7 @@ using HRMS_Domain.Models.DTOs.WFHManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.WFHManagement;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -78,11 +79,16 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 if (wfhPolicy == null)
                     return false;
 
+                var options = new JsonSerializerOptions
+                {
+                    ReferenceHandler = ReferenceHandler.Preserve
+                };
+                
                 var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(WfhPolicy))?.GetTableName(),
                     RecordId = wfhPolicyId.ToString(),
-                    OldValue = JsonSerializer.Serialize(wfhPolicy),
+                    OldValue = JsonSerializer.Serialize(wfhPolicy, options),
                     NewValue = null,
                     AuditInfo = $"Deleted WFH Policy: {wfhPolicy.WfhPolicyId}",
                     EditBy = deletedBy,
@@ -94,7 +100,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 wfhPolicy.UpdatedAt = DateTime.UtcNow;
                 wfhPolicy.EditedBy = deletedBy;
 
-                auditLog.NewValue = JsonSerializer.Serialize(wfhPolicy);
+                auditLog.NewValue = JsonSerializer.Serialize(wfhPolicy, options);
 
                 _context.AuditLogs.Add(auditLog);
                 _context.WfhPolicies.Update(wfhPolicy);
