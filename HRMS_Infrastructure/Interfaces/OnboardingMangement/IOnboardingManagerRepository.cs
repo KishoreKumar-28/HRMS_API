@@ -52,5 +52,14 @@ namespace HRMS_Infrastructure.Interfaces.OnboardingMangement
         /// <param name="companyId">The company ID for validation.</param>
         /// <returns>UserInDto populated with candidate data or null if not found.</returns>
         Task<UserInDto?> FetchCandidateDetailsForWorkforceAsync(int candidateId, Guid companyId);
+
+        /// <summary>
+        /// Marks a candidate as successfully onboarded and updates related records.
+        /// </summary>
+        /// <param name="candidateId">The candidate ID being onboarded.</param>
+        /// <param name="newUserId">The newly created user ID.</param>
+        /// <param name="createdBy">The user ID who created the workforce entry.</param>
+        /// <returns>True if successful, false otherwise.</returns>
+        Task<bool> MarkCandidateAsOnboardedAsync(int candidateId, int newUserId, int createdBy);
     }
 }

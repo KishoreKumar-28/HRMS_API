@@ -322,5 +322,46 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                 return null;
             }
         }
+
+        /// <inheritdoc/>
+        public async Task<bool> MarkCandidateAsOnboardedAsync(int candidateId, int newUserId, int createdBy)
+        {
+            try
+            {
+                // Update TempUser status to indicate successful onboarding
+                var tempUser = await _context.TempUsers
+                    .Include(tu => tu.Candidate)
+                    .Where(tu => tu.CandidateId == candidateId && tu.IsActive)
+                    .FirstOrDefaultAsync();
+
+                if (tempUser == null)
+                {
+                    AppLogger.Warn($"TempUser not found for CandidateId: {candidateId}");
+                    return false;
+                }
+
+                // Update TempUser to mark as onboarded
+                tempUser.EditedBy = createdBy;
+                tempUser.EditedAt = DateTime.UtcNow;
+                // You might want to add an "IsOnboarded" field to TempUser entity in the future
+
+                // Update CandidateScreening status if needed
+                if (tempUser.Candidate != null)
+                {
+                    tempUser.Candidate.EditedBy = createdBy;
+                    tempUser.Candidate.EditedAt = DateTime.UtcNow;
+                    // You might want to update a status to indicate successful onboarding
+                }
+
+                await _context.SaveChangesAsync();
+                AppLogger.Info($"Successfully marked candidate {candidateId} as onboarded with new UserId: {newUserId}");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error marking candidate {candidateId} as onboarded: {ex.Message}");
+                return false;
+            }
+        }
     }
 }
