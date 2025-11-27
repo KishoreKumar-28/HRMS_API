@@ -7,6 +7,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Infrastructure.Repository.OnboardingManagement
 {
+    /// <summary>
+    /// Provides data access and management operations for onboarding candidates, including retrieval and update
+    /// functionalities, within the HRMS system.
+    /// </summary>
+    /// <remarks>This repository implements onboarding-related methods for candidates, such as fetching paged
+    /// candidate lists for onboarding and updating their date of joining. It is intended to be used by services or
+    /// controllers that require onboarding data operations. All methods are asynchronous and interact with the
+    /// underlying HRMS database context.</remarks>
     public class OnboardingManagerRepository : IOnboardingManagerRepository
     {
         private readonly HRMSDbContext _context;
@@ -16,6 +24,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
             _context = context;
         }
 
+        /// <inheritdoc/>
         public async Task<PagedResult<CandidateMrfDto>> GetAllCandidatesForOnboardingAsync(Guid companyId, PaginationQuery query)
         {
             var approvedPreofferApprovals = await _context.PreofferApprovals
@@ -66,6 +75,28 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                 PageNo = query.PageNumber,
                 PageSize = query.PageSize
             };
+        }
+
+        /// <inheritdoc/>
+        public async Task<bool> UpdateCandidatesDojAsync(UpdateCandidateDojRequest request)
+        {
+            if (request == null || request.CandidateIds == null || request.CandidateIds.Count == 0)
+                return false;
+
+            var candidates = await _context.CandidateScreenings
+                .Where(cs => request.CandidateIds.Contains(cs.CandidateId))
+                .ToListAsync();
+
+            if (candidates.Count == 0)
+                return false;
+
+            foreach (var candidate in candidates)
+            {
+                candidate.DateOfJoining = request.DateOfJoining;
+            }
+
+            await _context.SaveChangesAsync();
+            return true;
         }
     }
 }
