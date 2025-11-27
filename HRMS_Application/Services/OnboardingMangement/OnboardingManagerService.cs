@@ -39,5 +39,12 @@ namespace HRMS_Application.Services.OnboardingMangement
         {
             return await _onboardingManagerRepository.UpdateCandidatesDojAsync(request);
         }
+
+
+        /// <inheritdoc />
+        public async Task<bool> UpdateCandidateDojAsync(UpdateSingleCandidateDojRequest request)
+        {
+            return await _onboardingManagerRepository.UpdateCandidateDojAsync(request);
+        }
     }
 }

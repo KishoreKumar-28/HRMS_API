@@ -37,5 +37,12 @@ namespace HRMS_Application.Interfaces.OnboardingManagement
         /// <param name="request">The request containing candidate IDs and the new DOJ.</param>
         /// <returns>True if update is successful, otherwise false.</returns>
         Task<bool> UpdateCandidatesDojAsync(UpdateCandidateDojRequest request);
+
+        /// <summary>
+        /// Updates the Date of Joining (DOJ) for a single candidate.
+        /// </summary>
+        /// <param name="request">The request containing candidate ID and the new DOJ.</param>
+        /// <returns>True if update is successful, otherwise false.</returns>
+        Task<bool> UpdateCandidateDojAsync(UpdateSingleCandidateDojRequest request);
     }
 }

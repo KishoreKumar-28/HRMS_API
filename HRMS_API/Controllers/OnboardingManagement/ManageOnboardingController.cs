@@ -100,10 +100,40 @@ namespace HRMS_API.Controllers.OnboardingManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateCandidatesDoj([FromBody] UpdateCandidateDojRequest request)
         {
+            if (request == null || request.CandidateIds == null || request.CandidateIds.Count == 0)
+            {
+                return BadRequest("Invalid request. Candidate IDs are required.");
+            }
+
             var result = await _onboardingManagerService.UpdateCandidatesDojAsync(request);
             if (!result)
-                return BadRequest("Candidate details were not updated.");
-            return Ok(true);
+                return BadRequest("Candidate details were not updated. Please check the logs for more information.");
+            return Ok(new { message = "Candidate Date of Joining Updated Successfully" });
+        }
+
+        /// <summary>
+        /// Updates the Date of Joining (DOJ) for a single candidate.
+        /// </summary>
+        /// <param name="request">The request containing candidate ID and the new DOJ.</param>
+        /// <returns>HTTP 200 if update is successful, 400 for invalid input, 500 for server error.</returns>
+        /// <response code="200">DOJ updated successfully</response>
+        /// <response code="400">Invalid request</response>
+        /// <response code="500">Internal server error</response>
+        [HttpPost("update-candidate-doj")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> UpdateCandidateDoj([FromBody] UpdateSingleCandidateDojRequest request)
+        {
+            if (request == null || request.CandidateId <= 0)
+            {
+                return BadRequest("Invalid request. Valid candidate ID is required.");
+            }
+
+            var result = await _onboardingManagerService.UpdateCandidateDojAsync(request);
+            if (!result)
+                return BadRequest("Candidate details were not updated. Please check the logs for more information.");
+            return Ok(new { message = "Candidate Date of Joining Updated Successfully" });
         }
     }
 }

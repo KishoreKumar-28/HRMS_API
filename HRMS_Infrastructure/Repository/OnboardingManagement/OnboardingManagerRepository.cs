@@ -119,47 +119,109 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                 return false;
             }
 
-            var candidateId = request.CandidateId;
-            var candidate = await _context.CandidateScreenings
-                .Include(cs => cs.TempUsers)
-                .FirstOrDefaultAsync(cs => cs.CandidateId == candidateId);
-
-            if (candidate == null)
+            if (request.CandidateIds == null || request.CandidateIds.Count == 0)
             {
-                AppLogger.Warn($"Candidate not found for CandidateId: {candidateId}");
+                AppLogger.Warn("UpdateCandidatesDojAsync: No candidate IDs provided");
                 return false;
             }
 
-            int updatedCount = 0;
-            if (candidate.IsOfferReleased ?? false)
-            {
-                throw new InvalidOperationException($"Offer already released for CandidateId: {candidateId}. Cannot update DOJ.");
-            }
+            int totalUpdatedCount = 0;
+            var failedUpdates = new List<long>();
 
-            foreach (var tempUser in candidate.TempUsers)
+            foreach (var candidateId in request.CandidateIds)
             {
-                // Update TempUser.JoiningDate (DateOnly to DateOnly)
-                tempUser.JoiningDate = request.DateOfJoining;
-
-                var preofferDetails = await _context.PreofferEmployeeDetails
-                    .Where(ped => ped.TempUserId == tempUser.TempUserId)
-                    .ToListAsync();
-                foreach (var ped in preofferDetails)
+                try
                 {
-                    ped.Doj = request.DateOfJoining.ToDateTime(TimeOnly.MinValue);
-                    updatedCount++;
+                    // Find TempUsers for this candidate (consistent with GetCandidatesDojAsync)
+                    var tempUsers = await _context.TempUsers
+                        .Include(tu => tu.Candidate)
+                        .Include(tu => tu.PreofferEmployeeDetails)
+                        .Where(tu => tu.CandidateId == candidateId && tu.IsActive)
+                        .ToListAsync();
+
+                    if (!tempUsers.Any())
+                    {
+                        AppLogger.Warn($"No active temp users found for CandidateId: {candidateId}");
+                        failedUpdates.Add(candidateId);
+                        continue;
+                    }
+
+                    int candidateUpdatedCount = 0;
+                    foreach (var tempUser in tempUsers)
+                    {
+                        // Check if offer is already released - prevent updates for released offers
+                        if (tempUser.Candidate?.IsOfferReleased == true)
+                        {
+                            AppLogger.Warn($"Offer already released for CandidateId: {candidateId}. Skipping update.");
+                            failedUpdates.Add(candidateId);
+                            continue;
+                        }
+
+                        // Update TempUser.JoiningDate (DateOnly to DateOnly)
+                        tempUser.JoiningDate = request.DateOfJoining;
+
+                        // Update related PreofferEmployeeDetails
+                        foreach (var ped in tempUser.PreofferEmployeeDetails)
+                        {
+                            ped.Doj = request.DateOfJoining.ToDateTime(TimeOnly.MinValue);
+                            candidateUpdatedCount++;
+                        }
+                    }
+
+                    totalUpdatedCount += candidateUpdatedCount;
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"Error updating DOJ for CandidateId: {candidateId}. Error: {ex.Message}");
+                    failedUpdates.Add(candidateId);
                 }
             }
 
-            if (updatedCount == 0)
+            if (totalUpdatedCount == 0)
             {
-                AppLogger.Warn($"No records were updated for CandidateId: {candidateId}. Check if offer is released and preoffer details exist.");
+                AppLogger.Warn($"No records were updated. Failed candidates: [{string.Join(", ", failedUpdates)}]");
                 return false;
             }
 
-            await _context.SaveChangesAsync();
-            AppLogger.Info($"Successfully updated DOJ for CandidateId: {candidateId}.");
-            return true;
+            try
+            {
+                await _context.SaveChangesAsync();
+                
+                if (failedUpdates.Any())
+                {
+                    AppLogger.Warn($"Updated DOJ for {totalUpdatedCount} records. Failed candidates: [{string.Join(", ", failedUpdates)}]");
+                }
+                else
+                {
+                    AppLogger.Info($"Successfully updated DOJ for all {request.CandidateIds.Count} candidates. Total records updated: {totalUpdatedCount}");
+                }
+                
+                return true;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error saving changes for DOJ update: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <inheritdoc/>
+        public async Task<bool> UpdateCandidateDojAsync(UpdateSingleCandidateDojRequest request)
+        {
+            if (request == null)
+            {
+                AppLogger.Warn("UpdateCandidateDojAsync: Request is null");
+                return false;
+            }
+
+            // Convert single candidate request to multiple candidates request
+            var multiRequest = new UpdateCandidateDojRequest
+            {
+                CandidateIds = new List<long> { request.CandidateId },
+                DateOfJoining = request.DateOfJoining
+            };
+
+            return await UpdateCandidatesDojAsync(multiRequest);
         }
     }
 }
