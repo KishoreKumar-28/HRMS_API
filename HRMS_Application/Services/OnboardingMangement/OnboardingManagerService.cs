@@ -108,17 +108,6 @@ namespace HRMS_Application.Services.OnboardingMangement
                 var experiencesSaved = await SaveCandidateExperienceAsPreviousEmploymentAsync(
                     request.CandidateId, newUserId, createdBy);
 
-                // Mark candidate as onboarded in the repository
-                var markResult = await _onboardingManagerRepository.MarkCandidateAsOnboardedAsync(
-                    request.CandidateId, newUserId, createdBy);
-
-                if (!markResult)
-                {
-                    AppLogger.Warn($"User created but failed to mark candidate as onboarded for CandidateId: {request.CandidateId}, UserId: {newUserId}");
-                    // Note: User was created successfully, but onboarding status update failed
-                    // You might want to implement rollback logic here depending on business requirements
-                }
-
                 // Update the UserInDto with the new UserId for the response
                 candidateDetails.UserId = newUserId;
 
