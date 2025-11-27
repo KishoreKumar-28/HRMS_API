@@ -55,11 +55,39 @@ namespace HRMS_API.Controllers.OnboardingManagement
         public async Task<IActionResult> GetOnboardingUsersAsync([FromQuery] PaginationQuery paginationQuery)
         {
             var userId = _currentUserAccessor.UserIdInt();
-
             var companyId = _currentUserAccessor.CompanyId();
-
             var result = await _onboardingManagerService.GetOnboardingUsers(companyId, paginationQuery);
             return Ok(result);
+        }
+
+        /// <summary>
+        /// Updates the Date of Joining (DOJ) for a list of selected candidates.
+        /// </summary>
+        /// <param name="request">The request containing candidate IDs and the new DOJ.</param>
+        /// <returns>HTTP 200 if update is successful, 400 for invalid input, 500 for server error.</returns>
+        /// <response code="200">DOJ updated successfully</response>
+        /// <response code="400">Invalid request</response>
+        /// <response code="500">Internal server error</response>
+        [HttpPost("update-candidates-doj")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> UpdateCandidatesDoj([FromBody] UpdateCandidateDojRequest request)
+        {
+            if (request == null || request.CandidateIds == null || request.CandidateIds.Count == 0)
+                return BadRequest("CandidateIds and DateOfJoining are required.");
+            try
+            {
+                var result = await _onboardingManagerService.UpdateCandidatesDojAsync(request);
+                if (!result)
+                    return BadRequest("No candidates were updated. Please check the candidate IDs.");
+                return Ok(true);
+            }
+            catch (Exception ex)
+            {
+                // Optionally log the exception
+                return StatusCode(500, $"An error occurred: {ex.Message}");
+            }
         }
     }
 }
