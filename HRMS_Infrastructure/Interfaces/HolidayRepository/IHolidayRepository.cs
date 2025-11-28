@@ -18,5 +18,7 @@ namespace HRMS_Infrastructure.Interfaces.HolidayRepository
     string? toDate = null,
     CancellationToken ct = default);
         Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default);
+        Task<bool> ExistsByDateAsync(Guid companyId, short branchId, DateOnly date, short? excludeHolidayId = null, CancellationToken ct = default);
+        Task<bool> ExistsByNameYearAsync(Guid companyId, short branchId, string name, int year, short? excludeHolidayId = null, CancellationToken ct = default);
     }
 }
