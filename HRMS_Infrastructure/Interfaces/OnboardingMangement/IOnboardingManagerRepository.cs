@@ -1,4 +1,6 @@
-﻿using HRMS_Domain.Models.DTOs.UserOnboarding;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.DTOs.UserOnboarding;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Infrastructure.Interfaces.OnboardingMangement
@@ -26,9 +28,10 @@ namespace HRMS_Infrastructure.Interfaces.OnboardingMangement
         /// </summary>
         /// <param name="companyId">The unique identifier of the company for which candidate DOJ information is to be retrieved.</param>
         /// <param name="query">The pagination parameters that define the page size, number, and sorting options for the result set.</param>
+        /// <param name="searchText">Optional search text to filter candidates by name, employee code, email, designation, or other relevant fields.</param>
         /// <returns>A task that represents the asynchronous operation. The task result contains a paged result of candidate
         /// DOJ data transfer objects.</returns>
-        Task<PagedResult<CandidateDojDto>> GetCandidatesDojAsync(Guid companyId, PaginationQuery query);
+        Task<PagedResult<CandidateDojDto>> GetCandidatesDojAsync(Guid companyId, PaginationQuery query, string? searchText = null);
 
         /// <summary>
         /// Updates the Date of Joining (DOJ) for a list of candidates.
@@ -43,5 +46,29 @@ namespace HRMS_Infrastructure.Interfaces.OnboardingMangement
         /// <param name="request">The request containing candidate ID and the new DOJ.</param>
         /// <returns>True if update is successful, otherwise false.</returns>
         Task<bool> UpdateCandidateDojAsync(UpdateSingleCandidateDojRequest request);
+
+        /// <summary>
+        /// Fetches candidate details required for workforce creation.
+        /// </summary>
+        /// <param name="candidateId">The candidate ID to fetch details for.</param>
+        /// <param name="companyId">The company ID for validation.</param>
+        /// <returns>UserInDto populated with candidate data or null if not found.</returns>
+        Task<UserInDto?> FetchCandidateDetailsForWorkforceAsync(int candidateId, Guid companyId);
+
+        /// <summary>
+        /// Marks a candidate as successfully onboarded and updates related records.
+        /// </summary>
+        /// <param name="candidateId">The candidate ID being onboarded.</param>
+        /// <param name="newUserId">The newly created user ID.</param>
+        /// <param name="createdBy">The user ID who created the workforce entry.</param>
+        /// <returns>True if successful, false otherwise.</returns>
+        Task<bool> MarkCandidateAsOnboardedAsync(int candidateId, int newUserId, int createdBy);
+
+        /// <summary>
+        /// Retrieves candidate experience records for a specific candidate.
+        /// </summary>
+        /// <param name="candidateId">The candidate ID to fetch experience for.</param>
+        /// <returns>List of candidate experience records.</returns>
+        Task<List<CandidateExperience>> GetCandidateExperienceAsync(int candidateId);
     }
 }
