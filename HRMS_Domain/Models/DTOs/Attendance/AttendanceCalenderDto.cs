@@ -121,6 +121,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public string DepartmentName { get; set; } = string.Empty;
         public string DesignationName { get; set; } = string.Empty;
         public string DivisionName { get; set; } = string.Empty;
+        public string Shift {  get; set; } = string.Empty;
     }
     public record LateEarlyReportDto(
         int UserId,
@@ -139,7 +140,8 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         string? RegularizationReason,
         string DepartmentName,
         string DesignationName,
-        string DivisionName
+        string DivisionName,
+        string Shift
     );
     public class EmployeeAttendanceGroupDto
     {
