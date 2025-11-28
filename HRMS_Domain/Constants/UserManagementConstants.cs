@@ -40,6 +40,7 @@ namespace HRMS_Domain.Constants
         public const string PendingHR = "Pending HR";
         public const string PendingFinance = "Pending Finance";
         public const string Provided = "Provided";
+        public const string Released = "Released";
     }
 
     public static class UserOnboardingConstants

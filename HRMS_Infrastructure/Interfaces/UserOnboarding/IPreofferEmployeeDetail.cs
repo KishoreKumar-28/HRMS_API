@@ -11,7 +11,9 @@ namespace HRMS_Infrastructure.Interfaces.UserOnboarding
     {
         Task<long> AddAsync(PreofferEmployeeDetail entity, CancellationToken ct = default);
         Task<bool> ExistsByTempUserIdAsync(int tempUserId, CancellationToken ct = default);
+        Task<PersonalDatum?> GetByIdAsync(int userId, CancellationToken ct);
         Task<PreofferEmployeeDetail?> GetByTempUserIdAsync(int tempUserId, CancellationToken ct = default);
+        Task<TempUser?> GetTempUserByIdAsync(int userId, CancellationToken ct);
         Task UpdateAsync(PreofferEmployeeDetail entity, CancellationToken ct = default);
     }
 }
