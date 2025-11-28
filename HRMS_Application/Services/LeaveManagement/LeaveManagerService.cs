@@ -81,6 +81,15 @@ namespace HRMS_Application.Services.LeaveManagement
                 var employee = await _userManagementService.GetUserListAsync(userId: creditLeaveRequest.EmpId);
                 var employeeDetails = employee.FirstOrDefault() ?? throw new Exception("Employee not found");
 
+
+                // Validation: LoggedIn User's CompanyId and BranchId and Employee's CompanyId and BranchId should match
+                var loggedInUserCompanyId = _user.CompanyId();
+                var loggedInUserBranchId = _user.BranchId();
+                if (employeeDetails.CompanyId != loggedInUserCompanyId || employeeDetails.BranchId != loggedInUserBranchId)
+                {
+                    throw new ArgumentException("You cannot credit leave for employees belonging to another company or branch.");
+                }
+
                 // Get Employee Marital Status from MaritalDataService
                 var maritalStatus = await _maritalDataService.GetMaritalDataListAsync(userId: employeeDetails.UserId);
                 var maritalData = maritalStatus?.FirstOrDefault() ?? new();
@@ -95,6 +104,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     throw new Exception("Employee type not found or not assigned");
                 }
+
 
                 // Fetch leave policies including grade filter
                 var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employeeDetails.CompanyId,
