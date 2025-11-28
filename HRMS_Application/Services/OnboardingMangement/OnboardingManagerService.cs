@@ -1,24 +1,244 @@
 ﻿using HRMS_Application.Interfaces.OnboardingManagement;
+using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.OnboardingMangement;
 
 namespace HRMS_Application.Services.OnboardingMangement
 {
+    /// <summary>
+    /// Provides onboarding management operations for candidates, including retrieving onboarding users and updating
+    /// their date of joining information.
+    /// </summary>
+    /// <remarks>This service acts as an application layer for onboarding-related functionality, delegating
+    /// data access to an underlying repository. It is typically used by higher-level components to manage candidate
+    /// onboarding workflows within a company.</remarks>
     public class OnboardingManagerService : IOnboardingManagerService
     {
         private readonly IOnboardingManagerRepository _onboardingManagerRepository;
-        
-        public OnboardingManagerService(IOnboardingManagerRepository onboardingManagerRepository)
+        private readonly IUserManagementService _userManagementService;
+        private readonly IPreviousEmploymentService _previousEmploymentService;
+
+        public OnboardingManagerService(
+            IOnboardingManagerRepository onboardingManagerRepository,
+            IUserManagementService userManagementService,
+            IPreviousEmploymentService previousEmploymentService)
         {
             _onboardingManagerRepository = onboardingManagerRepository;
+            _userManagementService = userManagementService;
+            _previousEmploymentService = previousEmploymentService;
         }
 
+        /// <inheritdoc />
         public async Task<PagedResult<CandidateMrfDto>> GetOnboardingUsers(Guid companyId, PaginationQuery query)
         {
             var candidatesToOnboard = await _onboardingManagerRepository.GetAllCandidatesForOnboardingAsync(companyId, query);
-
             return candidatesToOnboard;
+        }
+
+        /// <inheritdoc />
+        public async Task<PagedResult<CandidateDojDto>> GetCandidatesDoj(Guid companyId, PaginationQuery query, string? searchText = null)
+        {
+            return await _onboardingManagerRepository.GetCandidatesDojAsync(companyId, query, searchText);
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> UpdateCandidatesDojAsync(UpdateCandidateDojRequest request)
+        {
+            return await _onboardingManagerRepository.UpdateCandidatesDojAsync(request);
+        }
+
+
+        /// <inheritdoc />
+        public async Task<bool> UpdateCandidateDojAsync(UpdateSingleCandidateDojRequest request)
+        {
+            return await _onboardingManagerRepository.UpdateCandidateDojAsync(request);
+        }
+
+        /// <inheritdoc />
+        public async Task<UserInDto?> FetchCandidateDetailsForWorkforceAsync(int candidateId, Guid companyId)
+        {
+            return await _onboardingManagerRepository.FetchCandidateDetailsForWorkforceAsync(candidateId, companyId);
+        }
+
+        /// <inheritdoc />
+        public async Task<CreateWorkforceResponse?> CreateWorkforceFromCandidateAsync(CreateWorkforceFromCandidateRequest request, int createdBy)
+        {
+            try
+            {
+                // First, get the company ID of the user creating the workforce
+                var creatorUser = await _userManagementService.GetUserByIdAsync(createdBy, ct: CancellationToken.None);
+                if (creatorUser == null)
+                {
+                    AppLogger.Warn($"Creator user not found: {createdBy}");
+                    return null;
+                }
+
+                // Fetch candidate details for workforce creation
+                var candidateDetails = await _onboardingManagerRepository.FetchCandidateDetailsForWorkforceAsync(
+                    request.CandidateId, creatorUser.CompanyId);
+
+                if (candidateDetails == null)
+                {
+                    AppLogger.Warn($"Candidate details not found for CandidateId: {request.CandidateId}");
+                    return null;
+                }
+
+                // Apply any overrides provided in the request
+                if (request.Overrides != null)
+                {
+                    ApplyWorkforceOverrides(candidateDetails, request.Overrides);
+                }
+
+                // Ensure the created by user is set for audit purposes
+                candidateDetails.ReasonToEdit = request.Overrides?.ReasonToEdit ?? "Workforce created from candidate onboarding";
+
+                // Create the user using UserManagementService
+                var newUserId = await _userManagementService.CreateUserAsync(candidateDetails);
+
+                if (newUserId <= 0)
+                {
+                    AppLogger.Error($"Failed to create user for CandidateId: {request.CandidateId}");
+                    return null;
+                }
+
+                // Fetch and save candidate experience as previous employment
+                var experiencesSaved = await SaveCandidateExperienceAsPreviousEmploymentAsync(
+                    request.CandidateId, newUserId, createdBy);
+
+                // Update the UserInDto with the new UserId for the response
+                candidateDetails.UserId = newUserId;
+
+                AppLogger.Info($"Successfully created workforce for CandidateId: {request.CandidateId}, New UserId: {newUserId}, Experience records saved: {experiencesSaved}");
+
+                return new CreateWorkforceResponse
+                {
+                    UserId = newUserId,
+                    Message = $"Workforce user created successfully with ID: {newUserId}",
+                    ExperienceRecordsSaved = experiencesSaved,
+                    UserDetails = new CreatedUserDetails
+                    {
+                        UserId = newUserId,
+                        UserName = candidateDetails.UserName,
+                        Email = candidateDetails.Email,
+                        CompanyId = candidateDetails.CompanyId,
+                        JoiningDate = candidateDetails.JoiningDate
+                    }
+                };
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error creating workforce for CandidateId: {request.CandidateId}. Error: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Applies workforce overrides to the candidate details.
+        /// </summary>
+        /// <param name="userDetails">The candidate details to modify.</param>
+        /// <param name="overrides">The overrides to apply.</param>
+        private static void ApplyWorkforceOverrides(UserInDto userDetails, WorkforceOverrides overrides)
+        {
+            if (!string.IsNullOrWhiteSpace(overrides.UserName))
+                userDetails.UserName = overrides.UserName;
+
+            if (!string.IsNullOrWhiteSpace(overrides.Email))
+                userDetails.Email = overrides.Email;
+
+            if (overrides.ReportingTo.HasValue)
+                userDetails.ReportingTo = overrides.ReportingTo.Value;
+
+            if (overrides.ShiftId.HasValue)
+                userDetails.ShiftId = overrides.ShiftId.Value;
+
+            if (overrides.TeamId.HasValue)
+                userDetails.TeamId = overrides.TeamId.Value;
+
+            if (overrides.BranchId.HasValue)
+                userDetails.BranchId = overrides.BranchId.Value;
+
+            if (overrides.DepartmentId.HasValue)
+                userDetails.DepartmentId = overrides.DepartmentId.Value;
+
+            if (overrides.RoleId.HasValue)
+                userDetails.RoleId = overrides.RoleId.Value;
+
+            if (!string.IsNullOrWhiteSpace(overrides.ReasonToEdit))
+                userDetails.ReasonToEdit = overrides.ReasonToEdit;
+        }
+
+        /// <summary>
+        /// Fetches candidate experience records and saves them as previous employment for the new user.
+        /// </summary>
+        /// <param name="candidateId">The candidate ID to fetch experience for.</param>
+        /// <param name="newUserId">The newly created user ID.</param>
+        /// <param name="createdBy">The user ID who is creating the records.</param>
+        /// <returns>Number of experience records successfully saved.</returns>
+        private async Task<int> SaveCandidateExperienceAsPreviousEmploymentAsync(int candidateId, int newUserId, int createdBy)
+        {
+            try
+            {
+                // Fetch candidate experience records
+                var candidateExperiences = await _onboardingManagerRepository.GetCandidateExperienceAsync(candidateId);
+
+                if (!candidateExperiences.Any())
+                {
+                    AppLogger.Info($"No experience records found for CandidateId: {candidateId}");
+                    return 0;
+                }
+
+                int savedCount = 0;
+
+                // Convert and save each experience record
+                foreach (var experience in candidateExperiences)
+                {
+                    try
+                    {
+                        var previousEmploymentDto = new PreviousEmploymentInDto
+                        {
+                            UserId = newUserId,
+                            CompanyName = experience.CompanyName ?? "Not Specified",
+                            FromDate = experience.StartDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.MinValue,
+                            ToDate = experience.EndDate?.ToDateTime(TimeOnly.MinValue),
+                            RoleId = null, 
+                            DesignationId = null,
+                            Salary = null, // Not available in CandidateExperience
+                            FunctionalArea = experience.Experience, // Using Experience field as functional area
+                            Location = experience.Address,
+                            Others = $"Job Title: {experience.JobTitle ?? "N/A"}" +
+                                   (string.IsNullOrWhiteSpace(experience.ContactInfo) ? "" : $", Contact: {experience.ContactInfo}")
+                        };
+
+                        var result = await _previousEmploymentService.CreatePreviousEmploymentAsync(
+                            previousEmploymentDto, createdBy, CancellationToken.None);
+
+                        if (result)
+                        {
+                            savedCount++;
+                            AppLogger.Info($"Successfully saved experience record for CandidateId: {candidateId}, Company: {experience.CompanyName}");
+                        }
+                        else
+                        {
+                            AppLogger.Warn($"Failed to save experience record for CandidateId: {candidateId}, Company: {experience.CompanyName}");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"Error saving individual experience record for CandidateId: {candidateId}, Company: {experience.CompanyName}. Error: {ex.Message}");
+                    }
+                }
+
+                AppLogger.Info($"Saved {savedCount} out of {candidateExperiences.Count} experience records for CandidateId: {candidateId}");
+                return savedCount;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error saving candidate experience as previous employment for CandidateId: {candidateId}. Error: {ex.Message}");
+                return 0;
+            }
         }
     }
 }

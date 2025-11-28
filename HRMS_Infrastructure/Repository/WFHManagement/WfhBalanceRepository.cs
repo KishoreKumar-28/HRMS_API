@@ -74,11 +74,18 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 var entity = await _context.WfhBalances.FindAsync(wfhBalanceId);
                 if (entity == null) return false;
 
+                var options = new JsonSerializerOptions
+                {
+                    ReferenceHandler = ReferenceHandler.Preserve
+                };
+
+                var oldValue = JsonSerializer.Serialize(entity, options);
+
                 var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(WfhBalance))?.GetTableName(),
                     RecordId = wfhBalanceId.ToString(),
-                    OldValue = JsonSerializer.Serialize(entity),
+                    OldValue = oldValue,
                     NewValue = null,
                     AuditInfo = $"Deleted WFH Balance: {wfhBalanceId}",
                     EditBy = deletedBy,

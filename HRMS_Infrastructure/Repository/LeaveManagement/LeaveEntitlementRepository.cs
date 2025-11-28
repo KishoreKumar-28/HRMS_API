@@ -89,12 +89,16 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 var leaveEntitlement = await _context.LeaveEntitlements.FindAsync(leaveEntitlementId);
                 if (leaveEntitlement == null)
                     return false;
-
+                
+                var options = new JsonSerializerOptions
+                {
+                    ReferenceHandler = ReferenceHandler.Preserve
+                };
                 var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeaveEntitlement))?.GetTableName(),
                     RecordId = leaveEntitlementId.ToString(),
-                    OldValue = JsonSerializer.Serialize(leaveEntitlement),
+                    OldValue = JsonSerializer.Serialize(leaveEntitlement, options),
                     NewValue = null,
                     AuditInfo = $"Deleted Leave Entitlement",
                     EditBy = deletedBy,
@@ -107,7 +111,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveEntitlement.EditedBy = deletedBy;
 
                 // Update Reason with new value
-                auditLog.NewValue = JsonSerializer.Serialize(leaveEntitlement);
+                auditLog.NewValue = JsonSerializer.Serialize(leaveEntitlement, options);
 
                 _context.AuditLogs.Add(auditLog);
                 _context.LeaveEntitlements.Update(leaveEntitlement);

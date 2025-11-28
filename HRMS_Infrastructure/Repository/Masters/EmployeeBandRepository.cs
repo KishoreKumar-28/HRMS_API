@@ -174,7 +174,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 entity.IsActive = dto.IsActive;
                 entity.EditedBy = dto.EditedBy;
                 entity.UpdatedAt = DateTime.UtcNow;
-                var newValue = JsonSerializer.Serialize(entity);
+                var newValue = JsonSerializer.Serialize(entity, options);
                 var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(EmployeeBand))?.GetTableName(),

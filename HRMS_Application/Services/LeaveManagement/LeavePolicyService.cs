@@ -58,11 +58,23 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
             }
 
-            // Validation: Check if a leave policy already exists for the given employee type and leave type
-            var existingPolicy = await _repository.GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId, leavePolicyDto.GradeId);
-            if (existingPolicy != null && existingPolicy.Any())
+            // Validation: Check for overlapping leave policies with proper null handling for EffectiveTo
+            var existingPoliciesForValidation = await GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId, leavePolicyDto.GradeId);
+            var conflictingPolicies = existingPoliciesForValidation
+                .Where(p => 
+                {
+                    var existingFrom = p.EffectiveFrom;
+                    var existingTo = p.EffectiveTo ?? DateOnly.MaxValue; // Treat null as indefinite
+                    var newFrom = leavePolicyDto.EffectiveFrom;
+                    var newTo = leavePolicyDto.EffectiveTo ?? DateOnly.MaxValue;
+                    
+                    // Check for date overlap: periods overlap if start1 <= end2 && start2 <= end1
+                    return newFrom <= existingTo && existingFrom <= newTo;
+                });
+
+            if (conflictingPolicies.Any())
             {
-                throw new InvalidOperationException($"A leave policy already exists for the given employee type and leave type for this company or branch");
+                throw new InvalidOperationException($"An active leave policy already exists for the given employee type, employee grade and leave type with overlapping effective dates.");
             }
 
             // Validation: Check if the Marital Status exists (if specified)
@@ -134,32 +146,6 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leavePolicyDto.EffectiveTo.HasValue && effectiveTo < nowDate)
                 throw new ArgumentException("EffectiveTo cannot be in the past.", nameof(leavePolicyDto.EffectiveTo));
 
-            // Fetch existing policies for same company & grade to validate overlaps
-            var existingPoliciesForGrade = await _repository.GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId, leavePolicyDto.GradeId);
-
-            // Check overlapping policies
-            foreach (var existing in existingPoliciesForGrade)
-            {
-                var existingFrom = existing.EffectiveFrom;
-                var existingTo = existing.EffectiveTo;
-
-                bool overlaps = effectiveFrom <= existingTo && existingFrom <= effectiveTo;
-                if (overlaps)
-                {
-                    throw new InvalidOperationException("The specified effective period overlaps with an existing leave policy for the same grade.");
-                }
-            }
-
-            // Ensure new EffectiveFrom is after the last policy's EffectiveFrom (if any)
-            if (existingPoliciesForGrade.Any())
-            {
-                var latestStart = existingPoliciesForGrade.Max(p => p.EffectiveFrom);
-                if (effectiveFrom <= latestStart)
-                {
-                    throw new ArgumentException("EffectiveFrom must be later than the most recent policy's EffectiveFrom.", nameof(leavePolicyDto.EffectiveFrom));
-                }
-            }
-
             var createdEntity = await _repository.CreateLeavePolicyAsync(leavePolicyDto);
 
             return createdEntity;
@@ -206,7 +192,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 leavePolicies = leavePolicies.Where(x => x.CompanyId == loggedInUserCompanyId && (x.BranchId == loggedInUserBranchId || !x.BranchId.HasValue));
             }
 
-            return leavePolicies.OrderByDescending(x => x.CreatedAt);
+            return leavePolicies.Where(x => x.IsActive).OrderByDescending(x => x.CreatedAt);
         }
 
         /// <inheritdoc />
@@ -227,7 +213,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             var leavePolicies = await _repository.GetLeavePolicyAsync(companyId, branchId, empTypeId, leaveTypeId, gradeId);
 
-            return leavePolicies.OrderByDescending(x => x.CreatedAt);
+            return leavePolicies.Where(x=> x.IsActive).OrderByDescending(x => x.CreatedAt);
         }
 
         /// <inheritdoc />
@@ -282,6 +268,26 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
             }
 
+            // Validation: Check if a leave policy already exists for the given employee type and leave type and employee grade with overlapping effective dates
+            var existingPoliciesForValidation = await GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId, leavePolicyDto.GradeId);
+            var conflictingPolicies = existingPoliciesForValidation
+                .Where(p => p.LeavePolicyId != leavePolicyDto.LeavePolicyId) // Exclude current policy
+                .Where(p => 
+                {
+                    var existingFrom = p.EffectiveFrom;
+                    var existingTo = p.EffectiveTo ?? DateOnly.MaxValue; // Treat null as indefinite
+                    var newFrom = leavePolicyDto.EffectiveFrom;
+                    var newTo = leavePolicyDto.EffectiveTo ?? DateOnly.MaxValue;
+                    
+                    // Check for date overlap: periods overlap if start1 <= end2 && start2 <= end1
+                    return newFrom <= existingTo && existingFrom <= newTo;
+                });
+
+            if (conflictingPolicies.Any())
+            {
+                throw new InvalidOperationException($"An active leave policy already exists for the given employee type, employee grade and leave type with overlapping effective dates.");
+            }
+
             // Validation: Check if the Marital Status exists (if specified)
             if (leavePolicyDto.MaritalStatusIds != null && leavePolicyDto.MaritalStatusIds.Count != 0)
             {
@@ -317,7 +323,7 @@ namespace HRMS_Application.Services.LeaveManagement
             {
                 if (!leavePolicyDto.CarryForwardExpiry.HasValue || leavePolicyDto.CarryForwardExpiry.Value <= 0)
                 {
-                    throw new Exception("Carry forward expiry must be greater than 0 when carry forward type is not 'None'");
+                    throw new Exception("Carry forward expiry must be greater than zeros when carry forward type is not 'None'");
                 }
 
                 if (leavePolicyDto.CarryForwardType != LeaveConstants.ToCarryForwardDisplayText(LeaveConstants.CarryForward_None) && leavePolicyDto.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_Never))
@@ -330,7 +336,7 @@ namespace HRMS_Application.Services.LeaveManagement
             if (!leavePolicyDto.GradeId.HasValue)
                 throw new ArgumentException("GradeId is required.", nameof(leavePolicyDto.GradeId));
 
-            var gradeIdInt2 = (int)leavePolicyDto.GradeId.Value;
+            var gradeIdInt2 = leavePolicyDto.GradeId.Value;
             var existingGrade2 = await _employeeGradeService.GetEmployeeGradeAsync(gradeIdInt2);
             if (existingGrade2 == null)
                 throw new KeyNotFoundException("The specified employee grade does not exist.");
@@ -348,7 +354,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 throw new ArgumentException("EffectiveTo cannot be in the past.", nameof(leavePolicyDto.EffectiveTo));
 
             // Fetch existing policies for same company & grade to validate overlaps and duplicates. Exclude current policy.
-            var existingPolicies = (await _repository.GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId, leavePolicyDto.GradeId))
+            var existingPolicies = (await GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId, leavePolicyDto.GradeId))
                                     .Where(p => p.LeavePolicyId != leavePolicyDto.LeavePolicyId)
                                     .ToList();
 
@@ -361,7 +367,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 bool overlaps = effectiveFrom <= existingTo && existingFrom <= effectiveTo;
                 if (overlaps)
                 {
-                    throw new InvalidOperationException("The specified effective period overlaps with an existing policy for the same grade.");
+                    throw new InvalidOperationException("The specified effective period overlaps with an existing active policy for the same grade.");
                 }
             }
 

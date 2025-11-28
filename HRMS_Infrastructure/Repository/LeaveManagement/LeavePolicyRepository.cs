@@ -100,12 +100,16 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 var leavePolicy = await _context.LeavePolicies.FindAsync(leavePolicyId);
                 if (leavePolicy == null)
                     return false;
-
+                
+                var options = new JsonSerializerOptions
+                {
+                    ReferenceHandler = ReferenceHandler.Preserve
+                };
                 var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeavePolicy))?.GetTableName(),
                     RecordId = leavePolicyId.ToString(),
-                    OldValue = JsonSerializer.Serialize(leavePolicy),
+                    OldValue = JsonSerializer.Serialize(leavePolicy, options),
                     NewValue = null,
                     AuditInfo = $"Deleted Leave Policy Type: {leavePolicy.LeavePolicyId}",
                     EditBy = deletedBy,
@@ -118,7 +122,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leavePolicy.EditedBy = deletedBy;
 
                 // Update Reason with new value
-                auditLog.NewValue = JsonSerializer.Serialize(leavePolicy);
+                auditLog.NewValue = JsonSerializer.Serialize(leavePolicy, options);
 
                 _context.AuditLogs.Add(auditLog);
                 _context.LeavePolicies.Update(leavePolicy);
@@ -360,7 +364,6 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 existingLeavePolicy.IsSandwichCheck = leavePolicyDto.IsSandwichCheck;
                 existingLeavePolicy.EditedBy = leavePolicyDto.EditedBy;
                 existingLeavePolicy.UpdatedAt = DateTime.UtcNow;
-                existingLeavePolicy.IsActive = leavePolicyDto.IsActive;
                 existingLeavePolicy.GradeId = leavePolicyDto.GradeId ?? existingLeavePolicy.GradeId;
                 existingLeavePolicy.EffectiveFrom = leavePolicyDto.EffectiveFrom;
                 existingLeavePolicy.EffectiveTo = leavePolicyDto.EffectiveTo;
