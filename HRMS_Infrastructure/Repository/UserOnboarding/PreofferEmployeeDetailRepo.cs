@@ -3,6 +3,8 @@ using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using Microsoft.EntityFrameworkCore;
+using Org.BouncyCastle.Asn1.X509.SigI;
+using SendGrid.Helpers.Errors.Model;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -35,8 +37,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
 
         public async Task<PreofferEmployeeDetail?> GetByTempUserIdAsync(int tempUserId, CancellationToken ct = default)
         {
-            return await _hRMSDbContext.PreofferEmployeeDetails
-                .AsNoTracking()
+            return await _hRMSDbContext.PreofferEmployeeDetails             
                 .FirstOrDefaultAsync(p => p.TempUserId == tempUserId, ct);
         }
 
@@ -46,5 +47,35 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 .AsNoTracking()
                 .AnyAsync(p => p.TempUserId == tempUserId && p.IsActive==true, ct);
         }
+
+        public async Task<TempUser?> GetTempUserByIdAsync(int userId, CancellationToken ct)
+        {
+            var user = await _hRMSDbContext.TempUsers
+                 .Include(u => u.Department)
+                 .Include(u=> u.Branch) 
+                 .Include(u => u.Role)
+                 .Include(u => u.Company)
+                 .Include(u => u.EmpType)
+                             .Include(u => u.Candidate)
+                 //.AsNoTracking()
+                 .FirstOrDefaultAsync(u => u.TempUserId == userId, ct);
+            if (user == null)
+                throw new NotFoundException($"User with ID {userId} not found.");
+
+            return user;
+        }
+
+        public async Task<PersonalDatum?> GetByIdAsync(int userId, CancellationToken ct)
+        {
+            var user = await _hRMSDbContext.PersonalData
+                 .Include(u => u.User)
+                 .FirstOrDefaultAsync(u => u.UserId == userId && u.IsActive==true, ct);
+            if (user == null)
+                throw new NotFoundException($"User with ID {userId} not found.");
+
+            return user;
+        }
+
+       
     }
 }

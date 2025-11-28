@@ -60,6 +60,7 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
 
     public class PreofferApprovalUpdateDto
     {
+        public string Type { get; set; } = string.Empty;
         public int UserId { get; set; }
         public int StatusId { get; set; }
         public string Comments { get; set; } = string.Empty;

@@ -96,7 +96,7 @@ namespace HRMS_Application.Services.UserOnboarding
             if (entity.PreofferApprovalId <= 0)
                 throw new System.ArgumentException("PreofferApprovalId is required.", nameof(entity.PreofferApprovalId));
 
-            var existing = await _repo.GetByIdAsync(entity.PreofferApprovalId, ct)
+            var existing = await _repo.GetByEmpDocIdAsync(entity.PreofferEmpDocId, ct)
                 ?? throw new KeyNotFoundException($"PreofferApproval ID {entity.PreofferApprovalId} not found.");
 
             var oldSnapshot = JsonSerializer.Serialize(ToAuditApprovalObject(existing));
@@ -130,6 +130,8 @@ namespace HRMS_Application.Services.UserOnboarding
         {
             if (dto == null )
                 throw new ArgumentException("The list of PreofferEmployeeDocument DTOs cannot be null or empty.", nameof(dto));
+            if (string.IsNullOrWhiteSpace(dto.Type))
+                throw new ArgumentException("Document classification type is required to update the content.", nameof(dto.Type));
             foreach (var id in dto.PreofferEmpDocIds)
             {
                 PreofferApproval entity = new PreofferApproval
@@ -147,16 +149,40 @@ namespace HRMS_Application.Services.UserOnboarding
                 throw new Exception("Temporary user not found for sending notification email.");
             var status = await _statusRepository.GetStatusById(dto.StatusId, ct);
             var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
-            if (tempUser != null)
+
+            if(status==null || hrUsers==null)
+                throw new Exception("Status or HR user not found for sending notification email.");
+            string preOfferDocUrl= $"{_resetOpt.BaseUrl}login?tempUser=true&tempRedirectUrl=/temp/pre-joining-documents";
+            string postOfferDocUrl= $"{_resetOpt.BaseUrl}login?tempUser=true&tempRedirectUrl=/temp/post-joining-documents";
+            string url = dto.Type.ToLower() == DocumentTypeConstants.Preoffer ? preOfferDocUrl : postOfferDocUrl;
+            if (status.StatusAction== StatusConstants.Rejected)
             {
-                var emailBody = EmailTemplates.BuildEmployeeDocumentStatusEmail(
-                  tempUser.UserName, tempUser.EmployeeCode,status.StatusAction,dto.Comments, hrUsers.UserName, _resetOpt.BaseUrl
-                  );
-            
-                await _emailSender.SendEmailAsync(tempUser.Email, "HRMS Document Status Update", emailBody, ct);
+                if (tempUser != null)
+                {
+                    var emailBody = EmailTemplates.BuildEmployeeDocumentStatusEmail(
+                      tempUser.UserName, tempUser.EmployeeCode, status.StatusAction, dto.Comments, hrUsers.UserName, url
+                      );
+
+                    await _emailSender.SendEmailAsync(tempUser.Email, "HRMS Document Status Update", emailBody, ct);
+                }
+            }
+            else if(status.StatusAction== StatusConstants.Approved)
+            {
+                var allApproved = await _repo.CheckAllEmployeeDocumentPreapprovalStatusApproved(dto.UserId, tempUser.CompanyId, dto.Type, ct);
+                if (allApproved)
+                {
+                    if (tempUser != null)
+                    {
+                        var emailBody = EmailTemplates.BuildEmployeeDocumentStatusEmail(
+                          tempUser.UserName, tempUser.EmployeeCode, status.StatusAction, dto.Comments, hrUsers.UserName, url
+                          );
+                        await _emailSender.SendEmailAsync(tempUser.Email, "HRMS Document Status Update", emailBody, ct);
+                    }
+                }
             }
 
-            return true;
+
+             return true;
         }
         #endregion
 
