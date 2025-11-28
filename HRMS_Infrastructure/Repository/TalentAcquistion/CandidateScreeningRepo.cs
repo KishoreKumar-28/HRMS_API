@@ -90,6 +90,23 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             _dbContext.CandidateScreenings.Update(entity);
             await _dbContext.SaveChangesAsync(ct);
         }
+        public async Task<int> GetNextTempUserIdAsync()
+        {
+            int lastId = await _dbContext.TempUsers
+                .OrderByDescending(x => x.TempUserId)
+                .Select(x => x.TempUserId)
+                .FirstOrDefaultAsync();
+
+            return lastId + 1;
+        }
+
+
+        public async Task AddCandidate(TempUser entity, CancellationToken ct)
+        {
+            await _dbContext.TempUsers.AddAsync(entity, ct);
+            await _dbContext.SaveChangesAsync(ct);
+        }
+
         public async Task<bool> IsApprovedByHrManagerAsync(int candidateId, CancellationToken ct = default)
         {
             return await _dbContext.CandidateScreenings
