@@ -58,11 +58,23 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
             }
 
-            // Validation: Check if a leave policy already exists for the given employee type and leave type
-            var existingPolicy = await GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId, leavePolicyDto.GradeId);
-            if (existingPolicy != null && existingPolicy.Any())
+            // Validation: Check for overlapping leave policies with proper null handling for EffectiveTo
+            var existingPoliciesForValidation = await GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId, leavePolicyDto.GradeId);
+            var conflictingPolicies = existingPoliciesForValidation
+                .Where(p => 
+                {
+                    var existingFrom = p.EffectiveFrom;
+                    var existingTo = p.EffectiveTo ?? DateOnly.MaxValue; // Treat null as indefinite
+                    var newFrom = leavePolicyDto.EffectiveFrom;
+                    var newTo = leavePolicyDto.EffectiveTo ?? DateOnly.MaxValue;
+                    
+                    // Check for date overlap: periods overlap if start1 <= end2 && start2 <= end1
+                    return newFrom <= existingTo && existingFrom <= newTo;
+                });
+
+            if (conflictingPolicies.Any())
             {
-                throw new InvalidOperationException($"An active leave policy already exists for the given employee type, employee grade and leave type for this company or branch");
+                throw new InvalidOperationException($"An active leave policy already exists for the given employee type, employee grade and leave type with overlapping effective dates.");
             }
 
             // Validation: Check if the Marital Status exists (if specified)
@@ -133,32 +145,6 @@ namespace HRMS_Application.Services.LeaveManagement
             // Do not allow EffectiveTo in the past
             if (leavePolicyDto.EffectiveTo.HasValue && effectiveTo < nowDate)
                 throw new ArgumentException("EffectiveTo cannot be in the past.", nameof(leavePolicyDto.EffectiveTo));
-
-            // Fetch existing policies for same company & grade to validate overlaps
-            var existingPoliciesForGrade = await GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId, leavePolicyDto.GradeId);
-
-            // Check overlapping policies
-            foreach (var existing in existingPoliciesForGrade)
-            {
-                var existingFrom = existing.EffectiveFrom;
-                var existingTo = existing.EffectiveTo;
-
-                bool overlaps = effectiveFrom <= existingTo && existingFrom <= effectiveTo;
-                if (overlaps)
-                {
-                    throw new InvalidOperationException("The specified effective period overlaps with an existing active leave policy for the same grade.");
-                }
-            }
-
-            // Ensure new EffectiveFrom is after the last policy's EffectiveFrom (if any)
-            if (existingPoliciesForGrade.Any())
-            {
-                var latestStart = existingPoliciesForGrade.Max(p => p.EffectiveFrom);
-                if (effectiveFrom <= latestStart)
-                {
-                    throw new ArgumentException("EffectiveFrom must be later than the most recent policy's EffectiveFrom.", nameof(leavePolicyDto.EffectiveFrom));
-                }
-            }
 
             var createdEntity = await _repository.CreateLeavePolicyAsync(leavePolicyDto);
 
@@ -282,6 +268,26 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
             }
 
+            // Validation: Check if a leave policy already exists for the given employee type and leave type and employee grade with overlapping effective dates
+            var existingPoliciesForValidation = await GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId, leavePolicyDto.GradeId);
+            var conflictingPolicies = existingPoliciesForValidation
+                .Where(p => p.LeavePolicyId != leavePolicyDto.LeavePolicyId) // Exclude current policy
+                .Where(p => 
+                {
+                    var existingFrom = p.EffectiveFrom;
+                    var existingTo = p.EffectiveTo ?? DateOnly.MaxValue; // Treat null as indefinite
+                    var newFrom = leavePolicyDto.EffectiveFrom;
+                    var newTo = leavePolicyDto.EffectiveTo ?? DateOnly.MaxValue;
+                    
+                    // Check for date overlap: periods overlap if start1 <= end2 && start2 <= end1
+                    return newFrom <= existingTo && existingFrom <= newTo;
+                });
+
+            if (conflictingPolicies.Any())
+            {
+                throw new InvalidOperationException($"An active leave policy already exists for the given employee type, employee grade and leave type with overlapping effective dates.");
+            }
+
             // Validation: Check if the Marital Status exists (if specified)
             if (leavePolicyDto.MaritalStatusIds != null && leavePolicyDto.MaritalStatusIds.Count != 0)
             {
@@ -317,7 +323,7 @@ namespace HRMS_Application.Services.LeaveManagement
             {
                 if (!leavePolicyDto.CarryForwardExpiry.HasValue || leavePolicyDto.CarryForwardExpiry.Value <= 0)
                 {
-                    throw new Exception("Carry forward expiry must be greater than 0 when carry forward type is not 'None'");
+                    throw new Exception("Carry forward expiry must be greater than zeros when carry forward type is not 'None'");
                 }
 
                 if (leavePolicyDto.CarryForwardType != LeaveConstants.ToCarryForwardDisplayText(LeaveConstants.CarryForward_None) && leavePolicyDto.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_Never))
