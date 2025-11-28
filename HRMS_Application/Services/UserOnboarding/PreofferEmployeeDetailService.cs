@@ -1,4 +1,5 @@
 ﻿using Azure.Storage.Blobs;
+using DocumentFormat.OpenXml.Office2010.Excel;
 using DocumentFormat.OpenXml.Spreadsheet;
 using HRMS_Application.Interfaces.FileUploadService;
 using HRMS_Application.Interfaces.TalentAcquisition;
@@ -195,7 +196,7 @@ namespace HRMS_Application.Services.UserOnboarding
             string branchName = tempUser.Branch.BranchName.ToString();
             string empCode = tempUser.EmployeeCode.ToString();
             string folderName = "offers";
-            string url = $"{_resetOpt.BaseUrl}login";
+            string url = $"{_resetOpt.BaseUrl}";
             
             string uploadedDocUrl = string.Empty;
             
@@ -385,6 +386,55 @@ namespace HRMS_Application.Services.UserOnboarding
                 PreofferStatusId =  entity.PreofferStatusId,
                 PostofferStatusId = entity.PostofferStatusId
             };
+        }
+
+        public async Task<bool> UpdateAcceptOffer(int tempUserId, CancellationToken ct)
+        {
+            var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
+            if (oldpreofferEmployeeDetail.PreofferStatusId.HasValue)
+                return false;
+
+            var acceptStatus = await _statusRepository.GetStatusByAction(StatusConstants.Accepted,ct);
+            var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
+            oldpreofferEmployeeDetail.PreofferStatusId = acceptStatus.StatusId;
+
+            await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
+
+            var auditIdNew = await _auditRepository.AddAsync(
+               nameof(PreofferEmployeeDetail),
+               oldpreofferEmployeeDetail.PreofferEmpDetailId.ToString(),
+               oldObject,
+               JsonSerializer.Serialize(ToAuditObject(oldpreofferEmployeeDetail)),
+               "The candidate " + oldpreofferEmployeeDetail.CandidateName + "  "+ StatusConstants.Accepted.ToString() + " the offer.",
+               _currentUser.UserIdInt(),
+               ct);
+            oldpreofferEmployeeDetail.ReasonId = auditIdNew;
+            await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
+            return true;
+        }
+        public async Task<bool> UpdateRejectOffer(int tempUserId, CancellationToken ct)
+        {
+            var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
+            if (oldpreofferEmployeeDetail.PreofferStatusId.HasValue)
+                return false;
+
+            var acceptStatus = await _statusRepository.GetStatusByAction(StatusConstants.Rejected, ct);
+            var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
+            oldpreofferEmployeeDetail.PreofferStatusId = acceptStatus.StatusId;
+
+            await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
+
+            var auditIdNew = await _auditRepository.AddAsync(
+               nameof(PreofferEmployeeDetail),
+               oldpreofferEmployeeDetail.PreofferEmpDetailId.ToString(),
+               oldObject,
+               JsonSerializer.Serialize(ToAuditObject(oldpreofferEmployeeDetail)),
+               "The candidate " + oldpreofferEmployeeDetail.CandidateName + "  " + StatusConstants.Rejected.ToString() + " the offer.",
+               _currentUser.UserIdInt(),
+               ct);
+            oldpreofferEmployeeDetail.ReasonId = auditIdNew;
+            await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
+            return true;
         }
     }
 }
