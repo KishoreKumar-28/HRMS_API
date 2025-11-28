@@ -89,5 +89,30 @@ namespace HRMS_Infrastructure.Repository.HolidaysRepository
                 .AsNoTracking()
                 .FirstOrDefaultAsync(s => s.StatusAction == action && s.IsActive, ct);
         }
+
+        public async Task<bool> ExistsByDateAsync(Guid companyId, short branchId, DateOnly date, short? excludeHolidayId = null, CancellationToken ct = default)
+        {
+            return await _db.Holidays
+                .AnyAsync(h =>
+                h.CompanyId == companyId &&
+                h.BranchId == branchId &&
+                h.Date == date &&
+                h.IsActive == true &&
+                (!excludeHolidayId.HasValue || h.HolidayId != excludeHolidayId.Value),
+                ct);
+        }
+
+        public async Task<bool> ExistsByNameYearAsync(Guid companyId, short branchId, string name, int year, short? excludeHolidayId = null, CancellationToken ct = default)
+        {
+            return await _db.Holidays
+                .AnyAsync(h =>
+                h.CompanyId == companyId &&
+                h.BranchId == branchId &&
+                h.Year == year &&
+                h.HolidayName.ToLower() == name &&
+                h.IsActive == true &&
+                (!excludeHolidayId.HasValue || h.HolidayId != excludeHolidayId.Value),
+                ct);
+        }
     }
 }

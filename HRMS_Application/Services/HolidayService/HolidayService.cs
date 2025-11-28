@@ -26,9 +26,20 @@ namespace HRMS_Application.Services.HolidayService
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive(userId, nameof(userId));
 
-            var existing = await _repo.GetByCompanyAsync(dto.CompanyId, dto.BranchId, dto.Date, ct);
-            if (existing.Any())
+            if (await _repo.ExistsByDateAsync(dto.CompanyId, dto.BranchId, dto.Date, null, ct))
                 throw new InvalidOperationException($"Holiday already exists on {dto.Date:dd-MMM-yyyy}");
+
+            if (await _repo.ExistsByNameYearAsync(
+                dto.CompanyId,
+                dto.BranchId,
+                dto.HolidayName.Trim().ToLower(),
+                dto.Year,
+                null,
+                ct))
+            {
+                throw new InvalidOperationException(
+                    $"Holiday name '{dto.HolidayName}' already exists for year {dto.Year}.");
+            }
 
             var holiday = new Holiday
             {
@@ -67,6 +78,28 @@ namespace HRMS_Application.Services.HolidayService
 
             var holiday = await _repo.GetByIdAsync((short)dto.HolidayId, ct)
                           ?? throw new KeyNotFoundException($"Holiday with ID {dto.HolidayId} not found.");
+
+            if (await _repo.ExistsByDateAsync(
+                dto.CompanyId,
+                dto.BranchId,
+                dto.Date,
+                dto.HolidayId,
+                ct))
+            {
+                throw new InvalidOperationException($"Holiday already exists on {dto.Date:dd-MMM-yyyy}");
+            }
+
+            if (await _repo.ExistsByNameYearAsync(
+                dto.CompanyId,
+                dto.BranchId,
+                dto.HolidayName.Trim().ToLower(),
+                dto.Year,
+                dto.HolidayId,
+                ct))
+            {
+                throw new InvalidOperationException(
+                    $"Holiday name '{dto.HolidayName}' already exists for year {dto.Year}.");
+            }
 
             var oldValue = holiday;
 

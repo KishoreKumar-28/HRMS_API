@@ -25,7 +25,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using static Org.BouncyCastle.Math.EC.ECCurve;
+
 
 namespace HRMS_Application.Services.Attendance
 {
@@ -86,7 +86,7 @@ namespace HRMS_Application.Services.Attendance
             IQueryable<AttendanceRegularization> qry = await _repo.QueryAsync(ct);
 
             // Permission scope
-            if (canViewAll)
+            if (canViewAll && !canViewTeam)
             {
                 if (req.DepartmentId.HasValue)
                     qry = qry.Where(r => r.User.DepartmentId == req.DepartmentId);
@@ -161,6 +161,11 @@ namespace HRMS_Application.Services.Attendance
             var rangeFrom = from ?? today.AddDays(-30);
             var rangeTo = to ?? today.AddDays(-1);
 
+            var employee = await _repo.GetUserDetailsAsync(userId, ct);
+            var dateOfJoining = employee?.JoiningDate ?? today;
+
+            if (rangeFrom < dateOfJoining)
+                rangeFrom = dateOfJoining;
             if (rangeTo >= today) rangeTo = today.AddDays(-1);
             if (rangeFrom > rangeTo) (rangeFrom, rangeTo) = (rangeTo, rangeFrom);
 
@@ -769,10 +774,16 @@ namespace HRMS_Application.Services.Attendance
             {
                 var s = req.Search.ToLower();
 
+                //qry = qry.Where(r =>
+                //   (r.User.UserName != null && r.User.UserName.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
+                //   (r.Remarks != null && r.Remarks.Contains(s, StringComparison.OrdinalIgnoreCase))
+                //);
+
                 qry = qry.Where(r =>
-                   (r.User.UserName != null && r.User.UserName.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
-                   (r.Remarks != null && r.Remarks.Contains(s, StringComparison.OrdinalIgnoreCase))
+                (r.User.UserName != null && r.User.UserName.ToLower().Contains(s)) ||
+                (r.Remarks != null && r.Remarks.ToLower().Contains(s))
                 );
+
             }
 
             var total = await qry.CountAsync(ct);
