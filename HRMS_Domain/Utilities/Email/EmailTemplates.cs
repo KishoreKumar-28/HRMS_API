@@ -805,7 +805,6 @@ namespace HRMS_Domain.Utilities.Email
     <div class='status-box'>
       <p><strong>Employee Name:</strong> {employeeName}</p>
       <p><strong>Employee Code:</strong> {employeeCode}</p>
-
       <p><strong>Status:</strong> <span class='status-label'>{status}</span></p>
       <p><strong>Comments:</strong> {comments}</p>
       <p><strong>Reviewed By:</strong> {hrName}</p>
@@ -823,6 +822,114 @@ namespace HRMS_Domain.Utilities.Email
 </html>";
         }
 
+        public static string BuildOfferLetterEmail(
+    string candidateName,
+    string jobTitle,
+    string offerStatus,
+    string issuedDate,
+    string validTillDate,
+    string hrName,
+    int tempUserId,string portalUrl)
+        {
+            // Status color coding
+            string statusColor = offerStatus.ToLower() switch
+            {
+                "released" => "#2e7d32",      // Green
+                "accepted" => "#1e88e5",      // Blue
+                "withdrawn" or "rejected" => "#d32f2f",  // Red
+                _ => "#003459"                // Default blue
+            };
+
+            return $@"
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset='UTF-8'>
+  <style>
+    body {{
+      font-family: Arial, sans-serif;
+      background-color: #f4f6f8;
+      margin: 0;
+      padding: 0;
+    }}
+    .container {{
+      max-width: 600px;
+      margin: 20px auto;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 30px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }}
+    h2 {{
+      color: #003459;
+      margin-bottom: 10px;
+    }}
+    .status-box {{
+      background-color: #f4f6f8;
+      border-left: 5px solid {statusColor};
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 5px;
+    }}
+    .status-box p {{
+      margin: 6px 0;
+      font-size: 15px;
+      color: #333;
+    }}
+    .status-label {{
+      font-weight: bold;
+      color: {statusColor};
+    }}
+    .btn {{
+      display: inline-block;
+      margin: 15px 10px 0 0;
+      padding: 12px 24px;
+      background-color: #003459;
+      color: #ffffff !important;
+      text-decoration: none;
+      border-radius: 5px;
+      font-weight: bold;
+    }}
+    p {{
+      color: #333333;
+      line-height: 1.6;
+    }}
+    .footer {{
+      margin-top: 30px;
+      font-size: 12px;
+      color: #888888;
+      text-align: center;
+    }}
+  </style>
+</head>
+<body>
+  <div class='container'>
+    <h2>Offer Letter Notification</h2>
+
+    <p>Hello <strong>{candidateName}</strong>,</p>
+    <p>We are pleased to inform you that your offer letter has been generated. Please review the details below:</p>
+
+    <div class='status-box'>
+      <p><strong>Candidate Name:</strong> {candidateName}</p>
+      <p><strong>Job Title:</strong> {jobTitle}</p>
+      <p><strong>Offer Status:</strong> <span class='status-label'>{offerStatus}</span></p>
+      <p><strong>Issued Date:</strong> {issuedDate}</p>
+      <p><strong>Valid Till:</strong> {validTillDate}</p>
+      <p><strong>Issued By:</strong> {hrName}</p>
+    </div>
+
+    <p>You may download your offer letter using the link below. Additionally, you can access the HRMS portal for further steps.</p>
+
+   
+    <a href='{portalUrl}' class='btn'>Open HRMS Portal</a>
+
+    <div class='footer'>
+      &copy; {DateTime.UtcNow.Year} Kryptos HRMS. All rights reserved.
+    </div>
+  </div>
+</body>
+</html>";
+        }
 
     }
 }
