@@ -38,7 +38,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
         public async Task<PreofferEmployeeDetail?> GetByTempUserIdAsync(int tempUserId, CancellationToken ct = default)
         {
             return await _hRMSDbContext.PreofferEmployeeDetails             
-                .FirstOrDefaultAsync(p => p.TempUserId == tempUserId, ct);
+                .FirstOrDefaultAsync(p => p.TempUserId == tempUserId && p.IsActive==true, ct);
         }
 
         public async Task<bool> ExistsByTempUserIdAsync(int tempUserId, CancellationToken ct = default)
@@ -58,7 +58,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                  .Include(u => u.EmpType)
                              .Include(u => u.Candidate)
                  //.AsNoTracking()
-                 .FirstOrDefaultAsync(u => u.TempUserId == userId, ct);
+                 .FirstOrDefaultAsync(u => u.TempUserId == userId && u.IsActive==true, ct);
             if (user == null)
                 throw new NotFoundException($"User with ID {userId} not found.");
 

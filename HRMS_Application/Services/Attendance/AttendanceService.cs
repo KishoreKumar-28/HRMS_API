@@ -199,8 +199,12 @@ namespace HRMS_Application.Services.Attendance
 
                     if (todaysWebLogs != null && todaysWebLogs.Any())
                     {
-                        webIn = todaysWebLogs.First().IST;
-                        webOut = todaysWebLogs.Last().IST;
+                        var inPunch = todaysWebLogs.FirstOrDefault(x => x.Raw.PunchType.PunchTypeCode == AttendanceConstants.PTCheckIn);
+                        var outPunch = todaysWebLogs.LastOrDefault(x => x.Raw.PunchType.PunchTypeCode == AttendanceConstants.PTCheckOut);
+
+                        webIn = inPunch?.IST;
+                        webOut = outPunch?.IST;
+
                     }
 
                     // Biometric logs for this emp (already local time)
@@ -217,11 +221,12 @@ namespace HRMS_Application.Services.Attendance
                         if (todaysBioLogs.Any())
                         {
 
-                            // IN
-                            bioIn = todaysBioLogs.First().LogDate;
+                            var bioInPunch = todaysBioLogs.FirstOrDefault(b => b.Direction.ToLower() == "in");
+                            var bioOutPunch = todaysBioLogs.LastOrDefault(b => b.Direction.ToLower() == "out");
 
-                            // OUT
-                            bioOut = todaysBioLogs.Last().LogDate;
+                            bioIn = bioInPunch?.LogDate;
+                            bioOut = bioOutPunch?.LogDate;
+
                         }
                     }
 
@@ -229,12 +234,8 @@ namespace HRMS_Application.Services.Attendance
                     captureByUserDate.TryGetValue((userId, day), out var capRow);
                     var isHoliday = (capRow?.AssignedShiftName ?? "").ToLower().Contains("holiday");
 
-                    // Final attendance status — ALWAYS from view
-                    var status = capRow?.AttendanceStatus
-                                ?? (isHoliday ? AttendanceConstants.Holiday
-                                : isWeekOff ? AttendanceConstants.WeekOff
-                                : (!webIn.HasValue && !bioIn.HasValue ? AttendanceConstants.Absent
-                                : AttendanceConstants.Present));
+                    string status = capRow?.AttendanceStatus
+                                        ?? AttendanceConstants.Absent;
 
                     items.Add(new EmployeeAttendanceItemDto
                     {
@@ -788,7 +789,8 @@ namespace HRMS_Application.Services.Attendance
                 raw.RegularizationReason,
                 raw.DepartmentName,
                 raw.DesignationName,
-                raw.DivisionName
+                raw.DivisionName,
+                raw.Shift
             );
         }
 

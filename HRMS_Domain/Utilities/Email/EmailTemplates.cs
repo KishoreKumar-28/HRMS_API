@@ -900,6 +900,12 @@ namespace HRMS_Domain.Utilities.Email
       color: #888888;
       text-align: center;
     }}
+    .accept-btn {{
+      background-color: #28a745;
+    }}
+    .reject-btn {{
+      background-color: #d32f2f;
+    }}
   </style>
 </head>
 <body>
@@ -919,9 +925,10 @@ namespace HRMS_Domain.Utilities.Email
     </div>
 
     <p>You may download your offer letter using the link below. Additionally, you can access the HRMS portal for further steps.</p>
-
-   
-    <a href='{portalUrl}' class='btn'>Open HRMS Portal</a>
+    <a href='{portalUrl}offer-approval?uid=10&status=approve' class='accept-btn'>Accept Offer</a>
+    <a href='{portalUrl}offer-approval?uid=10&status=reject' class='reject-btn'>Reject Offer</a>
+    
+<a href='{portalUrl}' class='btn'>Open HRMS Portal</a>
 
     <div class='footer'>
       &copy; {DateTime.UtcNow.Year} Kryptos HRMS. All rights reserved.

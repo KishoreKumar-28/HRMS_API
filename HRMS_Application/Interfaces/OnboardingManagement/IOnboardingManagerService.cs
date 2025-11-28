@@ -62,5 +62,24 @@ namespace HRMS_Application.Interfaces.OnboardingManagement
         /// <param name="createdBy">The user ID who is creating this workforce entry.</param>
         /// <returns>CreateWorkforceResponse with the new user ID and details.</returns>
         Task<CreateWorkforceResponse?> CreateWorkforceFromCandidateAsync(CreateWorkforceFromCandidateRequest request, int createdBy);
+
+        /// <summary>
+        /// Retrieves a paged list of users and their preoffer approval status (used for new-joining checklist pending screen).
+        /// </summary>
+        /// <param name="companyId">Company identifier.</param>
+        /// <param name="type">Document type/category to filter by (preoffer type).</param>
+        /// <param name="query">Pagination parameters.</param>
+        /// <param name="searchText">Optional search text.</param>
+        /// <returns>Paged result of PreofferApprovalAllUsersDto.</returns>
+        Task<PagedResult<PreofferApprovalAllUsersDto>> GetPreofferApprovalsPendingUsersAsync(Guid companyId, string type, PaginationQuery query, string? searchText = null);
+
+        /// <summary>
+        /// Sends reminder notification to a candidate who has pending document submissions.
+        /// </summary>
+        /// <param name="request">Request containing candidate ID to send reminder to.</param>
+        /// <param name="companyId">Company identifier.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result is <see langword="true"/> if the
+        /// reminder was sent successfully; otherwise, <see langword="false"/>.</returns>
+        Task<bool> SendReminderToPendingDocsCandidatesAsync(SendReminderToPendingDocsCandidatesRequest request, Guid companyId);
     }
 }

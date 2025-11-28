@@ -59,6 +59,9 @@
         public const string WFHResponse = "WFHResponse";
         public const string WFHRequestReview = "WFHRequestReview";
 
+        public const string OnboardingManagement = "OnboardingManagement";
+        public const string PendingDocsReminder = "PendingDocsReminder";
+
         public const string Membership = "Membership";
         public const string LanguageSkills = "LanguageSkills";
 
