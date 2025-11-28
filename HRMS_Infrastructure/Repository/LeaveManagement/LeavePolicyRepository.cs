@@ -364,7 +364,6 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 existingLeavePolicy.IsSandwichCheck = leavePolicyDto.IsSandwichCheck;
                 existingLeavePolicy.EditedBy = leavePolicyDto.EditedBy;
                 existingLeavePolicy.UpdatedAt = DateTime.UtcNow;
-                existingLeavePolicy.IsActive = leavePolicyDto.IsActive;
                 existingLeavePolicy.GradeId = leavePolicyDto.GradeId ?? existingLeavePolicy.GradeId;
                 existingLeavePolicy.EffectiveFrom = leavePolicyDto.EffectiveFrom;
                 existingLeavePolicy.EffectiveTo = leavePolicyDto.EffectiveTo;
