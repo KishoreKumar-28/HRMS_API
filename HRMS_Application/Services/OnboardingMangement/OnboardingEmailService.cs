@@ -33,7 +33,7 @@ namespace HRMS_Application.Services.OnboardingMangement
                 return;
 
             // Get TempUser Details
-            var userDetails = (await _userService.GetUserListAsync(userId: preofferApprovalAllUsersDto.UserId)).FirstOrDefault();
+            var userDetails = (await _userService.GetTempUserByIdAsync( preofferApprovalAllUsersDto.UserId, default));
             if (userDetails == null) return;
 
             // Get Email Config
