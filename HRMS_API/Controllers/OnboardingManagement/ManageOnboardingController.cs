@@ -75,6 +75,46 @@ namespace HRMS_API.Controllers.OnboardingManagement
         }
 
         /// <summary>
+        /// Sends a reminder notification to a candidate who has pending onboarding documents.
+        /// </summary>
+        /// <remarks>Use this endpoint to prompt a single candidate to complete outstanding onboarding
+        /// documentation. The operation requires a valid company context and a valid candidate ID.</remarks>
+        /// <param name="request">The request containing the candidate ID to receive the reminder. Must not be null and must include a
+        /// valid candidate ID.</param>
+        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation. Returns a status code of 200 (OK)
+        /// with a success message if the reminder was sent, 400 (Bad Request) if the request is invalid or the reminder could not be sent,
+        /// or 500 (Internal Server Error) if an unexpected error occurs.</returns>
+        [HttpPost("/onboarding/pending-docs-send-reminder")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> SendReminderToPendingDocsCandidateAsync([FromBody] SendReminderToPendingDocsCandidatesRequest request)
+        {
+            if (request == null || request.CandidateId <= 0)
+            {
+                return BadRequest("Invalid request. A valid candidate ID is required.");
+            }
+            try
+            {
+                var companyId = _currentUserAccessor.CompanyId();
+                var result = await _onboardingManagerService.SendReminderToPendingDocsCandidatesAsync(request, companyId);
+                
+                if (!result)
+                {
+                    return BadRequest("Failed to send reminder. Candidate may not exist or email could not be sent.");
+                }
+                
+                return Ok(new { success = true, message = "Reminder sent successfully to the candidate." });
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error sending reminder to candidate with pending documents: {ex.Message}", ex);
+                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while sending the reminder.");
+            }
+        }
+
+
+        /// <summary>
         /// Retrieves a list of users currently in the onboarding process.
         /// </summary>
         /// <remarks>

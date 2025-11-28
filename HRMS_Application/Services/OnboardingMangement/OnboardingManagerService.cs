@@ -23,17 +23,20 @@ namespace HRMS_Application.Services.OnboardingMangement
         private readonly IUserManagementService _userManagementService;
         private readonly IPreviousEmploymentService _previousEmploymentService;
         private readonly IPreofferApprovalService _preofferApprovalService;
+        private readonly IOnboardingEmailService _onboardingEmailService;
 
         public OnboardingManagerService(
             IOnboardingManagerRepository onboardingManagerRepository,
             IUserManagementService userManagementService,
             IPreviousEmploymentService previousEmploymentService,
-            IPreofferApprovalService preofferApprovalService)
+            IPreofferApprovalService preofferApprovalService,
+            IOnboardingEmailService onboardingEmailService)
         {
             _onboardingManagerRepository = onboardingManagerRepository;
             _userManagementService = userManagementService;
             _previousEmploymentService = previousEmploymentService;
             _preofferApprovalService = preofferApprovalService ?? throw new ArgumentNullException(nameof(preofferApprovalService));
+            _onboardingEmailService = onboardingEmailService ?? throw new ArgumentNullException(nameof(onboardingEmailService));
         }
 
         /// <inheritdoc />
@@ -251,6 +254,35 @@ namespace HRMS_Application.Services.OnboardingMangement
             {
                 AppLogger.Error($"Error saving candidate experience as previous employment for CandidateId: {candidateId}. Error: {ex.Message}");
                 return 0;
+            }
+        }
+
+        public async Task<bool> SendReminderToPendingDocsCandidatesAsync(SendReminderToPendingDocsCandidatesRequest request, Guid companyId)
+        {
+            if (request == null || request.CandidateId <= 0)
+                return false;
+
+            try
+            {
+                // Get candidate preoffer approval details
+                var type = DocumentTypeConstants.Preoffer;
+                var candidateDetails = await _preofferApprovalService.GetPreofferApprovalsAllUsersListAsync(companyId, type, null, 1, int.MaxValue, "asc");
+                
+                var candidate = candidateDetails.Items.FirstOrDefault(c => c.UserId == request.CandidateId);
+                if (candidate == null)
+                {
+                    AppLogger.Warn($"Candidate with userId {request.CandidateId} not found in preoffer approvals.");
+                    return false;
+                }
+
+                await _onboardingEmailService.SendPendingDocsReminder(candidate);
+                AppLogger.Info($"Successfully sent pending docs reminder to userId {request.CandidateId}");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error sending pending docs reminder to userId {request.CandidateId}: {ex.Message}", ex);
+                return false;
             }
         }
     }
