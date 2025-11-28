@@ -182,6 +182,9 @@ namespace HRMS_Application.Services.OnboardingMangement
             if (overrides.RoleId.HasValue)
                 userDetails.RoleId = overrides.RoleId.Value;
 
+            if (overrides.GradeId.HasValue)
+                userDetails.GradeId = overrides.GradeId.Value;
+
             if (!string.IsNullOrWhiteSpace(overrides.ReasonToEdit))
                 userDetails.ReasonToEdit = overrides.ReasonToEdit;
         }
