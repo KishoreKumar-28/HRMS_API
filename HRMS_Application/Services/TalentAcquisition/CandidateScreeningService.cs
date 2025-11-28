@@ -874,11 +874,11 @@ namespace HRMS_Application.Services.TalentAcquisition
             // DOCX: recommend using DOCX workflow (not implemented here)
             if (isDocx)
             {
-                return new GenerateOfferResponse
-                {
-                    Success = false,
-                    Message = "Template appears to be DOCX (binary). Use a DOCX templating workflow (OpenXML/DocX) to replace placeholders and then upload resulting file. This method currently supports filling HTML/text templates and copying PDFs."
-                };
+                //return new GenerateOfferResponse
+                //{
+                //    Success = false,
+                //    Message = "Template appears to be DOCX (binary). Use a DOCX templating workflow (OpenXML/DocX) to replace placeholders and then upload resulting file. This method currently supports filling HTML/text templates and copying PDFs."
+                //};
             }
 
             // HTML / plain text handling: fill placeholders, upload to blob, save DB

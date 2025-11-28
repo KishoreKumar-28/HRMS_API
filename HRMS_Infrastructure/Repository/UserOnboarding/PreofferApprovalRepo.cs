@@ -205,6 +205,24 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 .FirstOrDefaultAsync(ct);
         }
 
+        public Task<PreofferApproval?> GetByEmpDocIdAsync(
+    long empDocId,
+    CancellationToken ct = default)
+        {
+            return _dbContext.PreofferApprovals
+                .Where(p => p.PreofferEmpDocId == empDocId && p.IsActive==true)
+                .Include(p => p.PreofferEmpDoc)
+                    .ThenInclude(d => d.User)
+                .Include(p => p.PreofferEmpDoc)
+                    .ThenInclude(e => e.PreofferCompanyDoc)
+                        .ThenInclude(c => c.DocumentType)
+                //.Include(p => p.ApprovalStatus)
+                .Include(p => p.PreofferEmpDoc).ThenInclude(f => f.DocStatus)
+                .Include(p => p.CreatedByNavigation)
+                .Include(p => p.EditedByNavigation)
+                .AsSplitQuery()      // safer than a massive join
+                .FirstOrDefaultAsync(ct);
+        }
 
 
         #endregion
