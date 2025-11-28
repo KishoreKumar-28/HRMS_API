@@ -171,12 +171,12 @@ namespace HRMS_Application.Services.UserOnboarding
                 ["«LevelName»"] = candidate.Mrf.PositionName
               
             };
-            byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Preoffer.docx");
-            string folderPath = @"C:\Documents\SavedTemplates";
-            string localfileName = $"offer_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
-            string filePath = Path.Combine(folderPath, localfileName);
+            //byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Preoffer.docx");
+            //string folderPath = @"C:\Documents\SavedTemplates";
+            //string localfileName = $"offer_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
+            //string filePath = Path.Combine(folderPath, localfileName);
 
-            // byte[] fileBytes = GetBlobBytesFromUrlAsync(template.TemplateUrl).Result;
+            byte[] fileBytes = GetBlobBytesFromUrlAsync(template.TemplateUrl).Result;
 
             WordEditResult wordEditResult = new WordEditResult();
             GemBoxWordDocProcessor gemBoxWordDocProcessor = new GemBoxWordDocProcessor();
@@ -184,9 +184,9 @@ namespace HRMS_Application.Services.UserOnboarding
 
 
 
-            //// Create folder if not exists
-            Directory.CreateDirectory(folderPath);
-            await File.WriteAllBytesAsync(filePath, wordEditResult.UpdatedPdf);
+            ////// Create folder if not exists
+            //Directory.CreateDirectory(folderPath);
+            //await File.WriteAllBytesAsync(filePath, wordEditResult.UpdatedPdf);
 
 
             var base64Pdf = Convert.ToBase64String(wordEditResult.UpdatedPdf);
@@ -199,7 +199,7 @@ namespace HRMS_Application.Services.UserOnboarding
             
             string uploadedDocUrl = string.Empty;
             
-            //uploadedDocUrl = await _fileUploadService.UploadBase64FileAsync(base64Pdf, fileName, companyName, branchName, empCode, folderName);
+           uploadedDocUrl = await _fileUploadService.UploadBase64FileAsync(base64Pdf, fileName, companyName, branchName, empCode, folderName);
             
             var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(dto.TempUserId, ct);
             var oldObject= ToAuditObject(oldpreofferEmployeeDetail);
