@@ -14,6 +14,7 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -273,21 +274,9 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<WfhTransaction> WfhTransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
-        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
-
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -1127,12 +1116,16 @@ public partial class HRMSDbContext : DbContext
 
         modelBuilder.Entity<CostCenter>(entity =>
         {
-            entity
-                .HasNoKey()
-                .ToTable("CostCenter");
+            entity.ToTable("CostCenter");
 
             entity.Property(e => e.CostCenterCode).HasMaxLength(15);
             entity.Property(e => e.CostCenterName).HasMaxLength(500);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.CostCenters)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CostCenter_Company");
         });
 
         modelBuilder.Entity<Country>(entity =>
@@ -3356,6 +3349,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Esi).HasColumnName("ESI");
             entity.Property(e => e.HasEsi).HasColumnName("HasESI");
             entity.Property(e => e.Hra).HasColumnName("HRA");
+            entity.Property(e => e.OfferUrl).HasMaxLength(800);
             entity.Property(e => e.PayFrequency).HasMaxLength(100);
             entity.Property(e => e.PerformanceLinkedPay).HasColumnName(" PerformanceLinkedPay");
             entity.Property(e => e.RetentionPay).HasColumnName(" RetentionPay");
@@ -4349,6 +4343,18 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
+
+        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {

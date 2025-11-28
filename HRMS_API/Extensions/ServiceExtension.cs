@@ -6,6 +6,7 @@ using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.Auth;
 using HRMS_Application.Interfaces.CompanyBranchWithAddress;
+using HRMS_Application.Interfaces.CostCenter;
 using HRMS_Application.Interfaces.Dashboard;
 using HRMS_Application.Interfaces.Email;
 using HRMS_Application.Interfaces.EmployeeOffboarding;
@@ -47,6 +48,7 @@ using HRMS_Application.Services.Attendance;
 using HRMS_Application.Services.Auth;
 using HRMS_Application.Services.CompanyBranchWithAddress;
 using HRMS_Application.Services.CompanyService;
+using HRMS_Application.Services.CostCenter;
 using HRMS_Application.Services.Dashboard;
 using HRMS_Application.Services.Email;
 using HRMS_Application.Services.EmployeeOffboarding;
@@ -92,6 +94,7 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Auth;
 using HRMS_Infrastructure.Interfaces.Biometric;
 using HRMS_Infrastructure.Interfaces.CompanyBranchWithAddressRepository;
+using HRMS_Infrastructure.Interfaces.CostCenter;
 using HRMS_Infrastructure.Interfaces.Dashboard;
 using HRMS_Infrastructure.Interfaces.Email;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
@@ -140,6 +143,7 @@ using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.Auth;
 using HRMS_Infrastructure.Repository.CompanyBranchWithAddressRepository;
 using HRMS_Infrastructure.Repository.CompanyRepo;
+using HRMS_Infrastructure.Repository.CostCenter;
 using HRMS_Infrastructure.Repository.Dashboard;
 using HRMS_Infrastructure.Repository.Email;
 using HRMS_Infrastructure.Repository.EmployeeOffboarding;
@@ -430,6 +434,9 @@ namespace HRMS_API.Extensions
             services.AddScoped<IPermissionModuleRepository, PermissionModuleRepository>();
             services.AddScoped<IPermissionModuleService, PermissionModuleService>();
             services.AddScoped<IAadharApproval, AadharApprovalRepo>();
+
+            services.AddScoped<ICostCenterRepository, CostCenterRepository>();
+            services.AddScoped<ICostCenterService, CostCenterService>();
 
             // Configure cache settings from appsettings.json
             services.Configure<CacheConfiguration>(
