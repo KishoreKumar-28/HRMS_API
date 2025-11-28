@@ -79,6 +79,8 @@
         public const string RequestAssignShift = "RequestShift";
         public const string RequestShiftManagement = "RequestShiftManagement";
 
+        public const string TempUserCreationModule = "TempUser";
+        public const string TempUserCreationSubModule = "TempUserCreation";
 
 
 
