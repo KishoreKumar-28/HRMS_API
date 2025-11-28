@@ -1298,12 +1298,15 @@ namespace HRMS_Application.Services.LeaveManagement
                 var shiftWO = (listOfShifts?.FirstOrDefault(s => s.ShiftCode == "WO") ?? null)
                     ?? throw new KeyNotFoundException("WeekOff shift not defined in the system.");
 
-                // Get AssignShifts for the Employee to determine weekly off days
-                //var (empShiftData, TotalCount) = await _assignShiftService.GetAssignShifts(
-                //    employeeId: employeeId,
-                //    fromDate: fromDate,
-                //    toDate: toDate
-                //);
+              //  Get AssignShifts for the Employee to determine weekly off days
+
+               var empShifts = await _assignShiftService.GetAssignShiftsAsync(null, null,
+                   allowedEmployeeIds: new List<int> { employeeId },
+                   fromDate: fromDate,
+                   toDate: toDate,
+                   pageNumber: 1,
+                   pageSize: int.MaxValue
+               );
 
                 // Get Holidays for the Company and Branch to determine holidays
                 var holidays = await _holidayService.GetHolidays(
@@ -1327,9 +1330,13 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
 
                 // Countings
-                // var empShiftsData = empShiftData.FirstOrDefault();
-                var empShiftsData = new AssignShiftResponseDto();
-                var weekoffDaysCount = empShiftsData?.Shifts.Count(s => s.ShiftId == shiftWO.ShiftId) ?? 0;
+                var empShiftsData = empShifts.Items.FirstOrDefault();
+                var shiftData = empShiftsData?.Shifts ?? null;
+                int weekoffDaysCount = 0;
+                if (shiftData is not null)
+                {
+                    weekoffDaysCount = shiftData.Count(s => s.ShiftId == shiftWO.ShiftId);
+                }
                 var holidayCount = holidays.Count(h => h.Date >= fromDate && h.Date <= toDate);
                 var excludedDays = weekoffDaysCount + holidayCount;
                 decimal totalCalendarDays = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
