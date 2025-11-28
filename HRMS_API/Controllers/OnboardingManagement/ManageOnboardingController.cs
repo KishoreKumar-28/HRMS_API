@@ -1,8 +1,10 @@
 ﻿using HRMS_Application.Interfaces.OnboardingManagement;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -41,6 +43,35 @@ namespace HRMS_API.Controllers.OnboardingManagement
             _onboardingManagerService = onboardingManagerService ?? throw new ArgumentNullException(nameof(onboardingManagerService));
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _currentUserAccessor = currentUserAccessor ?? throw new ArgumentNullException(nameof(currentUserAccessor));
+        }
+
+        /// <summary>
+        /// Retrieves users with pending pre-joining checklist items (new joining checklist pending screen).
+        /// </summary>
+        /// <param name="paginationQuery">Pagination parameters.</param>
+        /// <param name="type">The preoffer type/category to filter by (e.g., "preoffer").</param>
+        /// <param name="searchText">Optional search text.</param>
+        /// <returns>Paged list of users with preoffer approval status.</returns>
+        [HttpGet("/onboarding/checklist-pending")]
+        [ProducesResponseType(typeof(PagedResult<PreofferApprovalAllUsersDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetPreofferApprovalsPendingUsersAsync([
+            FromQuery] PaginationQuery paginationQuery,
+            [FromQuery] string? searchText = null)
+        {
+            try
+            {
+                var companyId = _currentUserAccessor.CompanyId();
+                var type = DocumentTypeConstants.Preoffer;
+                var result = await _onboardingManagerService.GetPreofferApprovalsPendingUsersAsync(companyId, type, paginationQuery, searchText);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error retrieving pending checklist users: {ex.Message}", ex);
+                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while retrieving pending checklist users.");
+            }
         }
 
         /// <summary>
