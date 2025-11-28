@@ -285,5 +285,11 @@ namespace HRMS_Application.Services.OnboardingMangement
                 return false;
             }
         }
+
+        /// <inheritdoc />
+        public async Task<PagedResult<AppointmentStatusDto>> GetAppointmentStatusAsync(Guid companyId, PaginationQuery query, string? searchText = null)
+        {
+            return await _onboardingManagerRepository.GetAppointmentStatusAsync(companyId, query, searchText);
+        }
     }
 }

@@ -81,5 +81,14 @@ namespace HRMS_Application.Interfaces.OnboardingManagement
         /// <returns>A task that represents the asynchronous operation. The task result is <see langword="true"/> if the
         /// reminder was sent successfully; otherwise, <see langword="false"/>.</returns>
         Task<bool> SendReminderToPendingDocsCandidatesAsync(SendReminderToPendingDocsCandidatesRequest request, Guid companyId);
+
+        /// <summary>
+        /// Retrieves a paged list of candidates with their appointment status information.
+        /// </summary>
+        /// <param name="companyId">Company identifier.</param>
+        /// <param name="query">Pagination parameters.</param>
+        /// <param name="searchText">Optional search text to filter candidates.</param>
+        /// <returns>A paged result of appointment status DTOs.</returns>
+        Task<PagedResult<AppointmentStatusDto>> GetAppointmentStatusAsync(Guid companyId, PaginationQuery query, string? searchText = null);
     }
 }
