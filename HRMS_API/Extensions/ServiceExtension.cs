@@ -470,6 +470,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IEmployeeBandRepository, EmployeeBandRepository>();
             services.AddScoped<IEmployeeBandService, EmployeeBandService>();
 
+            services.AddScoped<IOnboardingEmailService, OnboardingEmailService>();
+
             return services;
         }
 

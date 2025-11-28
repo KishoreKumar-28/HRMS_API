@@ -25,7 +25,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using static Org.BouncyCastle.Math.EC.ECCurve;
+
 
 namespace HRMS_Application.Services.Attendance
 {
@@ -161,6 +161,11 @@ namespace HRMS_Application.Services.Attendance
             var rangeFrom = from ?? today.AddDays(-30);
             var rangeTo = to ?? today.AddDays(-1);
 
+            var employee = await _repo.GetUserDetailsAsync(userId, ct);
+            var dateOfJoining = employee?.JoiningDate ?? today;
+
+            if (rangeFrom < dateOfJoining)
+                rangeFrom = dateOfJoining;
             if (rangeTo >= today) rangeTo = today.AddDays(-1);
             if (rangeFrom > rangeTo) (rangeFrom, rangeTo) = (rangeTo, rangeFrom);
 

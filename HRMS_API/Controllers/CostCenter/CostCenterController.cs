@@ -103,6 +103,9 @@ namespace HRMS_API.Controllers.CostCenter
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
+            if (!await _user.HasPermissionAsync(userId, _permissions.CostCenter.CostCenterManage))
+                return Forbid("You do not have permission to view cost centers.");
+
             // Get CompanyId from token
             var companyId = _user.CompanyId();
 
