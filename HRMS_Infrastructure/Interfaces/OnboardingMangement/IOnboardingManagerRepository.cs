@@ -70,5 +70,14 @@ namespace HRMS_Infrastructure.Interfaces.OnboardingMangement
         /// <param name="candidateId">The candidate ID to fetch experience for.</param>
         /// <returns>List of candidate experience records.</returns>
         Task<List<CandidateExperience>> GetCandidateExperienceAsync(int candidateId);
+
+        /// <summary>
+        /// Retrieves a paged list of candidates with their appointment status information.
+        /// </summary>
+        /// <param name="companyId">The unique identifier of the company.</param>
+        /// <param name="query">The pagination parameters.</param>
+        /// <param name="searchText">Optional search text to filter candidates.</param>
+        /// <returns>A paged result of appointment status DTOs.</returns>
+        Task<PagedResult<AppointmentStatusDto>> GetAppointmentStatusAsync(Guid companyId, PaginationQuery query, string? searchText = null);
     }
 }

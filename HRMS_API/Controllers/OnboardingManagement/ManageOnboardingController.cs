@@ -75,6 +75,41 @@ namespace HRMS_API.Controllers.OnboardingManagement
         }
 
         /// <summary>
+        /// Retrieves a paged list of candidates with their appointment status and progress information.
+        /// </summary>
+        /// <remarks>
+        /// This endpoint displays candidates along with their MRF details, interview progress, 
+        /// hiring manager feedback, and overall appointment status. Useful for tracking 
+        /// the recruitment and onboarding pipeline.
+        /// </remarks>
+        /// <param name="paginationQuery">Pagination parameters including page number and page size.</param>
+        /// <param name="searchText">Optional search text to filter candidates by name, position, email, or contact number.</param>
+        /// <returns>A paged list of candidates with their appointment status information.</returns>
+        /// <response code="200">Returns the paged list of appointment status</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="500">If there was an internal server error</response>
+        [HttpGet("/onboarding/appointment-status")]
+        [ProducesResponseType(typeof(PagedResult<AppointmentStatusDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetAppointmentStatusAsync(
+            [FromQuery] PaginationQuery paginationQuery,
+            [FromQuery] string? searchText = null)
+        {
+            try
+            {
+                var companyId = _currentUserAccessor.CompanyId();
+                var result = await _onboardingManagerService.GetAppointmentStatusAsync(companyId, paginationQuery, searchText);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error retrieving appointment status: {ex.Message}", ex);
+                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while retrieving appointment status.");
+            }
+        }
+
+        /// <summary>
         /// Sends a reminder notification to a candidate who has pending onboarding documents.
         /// </summary>
         /// <remarks>Use this endpoint to prompt a single candidate to complete outstanding onboarding

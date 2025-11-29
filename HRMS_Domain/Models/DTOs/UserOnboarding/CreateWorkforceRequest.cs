@@ -67,6 +67,11 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public short? RoleId { get; set; }
 
         /// <summary>
+        /// Override grade assignment
+        /// </summary>
+        public short? GradeId { get; set; }
+
+        /// <summary>
         /// Reason for creating this workforce entry
         /// </summary>
         public string? ReasonToEdit { get; set; }
