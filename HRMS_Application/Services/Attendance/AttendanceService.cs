@@ -62,6 +62,17 @@ namespace HRMS_Application.Services.Attendance
                 req.DepartmentId, req.DivisionId, req.DesignationId,
                 employeeIds, req.AttendanceStatus, req.RegularizationStatus,
                 req.LeaveStatus, req.SearchText, ct);
+            var holiday = await _repo.GetHolidaysAsync(
+                                0,
+                                from,
+                                to,
+                                ct
+                            );
+
+            // Convert to fast lookup
+            var holidayDates = holiday
+                .Select(h => h.Date)
+                .ToHashSet();
 
             // 2. User list
             var userIds = captureData.Select(x => x.UserId).Distinct().ToList();
@@ -149,11 +160,19 @@ namespace HRMS_Application.Services.Attendance
                 var joiningDate = anyRow?.JoiningDate ?? DateOnly.MinValue;
 
                 var items = new List<EmployeeAttendanceItemDto>();
-
+                var effectiveFrom = from < joiningDate ? joiningDate : from;
                 // Get biometric logs for this employee
                 bioLogsByEmp.TryGetValue(empCode, out var bioForEmp);
+                var userLeaves = await _repo.GetLeavesAsync((int)userId, from, to, ct);
+                var leaveRanges = userLeaves
+                                    .Select(l => new
+                                    {
+                                        From = l.FromDate,
+                                        To = l.ToDate
+                                    })
+                                    .ToList();
 
-                for (var day = from; day <= to; day = day.AddDays(1))
+                for (var day = effectiveFrom; day <= to; day = day.AddDays(1))
                 {
                     if (day < joiningDate)
                         continue;
@@ -232,10 +251,17 @@ namespace HRMS_Application.Services.Attendance
 
                     // Capture row
                     captureByUserDate.TryGetValue((userId, day), out var capRow);
-                    var isHoliday = (capRow?.AssignedShiftName ?? "").ToLower().Contains("holiday");
+                    var isHoliday = holidayDates.Contains(day);
+                    bool isLeave = leaveRanges.Any(lr => day >= lr.From && day <= lr.To);
 
-                    string status = capRow?.AttendanceStatus
+                    var status = capRow?.AttendanceStatus
                                         ?? AttendanceConstants.Absent;
+                    if (isHoliday)
+                        status = AttendanceConstants.Holiday;
+                    else if (isWeekOff)
+                        status = AttendanceConstants.WeekOff;
+                    else if (isLeave)
+                        status = AttendanceConstants.Leave;
 
                     items.Add(new EmployeeAttendanceItemDto
                     {
@@ -263,7 +289,7 @@ namespace HRMS_Application.Services.Attendance
                 double holidays = items.Count(x => x.AttendanceStatus == AttendanceConstants.Holiday);
                 double lop = items.Count(x => x.LeaveStatus.Contains("LOSS"));
 
-                double total = (to.DayNumber - from.DayNumber) + 1;
+                double total = (to.DayNumber - effectiveFrom.DayNumber) + 1;
                 double absent = total - (presentDays + leaveDays + weekoffs + holidays);
 
                 results.Add(new EmployeeAttendanceGroupDto
@@ -631,32 +657,47 @@ namespace HRMS_Application.Services.Attendance
                     // 1. build window
                     var (winStart, winEnd) = AttendanceMergeHelper.GetShiftWindowStatic(d, crossMidnight);
 
-                    // 2. get all web punches (UTC)
+                    // 2. WEB punches (stored in UTC) – ensure Kind = Utc
                     var allWeb = await _punchRepo.ListAllPunchesForUserAsync(userId, ct);
                     var webInWindow = allWeb
                         .Where(p => p.PunchDateTime >= winStart && p.PunchDateTime <= winEnd)
+                        .Select(p =>
+                        {
+                            p.PunchDateTime = DateTime.SpecifyKind(p.PunchDateTime, DateTimeKind.Utc);
+                            return p;
+                        })
                         .ToList();
 
-                    // 3. get biometric punches (LOCAL)
-                    // requires employee code
+                    // 3. BIO punches (stored in IST local time) → convert to UTC
                     var emp = await _repo.GetUserBasicAsync(userId, ct);
                     var empCode = emp?.EmployeeCode ?? "";
                     var bio = await _bioRepo.GetLogsBetween(empCode, winStart, winEnd, ct);
 
-                    // 4. merge using your helper
-                    var merged = AttendanceMergeHelper.MergePunchEvents(webInWindow, bio);
+                    var bioAsUtc = bio
+                        .Select(b =>
+                        {
+                            var localIst = DateTime.SpecifyKind(b.LogDate, DateTimeKind.Unspecified);
+                            var utc = TimeZoneInfo.ConvertTimeToUtc(localIst, ist);
 
-                    // 5. convert to IST and filter only today
+                            b.LogDate = utc;
+                            return b;
+                        })
+                        .ToList();
+
+                    // 4. Merge punches (now all UTC-normalized)
+                    var merged = AttendanceMergeHelper.MergePunchEvents(webInWindow, bioAsUtc);
+
+                    // 5. Convert UTC → IST ONLY for filtering today's entries
                     var todaysMerged = merged
                         .Where(x =>
                         {
-                            var lt = TimeZoneInfo.ConvertTimeFromUtc(x.Timestamp, ist);
-                            return DateOnly.FromDateTime(lt) == d;
+                            var istTime = TimeZoneInfo.ConvertTimeFromUtc(x.Timestamp, ist);
+                            return DateOnly.FromDateTime(istTime) == d;
                         })
                         .OrderBy(x => x.Timestamp)
                         .ToList();
 
-                    // 6. first check-in
+                    // 6. First check-in (RETURN UTC)
                     var firstIn = todaysMerged
                         .Where(e => e.Type == AttendanceConstants.PTCheckIn)
                         .OrderBy(e => e.Timestamp)
@@ -664,11 +705,10 @@ namespace HRMS_Application.Services.Attendance
 
                     if (firstIn != null)
                     {
-                        var t = TimeZoneInfo.ConvertTimeFromUtc(firstIn.Timestamp, ist);
-                        checkInFinal = TimeOnly.FromDateTime(t);
+                        checkInFinal = TimeOnly.FromDateTime(firstIn.Timestamp);
                     }
 
-                    // 7. last check-out
+                    // 7. Last check-out (RETURN UTC)
                     var lastOut = todaysMerged
                         .Where(e => e.Type == AttendanceConstants.PTCheckOut)
                         .OrderByDescending(e => e.Timestamp)
@@ -676,8 +716,7 @@ namespace HRMS_Application.Services.Attendance
 
                     if (lastOut != null)
                     {
-                        var t = TimeZoneInfo.ConvertTimeFromUtc(lastOut.Timestamp, ist);
-                        checkOutFinal = TimeOnly.FromDateTime(t);
+                        checkOutFinal = TimeOnly.FromDateTime(lastOut.Timestamp);
                     }
                 }
 
