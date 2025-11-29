@@ -60,8 +60,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int Mrfid { get; set; }
         public short? DepartmentId { get; set; }
         public string DepartmentName { get; set; }
-        
-
+        public int EmpTypeId { get; set; }
+        public string EmpTypeName { get; set; }
         public string CandidateName { get; set; } = null!;
         public string Gender { get; set; } = null!;
         public string ResumeName { get; set; } = null!;

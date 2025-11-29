@@ -137,6 +137,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 {
                     CandidateId = c.CandidateId,
                     Mrfid = c.Mrfid,
+                    EmpTypeId=c.Mrf?.EmploymentTypeId ?? 0,
+                    EmpTypeName=c.Mrf?.EmploymentType?.EmpTypeName ?? string.Empty,
                     CandidateName = c.CandidateName,
                     Gender = c.Gender,
                     EmailId = c.EmailId,
