@@ -413,5 +413,106 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                 return new List<CandidateExperience>();
             }
         }
+
+        /// <inheritdoc/>
+        public async Task<PagedResult<AppointmentStatusDto>> GetAppointmentStatusAsync(Guid companyId, PaginationQuery query, string? searchText = null)
+        {
+            try
+            {
+                var candidatesQuery = _context.CandidateScreenings
+                    .Include(cs => cs.Mrf)
+                    .Include(cs => cs.Interviews)
+                        .ThenInclude(i => i.Status)
+                    .Include(cs => cs.OverallStatus)
+                    .Where(cs => cs.CompanyId == companyId && cs.IsActive);
+
+                // Apply search filter if provided
+                if (!string.IsNullOrWhiteSpace(searchText))
+                {
+                    var lowerSearchText = searchText.ToLower();
+                    candidatesQuery = candidatesQuery.Where(cs =>
+                        (cs.CandidateName != null && cs.CandidateName.ToLower().Contains(lowerSearchText)) ||
+                        (cs.Mrf != null && cs.Mrf.PositionName != null && cs.Mrf.PositionName.ToLower().Contains(lowerSearchText)) ||
+                        (cs.EmailId != null && cs.EmailId.ToLower().Contains(lowerSearchText)) ||
+                        (cs.ContactNumber != null && cs.ContactNumber.Contains(searchText)) ||
+                        cs.Mrfid.ToString().Contains(searchText) ||
+                        cs.CandidateId.ToString().Contains(searchText)
+                    );
+                }
+
+                var totalCount = await candidatesQuery.CountAsync();
+
+                var candidates = await candidatesQuery
+                    .OrderByDescending(cs => cs.CreatedAt)
+                    .Skip((query.PageNumber - 1) * query.PageSize)
+                    .Take(query.PageSize)
+                    .Select(cs => new
+                    {
+                        cs.CandidateId,
+                        cs.Mrfid,
+                        Position = cs.Mrf != null ? cs.Mrf.PositionName : "N/A",
+                        cs.CandidateName,
+                        cs.Gender,
+                        cs.EmailId,
+                        cs.ContactNumber,
+                        cs.ResumeUrl,
+                        cs.CreatedAt,
+                        cs.EditedAt,
+                        OverallStatus = cs.OverallStatus != null ? cs.OverallStatus.StatusAction : "N/A",
+                        Interviews = cs.Interviews.Where(i => i.IsActive).Select(i => new
+                        {
+                            i.Feedback,
+                            i.IsInterviewComplete,
+                            StatusAction = i.Status != null ? i.Status.StatusAction : "Pending"
+                        }).ToList()
+                    })
+                    .ToListAsync();
+
+                var appointmentStatusList = candidates.Select(cs => new AppointmentStatusDto
+                {
+                    MrfId = cs.Mrfid,
+                    Position = cs.Position,
+                    CandidateId = cs.CandidateId,
+                    Name = cs.CandidateName ?? "Unknown",
+                    Gender = cs.Gender ?? "N/A",
+                    ProfileView = cs.ResumeUrl != null ? "Available" : "Not Available",
+                    HiringManagerStatus = cs.Interviews.Any(i => i.IsInterviewComplete == true)
+                        ? "Completed"
+                        : cs.Interviews.Any()
+                            ? "In Progress"
+                            : "Not Scheduled",
+                    Feedback = cs.Interviews.Any()
+                        ? string.Join("; ", cs.Interviews
+                            .Where(i => !string.IsNullOrEmpty(i.Feedback))
+                            .Select(i => i.Feedback))
+                        : "No feedback available",
+                    AppointmentStatus = cs.OverallStatus,
+                    Email = cs.EmailId ?? "N/A",
+                    ContactNumber = cs.ContactNumber ?? "N/A",
+                    ResumeUrl = cs.ResumeUrl,
+                    CreatedAt = cs.CreatedAt,
+                    EditedAt = cs.EditedAt
+                }).ToList();
+
+                return new PagedResult<AppointmentStatusDto>
+                {
+                    Items = appointmentStatusList,
+                    TotalCount = totalCount,
+                    PageNo = query.PageNumber,
+                    PageSize = query.PageSize
+                };
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error retrieving appointment status for CompanyId: {companyId}. Error: {ex.Message}");
+                return new PagedResult<AppointmentStatusDto>
+                {
+                    Items = new List<AppointmentStatusDto>(),
+                    TotalCount = 0,
+                    PageNo = query.PageNumber,
+                    PageSize = query.PageSize
+                };
+            }
+        }
     }
 }

@@ -60,5 +60,7 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         /// </summary>
         Task<CandidateOfferStatus> AddAsync(CandidateOfferStatus entity, CancellationToken ct = default);
         Task<TempUser?> getTempUser(int candudateId);
+        Task<int> GetNextTempUserIdAsync();
+        Task AddCandidate(TempUser entity, CancellationToken ct);
     }
 }

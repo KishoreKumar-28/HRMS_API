@@ -141,7 +141,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
 
             AppLogger.Info($"Panel member added successfully by UserId={userId} for CompanyId={dto.CompanyId}.");
 
-            return Ok("Panel member Added successfully.");
+            return Ok( new { message = "Panel member Added successfully." });
         }
 
         // --------------------------------------------------------------------
@@ -191,7 +191,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (!updated)
                 return NotFound($"Panel member with Id={id} not found.");
 
-            return Ok("Panel member updated successfully.");
+            return Ok(new { message = "Panel member updated successfully." });
         }
 
        

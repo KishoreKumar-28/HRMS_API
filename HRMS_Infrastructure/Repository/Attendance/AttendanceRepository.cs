@@ -97,7 +97,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
             // assume attendance punches table has CompanyId/BranchId/UserId and PunchDateTime in UTC
             var punches = await _db.Set<AttendancePunch>()
                 .AsNoTracking()
-                .Include(p => p.PunchMode) // PunchMode may be null sometimes
+                .Include(p => p.PunchMode) 
+                .Include(p => p.PunchType)
                 .Where(p => p.PunchDateTime >= startUtc && p.PunchDateTime <= endUtc
                             && userIds.Contains(p.UserId)
                             && p.IsActive)
