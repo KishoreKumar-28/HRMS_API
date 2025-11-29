@@ -39,6 +39,8 @@ public partial class Company
 
     public virtual ICollection<CompOffMaster> CompOffMasters { get; set; } = new List<CompOffMaster>();
 
+    public virtual ICollection<CostCenter> CostCenters { get; set; } = new List<CostCenter>();
+
     public virtual User? CreatedByNavigation { get; set; }
 
     public virtual ICollection<DataReimbursement> DataReimbursements { get; set; } = new List<DataReimbursement>();

@@ -77,6 +77,12 @@ public partial class CandidateScreening
 
     public string? Reason { get; set; }
 
+    public string? AddressLine1 { get; set; }
+
+    public string? AddressLine2 { get; set; }
+
+    public string? AddressLine3 { get; set; }
+
     public virtual User? ApprovedByNavigation { get; set; }
 
     public virtual Branch? Branch { get; set; }

@@ -65,5 +65,6 @@ namespace HRMS_Application.Interfaces.TemplateType
         /// <param name="ct">The cancellation token.</param>
         /// <returns>A task representing the asynchronous operation.</returns>
         Task DeleteAsync(int id, int editedBy, string reason, CancellationToken ct = default);
+        Task<TemplateTypeOutDto?> GetNameAsync(string name, CancellationToken ct = default);
     }
 }

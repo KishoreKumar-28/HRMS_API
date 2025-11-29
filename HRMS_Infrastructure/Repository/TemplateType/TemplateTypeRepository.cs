@@ -199,5 +199,19 @@ namespace HRMS_Infrastructure.Repository.TemplateType
                 throw;
             }
         }
+
+        public async Task<TemplateTypeMaster?> GetNameAsync(string name, CancellationToken ct = default)
+        {
+            AppLogger.Info($"TemplateTypeRepository.GetNameAsync called | name={name}");
+            try
+            {
+                return await _db.Set<TemplateTypeMaster>().AsNoTracking().FirstOrDefaultAsync(x => x.Name.ToLower().Contains(name.ToLower()), ct);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error in TemplateTypeRepository.GetNameAsync for name={name}", ex);
+                throw;
+            }
+        }
     }
 }

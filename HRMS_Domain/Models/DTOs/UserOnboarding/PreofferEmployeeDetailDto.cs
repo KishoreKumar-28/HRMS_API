@@ -97,13 +97,22 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public decimal PerformanceLinkedPay { get; set; }
         public decimal RetentionPay { get; set; }
         public decimal HealthInsurance { get; set; }
+       
         public string? CandidateName { get; set; }
         public bool? HasEsi { get; set; }
         public string? PayFrequency { get; set; }
         public string? SplitMethod { get; set; }
         public int? PreofferStatusId { get; set; }
         public int? PostofferStatusId { get; set; }
-
+        public decimal Basic { get; set; }
+        public decimal HRA { get; set; }
+        public decimal Conveyance { get; set; }
+        public decimal MedicalAllowance { get; set; }
+        public decimal SpecialAllowance { get; set; }
+        public decimal ProvidentFund { get; set; }
+        public decimal Esi { get; set; }
+        public decimal Gratuity { get; set; }
+        public decimal GrossSalary { get; set; }
     }
     public class PreofferEmployeeDetailUpdateDto
     {
@@ -129,6 +138,15 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public string? SplitMethod { get; set; }
         public int? PreofferStatusId { get; set; }
         public int? PostofferStatusId { get; set; }
+        public decimal Basic { get; set; }
+        public decimal HRA { get; set; }
+        public decimal Conveyance { get; set; }
+        public decimal MedicalAllowance { get; set; }
+        public decimal SpecialAllowance { get; set; }
+        public decimal ProvidentFund { get; set; }
+        public decimal Esi { get; set; }
+        public decimal Gratuity { get; set; }
+        public decimal GrossSalary { get; set; }
         public string Reason { get; set; } = string.Empty;
     }
     public class PreofferEmployeeDetailAuditDto

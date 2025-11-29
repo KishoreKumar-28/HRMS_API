@@ -39,7 +39,13 @@ namespace HRMS_Application.Services.TemplateType
             var e = await _repo.GetAsync(id, ct);
             return e is null ? null : new TemplateTypeOutDto(e.TemplateTypeId, e.Name, e.IsActive);
         }
-
+        public async Task<TemplateTypeOutDto?> GetNameAsync(string name, CancellationToken ct = default)
+        {
+            AppLogger.Info($"TemplateTypeService.GetNameAsync called | name={name}");
+           
+            var e = await _repo.GetNameAsync(name, ct);
+            return e is null ? null : new TemplateTypeOutDto(e.TemplateTypeId, e.Name, e.IsActive);
+        }
         /// <inheritdoc />
         public async Task<TemplateTypeOutDto> CreateAsync(TemplateTypeCreateDto dto, int createdBy, string reason, CancellationToken ct = default)
         {

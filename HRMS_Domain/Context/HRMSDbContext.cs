@@ -286,7 +286,6 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
-
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -746,6 +745,9 @@ public partial class HRMSDbContext : DbContext
             entity.ToTable("CandidateScreening");
 
             entity.Property(e => e.CandidateId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.AddressLine1).HasMaxLength(300);
+            entity.Property(e => e.AddressLine2).HasMaxLength(300);
+            entity.Property(e => e.AddressLine3).HasMaxLength(300);
             entity.Property(e => e.CandidateName).HasMaxLength(200);
             entity.Property(e => e.ContactNumber).HasMaxLength(20);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
@@ -1126,12 +1128,16 @@ public partial class HRMSDbContext : DbContext
 
         modelBuilder.Entity<CostCenter>(entity =>
         {
-            entity
-                .HasNoKey()
-                .ToTable("CostCenter");
+            entity.ToTable("CostCenter");
 
             entity.Property(e => e.CostCenterCode).HasMaxLength(15);
             entity.Property(e => e.CostCenterName).HasMaxLength(500);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.CostCenters)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CostCenter_Company");
         });
 
         modelBuilder.Entity<Country>(entity =>
