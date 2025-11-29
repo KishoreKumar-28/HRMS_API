@@ -14,6 +14,7 @@ using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using Microsoft.EntityFrameworkCore;
+using OpenXmlPowerTools;
 using System.Text.Json;
 
 namespace HRMS_Application.Services.TalentAcquisition
@@ -652,6 +653,23 @@ namespace HRMS_Application.Services.TalentAcquisition
                         EditedBy = candidate.EditedBy,
                         EditedByName = candidate.EditedByNavigation?.UserName,
                         IsActive = candidate.IsActive,
+                        AddressLine1 = candidate.AddressLine1,
+                        AddressLine2 = candidate.AddressLine2,
+                        AddressLine3 = candidate.AddressLine3,
+                        CityId = (short)candidate.CityId,
+                        StateId = (short)candidate.StateId,
+                        CountryId = (short)candidate.CountryId,
+                        City = candidate.City?.CityName,
+                        State = candidate.State?.StateName,
+                        Country = candidate.Country?.CountryName,
+                        AlternateContactNumber = candidate.AlternateContactNumber,
+                        EmergencyContactPersonName = candidate.EmergencyContactPersonName,
+                        EmergencyContactNumber = candidate.EmergencyContactNumber,
+                        Domicile = candidate.Domicile,
+                        PlaceOfBirth = candidate.PlaceOfBirth,
+                        Religion = candidate.Religion,
+                        Nationality = candidate.Nationality,
+                        IsOfferReleased = candidate.IsOfferReleased,
                         Experiences = candidate.CandidateExperiences?
         .Where(e => e.IsActive)                    
         .OrderByDescending(e => e.StartDate)       

@@ -43,6 +43,7 @@ namespace HRMS_Application.Services.UserOnboarding
         private readonly CurrentUserAccessor _currentUser;
         private readonly IPreOfferMasterService _service;
         private readonly IPreOfferMasterRepo _preOfferRepo;
+        private readonly ICandidateScreeningService _candidateService;
         private readonly ICandidateScreeningRepo _candidateRepo;
         private readonly IMRFRepo _mrfrepo;
         private readonly IFileUploadService _fileUploadService;
@@ -63,6 +64,7 @@ namespace HRMS_Application.Services.UserOnboarding
             , IOptions<PasswordResetOptions> resetOpt
             , ITemplateTypeService templateTypeService
             , ITemplateService templateService
+            ,ICandidateScreeningService candidateService
             )
         {
             _preofferEmployeeDetail = preofferEmployeeDetail;
@@ -78,6 +80,7 @@ namespace HRMS_Application.Services.UserOnboarding
             _resetOpt = resetOpt.Value;
             _templateTypeService = templateTypeService;
             _templateService = templateService;
+            _candidateService = candidateService;
         }
 
         #region Salary Breakup Operations
@@ -169,7 +172,12 @@ namespace HRMS_Application.Services.UserOnboarding
             entity.ReasonId = auditId;
             await _preofferEmployeeDetail.UpdateAsync(entity, ct);
 
+          
             var tempUser = await _preofferEmployeeDetail.GetTempUserByIdAsync(dto.TempUserId, ct);
+            var candidate = await _candidateRepo.GetByIdAsync(tempUser.CandidateId, ct);
+            if (candidate == null)
+                throw new ArgumentException("Candidate not found for this temp user.");
+            /*
             var recruiterName = string.Empty;
             var recruiter = await _preofferEmployeeDetail.GetByIdAsync(tempUser.CreatedBy, ct);
             recruiterName= recruiter != null ? $"{recruiter.Name} {recruiter.ShortName}" : string.Empty;
@@ -179,9 +187,7 @@ namespace HRMS_Application.Services.UserOnboarding
             var template = templateMst.Items.FirstOrDefault();
             if (template == null)
                 throw new ArgumentException("No template found for this company/branch.");
-            var candidate = await _candidateRepo.GetByIdAsync(tempUser.CandidateId, ct);
-            if (candidate == null)
-                throw new ArgumentException("Candidate not found for this temp user.");
+            
             var mrf = await _mrfrepo.GetByIdAsync(candidate.Mrfid, ct);
             string jobTitle = string.Empty;
             if (mrf != null)
@@ -202,6 +208,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 ["«LevelName»"] = candidate.Mrf.PositionName
               
             };
+          
             byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Preoffer.docx");
             string folderPath = @"C:\Documents\SavedTemplates";
             string localfileName = $"offer_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
@@ -257,6 +264,8 @@ namespace HRMS_Application.Services.UserOnboarding
                    candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"),dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"),recruiterName,tempUser.TempUserId, url);
                 await _emailSender.SendEmail(primaryToEmail: "muralitharan.s@kryptosinfosys.com", subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
             }
+            */
+            await _candidateService.UpdateCandidateIsOfferReleasedAsync(_currentUser.UserIdInt(),candidate.CandidateId, ct);
             return true;
         }
         public async Task<byte[]> GetBlobBytesFromUrlAsync(string blobUrl)
