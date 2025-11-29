@@ -39,6 +39,9 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.Department)
                 // <-- include candidate experiences
                 .Include(c => c.CandidateExperiences)
+                .Include(c=>c.City)
+                .Include(c=>c.State)
+                .Include(c=>c.Country)
                 .AsQueryable();
 
             query = query.Where(c => c.IsActive == isActive);
@@ -68,6 +71,23 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.CreatedByNavigation)
                 .Include(c => c.EditedByNavigation)
                 .Include(c => c.Mrf)
+                .Include(c => c.Mrf)
+                .Include(c => c.Department)
+                .Include(c => c.Status)
+                .Include(c => c.OverallStatus)
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.Status)
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.CreatedByNavigation)
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.EditedByNavigation)
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.InterviewMode)
+                // <-- add experiences include
+                .Include(c => c.CandidateExperiences)
+                .Include(c => c.City)
+                .Include(c => c.State)
+                .Include(c => c.Country)
                 .FirstOrDefaultAsync(c => c.CandidateId == candidateId, ct);
         }
 
@@ -158,6 +178,9 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                     .ThenInclude(i => i.InterviewMode)
                 // <-- add experiences include
                 .Include(c => c.CandidateExperiences)
+                .Include(c => c.City)
+                .Include(c => c.State)
+                .Include(c => c.Country)
                 .Where(c => c.CompanyId == companyId && c.BranchId == branchId);
 
             if (isActive.HasValue)

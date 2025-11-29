@@ -83,6 +83,30 @@ public partial class CandidateScreening
 
     public string? AddressLine3 { get; set; }
 
+    public short? CityId { get; set; }
+
+    public short? StateId { get; set; }
+
+    public short? CountryId { get; set; }
+
+    public string? AlternateContactNumber { get; set; }
+
+    public string? EmergencyContactPersonName { get; set; }
+
+    public string? EmergencyContactNumber { get; set; }
+
+    public string? Domicile { get; set; }
+
+    public string? PlaceOfBirth { get; set; }
+
+    public string? Religion { get; set; }
+
+    public bool? IsSpeciallyAbled { get; set; }
+
+    public string? Nationality { get; set; }
+
+    public long? ReasonId { get; set; }
+
     public virtual User? ApprovedByNavigation { get; set; }
 
     public virtual Branch? Branch { get; set; }
@@ -91,7 +115,11 @@ public partial class CandidateScreening
 
     public virtual ICollection<CandidateOfferStatus> CandidateOfferStatuses { get; set; } = new List<CandidateOfferStatus>();
 
+    public virtual City? City { get; set; }
+
     public virtual Company? Company { get; set; }
+
+    public virtual Country? Country { get; set; }
 
     public virtual User CreatedByNavigation { get; set; } = null!;
 
@@ -106,6 +134,8 @@ public partial class CandidateScreening
     public virtual Status? OverallStatus { get; set; }
 
     public virtual User? ReferralEmployee { get; set; }
+
+    public virtual State? State { get; set; }
 
     public virtual Status? Status { get; set; }
 

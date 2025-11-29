@@ -179,5 +179,6 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
         /// <param name="ct">Cancellation token.</param>
         /// <returns>True if deletion succeeded; otherwise false.</returns>
         Task<bool> DeleteAsync(int experienceId, int userId, CancellationToken ct = default);
+        Task<bool> UpdateCandidateIsOfferReleasedAsync(int loggedInUserId, int candidateId, CancellationToken ct = default);
     }
 }
