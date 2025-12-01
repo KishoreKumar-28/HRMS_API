@@ -67,6 +67,8 @@ public partial class User
 
     public long? GradeId { get; set; }
 
+    public int? TempUserId { get; set; }
+
     public virtual ICollection<AchievementType> AchievementTypeCreatedByNavigations { get; set; } = new List<AchievementType>();
 
     public virtual ICollection<AchievementType> AchievementTypeEditedByNavigations { get; set; } = new List<AchievementType>();
@@ -544,6 +546,8 @@ public partial class User
     public virtual ICollection<Team> TeamCreatedByNavigations { get; set; } = new List<Team>();
 
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
+
+    public virtual TempUser? TempUser { get; set; }
 
     public virtual ICollection<TempUser> TempUsers { get; set; } = new List<TempUser>();
 

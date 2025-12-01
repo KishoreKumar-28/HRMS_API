@@ -606,8 +606,13 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.IssuedAt).HasDefaultValueSql("now()");
 
+            entity.HasOne(d => d.TempUser).WithMany(p => p.AuthTokens)
+                .HasForeignKey(d => d.TempUserId)
+                .HasConstraintName("fk_authtokens_tempuser");
+
             entity.HasOne(d => d.User).WithMany(p => p.AuthTokens)
                 .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_authtoken_user");
         });
 
@@ -4235,6 +4240,11 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.TeamId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_team");
+
+            entity.HasOne(d => d.TempUser).WithMany(p => p.Users)
+                .HasForeignKey(d => d.TempUserId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_users_tempuser");
         });
 
         modelBuilder.Entity<UserDevice>(entity =>
