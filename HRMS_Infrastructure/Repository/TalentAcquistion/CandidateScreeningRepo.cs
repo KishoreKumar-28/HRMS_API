@@ -42,6 +42,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c=>c.City)
                 .Include(c=>c.State)
                 .Include(c=>c.Country)
+               
                 .AsQueryable();
 
             query = query.Where(c => c.IsActive == isActive);

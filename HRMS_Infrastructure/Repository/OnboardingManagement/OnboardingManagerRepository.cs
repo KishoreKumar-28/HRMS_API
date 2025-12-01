@@ -340,7 +340,8 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     Gender = tempUser.Gender ?? tempUser.Candidate?.Gender,
                     GradeId = preofferDetail.GradeId,
                     GradeCode = preofferDetail.Grade?.GradeCode,
-                    GradeName = preofferDetail.Grade?.GradeName
+                    GradeName = preofferDetail.Grade?.GradeName,
+                    TempUserId = tempUser.TempUserId
                 };
 
                 AppLogger.Info($"Successfully fetched candidate details for CandidateId: {candidateId}");

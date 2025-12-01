@@ -465,7 +465,8 @@ namespace HRMS_Application.Services.UserManagement
                 Gender = !string.IsNullOrWhiteSpace(dto.Gender) ? dto.Gender : "N/A",
                 FirstLogin = true,
                 PersonalEmail = dto.PersonalEmail,
-                GradeId = dto.GradeId
+                GradeId = dto.GradeId,
+                TempUserId = dto.TempUserId
             };
 
             var userId = await _userManagement.AddAsync(user, ct);

@@ -172,6 +172,7 @@ namespace HRMS_Domain.Models.DTOs.UserManagement
         public long? GradeId { get; set; }
         public string? GradeCode { get; set; } = null!;
         public string? GradeName { get; set; } = null!;
+        public int? TempUserId = null;
     }
 
     public class UserUpdateInDto

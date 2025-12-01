@@ -868,6 +868,28 @@ GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = nu
                 .ToListAsync(ct);
         }
 
+        public async Task<List<GoalKrareview>> GetManagerReviewsAsync(int quarterlyReviewId, int employeeUserId, CancellationToken ct)
+        {
+            return await _context.GoalKrareviews
+                .Where(r =>
+                r.QuarterlyReviewId == quarterlyReviewId &&
+                r.IsActive == true &&
+                r.EvaluationType == TableConstants.ReportingManager &&                
+                r.Kra.UserId == employeeUserId && 
+                r.Status.StatusAction != TableConstants.DisputedByEmployee)
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync(ct);
+        }
+
+        public async Task<List<GoalKrareview>> GetAllReviewsForQuarterAndEmployeeAsync(int quarterlyReviewId, int employeeUserId, CancellationToken ct)
+        {
+            return await _context.GoalKrareviews
+                .Where(r =>
+                r.QuarterlyReviewId == quarterlyReviewId &&
+                r.IsActive == true &&
+                r.Kra.UserId == employeeUserId)
+                .ToListAsync(ct);
+        }
         public async Task UpdateGoalKraReviewsBulkAsync(List<GoalKrareview> reviews, CancellationToken ct)
         {
             _context.GoalKrareviews.UpdateRange(reviews);
