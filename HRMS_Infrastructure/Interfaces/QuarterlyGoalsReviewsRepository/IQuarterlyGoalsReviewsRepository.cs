@@ -103,7 +103,9 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
         Task<GoalKraoverallComment?> GetEmployeeOverallCommentAsync(int quarterlyReviewId, int employeeId, CancellationToken ct = default);
 
         Task<List<GoalKrareview>> GetGoalKraReviewsByQuarterAndUserAsync(int quarterlyReviewId, int employeeUserId, int managerUserId, CancellationToken ct);
+        Task<List<GoalKrareview>> GetManagerReviewsAsync(int quarterlyReviewId, int employeeUserId, CancellationToken ct);
         Task UpdateGoalKraReviewsBulkAsync(List<GoalKrareview> reviews, CancellationToken ct);
+        Task<List<GoalKrareview>> GetAllReviewsForQuarterAndEmployeeAsync(int quarterlyReviewId, int employeeUserId, CancellationToken ct);
         Task<bool> HasEmployeeSubmittedOverallCommentForQuarterlyReview(int quarterlyReviewId, int userId, CancellationToken ct);
 
         Task AddManagerKraAndOverallReplyAsync(
