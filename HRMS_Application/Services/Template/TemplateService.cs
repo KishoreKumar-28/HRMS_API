@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.Template;
+﻿using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
+using HRMS_Application.Interfaces.Template;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.Template;
 using HRMS_Domain.Models.Entity;
@@ -129,10 +130,14 @@ namespace HRMS_Application.Services.Template
                     companyId = userCompanyId;
                     branchId = userBranchId;
                 }
-
                 if (await _repo.ExistsByNameAsync(dto.Name.Trim(), null, companyId, ct))
                     throw new InvalidOperationException("Active template with same name already exists for this company.");
-
+                if (dto.IsActive)
+                {
+                    bool existsActive = await _repo.ExistsActiveTemplateForTypeAsync(dto.TemplateTypeId, companyId, null, ct);
+                    if (existsActive)
+                        throw new InvalidOperationException("Only one active template is allowed per template type for this company.");
+                }
                 var entity = new TemplateMaster
                 {
                     TemplateTypeId = dto.TemplateTypeId,
@@ -209,6 +214,17 @@ namespace HRMS_Application.Services.Template
                 entity.IsActive = dto.IsActive;
                 entity.UpdatedBy = editedBy;
                 entity.UpdatedAt = DateTime.UtcNow;
+                if (entity.IsActive)
+                {
+                    bool existsOtherActive = await _repo.ExistsActiveTemplateForTypeAsync(
+                        entity.TemplateTypeId,
+                        entity.CompanyId,
+                        entity.TemplateId, // exclude self
+                        ct);
+
+                    if (existsOtherActive)
+                        throw new InvalidOperationException("Only one active template is allowed per template type for this company.");
+                }
 
                 entity = await _repo.UpdateAsync(old, entity, reason, editedBy, ct);
                 return new TemplateOutDto(entity.TemplateId, entity.Name, entity.TemplateTypeId, entity.TemplateType?.Name ?? "", entity.TemplateUrl, entity.CompanyId, entity.BranchId, entity.IsActive, entity.CreatedBy.ToString(), entity.CreatedAt, entity.UpdatedByNavigation?.UserName ?? null, entity.UpdatedAt ?? null);
@@ -236,6 +252,17 @@ namespace HRMS_Application.Services.Template
                 entity.IsActive = active;
                 entity.UpdatedBy = editedBy;
                 entity.UpdatedAt = DateTime.UtcNow;
+                if (entity.IsActive)
+                {
+                    bool existsOtherActive = await _repo.ExistsActiveTemplateForTypeAsync(
+                        entity.TemplateTypeId,
+                        entity.CompanyId,
+                        entity.TemplateTypeId,
+                        ct);
+
+                    if (existsOtherActive)
+                        throw new InvalidOperationException("Another active template already exists for this template type and company.");
+                }
 
                 await _repo.ActivateAsync(old, entity, reason, editedBy, ct);
             }

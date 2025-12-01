@@ -1,8 +1,7 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
-using HRMS_Domain.Models.DTOs.Attendance;
-
-using System;
+﻿using System;
 using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,7 +13,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -274,23 +273,21 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<WfhTransaction> WfhTransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder
+            .HasPostgresExtension("pgcrypto")
+            .HasPostgresExtension("uuid-ossp");
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AttendanceSummaryDto>(entity =>
         {
             entity.HasNoKey();
         });
-
         modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
         {
             entity.HasNoKey();
         });
-        modelBuilder
-            .HasPostgresExtension("pgcrypto")
-            .HasPostgresExtension("uuid-ossp");
-
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -606,8 +603,13 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.IssuedAt).HasDefaultValueSql("now()");
 
+            entity.HasOne(d => d.TempUser).WithMany(p => p.AuthTokens)
+                .HasForeignKey(d => d.TempUserId)
+                .HasConstraintName("fk_authtokens_tempuser");
+
             entity.HasOne(d => d.User).WithMany(p => p.AuthTokens)
                 .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_authtoken_user");
         });
 
