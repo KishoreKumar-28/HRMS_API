@@ -47,6 +47,8 @@ public partial class TempUser
 
     public short? RoleId { get; set; }
 
+    public virtual ICollection<AuthToken> AuthTokens { get; set; } = new List<AuthToken>();
+
     public virtual Branch? Branch { get; set; }
 
     public virtual CandidateScreening Candidate { get; set; } = null!;
