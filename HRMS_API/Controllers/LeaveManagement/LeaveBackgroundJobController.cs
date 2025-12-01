@@ -166,9 +166,9 @@ namespace HRMS_API.Controllers.LeaveManagement
             var targetCompanyId = companyId ?? _user.CompanyId();
 
             // Validate input parameters
-            if (year < 2000 || year > 2100)
+            if (year < 2020 || year > 2100)
             {
-                return BadRequest(new { message = "Invalid year. Year must be between 2000 and 2100." });
+                return BadRequest(new { message = "Invalid year. Year must be between 2020 and 2100." });
             }
 
             try
