@@ -13,6 +13,7 @@ namespace HRMS_Application.Interfaces.UserOnboarding
         SalaryBreakupResult CalculateSalaryBreakup(decimal annualCTC, decimal pfMonthly, decimal performancePay, decimal retentionPay, decimal medicalInsurance);
         Task<bool> CreatePreofferEmployeeDetailAsync(PreofferEmployeeDetailCreateDto dto, CancellationToken ct);
         Task<PreofferEmployeeDetailDto?> GetPreofferEmployeeDetailByTempUserIdAsync(int tempUserId, CancellationToken ct);
+        Task<bool> SendAppointmentLetter(int tempUserId, CancellationToken ct);
         Task<bool> UpdateAcceptOffer(int tempUserId, CancellationToken ct);
         Task<bool> UpdatePreofferEmployeeDetailAsync(PreofferEmployeeDetailUpdateDto dto, CancellationToken ct);
         Task<bool> UpdateRejectOffer(int tempUserId, CancellationToken ct);

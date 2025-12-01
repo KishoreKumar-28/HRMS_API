@@ -182,6 +182,9 @@ namespace HRMS_Application.Services.OnboardingMangement
             if (overrides.RoleId.HasValue)
                 userDetails.RoleId = overrides.RoleId.Value;
 
+            if (overrides.GradeId.HasValue)
+                userDetails.GradeId = overrides.GradeId.Value;
+
             if (!string.IsNullOrWhiteSpace(overrides.ReasonToEdit))
                 userDetails.ReasonToEdit = overrides.ReasonToEdit;
         }
@@ -284,6 +287,12 @@ namespace HRMS_Application.Services.OnboardingMangement
                 AppLogger.Error($"Error sending pending docs reminder to userId {request.CandidateId}: {ex.Message}", ex);
                 return false;
             }
+        }
+
+        /// <inheritdoc />
+        public async Task<PagedResult<AppointmentStatusDto>> GetAppointmentStatusAsync(Guid companyId, PaginationQuery query, string? searchText = null)
+        {
+            return await _onboardingManagerRepository.GetAppointmentStatusAsync(companyId, query, searchText);
         }
     }
 }

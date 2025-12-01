@@ -80,6 +80,7 @@ namespace HRMS_Infrastructure.Interfaces.TemplateType
         /// <param name="ct">The cancellation token.</param>
         /// <returns>A task representing the asynchronous operation.</returns>
         Task DeleteAsync(TemplateTypeMaster oldEntity, TemplateTypeMaster newEntity, string reason, int userId, CancellationToken ct);
+        Task<TemplateTypeMaster?> GetNameAsync(string name, CancellationToken ct = default);
     }
 
 }
