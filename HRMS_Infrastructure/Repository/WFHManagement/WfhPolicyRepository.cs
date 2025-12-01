@@ -241,7 +241,6 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 existingPolicy.EffectiveTo = wfhPolicyDto.EffectiveTo;
                 existingPolicy.EditedBy = wfhPolicyDto.EditedBy;
                 existingPolicy.UpdatedAt = DateTime.UtcNow;
-                existingPolicy.IsActive = wfhPolicyDto.IsActive;
 
                 _context.WfhPolicies.Update(existingPolicy);
                 _context.AuditLogs.Add(auditLog);
