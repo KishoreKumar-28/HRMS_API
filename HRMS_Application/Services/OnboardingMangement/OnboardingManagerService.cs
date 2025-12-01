@@ -127,11 +127,12 @@ namespace HRMS_Application.Services.OnboardingMangement
                 // Update the UserInDto with the new UserId for the response
                 candidateDetails.UserId = newUserId;
 
-                AppLogger.Info($"Successfully created workforce for CandidateId: {request.CandidateId}, New UserId: {newUserId}, Experience records saved: {experiencesSaved}");
+                AppLogger.Info($"Successfully created workforce for CandidateId: {request.CandidateId}, New UserId: {newUserId}, TempUserId: {candidateDetails.TempUserId} , Experience records saved: {experiencesSaved}");
 
                 return new CreateWorkforceResponse
                 {
                     UserId = newUserId,
+                    TempUserId = candidateDetails.TempUserId ?? 0,
                     Message = $"Workforce user created successfully with ID: {newUserId}",
                     ExperienceRecordsSaved = experiencesSaved,
                     UserDetails = new CreatedUserDetails
