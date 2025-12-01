@@ -4,9 +4,12 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.HierarchyChart;
 using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
+
 
 namespace HRMS_API.Controllers.HierarchyChart
 {
@@ -14,6 +17,7 @@ namespace HRMS_API.Controllers.HierarchyChart
     /// API controller for retrieving user hierarchy details.
     /// This includes the reporting manager (parent) and all direct reports (children).
     /// </summary>
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class UserHierarchyController : ControllerBase
@@ -74,11 +78,25 @@ namespace HRMS_API.Controllers.HierarchyChart
      [FromQuery] int? pageSize,
      CancellationToken ct)
         {
+            var loggedUserId = _user.UserIdInt();
+            if (loggedUserId <= 0) return Unauthorized("Invalid user information in token.");
+            var loggedCompanyId = _user.CompanyId();
+            var loggedBranchId = _user.BranchId();
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            {
+                var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {userId} not found.");
+
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new ForbiddenException("You can only update users within your own company.");
+
+                var hierarchyAll= await _userHierarchyService.GetHierarchyAllAsync(userId, loggedCompanyId, loggedBranchId, searchText, pageNo, pageSize);
+                return Ok(hierarchyAll);
+            }
+
             var hierarchy = await _userHierarchyService.GetHierarchyAsync(userId, searchText, pageNo, pageSize, ct);
-
-            if (hierarchy == null || !hierarchy.Items.Any())
-                return NotFound($"User hierarchy not found for userId={userId}");
-
             return Ok(hierarchy);
         }
 

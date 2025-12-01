@@ -136,6 +136,76 @@ namespace HRMS_Application.Services.HierarchyChart
             };
         }
 
+        public async Task<PagedResult<UserHierarchyDto>> GetHierarchyAllAsync(
+     int userId,
+     Guid companyId,
+     int branchId,
+     string? searchText = null,
+     int? pageNo = null,
+     int? pageSize = null,
+     CancellationToken ct = default)
+        {
+            // Get the main user
+            var user = await _userHierarchyRepo.GetByIdAsync(userId, ct);
+            if (user == null)
+                return new PagedResult<UserHierarchyDto>
+                {
+                    Items = Enumerable.Empty<UserHierarchyDto>(),
+                    TotalCount = 0,
+                    PageNo = pageNo ?? 0,
+                    PageSize = pageSize ?? 0
+                };
+
+            // Map current user
+            var userDto = MapToDto(user);
+
+            // Get direct reports
+            var directReports = await _userHierarchyRepo.GetDirectReportsAllAsync(companyId, branchId, ct);
+
+            // Apply search filter if provided
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                directReports = directReports.Where(dr =>
+                    (!string.IsNullOrEmpty(dr.UserName) && dr.UserName.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+                    (!string.IsNullOrEmpty(dr.Email) && dr.Email.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+                ).ToList();
+            }
+
+            // Convert to DTOs
+            var directReportDtos = directReports.Select(MapToDto).ToList();
+
+            // Fetch one more level down for each direct report
+            foreach (var report in directReportDtos)
+            {
+                var downReports = await _userHierarchyRepo.GetDirectReportsAsync(report.UserId, ct);
+                report.DirectReports = downReports.Select(MapToDto).ToList();
+            }
+
+            int totalCount = directReportDtos.Count;
+
+            // Apply pagination if provided
+            if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
+            {
+                directReportDtos = directReportDtos
+                    .Skip((pageNo.Value - 1) * pageSize.Value)
+                    .Take(pageSize.Value)
+                    .ToList();
+            }
+
+            // Attach paginated results
+            userDto.DirectReports = directReportDtos;
+
+            // Return paginated hierarchy
+            return new PagedResult<UserHierarchyDto>
+            {
+                Items = new List<UserHierarchyDto> { userDto },
+                TotalCount = totalCount,
+                PageNo = pageNo ?? 0,
+                PageSize = pageSize ?? 0
+            };
+        }
+
+
 
         //public async Task<ManagerTeamResponseDto?> GetManagerAndTeamsAsync(int userId, CancellationToken ct = default)
         //{
