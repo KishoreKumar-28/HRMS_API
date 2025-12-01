@@ -13,6 +13,7 @@ using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
+using HRMS_Domain.Utilities.Helpers;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.UserOnboarding;
 using HRMS_Domain.Utilities.WordDocProcessor;
@@ -514,7 +515,14 @@ namespace HRMS_Application.Services.UserOnboarding
             string addressLine2 = candidate.AddressLine2 ?? "";
             string addressLine3 = candidate.AddressLine3 ?? "";
             string fullAddress = addressLine1 + "\n" + addressLine2 + "\n" + addressLine3;
-
+            var ctcWords= NumberToWordsConverter.ConvertDecimalToWords((decimal)preofferEmployeeDetail.AnnualCtc);
+            decimal MonthlyBasic=Math.Round(((decimal)preofferEmployeeDetail.Basic)/ 12);
+            decimal MonthlyHRA = Math.Round(((decimal)preofferEmployeeDetail.Hra) / 12);
+            decimal MonthlyConveyance= Math.Round(((decimal)preofferEmployeeDetail.Conveyance) / 12);
+            decimal MonthlyMedicalAllowance=Math.Round(((decimal)preofferEmployeeDetail.MedicalAllowance) / 12);
+            decimal MonthlySpecialAllowance= Math.Round(((decimal)preofferEmployeeDetail.SpecialAllowance) / 12);
+            decimal MonthlyProvidentFund= Math.Round(((decimal)preofferEmployeeDetail.ProvidentFund) / 12);
+            decimal MonthlyEsi= Math.Round(((decimal)preofferEmployeeDetail.Esi) / 12);
             // Prepare placeholders
             var placeholders = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
             {
@@ -526,17 +534,25 @@ namespace HRMS_Application.Services.UserOnboarding
                 ["«DOJ»"] = (preofferEmployeeDetail.Doj.ToString("dd-MMM-yyyy")),
                 ["«LevelName»"] = candidate.Mrf.PositionName,
                 ["«CTC_Ann»"] = preofferEmployeeDetail.AnnualCtc.ToString(),
+                ["«Annual_CTCWords»"] = ctcWords,
                 ["«BA_Ann»"] =preofferEmployeeDetail.Basic.ToString(),
+                ["«BA»"] = MonthlyBasic.ToString(),
                 ["«HRA_Ann»"] =preofferEmployeeDetail.Hra.ToString(),
+                ["«HRA»"] = MonthlyHRA.ToString(),
                 ["«CON_Ann»"] =preofferEmployeeDetail.Conveyance.ToString(),
+                ["«CON"] = MonthlyConveyance.ToString(),
                 ["«A1007_Ann»"] =preofferEmployeeDetail.MedicalAllowance.ToString(),
+                ["«A1007»"] = MonthlyMedicalAllowance.ToString(),
                 ["«SP_Ann»"] =preofferEmployeeDetail.SpecialAllowance.ToString(),
+                ["«SP»"] = MonthlySpecialAllowance.ToString(),
                 ["«ERPF_Ann»"] =preofferEmployeeDetail.ProvidentFund.ToString(),
-                ["«ERPF_Ann»"] =preofferEmployeeDetail.Esi.ToString(),
-                ["«A1034_Ann»"] =preofferEmployeeDetail.Gratuity.ToString(),
+                ["«ERPF»"] = MonthlyProvidentFund.ToString(),
+                ["«CESI_Ann»"] =preofferEmployeeDetail.Esi.ToString(),
+                ["«CESI»"] = MonthlyEsi.ToString(),
+                ["«GRMS_Ann»"] =preofferEmployeeDetail.Gratuity.ToString(),
                 ["«A1028_Ann»"] =preofferEmployeeDetail.PerformanceLinkedPay.ToString(),
                 ["«A1034_Ann»"] =preofferEmployeeDetail.RetentionPay.ToString(),
-                
+                ["«A1018_Ann» "] =preofferEmployeeDetail.HealthInsurance.ToString(),
                 ["«A1032_Ann»"] =preofferEmployeeDetail.GrossSalary.ToString()
             };
 
