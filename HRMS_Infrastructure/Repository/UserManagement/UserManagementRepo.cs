@@ -348,6 +348,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         {
             return await _hRMSDbContext.CoreSkills
                 .AsNoTracking()
+                .Include(x => x.Status)
                 .Where(cs => cs.UserId == userId && cs.IsActive == true)
                 .ToListAsync(ct);
         }
@@ -372,6 +373,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             return await _hRMSDbContext.EmployeeAchievements
                 .Include(a => a.AchievementType)
                 .AsNoTracking()
+                .Include(a => a.Status)
                 .Where(a => a.UserId == userId && a.IsActive == true)
                 .ToListAsync(ct);
         }
