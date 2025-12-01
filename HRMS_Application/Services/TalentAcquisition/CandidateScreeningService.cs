@@ -1339,7 +1339,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             string htmlBody = emailConfig.Body
                 .Replace("{{UserName}}", candidate.CandidateName ?? string.Empty)
                 .Replace("{{EmployeeCode}}", employeeCode)
-                .Replace("{{LoginUserName}}", loginUserName)
+                .Replace("{{LoginUserName}}", candidate.CandidateName ?? string.Empty)
                 .Replace("{{Password}}", plainPassword)
                 .Replace("{{LoginUrl}}", loginUrl)
                 .Replace("{{ModuleName}}", "Employee Login Portal")
