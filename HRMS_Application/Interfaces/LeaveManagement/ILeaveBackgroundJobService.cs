@@ -1,0 +1,52 @@
+namespace HRMS_Application.Interfaces.LeaveManagement
+{
+    /// <summary>
+    /// Service interface for managing leave background job operations such as monthly credits and yearly carry forward.
+    /// </summary>
+    public interface ILeaveBackgroundJobService
+    {
+        /// <summary>
+        /// Processes monthly leave credits for all eligible employees based on leave policies.
+        /// The system credits monthly leave entitlements to eligible employees on the scheduled cycle date
+        /// (e.g., 1st of each month or policy-configured date) by LeavePolicy Config for the employeetype,
+        /// employeeGrade, leavetypeId by the CompanyId.
+        /// </summary>
+        /// <param name="year">The year to process credits for.</param>
+        /// <param name="month">The month to process credits for.</param>
+        /// <param name="companyId">Optional company ID to filter processing. If null, processes all companies.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>A task representing the asynchronous operation.</returns>
+        Task ProcessMonthlyAccrualCreditsAsync(int year, short month, Guid? companyId, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Processes yearly leave carry forward for all eligible employees based on leave policies.
+        /// Handles the carry forward of unused leave balances from the previous year to the current year.
+        /// </summary>
+        /// <param name="year">The year to process carry forward for.</param>
+        /// <param name="companyId">Optional company ID to filter processing. If null, processes all companies.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>A task representing the asynchronous operation.</returns>
+        Task ProcessYearlyCarryForwardAsync(int year, Guid? companyId, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Triggers the monthly leave accrual credit calculation for a specific year and month.
+        /// This can be called manually via the API endpoint.
+        /// </summary>
+        /// <param name="year">The year to process credits for.</param>
+        /// <param name="month">The month to process credits for.</param>
+        /// <param name="companyId">Optional company ID to filter processing. If null, processes all companies.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>A task representing the asynchronous operation returning the number of employees processed.</returns>
+        Task<int> TriggerMonthlyAccrualCreditsAsync(int year, short month, Guid? companyId, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Triggers the yearly carry forward calculation for a specific year.
+        /// This can be called manually via the API endpoint.
+        /// </summary>
+        /// <param name="year">The year to process carry forward for.</param>
+        /// <param name="companyId">Optional company ID to filter processing. If null, processes all companies.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>A task representing the asynchronous operation returning the number of employees processed.</returns>
+        Task<int> TriggerYearlyCarryForwardAsync(int year, Guid? companyId, CancellationToken cancellationToken);
+    }
+}
