@@ -535,19 +535,19 @@ namespace HRMS_Application.Services.UserOnboarding
                     ["«DOJ»"] = (preofferEmployeeDetail.Doj.ToString("dd-MMM-yyyy")),
                     ["«LevelName»"] = candidate.Mrf.PositionName
                 };
-                //var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Trainee, ct);
-                //var templateMst = await _templateService.PagedListAsync(templateType.TemplateTypeId, true, null, 1, 10, false, tempUser.CompanyId, (short)tempUser.BranchId, ct);
-                //var template = templateMst.Items.FirstOrDefault();
-                //if (template == null)
-                //    throw new ArgumentException("No template found for this company/branch.");
-
+                var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Trainee, ct);
+                var templateMst = await _templateService.PagedListAsync(templateType.TemplateTypeId, true, null, 1, 10, false, tempUser.CompanyId, (short)tempUser.BranchId, ct);
+                var template = templateMst.Items.FirstOrDefault();
+                if (template == null)
+                    throw new ArgumentException("No template found for this company/branch.");
+                string uploadedDocUrl = string.Empty;
                 //Local file paths for testing
-                byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Trainee_Appointment_Letter.docx");
-                string folderPath = @"C:\Documents\SavedTemplates";
-                string localfileName = $"Trainee_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
-                string filePath = Path.Combine(folderPath, localfileName);
+                //byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Trainee_Appointment_Letter.docx");
+                //string folderPath = @"C:\Documents\SavedTemplates";
+                //string localfileName = $"Trainee_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
+                //string filePath = Path.Combine(folderPath, localfileName);
 
-                // byte[] fileBytes = GetBlobBytesFromUrlAsync(template.TemplateUrl).Result;
+                byte[] fileBytes = GetBlobBytesFromUrlAsync(template.TemplateUrl).Result;
 
                 WordEditResult wordEditResult = new WordEditResult();
                 GemBoxWordDocProcessor gemBoxWordDocProcessor = new GemBoxWordDocProcessor();
@@ -556,8 +556,8 @@ namespace HRMS_Application.Services.UserOnboarding
 
 
                 //// Create folder if not exists
-                Directory.CreateDirectory(folderPath);
-                await File.WriteAllBytesAsync(filePath, wordEditResult.UpdatedPdf);
+                //Directory.CreateDirectory(folderPath);
+                //await File.WriteAllBytesAsync(filePath, wordEditResult.UpdatedPdf);
 
 
                 var base64Pdf = Convert.ToBase64String(wordEditResult.UpdatedPdf);
@@ -568,27 +568,26 @@ namespace HRMS_Application.Services.UserOnboarding
                 string folderName = "Trainee";
                 string url = $"{_resetOpt.BaseUrl}";
 
-                //   uploadedDocUrl = await _fileUploadService.UploadBase64FileAsync(base64Pdf, fileName, companyName, branchName, empCode, folderName);
+                  uploadedDocUrl = await _fileUploadService.UploadBase64FileAsync(base64Pdf, fileName, companyName, branchName, empCode, folderName);
 
-                //var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
-                //var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
-                //oldpreofferEmployeeDetail.OfferUrl = uploadedDocUrl;
+                var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
+                var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
+                oldpreofferEmployeeDetail.OfferUrl = uploadedDocUrl;
 
-                //await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
+                await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
 
-                //var auditIdNew = await _auditRepository.AddAsync(
-                //   nameof(PreofferEmployeeDetail),
-                //   oldpreofferEmployeeDetail.PreofferEmpDetailId.ToString(),
-                //   oldObject,
-                //   JsonSerializer.Serialize(ToAuditObject(oldpreofferEmployeeDetail)),
-                //   "Updated employee " + tempUser.EmployeeCode + " offer letter in blob.",
-                //   _currentUser.UserIdInt(),
-                //   ct);
-                //oldpreofferEmployeeDetail.ReasonId = auditIdNew;
-                //await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
+                var auditIdNew = await _auditRepository.AddAsync(
+                   nameof(PreofferEmployeeDetail),
+                   oldpreofferEmployeeDetail.PreofferEmpDetailId.ToString(),
+                   oldObject,
+                   JsonSerializer.Serialize(ToAuditObject(oldpreofferEmployeeDetail)),
+                   "Updated employee " + tempUser.EmployeeCode + " offer letter in blob.",
+                   _currentUser.UserIdInt(),
+                   ct);
+                oldpreofferEmployeeDetail.ReasonId = auditIdNew;
+                await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
 
 
-                string uploadedDocUrl = string.Empty;
                 Dictionary<string, KeyValuePair<string, string>> attachments = new Dictionary<string, KeyValuePair<string, string>>();
                 attachments.Add(fileName, new KeyValuePair<string, string>("application/vnd.openxmlformats-officedocument.wordprocessingml.document", base64Pdf));
                 if (tempUser != null)
@@ -639,14 +638,14 @@ namespace HRMS_Application.Services.UserOnboarding
                 var template = templateMst.Items.FirstOrDefault();
                 if (template == null)
                     throw new ArgumentException("No template found for this company/branch.");
-
+                string uploadedDocUrl = string.Empty;
                 //Local file paths for testing
-                byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Appointment_Letter.docx");
-                string folderPath = @"C:\Documents\SavedTemplates";
-                string localfileName = $"Appointment_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
-                string filePath = Path.Combine(folderPath, localfileName);
+                //byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Appointment_Letter.docx");
+                //string folderPath = @"C:\Documents\SavedTemplates";
+                //string localfileName = $"Appointment_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
+                //string filePath = Path.Combine(folderPath, localfileName);
 
-                // byte[] fileBytes = GetBlobBytesFromUrlAsync(template.TemplateUrl).Result;
+                byte[] fileBytes = GetBlobBytesFromUrlAsync(template.TemplateUrl).Result;
 
                 WordEditResult wordEditResult = new WordEditResult();
                 GemBoxWordDocProcessor gemBoxWordDocProcessor = new GemBoxWordDocProcessor();
@@ -655,8 +654,8 @@ namespace HRMS_Application.Services.UserOnboarding
 
 
                 //// Create folder if not exists
-                Directory.CreateDirectory(folderPath);
-                await File.WriteAllBytesAsync(filePath, wordEditResult.UpdatedPdf);
+                //Directory.CreateDirectory(folderPath);
+                //await File.WriteAllBytesAsync(filePath, wordEditResult.UpdatedPdf);
 
 
                 var base64Pdf = Convert.ToBase64String(wordEditResult.UpdatedPdf);
@@ -667,7 +666,23 @@ namespace HRMS_Application.Services.UserOnboarding
                 string folderName = "Appointments";
                 string url = $"{_resetOpt.BaseUrl}";
 
-                string uploadedDocUrl = string.Empty;
+                var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
+                var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
+                oldpreofferEmployeeDetail.OfferUrl = uploadedDocUrl;
+
+                await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
+
+                var auditIdNew = await _auditRepository.AddAsync(
+                   nameof(PreofferEmployeeDetail),
+                   oldpreofferEmployeeDetail.PreofferEmpDetailId.ToString(),
+                   oldObject,
+                   JsonSerializer.Serialize(ToAuditObject(oldpreofferEmployeeDetail)),
+                   "Updated employee " + tempUser.EmployeeCode + " offer letter in blob.",
+                   _currentUser.UserIdInt(),
+                   ct);
+                oldpreofferEmployeeDetail.ReasonId = auditIdNew;
+                await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
+
                 Dictionary<string, KeyValuePair<string, string>> attachments = new Dictionary<string, KeyValuePair<string, string>>();
                 attachments.Add(fileName, new KeyValuePair<string, string>("application/vnd.openxmlformats-officedocument.wordprocessingml.document", base64Pdf));
                 if (tempUser != null)
