@@ -107,11 +107,11 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string? EditedByName { get; set; }
         public bool IsActive { get; set; }
         public bool? IsAddCandidate { get; set; }
-        public short CityId { get; set; }
+        public short? CityId { get; set; }
         public string City { get; set; } = string.Empty;
-        public short StateId { get; set; }
+        public short? StateId { get; set; }
         public string State { get; set; } = string.Empty;
-        public short CountryId { get; set; }
+        public short? CountryId { get; set; }
         public string Country { get; set; } = string.Empty;
         public string AddressLine1 { get; set; } = string.Empty;
         public string AddressLine2 { get; set; } = string.Empty;
@@ -176,11 +176,11 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string status { get; set; }
         public string? Reason { get; set; }
 
-        public short CityId { get; set; }
+        public short? CityId { get; set; }
         public string City { get; set; } = string.Empty;
-        public short StateId { get; set; }
+        public short? StateId { get; set; }
         public string State { get; set; } = string.Empty;
-        public short CountryId { get; set; }
+        public short? CountryId { get; set; }
         public string Country { get; set; } = string.Empty;
         public string AddressLine1 { get; set; } = string.Empty;
         public string AddressLine2 { get; set; } = string.Empty;

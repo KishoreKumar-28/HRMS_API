@@ -57,6 +57,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                  .Include(u => u.Company)
                  .Include(u => u.EmpType)
                              .Include(u => u.Candidate)
+                            
                  //.AsNoTracking()
                  .FirstOrDefaultAsync(u => u.TempUserId == userId && u.IsActive==true, ct);
             if (user == null)
