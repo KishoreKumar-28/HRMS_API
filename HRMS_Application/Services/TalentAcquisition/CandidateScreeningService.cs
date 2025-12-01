@@ -1378,7 +1378,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 CompanyId = companyId,
                 BranchId = branchId,
                 CreatedBy = loggedInUserId,    // ⭐ REQUIRED TO FIX FK ERROR
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true
             };
 
 
