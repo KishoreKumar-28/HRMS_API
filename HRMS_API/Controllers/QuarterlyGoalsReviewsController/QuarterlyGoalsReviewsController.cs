@@ -243,7 +243,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
 
 
         /// <summary>
-        /// KRA Review approve and reject for the reporting manager
+        /// Qurterly Goal KRA approve and reject for the reporting manager
         /// </summary>
 
         [HttpPost("{goalId:int}/approve")]
@@ -312,7 +312,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         #region Goal Kra review methods
 
         /// <summary>
-        /// Creates a new KRA Review (Employee self-review with optional comment).
+        /// Creates a new KRA Review (Employee self-review with optional summary comment).
         /// </summary>
         /// <param name="dto">Review details including Rating and Comment.</param>
         /// <returns>ActionResult with success message.</returns>

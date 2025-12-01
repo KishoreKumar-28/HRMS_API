@@ -170,7 +170,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             // Map Goals → DTO
             var goalDtos = fiscalGoals.Select(g =>
             {
-                var relatedKras = kras.Where(k => k.GoalId == g.GoalId).ToList();
+                var relatedKras = kras.Where(k => k.GoalId == g.GoalId).OrderBy(k => k.CreatedAt).ToList();
                 string status = "Pending with me";
 
                 if (relatedKras.Any())
@@ -534,38 +534,38 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             }
 
             // After all KRAs inserted — if total weightage reached 100%, send notification
-            if (finalTotal == 100)
-            {
-                var employee = await _repo.GetUserWithManagerAsync(dto.UserId, ct);
-                if (employee?.ReportingToNavigation == null) return;
+            //if (finalTotal == 100)
+            //{
+            //    var employee = await _repo.GetUserWithManagerAsync(dto.UserId, ct);
+            //    if (employee?.ReportingToNavigation == null) return;
 
-                var manager = employee.ReportingToNavigation;
+            //    var manager = employee.ReportingToNavigation;
 
-                // need to change the base url
+            //    // need to change the base url
 
-                string baseUrl = _config["GoalKra:BaseUrl"]
-                    ?? throw new InvalidOperationException("GoalKra BaseUrl not configured.");
+            //    string baseUrl = _config["GoalKra:BaseUrl"]
+            //        ?? throw new InvalidOperationException("GoalKra BaseUrl not configured.");
 
-                string approveUrl = $"{baseUrl}/api/QuarterlyGoalsReviews/{dto.GoalId}/review?action=approve";
-                string rejectUrl = $"{baseUrl}/api/QuarterlyGoalsReviews/{dto.GoalId}/review?action=reject";
+            //    string approveUrl = $"{baseUrl}/api/QuarterlyGoalsReviews/{dto.GoalId}/review?action=approve";
+            //    string rejectUrl = $"{baseUrl}/api/QuarterlyGoalsReviews/{dto.GoalId}/review?action=reject";
 
-                var html = EmailTemplates.BuildKraSubmissionEmail(
-                    managerName: manager.UserName,
-                    employeeName: employee.UserName,
-                    designation: employee.Designation?.DesignationName ?? "Employee",
-                    kraTitle: "All KRAs Submitted",
-                    description: "Employee has submitted all KRAs for this goal.",
-                    weightage: finalTotal,
-                    approveUrl: approveUrl,
-                    rejectUrl: rejectUrl
-                );
+            //    var html = EmailTemplates.BuildKraSubmissionEmail(
+            //        managerName: manager.UserName,
+            //        employeeName: employee.UserName,
+            //        designation: employee.Designation?.DesignationName ?? "Employee",
+            //        kraTitle: "All KRAs Submitted",
+            //        description: "Employee has submitted all KRAs for this goal.",
+            //        weightage: finalTotal,
+            //        approveUrl: approveUrl,
+            //        rejectUrl: rejectUrl
+            //    );
 
-                await _emailSender.SendEmailAsync(
-                    manager.Email,
-                    $"KRA Approval Required – {employee.UserName}",
-                    html,
-                    ct);
-            }
+            //    await _emailSender.SendEmailAsync(
+            //        manager.Email,
+            //        $"KRA Approval Required – {employee.UserName}",
+            //        html,
+            //        ct);
+            //}
         }
 
         public async Task SubmitSignOffAsync(
@@ -785,7 +785,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             if (userId.HasValue && userId.Value > 0)
             {
                 var emp = employees.FirstOrDefault(e => e.UserId == userId.Value);
-                var empKras = kras.Where(k => k.UserId == userId.Value).ToList();
+                var empKras = kras.Where(k => k.UserId == userId.Value).OrderBy(k => k.CreatedAt).ToList();
 
                 if (emp == null)
                 {
