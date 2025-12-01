@@ -136,9 +136,12 @@ namespace HRMS_Application.Services.TalentAcquisition
                 var candidateDto = new CandidateScreeningDto
                 {
                     CandidateId = c.CandidateId,
+                    TempUserId=(int)await GetTempUserIdAsync((int)c.CandidateId),
                     Mrfid = c.Mrfid,
                     EmpTypeId=c.Mrf?.EmploymentTypeId ?? 0,
                     EmpTypeName=c.Mrf?.EmploymentType?.EmpTypeName ?? string.Empty,
+                    ReportingManagerId=c.Mrf?.ReportingManagerId,
+                    ReportingManagerName=c.Mrf?.ReportingManager?.UserName ?? string.Empty,
                     CandidateName = c.CandidateName,
                     Gender = c.Gender,
                     EmailId = c.EmailId,
@@ -261,7 +264,7 @@ namespace HRMS_Application.Services.TalentAcquisition
         private async Task<int?> GetTempUserIdAsync(int candidateId)
         {
             var tempUser = await _candidateRepo.getTempUser(candidateId);
-            return tempUser?.TempUserId;
+            return tempUser?.TempUserId??0;
         }
 
         private async Task<string> GetDocumentStatusAsync(Guid companyId, string type, int candidateId)

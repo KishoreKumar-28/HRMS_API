@@ -70,4 +70,6 @@ public partial class TempUser
     public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocumentUsers { get; set; } = new List<PreofferEmployeeDocument>();
 
     public virtual Role? Role { get; set; }
+
+    public virtual ICollection<User> Users { get; set; } = new List<User>();
 }
