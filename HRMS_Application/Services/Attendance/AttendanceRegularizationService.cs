@@ -158,16 +158,36 @@ namespace HRMS_Application.Services.Attendance
             AppLogger.Info($"[Service] Fetching pending attendances | User={userId}");
 
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var rangeFrom = from ?? today.AddDays(-30);
-            var rangeTo = to ?? today.AddDays(-1);
 
+            // If user DID NOT supply date range → apply defaults
+            DateOnly rangeFrom;
+            DateOnly rangeTo;
+
+            if (from is null && to is null)
+            {
+                rangeFrom = today.AddDays(-30);
+                rangeTo = today.AddDays(-1);
+            }
+            else
+            {
+                rangeFrom = from ?? today.AddDays(-30);
+                rangeTo = to ?? today;
+            }
+
+            // Keep within valid range but DO NOT push December into November
             var employee = await _repo.GetUserDetailsAsync(userId, ct);
             var dateOfJoining = employee?.JoiningDate ?? today;
 
             if (rangeFrom < dateOfJoining)
                 rangeFrom = dateOfJoining;
-            if (rangeTo >= today) rangeTo = today.AddDays(-1);
-            if (rangeFrom > rangeTo) (rangeFrom, rangeTo) = (rangeTo, rangeFrom);
+
+            // DO NOT reduce user-selected `to` unless it exceeds today
+            if (rangeTo > today)
+                rangeTo = today;
+
+            if (rangeFrom > rangeTo)
+                (rangeFrom, rangeTo) = (rangeTo, rangeFrom);
+
 
             // 1. Load ALL attendance rows
             var attendanceRows = await _repo.GetAttendancesForUserRangeAsync(
