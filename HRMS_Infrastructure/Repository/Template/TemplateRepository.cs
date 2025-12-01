@@ -118,6 +118,19 @@ namespace HRMS_Infrastructure.Repository.Template
                 throw;
             }
         }
+        /// <inheritdoc />
+        public async Task<bool> ExistsActiveTemplateForTypeAsync(int templateTypeId, Guid companyId, int? excludeId, CancellationToken ct = default)
+        {
+            return await _db.TemplateMasters
+                .AsNoTracking()
+                .AnyAsync(x =>
+                    x.TemplateTypeId == templateTypeId &&
+                    x.CompanyId == companyId &&
+                    x.IsActive &&
+                    (!excludeId.HasValue || x.TemplateId != excludeId.Value),
+                    ct);
+        }
+
 
         /// <inheritdoc />
         public async Task<TemplateMaster> CreateAsync(TemplateMaster entity, string reason, int userId, CancellationToken ct = default)

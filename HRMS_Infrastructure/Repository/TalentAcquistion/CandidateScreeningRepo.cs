@@ -69,9 +69,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         {
             return await _dbContext.CandidateScreenings
                 .Include(c => c.CreatedByNavigation)
-                .Include(c => c.EditedByNavigation)
-                .Include(c => c.Mrf)
-                .Include(c => c.Mrf)
+                .Include(c => c.EditedByNavigation)         
                 .Include(c => c.Department)
                 .Include(c => c.Status)
                 .Include(c => c.OverallStatus)
@@ -88,6 +86,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.City)
                 .Include(c => c.State)
                 .Include(c => c.Country)
+                .Include(c=>c.Mrf).ThenInclude(m=>m.EmploymentType)
                 .FirstOrDefaultAsync(c => c.CandidateId == candidateId, ct);
         }
 
