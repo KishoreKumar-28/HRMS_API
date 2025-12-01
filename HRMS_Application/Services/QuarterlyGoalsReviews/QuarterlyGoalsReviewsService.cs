@@ -170,7 +170,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             // Map Goals → DTO
             var goalDtos = fiscalGoals.Select(g =>
             {
-                var relatedKras = kras.Where(k => k.GoalId == g.GoalId).ToList();
+                var relatedKras = kras.Where(k => k.GoalId == g.GoalId).OrderBy(k => k.CreatedAt).ToList();
                 string status = "Pending with me";
 
                 if (relatedKras.Any())
@@ -534,38 +534,38 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             }
 
             // After all KRAs inserted — if total weightage reached 100%, send notification
-            if (finalTotal == 100)
-            {
-                var employee = await _repo.GetUserWithManagerAsync(dto.UserId, ct);
-                if (employee?.ReportingToNavigation == null) return;
+            //if (finalTotal == 100)
+            //{
+            //    var employee = await _repo.GetUserWithManagerAsync(dto.UserId, ct);
+            //    if (employee?.ReportingToNavigation == null) return;
 
-                var manager = employee.ReportingToNavigation;
+            //    var manager = employee.ReportingToNavigation;
 
-                // need to change the base url
+            //    // need to change the base url
 
-                string baseUrl = _config["GoalKra:BaseUrl"]
-                    ?? throw new InvalidOperationException("GoalKra BaseUrl not configured.");
+            //    string baseUrl = _config["GoalKra:BaseUrl"]
+            //        ?? throw new InvalidOperationException("GoalKra BaseUrl not configured.");
 
-                string approveUrl = $"{baseUrl}/api/QuarterlyGoalsReviews/{dto.GoalId}/review?action=approve";
-                string rejectUrl = $"{baseUrl}/api/QuarterlyGoalsReviews/{dto.GoalId}/review?action=reject";
+            //    string approveUrl = $"{baseUrl}/api/QuarterlyGoalsReviews/{dto.GoalId}/review?action=approve";
+            //    string rejectUrl = $"{baseUrl}/api/QuarterlyGoalsReviews/{dto.GoalId}/review?action=reject";
 
-                var html = EmailTemplates.BuildKraSubmissionEmail(
-                    managerName: manager.UserName,
-                    employeeName: employee.UserName,
-                    designation: employee.Designation?.DesignationName ?? "Employee",
-                    kraTitle: "All KRAs Submitted",
-                    description: "Employee has submitted all KRAs for this goal.",
-                    weightage: finalTotal,
-                    approveUrl: approveUrl,
-                    rejectUrl: rejectUrl
-                );
+            //    var html = EmailTemplates.BuildKraSubmissionEmail(
+            //        managerName: manager.UserName,
+            //        employeeName: employee.UserName,
+            //        designation: employee.Designation?.DesignationName ?? "Employee",
+            //        kraTitle: "All KRAs Submitted",
+            //        description: "Employee has submitted all KRAs for this goal.",
+            //        weightage: finalTotal,
+            //        approveUrl: approveUrl,
+            //        rejectUrl: rejectUrl
+            //    );
 
-                await _emailSender.SendEmailAsync(
-                    manager.Email,
-                    $"KRA Approval Required – {employee.UserName}",
-                    html,
-                    ct);
-            }
+            //    await _emailSender.SendEmailAsync(
+            //        manager.Email,
+            //        $"KRA Approval Required – {employee.UserName}",
+            //        html,
+            //        ct);
+            //}
         }
 
         public async Task SubmitSignOffAsync(
@@ -599,6 +599,26 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             await _repo.AddSignOffAsync(signoff, ct);
 
+            var hrPendingStatus = await _repo.GetStatusByActionAsync("Pending HR Manager", ct)
+                ?? throw new InvalidOperationException("Pending with HR Manager status missing.");
+
+            var allReviews = await _repo.GetAllReviewsForQuarterAndEmployeeAsync(
+                dto.QuarterlyReviewId,
+                employeeUserId,
+                ct);
+
+            if (!allReviews.Any())
+                throw new InvalidOperationException("No reviews found for this quarterly review.");
+
+            foreach (var review in allReviews)
+            {
+                review.StatusId = hrPendingStatus.StatusId;
+                review.EditedBy = employeeUserId;
+                review.EditedAt = DateTime.UtcNow;
+            }
+
+            await _repo.UpdateGoalKraReviewsBulkAsync(allReviews, ct);
+
             await _audit.AddAsync(
                 TableConstants.WorkforceSignOffComment,
                 signoff.SignOffId.ToString(),
@@ -610,7 +630,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     signoff.UserId,
                     signoff.CommentText
                 },
-                "Employee submitted workforce sign-off comment",
+                "Employee submitted sign-off and moved to HR Manager",
                 employeeUserId,
                 ct
             );
@@ -765,7 +785,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             if (userId.HasValue && userId.Value > 0)
             {
                 var emp = employees.FirstOrDefault(e => e.UserId == userId.Value);
-                var empKras = kras.Where(k => k.UserId == userId.Value).ToList();
+                var empKras = kras.Where(k => k.UserId == userId.Value).OrderBy(k => k.CreatedAt).ToList();
 
                 if (emp == null)
                 {
@@ -1400,7 +1420,8 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             if (action.Equals("Approve", StringComparison.OrdinalIgnoreCase))
             {
-                newStatus = await _repo.GetStatusByActionAsync("Completed", ct)
+                //newStatus = await _repo.GetStatusByActionAsync("Completed", ct)
+                newStatus = await _repo.GetStatusByActionAsync("Pending", ct) // (new flow checking now)
                     ?? throw new InvalidOperationException("Completed status missing.");
 
                 auditMessage = $"Quarterly Review {quarterlyReviewId} approved.";
@@ -1508,7 +1529,8 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             var managerKraReviews = new List<GoalKrareview>();
             var managerKraComments = new List<GoalKrareviewComment>();
 
-            var status = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
+            //var status = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
+            var status = await _repo.GetStatusByActionAsync("Pending with Employee", ct) // change for new flow 
                 ?? throw new InvalidOperationException("Pending with Manager status not configured.");
 
             foreach (var item in dto.Reviews)
@@ -1580,6 +1602,38 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
         }
 
+
+        #region Disagree with manager comment/rating
+        public async Task DisputeManagerReviewAsync(int quarterlyReviewId, int employeeId, CancellationToken ct = default)
+        {
+            var disputeStatus = await _repo.GetStatusByActionAsync("Disputed by Employee", ct)
+                ?? throw new InvalidOperationException("Status missing.");
+
+            var managerReviews = await _repo.GetManagerReviewsAsync(quarterlyReviewId, employeeId, ct);
+
+            if (!managerReviews.Any())
+                throw new InvalidOperationException("No manager reviews found to dispute.");
+
+            foreach (var review in managerReviews)
+            {
+                review.StatusId = disputeStatus.StatusId;
+                review.EditedBy = employeeId;
+                review.EditedAt = DateTime.UtcNow;
+            }
+
+            await _repo.UpdateGoalKraReviewsBulkAsync(managerReviews, ct);
+
+            await _audit.AddAsync(
+                "GoalKRAReview",
+                $"Dispute-Q{quarterlyReviewId}-E{employeeId}",
+                null,
+                new { employeeId, quarterlyReviewId },
+                "Employee disputed manager review",
+                employeeId,
+                ct
+                );
+        }
+        #endregion
 
 
         #endregion
