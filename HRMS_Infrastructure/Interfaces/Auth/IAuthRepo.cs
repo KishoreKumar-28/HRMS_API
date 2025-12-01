@@ -29,5 +29,6 @@ namespace HRMS_Infrastructure.Interfaces.Auth
             string token, DateTime expiresAt, int attemptCount,
             CancellationToken ct);
         Task<TempUser?> FindTempUserAsync(string userOrEmailOrEmpCode, CancellationToken ct = default);
+        Task<TempUser?> FindTempUserByIdAsync(int tempUserId, CancellationToken ct = default);
     }
 }

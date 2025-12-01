@@ -203,7 +203,14 @@ namespace HRMS_Infrastructure.Repository.Auth
                      t.EmployeeCode == userOrEmailOrEmpCode),
                     ct);
         }
-
+        public Task<TempUser?> FindTempUserByIdAsync(int tempUserId, CancellationToken ct = default)
+        {
+            return _db.TempUsers.AsNoTracking()
+                .Include(t => t.Company)
+                .Include(t => t.Branch)
+                .Include(t => t.Role)
+                .FirstOrDefaultAsync(t => t.TempUserId == tempUserId && t.IsActive == true, ct);
+        }
         public string HashRawToken(string raw) => HashToken(raw);
         public IPAddress? ParseIp(string? ip) => ParseIpOrNull(ip);
     }

@@ -25,6 +25,8 @@ public partial class City
 
     public virtual ICollection<BranchAddress> BranchAddresses { get; set; } = new List<BranchAddress>();
 
+    public virtual ICollection<CandidateScreening> CandidateScreenings { get; set; } = new List<CandidateScreening>();
+
     public virtual ICollection<ContactAddress> ContactAddressCities { get; set; } = new List<ContactAddress>();
 
     public virtual ICollection<ContactAddress> ContactAddressPermanentCities { get; set; } = new List<ContactAddress>();
