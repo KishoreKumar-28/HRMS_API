@@ -4237,6 +4237,11 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.TeamId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_users_team");
+
+            entity.HasOne(d => d.TempUser).WithMany(p => p.Users)
+                .HasForeignKey(d => d.TempUserId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_users_tempuser");
         });
 
         modelBuilder.Entity<UserDevice>(entity =>
