@@ -3,6 +3,7 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Application.Services.UserOnboarding;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
@@ -62,7 +63,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// An <see cref="IActionResult"/> containing the list of pre-offer approval documents if found; otherwise, a suitable error response.
         /// </returns>
         [HttpGet("get-by-companyId")]
-        public async Task<IActionResult> GetPreofferApprovalsByCompanyIdAsync(int? pageNo = 1,
+        public async Task<IActionResult> GetPreofferApprovalsByCompanyIdAsync(string type,string? searchText = null, int? pageNo = 1,
             int? pageSize = 10,
             string? sortOrder = "asc", CancellationToken ct=default)
         {
@@ -78,20 +79,19 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             //if (isSuperAdmin)
             //    return await GetPreofferApprovalsByCompanyIdListAsync(loggedCompanyId, ct);
             if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
-            {
-                
-                return await GetPreofferApprovalsByCompanyIdListAsync(loggedCompanyId,pageNo,pageSize,sortOrder, ct);
+            {                
+                return await GetPreofferApprovalsByCompanyIdListAsync(loggedCompanyId, type, searchText,pageNo, pageSize,sortOrder, ct);
             }
             throw new ForbiddenException("You do not have permission to view Pre-offer approval documents.");
         }
 
         private async Task<IActionResult> GetPreofferApprovalsByCompanyIdListAsync(
-    Guid companyId, int? pageNo = 1,
+    Guid companyId, string type, string? searchText = null, int? pageNo = 1,
             int? pageSize = 10,
             string? sortOrder = "asc",
     CancellationToken ct = default)
         {
-            var result = await _preofferApproval.GetPreofferApprovalsAllUsersListAsync(companyId,pageNo,pageSize,sortOrder, ct);
+            var result = await _preofferApproval.GetPreofferApprovalsAllUsersListAsync(companyId, type, searchText,pageNo, pageSize,sortOrder, ct);
             return Ok(result);
         }
         /// <summary>
@@ -140,8 +140,8 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
     CancellationToken ct = default)
         {
             var result = await _preofferApproval.GetPreofferApprovalsListAsync(preofferEmpDocId, preofferApprovalId, isActive, companyId, ct);
-            if (result == null || !result.Any())
-                return NotFound("No Pre-offer approval documents found for this company.");
+            //if (result == null || !result.Any())
+            //    return NotFound("No Pre-offer approval documents found for this company.");
             return Ok(result);
         }
         /// <summary>
@@ -162,7 +162,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// can retrieve approvals only for users in their assigned company.
         /// </remarks>
         [HttpGet("get-by-userid")]
-    public async Task<IActionResult> GetPreofferApprovalsByUserIdAsync(int userId,string type, CancellationToken ct)
+    public async Task<IActionResult> GetPreofferApprovalsByUserIdAsync(int userId,string type,int? candidateId, CancellationToken ct=default)
     {
         var loggedUserId = _user.UserIdInt();
         var loggedCompanyId = _user.CompanyId();
@@ -175,7 +175,17 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             return await GetPreofferApprovalsByUserIdListAsync(userId,type, ct);
         else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
         {
-            var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
+            if (candidateId.HasValue)
+            {
+                var candidateUser = await _userManagementService.GetTempUserByCandidateIdAsync(candidateId.Value, ct);
+                if (candidateUser == null)
+                    return NotFound("The specified candidate user does not exist.");
+                if (candidateUser.CompanyId != loggedCompanyId)
+                    throw new ForbiddenException("You can only view Pre-offer approvals for your assigned company.");
+                return await GetPreofferApprovalsByUserIdListAsync(candidateUser.TempUserId, type, ct);
+            }
+
+            var targetUser = await _userManagementService.GetTempUserByIdAsync(userId, ct);
             if (targetUser == null)
                 return NotFound("The specified user does not exist.");
             if (targetUser.CompanyId != loggedCompanyId)
@@ -187,10 +197,34 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
     private async Task<IActionResult> GetPreofferApprovalsByUserIdListAsync(
 int userId,string type,
 CancellationToken ct = default)
-    {
+    {       
         var result = await _preofferApproval.GetPreofferApprovalUserAsync(userId,type, ct);
         return Ok(result);
     }
+        /// <summary>
+        /// Updates the status of pre-offer approval documents in bulk for a specified user.
+        /// </summary>
+        /// <param name="dto">The DTO containing user ID, status ID, comments, and a list of pre-offer employee document IDs to update.</param>
+        /// <param name="ct">A cancellation token to cancel the operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> containing the result of the update operation.
+        /// Returns <see cref="UnauthorizedObjectResult"/> when the current token does not contain valid user information.
+        /// Throws <see cref="SendGrid.Helpers.Errors.Model.ForbiddenException"/> when the caller lacks permission to update the resource.
+        /// </returns>
+        [HttpPut("update-preoffer-approval-status")]
+        public async Task<IActionResult> UpdatePreofferApprovalStatusAsync(PreofferApprovalUpdateDto dto, CancellationToken ct=default)
+        {
+            var loggedUserId = _user.UserIdInt();
+            var loggedCompanyId = _user.CompanyId();
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            {
+                var result= await _preofferApproval.UpadatePreofferApprovalBulkAsync(dto, ct);
+                return Ok(result);
+            }
+            throw new ForbiddenException("You do not have permission to update Pre-offer approval documents.");
+        }
 
     }
 }

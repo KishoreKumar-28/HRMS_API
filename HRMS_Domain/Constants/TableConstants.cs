@@ -33,6 +33,7 @@ namespace HRMS_Domain.Constants
         public const string Workforce = "Workforce";
         public const string ReportingManager = "Reporting Manager";
         public const string WorkforceSignOffComment = "WorkforceSignOffComment";
+        public const string CostCenter = "CostCenter";
         public const string DisputedByEmployee = "Disputed by Employee";
 
     }

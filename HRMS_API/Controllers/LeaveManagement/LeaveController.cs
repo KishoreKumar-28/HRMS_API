@@ -110,7 +110,7 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             var canApply = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionSelf, ct);
 
-            if (!canApply && applyLeaveRequest.EmpId != userId)
+            if (!canApply)
                 return Forbid();
 
             if (applyLeaveRequest == null)
@@ -121,7 +121,7 @@ namespace HRMS_API.Controllers.LeaveManagement
             var result = await _leaveManagerService.ApplyLeave(applyLeaveRequest, userId);
 
             return result.CanApply
-                ? Ok(new { message = "Leave applied successfully" })
+                ? Ok(new { message = "Leave applied successfully", data = result.Data })
                 : BadRequest(new { message = $"Cannot apply leave. {result.FailureReason}" });
         }
 

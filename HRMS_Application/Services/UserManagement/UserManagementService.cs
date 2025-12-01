@@ -465,7 +465,8 @@ namespace HRMS_Application.Services.UserManagement
                 Gender = !string.IsNullOrWhiteSpace(dto.Gender) ? dto.Gender : "N/A",
                 FirstLogin = true,
                 PersonalEmail = dto.PersonalEmail,
-                GradeId = dto.GradeId
+                GradeId = dto.GradeId,
+                TempUserId = dto.TempUserId
             };
 
             var userId = await _userManagement.AddAsync(user, ct);
@@ -959,6 +960,8 @@ namespace HRMS_Application.Services.UserManagement
                 Team = user.Team?.TeamName,
                 Role=user.Role?.RoleName,
                 ProfileImage = user.ProfileImage,
+                GradeCode = user.Grade?.GradeCode,
+                GradeName = user.Grade?.GradeName,
                 PersonalData = personalList?
                     .Where(p => p.IsActive == true)
                     .OrderByDescending(p => p.EditedAt ?? p.CreatedAt)
@@ -1700,7 +1703,14 @@ namespace HRMS_Application.Services.UserManagement
         {
             return await _userManagement.GetByIdAsync(userId, ct);
         }
-
+        public async Task<TempUser?> GetTempUserByIdAsync(int userId, CancellationToken ct)
+        {
+            return await _userManagement.GetTempUserByIdAsync(userId, ct);
+        }
+        public async Task<TempUser?> GetTempUserByCandidateIdAsync(int candidateId, CancellationToken ct)
+        {
+            return await _userManagement.GetTempUserByCandidateIdAsync(candidateId, ct);
+        }
     }
 }
 

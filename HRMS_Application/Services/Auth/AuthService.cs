@@ -12,6 +12,7 @@ using Microsoft.Extensions.Options;
 using OfficeOpenXml.Packaging.Ionic.Zip;
 using SendGrid.Helpers.Errors.Model;
 using System.Net;
+using static Dapper.SqlMapper;
 
 namespace HRMS_Application.Services.Auth
 {
@@ -48,57 +49,128 @@ namespace HRMS_Application.Services.Auth
 
         public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct = default)
         {
-            var user = await _repo.FindByUserOrEmailAsync(request.UserNameOrEmailOrEmpCode, ct)
-                       ?? throw new UnauthorizedAccessException("Invalid credentials.");
+            string roleName;
+            Guid companyId;
+            short? branchId;
 
-            if (!PasswordHelper.Verify(request.Password, user.Password))
-                throw new UnauthorizedAccessException("Invalid credentials.");
-
-            var roleName = await _repo.GetRoleNameAsync(user.RoleId, ct);
-
-            var identity = new JwtIdentity
+            if (request.IsTempUser)
             {
-                UserId = user.UserId.ToString(),
-                UserName = user.UserName,
-                EmpCode = user.EmployeeCode ?? string.Empty,
-                UserProfileUrl = user.ProfileImage ?? string.Empty,
-                Email = user.Email,
-                RoleId = user.RoleId,
-                RoleName = roleName,
-                Reportingmanager= user.ReportingToNavigation?.UserName,
-                CompanyId = user.CompanyId,
-                CompanyName = user.Company?.Name ?? string.Empty,
-                BranchId = user.BranchId ?? 0,
-                BranchName = user.Branch?.BranchName ?? string.Empty,
-                Roles = roleName is null ? Array.Empty<string>() : new[] { roleName }
-            };
+                // TEMP USER LOGIN FLOW
+                var tempUser = await _repo.FindTempUserAsync(request.UserNameOrEmailOrEmpCode, ct)
+                    ?? throw new UnauthorizedAccessException("Invalid temp user credentials.");
 
-            var (access, accessExp) = _jwt.CreateAccessToken(identity);
-            var refresh = _jwt.CreateRefreshToken();
-            var refreshExp = DateTimeOffset.UtcNow.AddDays(_opt.RefreshTokenDays);
+                if (!PasswordHelper.Verify(request.Password, tempUser.PasswordHash))
+                    throw new UnauthorizedAccessException("Invalid temp user credentials.");
 
-            var tokenEntity = new AuthToken
+                roleName = tempUser.Role?.RoleName ?? "TempUser";
+                companyId = tempUser.CompanyId;
+                branchId = tempUser.BranchId;
+
+                var identity = new JwtIdentity
+                {
+                    UserId = tempUser.TempUserId.ToString(),
+                    UserName = tempUser.UserName,
+                    EmpCode = tempUser.EmployeeCode,
+                    UserProfileUrl = string.Empty,          // Temp user has no profile image
+                    Email = tempUser.Email,
+                    RoleId = tempUser.RoleId,
+                    RoleName = roleName,
+                    Reportingmanager = null,                // Temp user doesn't have RM
+                    CompanyId = tempUser.CompanyId,
+                    CompanyName = tempUser.Company?.Name ?? string.Empty,
+                    BranchId = tempUser.BranchId ?? 0,
+                    BranchName = tempUser.Branch?.BranchName ?? string.Empty,
+                    Roles = new[] { roleName },
+                    EmployeeType = "TempUser"
+                };
+
+                var (access, accessExp) = _jwt.CreateAccessToken(identity);
+                var refresh = _jwt.CreateRefreshToken();
+                var refreshExp = DateTimeOffset.UtcNow.AddDays(_opt.RefreshTokenDays);
+
+                var tokenEntity = new AuthToken
+                {
+                    TempUserId = tempUser.TempUserId, 
+                    UserId = null,
+                    TokenHash = _repo.HashRawToken(refresh),
+                    IssuedAt = DateTime.UtcNow,
+                    ExpiresAt = refreshExp.UtcDateTime,
+                    IpAddress = _me.IpAddress,
+                    UserAgent = _me.UserAgent
+                };
+
+                await _repo.StoreRefreshTokenAsync(tokenEntity, ct);
+
+                await _audit.AddAsync(
+                    "TempUsers",
+                    tempUser.TempUserId.ToString(),
+                    null,
+                    new { Login = "TempUserLogin" },
+                    $"Temp user logged in | IP={_me.IpAddress} | UA={_me.UserAgent}",
+                    tempUser.TempUserId,
+                    ct);
+
+                return new AuthResponse(access, accessExp, refresh, refreshExp, false);
+            }
+            else
             {
-                UserId = user.UserId,
-                TokenHash = _repo.HashRawToken(refresh),
-                IssuedAt = DateTime.UtcNow,
-                ExpiresAt = refreshExp.UtcDateTime,
-                IpAddress = _me.IpAddress,
-                UserAgent = _me.UserAgent
-            };
+                // NORMAL USER FLOW
+                var user = await _repo.FindByUserOrEmailAsync(request.UserNameOrEmailOrEmpCode, ct)
+                           ?? throw new UnauthorizedAccessException("Invalid credentials.");
 
-            await _repo.StoreRefreshTokenAsync(tokenEntity, ct);
+                if (!PasswordHelper.Verify(request.Password, user.Password))
+                    throw new UnauthorizedAccessException("Invalid credentials.");
 
-            await _audit.AddAsync(
-                "Users",
-                user.UserId.ToString(),
-                null,
-                new { Login = "Success" },
-                $"User logged in | IP={_me.IpAddress} | UA={_me.UserAgent}",
-                user.UserId,
-                ct);
+                roleName = await _repo.GetRoleNameAsync(user.RoleId, ct);
+                companyId = user.CompanyId;
+                branchId = user.BranchId;
 
-            return new AuthResponse(access, accessExp, refresh, refreshExp, user.FirstLogin ?? false);
+                var identity = new JwtIdentity
+                {
+                    UserId = user.UserId.ToString(),
+                    UserName = user.UserName,
+                    EmpCode = user.EmployeeCode ?? string.Empty,
+                    UserProfileUrl = user.ProfileImage ?? string.Empty,
+                    Email = user.Email,
+                    RoleId = user.RoleId,
+                    RoleName = roleName,
+                    Reportingmanager = user.ReportingToNavigation?.UserName,
+                    CompanyId = user.CompanyId,
+                    CompanyName = user.Company?.Name ?? string.Empty,
+                    BranchId = user.BranchId ?? 0,
+                    BranchName = user.Branch?.BranchName ?? string.Empty,
+                    Roles = roleName is null ? Array.Empty<string>() : new[] { roleName },
+                    ReportingToId=user.ReportingTo
+                };
+
+                var (access, accessExp) = _jwt.CreateAccessToken(identity);
+                var refresh = _jwt.CreateRefreshToken();
+                var refreshExp = DateTimeOffset.UtcNow.AddDays(_opt.RefreshTokenDays);
+
+                var tokenEntity = new AuthToken
+                {
+                    UserId = user.UserId,
+                    TempUserId = null,
+                    TokenHash = _repo.HashRawToken(refresh),
+                    IssuedAt = DateTime.UtcNow,
+                    ExpiresAt = refreshExp.UtcDateTime,
+                    IpAddress = _me.IpAddress,
+                    UserAgent = _me.UserAgent
+                };
+
+                await _repo.StoreRefreshTokenAsync(tokenEntity, ct);
+
+                await _audit.AddAsync(
+                    "Users",
+                    user.UserId.ToString(),
+                    null,
+                    new { Login = "Success" },
+                    $"User logged in | IP={_me.IpAddress} | UA={_me.UserAgent}",
+                    user.UserId,
+                    ct);
+
+                return new AuthResponse(access, accessExp, refresh, refreshExp, user.FirstLogin ?? false);
+            }
         }
 
         public async Task<AuthResponse> RefreshAsync(string? rawRefreshToken, IPAddress? ip, string? userAgent, CancellationToken ct = default)
@@ -109,26 +181,62 @@ namespace HRMS_Application.Services.Auth
             var current = await _repo.FindActiveRefreshTokenAsync(rawRefreshToken, ct)
                           ?? throw new UnauthorizedAccessException("Invalid or expired refresh token.");
 
-            var user = await _repo.FindUserByIdAsync(current.UserId, ct)
-                       ?? throw new UnauthorizedAccessException("User not found or inactive.");
+            User? user = null;
+            TempUser? tempUser = null;
 
-            var roleName = await _repo.GetRoleNameAsync(user.RoleId, ct);
-
-            var (newAccess, newAccessExp) = _jwt.CreateAccessToken(new JwtIdentity
+            if (current.UserId != null)
             {
-                UserId = user.UserId.ToString(),
-                UserName = user.UserName,
-                UserProfileUrl = user.ProfileImage ?? string.Empty,
-                Email = user.Email,
-                RoleId = user.RoleId,
-                RoleName = roleName,
-                CompanyId = user.CompanyId,
-                CompanyName = user.Company?.Name ?? string.Empty,
-                BranchId = user.BranchId ?? 0,
-                BranchName = user.Branch?.BranchName ?? string.Empty,
-                Roles = roleName is null ? Array.Empty<string>() : new[] { roleName }
-            });
-
+                user = await _repo.FindUserByIdAsync(current.UserId.Value, ct)
+                    ?? throw new UnauthorizedAccessException("User not found or inactive.");
+            }
+            else if (current.TempUserId != null)
+            {
+                tempUser = await _repo.FindTempUserByIdAsync(current.TempUserId.Value, ct)
+                    ?? throw new UnauthorizedAccessException("Temp user not found or inactive.");
+            }
+            else
+            {
+                throw new UnauthorizedAccessException("Invalid token owner.");
+            }
+            var roleName = await _repo.GetRoleNameAsync(user?.RoleId ?? tempUser?.RoleId, ct);
+            JwtIdentity identity;
+            if (user != null)
+            {
+                // NORMAL USER REFRESH
+                identity = new JwtIdentity
+                {
+                    UserId = user.UserId.ToString(),
+                    UserName = user.UserName,
+                    UserProfileUrl = user.ProfileImage ?? string.Empty,
+                    Email = user.Email,
+                    RoleId = user.RoleId,
+                    RoleName = roleName,
+                    CompanyId = user.CompanyId,
+                    CompanyName = user.Company?.Name ?? string.Empty,
+                    BranchId = user.BranchId ?? 0,
+                    BranchName = user.Branch?.BranchName ?? string.Empty,
+                    Roles = roleName is null ? Array.Empty<string>() : new[] { roleName }
+                };
+            }
+            else
+            {
+                // TEMP USER REFRESH
+                identity = new JwtIdentity
+                {
+                    UserId = tempUser.TempUserId.ToString(),
+                    UserName = tempUser.UserName,
+                    UserProfileUrl = string.Empty, // temp user no profile pic
+                    Email = tempUser.Email,
+                    RoleId = tempUser.RoleId,
+                    RoleName = tempUser.Role?.RoleName ?? "TempUser",
+                    CompanyId = tempUser.CompanyId,
+                    CompanyName = tempUser.Company?.Name ?? string.Empty,
+                    BranchId = tempUser.BranchId ?? 0,
+                    BranchName = tempUser.Branch?.BranchName ?? string.Empty,
+                    Roles = new[] { tempUser.Role?.RoleName ?? "TempUser" }
+                };
+            }
+            var (newAccess, newAccessExp) = _jwt.CreateAccessToken(identity);
             var newRefresh = _jwt.CreateRefreshToken();
             var newRefreshExp = DateTimeOffset.UtcNow.AddDays(_opt.RefreshTokenDays);
 
@@ -138,7 +246,8 @@ namespace HRMS_Application.Services.Auth
 
             var replacement = new AuthToken
             {
-                UserId = user.UserId,
+                UserId = user?.UserId,
+                TempUserId = tempUser?.TempUserId,
                 TokenHash = _repo.HashRawToken(newRefresh),
                 IssuedAt = DateTime.UtcNow,
                 ExpiresAt = newRefreshExp.UtcDateTime,
@@ -155,10 +264,10 @@ namespace HRMS_Application.Services.Auth
                 null,
                 new { Status = "Refreshed" },
                 $"Token refreshed | IP={_me.IpAddress} | UA={_me.UserAgent}",
-                user.UserId,
+                (int)(user?.UserId ?? tempUser?.TempUserId),
                 ct);
 
-            return new AuthResponse(newAccess, newAccessExp, newRefresh, newRefreshExp, user.FirstLogin ?? false);
+            return new AuthResponse(newAccess, newAccessExp, newRefresh, newRefreshExp, user?.FirstLogin ?? false);
         }
 
         public async Task LogoutAsync(string? rawRefreshToken, CancellationToken ct = default)
@@ -177,7 +286,7 @@ namespace HRMS_Application.Services.Auth
        new { Status = "Active" },
        new { Status = "Revoked" },
        $"User logged out from IP={_me.IpAddress}, UA={_me.UserAgent}",
-       current.UserId,
+       (int)(current?.UserId ?? current?.TempUserId),
        ct);
         }
 
@@ -223,7 +332,7 @@ namespace HRMS_Application.Services.Auth
                 int index = Math.Min(last.AttemptCount - 1, _rateLimitOpt.CooldownsInSeconds.Length - 1);
                 int requiredCooldown = _rateLimitOpt.CooldownsInSeconds[index];
 
-                var timeSinceLast = DateTime.Now - (last.LastRequestedAt ?? last.CreatedAt);
+                var timeSinceLast = DateTime.UtcNow - (last.LastRequestedAt ?? last.CreatedAt);
 
                 if (timeSinceLast.TotalSeconds < requiredCooldown)
                 {
@@ -271,7 +380,7 @@ namespace HRMS_Application.Services.Auth
                 emailConfig.BccAddress,
                 emailConfig.FromAddress,
                 emailConfig.FromName,
-                ct);
+                ct,null);
         }
         public async Task ResetPasswordAsync(string token, string newPassword, CancellationToken ct = default)
         {

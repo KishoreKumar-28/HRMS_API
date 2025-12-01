@@ -1,0 +1,259 @@
+﻿using HRMS_Application.Interfaces.Permissions;
+using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Interfaces.UserOnboarding;
+using HRMS_Domain.Configuration;
+using HRMS_Domain.Models.DTOs.UserOnboarding;
+using HRMS_Domain.Utilities.JWT;
+using iTextSharp.text;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
+using System.Threading;
+
+namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
+{
+    /// <summary>
+    /// API controller responsible for managing and retrieving 
+    /// pre-offer employee details during the onboarding process.
+    /// </summary>
+    [Authorize]
+    [Route("api/preoffer-employee-detail")]
+    [ApiController]
+    public class PreofferEmployeeDetailController : ControllerBase
+    {
+        private readonly IPreofferEmployeeDetailService _preofferEmployeeDetailService;
+        private readonly CurrentUserAccessor _user;
+        private readonly PermissionSettings _options;
+        private readonly IUserPermissionValidator _permissionValidator;
+        private readonly IUserManagementService _userManagementService;
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PreofferEmployeeDetailController"/> class.
+        /// </summary>
+        /// <param name="preofferEmployeeDetailService">
+        /// Service for retrieving and managing pre-offer employee detail data.
+        /// </param>
+        /// <param name="user">Accessor for retrieving the currently logged-in user.</param>
+        /// <param name="permissionValidator">Service to validate user permissions.</param>
+        /// <param name="userManagementService">Service for user-related operations.</param>
+        /// <param name="options">Permission settings configured in the application.</param>
+
+        public PreofferEmployeeDetailController(
+            IPreofferEmployeeDetailService preofferEmployeeDetailService,
+            CurrentUserAccessor user,
+            IUserPermissionValidator permissionValidator,
+            IUserManagementService userManagementService,
+            IOptions<PermissionSettings> options)
+        {
+            _preofferEmployeeDetailService = preofferEmployeeDetailService;
+            _user = user;
+            _permissionValidator = permissionValidator;
+            _userManagementService = userManagementService;
+            _options = options.Value;
+        }
+        /// <summary>
+        /// Calculates a salary breakup from the provided compensation components.
+        /// </summary>
+        /// <param name="annualCTC">The annual cost to company.</param>
+        /// <param name="pfMonthly">Monthly provident fund amount.</param>
+        /// <param name="performancePay">Performance pay amount.</param>
+        /// <param name="retentionPay">Retention pay amount.</param>
+        /// <param name="medicalInsurance">Medical insurance amount.</param>
+        /// <param name="ct">Cancellation token to cancel the operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> containing the calculated salary breakup (typically a <c>SalaryBreakupResult</c>).
+        /// Returns <see cref="UnauthorizedObjectResult"/> when token doesn't contain valid user information,
+        /// <see cref="BadRequestObjectResult"/> when company information in token is invalid,
+        /// or throws <see cref="ForbiddenException"/> when the caller lacks permission.
+        /// </returns>
+        [HttpGet("calculate-salary-breakup")]
+        public async Task<IActionResult> CalculateSalaryBreakup(decimal annualCTC,
+    decimal performancePay,
+    decimal retentionPay,
+    decimal medicalInsurance, decimal pfMonthly = 1800, CancellationToken ct = default)
+        {
+            var loggedUserId = _user.UserIdInt();
+            var loggedCompanyId = _user.CompanyId();
+
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+
+            if (loggedCompanyId == Guid.Empty)
+                return BadRequest("Invalid company information in token.");
+            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            {
+
+                var result = _preofferEmployeeDetailService.CalculateSalaryBreakup(annualCTC, pfMonthly, performancePay, retentionPay, medicalInsurance);
+                return Ok(result);
+            }
+            throw new ForbiddenException("You do not have permission to calculate salary breakup");
+        }
+        /// <summary>
+        /// Calculates an ESI-aware salary breakup from the provided compensation components.
+        /// </summary>
+        /// <param name="annualCTC">The annual cost to company.</param>
+        /// <param name="pfMonthly">Monthly provident fund amount.</param>
+        /// <param name="performancePay">Performance pay amount.</param>
+        /// <param name="retentionPay">Retention pay amount.</param>
+        /// <param name="medicalInsurance">Medical insurance amount.</param>
+        /// <param name="ct">Cancellation token to cancel the operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> containing the calculated ESI salary breakup (a <c>ESISalaryBreakupResult</c>).
+        /// Returns <see cref="UnauthorizedObjectResult"/> when token doesn't contain valid user information,
+        /// <see cref="BadRequestObjectResult"/> when company information in token is invalid,
+        /// or throws <see cref="ForbiddenException"/> when the caller lacks permission.
+        /// </returns>
+        [HttpGet("calculate-esi-salary-breakup")]
+        public async Task<IActionResult> CalculateESISalaryBreakup(decimal annualCTC,
+   decimal performancePay,
+   decimal retentionPay,
+   decimal medicalInsurance, decimal pfMonthly = 1800, CancellationToken ct = default)
+        {
+            var loggedUserId = _user.UserIdInt();
+            var loggedCompanyId = _user.CompanyId();
+
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+
+            if (loggedCompanyId == Guid.Empty)
+                return BadRequest("Invalid company information in token.");
+            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            {
+
+                var result = _preofferEmployeeDetailService.CalculateESISalaryBreakup(annualCTC, pfMonthly, performancePay, retentionPay, medicalInsurance);
+                return Ok(result);
+            }
+            throw new ForbiddenException("You do not have permission to calculate salary breakup");
+        }
+
+        [HttpPost("create-preoffer-employee-detail")]
+        public async Task<IActionResult> CreatePreofferEmployeeDetailAsync([FromBody] PreofferEmployeeDetailCreateDto dto, CancellationToken ct)
+        {
+            var loggedUserId = _user.UserIdInt();
+            var loggedCompanyId = _user.CompanyId();
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+            if (loggedCompanyId == Guid.Empty)
+                return BadRequest("Invalid company information in token.");
+            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            {
+                var result = await _preofferEmployeeDetailService.CreatePreofferEmployeeDetailAsync(dto, ct);
+                return Ok(result);
+            }
+            throw new ForbiddenException("You do not have permission to create preoffer employee detail");
+        }
+        /// <summary>
+        /// Retrieves the pre-offer employee detail for the specified temporary user ID.
+        /// </summary>
+        /// <param name="tempUserId">The temporary user ID for which to retrieve details.</param>
+        /// <param name="ct">Cancellation token to cancel the operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> containing the pre-offer employee detail.
+        /// Returns <see cref="UnauthorizedObjectResult"/> when token doesn't contain valid user information,
+        /// <see cref="BadRequestObjectResult"/> when company information in token is invalid,
+        /// or throws <see cref="ForbiddenException"/> when the caller lacks permission.
+        /// </returns>
+        [HttpGet("get-preoffer-employee-detail/{tempUserId}")]
+        public async Task<IActionResult> GetPreofferEmployeeDetailAsync([FromRoute] int tempUserId, CancellationToken ct)
+        {
+            var loggedUserId = _user.UserIdInt();
+            var loggedCompanyId = _user.CompanyId();
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+            if (loggedCompanyId == Guid.Empty)
+                return BadRequest("Invalid company information in token.");
+            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsView, ct))
+            {
+                var result = await _preofferEmployeeDetailService.GetPreofferEmployeeDetailByTempUserIdAsync(tempUserId, ct);
+                return Ok(result);
+
+            }
+            throw new ForbiddenException("You do not have permission to view preoffer employee detail");
+        }
+        /// <summary>
+        /// Updates an existing pre-offer employee detail record.
+        /// </summary>
+        /// <param name="dto">The DTO containing the pre-offer employee detail update information.</param>
+        /// <param name="ct">Cancellation token to cancel the operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> indicating the result of the update operation:
+        /// - <see cref="OkObjectResult"/> with a boolean value indicating success when update succeeds.
+        /// - <see cref="UnauthorizedObjectResult"/> when token doesn't contain valid user information.
+        /// - <see cref="BadRequestObjectResult"/> when company information in token is invalid.
+        /// - Throws <see cref="ForbiddenException"/> when the caller lacks the required permission.
+        /// </returns>
+        [HttpPut("update-preoffer-employee-detail")]
+        public async Task<IActionResult> UpdatePreofferEmployeeDetailAsync([FromBody] PreofferEmployeeDetailUpdateDto dto, CancellationToken ct)
+        {
+            var loggedUserId = _user.UserIdInt();
+            var loggedCompanyId = _user.CompanyId();
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+            if (loggedCompanyId == Guid.Empty)
+                return BadRequest("Invalid company information in token.");
+            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            {
+                var result = await _preofferEmployeeDetailService.UpdatePreofferEmployeeDetailAsync(dto, ct);
+                return Ok(result);
+            }
+            throw new ForbiddenException("You do not have permission to update preoffer employee detail");
+        }
+        /// <summary>
+        /// Marks the pre-offer as accepted for the specified temporary user ID.
+        /// </summary>
+        /// <param name="tempUserId">The temporary user ID for which to accept the offer.</param>
+        /// <param name="ct">Cancellation token to cancel the operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> indicating the result of the acceptance operation.
+        /// </returns>
+        [HttpPost("preoffer-acceptance")]
+        public async Task<IActionResult> ProfferAcceptance(int tempUserId, CancellationToken ct)
+        {
+                var result = await _preofferEmployeeDetailService.UpdateAcceptOffer(tempUserId, ct);
+                return Ok(result); 
+        }
+        /// <summary>
+        /// Marks the pre-offer as rejected for the specified temporary user ID.
+        /// </summary>
+        /// <param name="tempUserId">The temporary user ID for which to reject the offer.</param>
+        /// <param name="ct">Cancellation token to cancel the operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> indicating the result of the rejection operation.
+        /// </returns>
+        [HttpPost("preoffer-reject")]
+        public async Task<IActionResult> ProfferReject(int tempUserId, CancellationToken ct)
+        {
+            var result = await _preofferEmployeeDetailService.UpdateRejectOffer(tempUserId, ct);
+            return Ok(result);
+        }
+        /// <summary>
+        /// Sends the appointment letter email to the specified temporary user.
+        /// </summary>
+        /// <param name="tempUserId">The temporary user ID to whom the appointment letter email will be sent.</param>
+        /// <param name="ct">Cancellation token to cancel the operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> indicating the result of the email sending operation.
+        /// Returns <see cref="UnauthorizedObjectResult"/> when token doesn't contain valid user information,
+        /// <see cref="BadRequestObjectResult"/> when company information in token is invalid,
+        /// or throws <see cref="ForbiddenException"/> when the caller lacks permission.
+        /// </returns>
+        [HttpPost("send-appointment-letter-email/{tempUserId}")]
+        public async Task<IActionResult> SendAppointmentLetterEmailAsync([FromRoute] int tempUserId, CancellationToken ct)
+        {
+            var loggedUserId = _user.UserIdInt();
+            var loggedCompanyId = _user.CompanyId();
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+            if (loggedCompanyId == Guid.Empty)
+                return BadRequest("Invalid company information in token.");
+            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            {
+                var result = await _preofferEmployeeDetailService.SendAppointmentLetter(tempUserId, ct);
+                return Ok(result);
+            }
+            throw new ForbiddenException("You do not have permission to send appointment letter email");
+        }
+    }
+}

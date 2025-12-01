@@ -27,7 +27,11 @@ public partial class EmployeeGrade
 
     public long? AuditId { get; set; }
 
+    public long? BandId { get; set; }
+
     public virtual AuditLog? Audit { get; set; }
+
+    public virtual EmployeeBand? Band { get; set; }
 
     public virtual Company? Company { get; set; }
 
@@ -36,6 +40,8 @@ public partial class EmployeeGrade
     public virtual User? EditedByNavigation { get; set; }
 
     public virtual ICollection<LeavePolicy> LeavePolicies { get; set; } = new List<LeavePolicy>();
+
+    public virtual ICollection<PreofferEmployeeDetail> PreofferEmployeeDetails { get; set; } = new List<PreofferEmployeeDetail>();
 
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 

@@ -6,6 +6,7 @@ using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.Auth;
 using HRMS_Application.Interfaces.CompanyBranchWithAddress;
+using HRMS_Application.Interfaces.CostCenter;
 using HRMS_Application.Interfaces.Dashboard;
 using HRMS_Application.Interfaces.Email;
 using HRMS_Application.Interfaces.EmployeeOffboarding;
@@ -20,12 +21,15 @@ using HRMS_Application.Interfaces.Master;
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.Metadata;
 using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.OnboardingManagement;
 using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Application.Interfaces.QuarterMasterService;
 using HRMS_Application.Interfaces.Reimbursement;
 using HRMS_Application.Interfaces.StatusService;
 using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Application.Interfaces.Template;
+using HRMS_Application.Interfaces.TemplateType;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserManagement.CertificationCourse;
 using HRMS_Application.Interfaces.UserManagement.CoreSkillsService;
@@ -44,6 +48,7 @@ using HRMS_Application.Services.Attendance;
 using HRMS_Application.Services.Auth;
 using HRMS_Application.Services.CompanyBranchWithAddress;
 using HRMS_Application.Services.CompanyService;
+using HRMS_Application.Services.CostCenter;
 using HRMS_Application.Services.Dashboard;
 using HRMS_Application.Services.Email;
 using HRMS_Application.Services.EmployeeOffboarding;
@@ -58,12 +63,15 @@ using HRMS_Application.Services.Masters;
 using HRMS_Application.Services.Metadata;
 using HRMS_Application.Services.MRF;
 using HRMS_Application.Services.Notifications;
+using HRMS_Application.Services.OnboardingMangement;
 using HRMS_Application.Services.Permissions;
 using HRMS_Application.Services.QuarterlyGoalsReview;
 using HRMS_Application.Services.QuarterMasterService;
 using HRMS_Application.Services.Reimbursement;
 using HRMS_Application.Services.StatusService;
 using HRMS_Application.Services.TalentAcquisition;
+using HRMS_Application.Services.Template;
+using HRMS_Application.Services.TemplateType;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Application.Services.UserManagement.CertificationCourse;
 using HRMS_Application.Services.UserManagement.CoreSkillsService;
@@ -86,6 +94,7 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Auth;
 using HRMS_Infrastructure.Interfaces.Biometric;
 using HRMS_Infrastructure.Interfaces.CompanyBranchWithAddressRepository;
+using HRMS_Infrastructure.Interfaces.CostCenter;
 using HRMS_Infrastructure.Interfaces.Dashboard;
 using HRMS_Infrastructure.Interfaces.Email;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
@@ -101,12 +110,15 @@ using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using HRMS_Infrastructure.Interfaces.Master;
 using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.Notifications;
+using HRMS_Infrastructure.Interfaces.OnboardingMangement;
 using HRMS_Infrastructure.Interfaces.Permissions;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
 using HRMS_Infrastructure.Interfaces.QuarterMasterRepository;
 using HRMS_Infrastructure.Interfaces.Reimbursement;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
+using HRMS_Infrastructure.Interfaces.Template;
+using HRMS_Infrastructure.Interfaces.TemplateType;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Interfaces.UserManagement.CertificationCourse;
 using HRMS_Infrastructure.Interfaces.UserManagement.CoreSkillsRepository;
@@ -131,6 +143,7 @@ using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.Auth;
 using HRMS_Infrastructure.Repository.CompanyBranchWithAddressRepository;
 using HRMS_Infrastructure.Repository.CompanyRepo;
+using HRMS_Infrastructure.Repository.CostCenter;
 using HRMS_Infrastructure.Repository.Dashboard;
 using HRMS_Infrastructure.Repository.Email;
 using HRMS_Infrastructure.Repository.EmployeeOffboarding;
@@ -142,6 +155,7 @@ using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.MRF;
 using HRMS_Infrastructure.Repository.Notifications;
+using HRMS_Infrastructure.Repository.OnboardingManagement;
 using HRMS_Infrastructure.Repository.Permissions;
 using HRMS_Infrastructure.Repository.Preoffer;
 using HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository;
@@ -149,6 +163,8 @@ using HRMS_Infrastructure.Repository.QuarterMasterRepository;
 using HRMS_Infrastructure.Repository.StatusRepo;
 using HRMS_Infrastructure.Repository.TalentAcquisition;
 using HRMS_Infrastructure.Repository.TalentAcquistion;
+using HRMS_Infrastructure.Repository.Template;
+using HRMS_Infrastructure.Repository.TemplateType;
 using HRMS_Infrastructure.Repository.UserManagement;
 using HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepository;
 using HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository;
@@ -419,6 +435,9 @@ namespace HRMS_API.Extensions
             services.AddScoped<IPermissionModuleService, PermissionModuleService>();
             services.AddScoped<IAadharApproval, AadharApprovalRepo>();
 
+            services.AddScoped<ICostCenterRepository, CostCenterRepository>();
+            services.AddScoped<ICostCenterService, CostCenterService>();
+
             // Configure cache settings from appsettings.json
             services.Configure<CacheConfiguration>(
                 services.BuildServiceProvider()
@@ -438,6 +457,20 @@ namespace HRMS_API.Extensions
             });
 
             services.AddSingleton<ICacheService, MemoryCacheService>();
+
+            services.AddScoped<ITemplateTypeService, TemplateTypeService>();
+            services.AddScoped<ITemplateTypeRepository, TemplateTypeRepository>();
+            services.AddScoped<ITemplateRepository, TemplateRepository>();
+            services.AddScoped<ITemplateService, TemplateService>();
+            services.AddScoped<IPreofferEmployeeDetail, PreofferEmployeeDetailRepo>();
+            services.AddScoped<IPreofferEmployeeDetailService, PreofferEmployeeDetailService>();
+            services.AddScoped<IOnboardingManagerService, OnboardingManagerService>();
+            services.AddScoped<IOnboardingManagerRepository, OnboardingManagerRepository>();
+
+            services.AddScoped<IEmployeeBandRepository, EmployeeBandRepository>();
+            services.AddScoped<IEmployeeBandService, EmployeeBandService>();
+
+            services.AddScoped<IOnboardingEmailService, OnboardingEmailService>();
 
             return services;
         }

@@ -8,7 +8,7 @@ public partial class AuthToken
 {
     public long Id { get; set; }
 
-    public int UserId { get; set; }
+    public int? UserId { get; set; }
 
     public string TokenHash { get; set; } = null!;
 
@@ -26,5 +26,9 @@ public partial class AuthToken
 
     public string? DeviceId { get; set; }
 
-    public virtual User User { get; set; } = null!;
+    public int? TempUserId { get; set; }
+
+    public virtual TempUser? TempUser { get; set; }
+
+    public virtual User? User { get; set; }
 }

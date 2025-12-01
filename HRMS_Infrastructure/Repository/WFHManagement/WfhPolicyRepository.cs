@@ -3,6 +3,7 @@ using HRMS_Domain.Models.DTOs.WFHManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.WFHManagement;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -78,11 +79,16 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 if (wfhPolicy == null)
                     return false;
 
+                var options = new JsonSerializerOptions
+                {
+                    ReferenceHandler = ReferenceHandler.Preserve
+                };
+                
                 var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(WfhPolicy))?.GetTableName(),
                     RecordId = wfhPolicyId.ToString(),
-                    OldValue = JsonSerializer.Serialize(wfhPolicy),
+                    OldValue = JsonSerializer.Serialize(wfhPolicy, options),
                     NewValue = null,
                     AuditInfo = $"Deleted WFH Policy: {wfhPolicy.WfhPolicyId}",
                     EditBy = deletedBy,
@@ -94,7 +100,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 wfhPolicy.UpdatedAt = DateTime.UtcNow;
                 wfhPolicy.EditedBy = deletedBy;
 
-                auditLog.NewValue = JsonSerializer.Serialize(wfhPolicy);
+                auditLog.NewValue = JsonSerializer.Serialize(wfhPolicy, options);
 
                 _context.AuditLogs.Add(auditLog);
                 _context.WfhPolicies.Update(wfhPolicy);
@@ -117,6 +123,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
         public async Task<IEnumerable<WfhPolicyDto>> GetAllWfhPolicyAsync()
         {
             return await _context.WfhPolicies
+                .Include(g => g.Grade)
                 .Where(wp => wp.IsActive)
                 .Select(wp => new WfhPolicyDto
                 {
@@ -125,6 +132,8 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                     MaxWfhPerMonth = wp.MaxWfhPerMonth,
                     MaxWfhPerYear = wp.MaxWfhPerYear,
                     GradeId = wp.GradeId,
+                    GradeName = wp.Grade.GradeName,
+                    GradeCode = wp.Grade.GradeCode,
                     CompanyId = wp.CompanyId,
                     RequiresManagerApproval = wp.RequiresManagerApproval,
                     EffectiveFrom = wp.EffectiveFrom,
@@ -142,6 +151,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
         public async Task<IEnumerable<WfhPolicyDto>> GetWfhPolicyAsync(Guid? companyId = null, long? employeeGradeId = null)
         {
             return await _context.WfhPolicies
+                .Include(g => g.Grade)
                 .Where(wp => wp.IsActive &&
                     (!companyId.HasValue || wp.CompanyId == companyId) &&
                     (!employeeGradeId.HasValue || wp.GradeId == employeeGradeId))
@@ -152,6 +162,8 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                     MaxWfhPerMonth = wp.MaxWfhPerMonth,
                     MaxWfhPerYear = wp.MaxWfhPerYear,
                     GradeId = wp.GradeId,
+                    GradeName = wp.Grade.GradeName,
+                    GradeCode = wp.Grade.GradeCode,
                     CompanyId = wp.CompanyId,
                     RequiresManagerApproval = wp.RequiresManagerApproval,
                     EffectiveFrom = wp.EffectiveFrom,
@@ -169,6 +181,7 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
         public async Task<WfhPolicyDto> GetWfhPolicyByIdAsync(long wfhPolicyId)
         {
             return await _context.WfhPolicies
+                .Include(g => g.Grade)
                 .Where(wp => wp.WfhPolicyId == wfhPolicyId && wp.IsActive)
                 .Select(wp => new WfhPolicyDto
                 {
@@ -177,6 +190,8 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                     MaxWfhPerMonth = wp.MaxWfhPerMonth,
                     MaxWfhPerYear = wp.MaxWfhPerYear,
                     GradeId = wp.GradeId,
+                    GradeName = wp.Grade.GradeName,
+                    GradeCode = wp.Grade.GradeCode,
                     CompanyId = wp.CompanyId,
                     RequiresManagerApproval = wp.RequiresManagerApproval,
                     EffectiveFrom = wp.EffectiveFrom,
@@ -226,7 +241,6 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 existingPolicy.EffectiveTo = wfhPolicyDto.EffectiveTo;
                 existingPolicy.EditedBy = wfhPolicyDto.EditedBy;
                 existingPolicy.UpdatedAt = DateTime.UtcNow;
-                existingPolicy.IsActive = wfhPolicyDto.IsActive;
 
                 _context.WfhPolicies.Update(existingPolicy);
                 _context.AuditLogs.Add(auditLog);

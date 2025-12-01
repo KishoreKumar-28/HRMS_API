@@ -28,7 +28,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             var query = _dbContext.CandidateScreenings
                 .Include(c => c.CreatedByNavigation)
                 .Include(c => c.EditedByNavigation)
-                .Include(c => c.Mrf)
+                .Include(c => c.Mrf).ThenInclude(m=>m.EmploymentType)
                 .Include(c => c.Status)
                 .Include(c => c.OverallStatus)
                 .Include(c => c.ApprovedByNavigation)
@@ -39,6 +39,10 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.Department)
                 // <-- include candidate experiences
                 .Include(c => c.CandidateExperiences)
+                .Include(c=>c.City)
+                .Include(c=>c.State)
+                .Include(c=>c.Country)
+               
                 .AsQueryable();
 
             query = query.Where(c => c.IsActive == isActive);
@@ -66,8 +70,24 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         {
             return await _dbContext.CandidateScreenings
                 .Include(c => c.CreatedByNavigation)
-                .Include(c => c.EditedByNavigation)
-                .Include(c => c.Mrf)
+                .Include(c => c.EditedByNavigation)         
+                .Include(c => c.Department)
+                .Include(c => c.Status)
+                .Include(c => c.OverallStatus)
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.Status)
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.CreatedByNavigation)
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.EditedByNavigation)
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.InterviewMode)
+                // <-- add experiences include
+                .Include(c => c.CandidateExperiences)
+                .Include(c => c.City)
+                .Include(c => c.State)
+                .Include(c => c.Country)
+                .Include(c=>c.Mrf).ThenInclude(m=>m.EmploymentType)
                 .FirstOrDefaultAsync(c => c.CandidateId == candidateId, ct);
         }
 
@@ -90,6 +110,23 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             _dbContext.CandidateScreenings.Update(entity);
             await _dbContext.SaveChangesAsync(ct);
         }
+        public async Task<int> GetNextTempUserIdAsync()
+        {
+            int lastId = await _dbContext.TempUsers
+                .OrderByDescending(x => x.TempUserId)
+                .Select(x => x.TempUserId)
+                .FirstOrDefaultAsync();
+
+            return lastId + 1;
+        }
+
+
+        public async Task AddCandidate(TempUser entity, CancellationToken ct)
+        {
+            await _dbContext.TempUsers.AddAsync(entity, ct);
+            await _dbContext.SaveChangesAsync(ct);
+        }
+
         public async Task<bool> IsApprovedByHrManagerAsync(int candidateId, CancellationToken ct = default)
         {
             return await _dbContext.CandidateScreenings
@@ -141,6 +178,9 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                     .ThenInclude(i => i.InterviewMode)
                 // <-- add experiences include
                 .Include(c => c.CandidateExperiences)
+                .Include(c => c.City)
+                .Include(c => c.State)
+                .Include(c => c.Country)
                 .Where(c => c.CompanyId == companyId && c.BranchId == branchId);
 
             if (isActive.HasValue)
@@ -232,7 +272,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             return true;
         }
 
-        
+
         public async Task<CandidateExperience?> GetByExperienceIdAsync(int experienceId, CancellationToken ct = default)
         {
             return await _dbContext.CandidateExperiences
@@ -249,7 +289,6 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .ToListAsync(ct);
         }
 
-       
 
         public async Task AddRangeAsync(IEnumerable<CandidateExperience> entities, CancellationToken ct = default)
         {
@@ -275,5 +314,17 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             await _dbContext.SaveChangesAsync(ct);
             return entity;
         }
+
+        //public async Task<TempUser?> getTempUser(int candidateId)
+        //{
+        //    var user = _dbContext.TempUsers.Where(x => x.CandidateId == candidateId).FirstOrDefault();
+        //    return user;
+        //}
+        public async Task<TempUser?> getTempUser(int candidateId)
+        {
+            return await _dbContext.TempUsers
+                .FirstOrDefaultAsync(x => x.CandidateId == candidateId);
+        }
+       
     }
 }

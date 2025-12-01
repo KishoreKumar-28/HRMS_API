@@ -3,16 +3,13 @@
 namespace HRMS_Domain.Models.DTOs.AssignShift
 {
     public class ShiftChangeRequestDto
-    {
-        public int UserId { get; set; }                  
-        public int AssignShiftId { get; set; }            
+    {              
         public short CurrentShiftId { get; set; }        
         public short RequestedShiftId { get; set; }      
         public DateOnly ShiftDate { get; set; }           
-        public string? Reason { get; set; }               
-        public int? ManagerId { get; set; }             
-        public Guid CompanyId { get; set; }             
-        public short BranchId { get; set; }              
+        public string? Reason { get; set; }
+        public int? ManagerId { get; set; }
+
     }
     public class ShiftChangeApprovalDto
     {
@@ -32,13 +29,14 @@ namespace HRMS_Domain.Models.DTOs.AssignShift
         public string? Reason { get; set; }
         public string Status { get; set; } = null!;
         public string? ResponseRemarks { get; set; }
-        public string ManagerName { get; set; } = null!;
+        public int? ManagerId { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
     }
     public class ShiftChangeActionDto
     {
         public string Remarks { get; set; } = string.Empty;
+        public int UserId { get; set; }
     }
     public class AssignShiftAuditDto
     {

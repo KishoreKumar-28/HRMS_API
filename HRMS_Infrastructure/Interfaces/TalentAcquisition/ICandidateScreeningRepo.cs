@@ -48,11 +48,9 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         Task<int> GetActiveCandidateCountByMrfIdAsync(int mrfId, CancellationToken ct = default);
         Task<bool> UpdateOverallStatusAsync(CancellationToken ct = default);
 
-       
+
         Task<CandidateExperience?> GetByExperienceIdAsync(int experienceId, CancellationToken ct = default);
         Task<IEnumerable<CandidateExperience>> GetByCandidateIdAsync(int candidateId, CancellationToken ct = default);
-
-      
         Task AddRangeAsync(IEnumerable<CandidateExperience> entities, CancellationToken ct = default);
 
         Task UpdateAsync(CandidateExperience entity, CancellationToken ct = default);
@@ -61,8 +59,8 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         /// Add a CandidateOfferStatus record.
         /// </summary>
         Task<CandidateOfferStatus> AddAsync(CandidateOfferStatus entity, CancellationToken ct = default);
-
-        
-
+        Task<TempUser?> getTempUser(int candudateId);
+        Task<int> GetNextTempUserIdAsync();
+        Task AddCandidate(TempUser entity, CancellationToken ct);
     }
 }

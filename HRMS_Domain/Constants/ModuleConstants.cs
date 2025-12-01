@@ -11,6 +11,9 @@
         public const string DailyRegularizationReminder = "DailyRegularizationReminder";
         public const string ApplyRegularization = "ApplyRegularization";
         public const string RegularizationReview = "RegularizationReview";
+        public const string CompOffReview = "CompOffReview";
+        public const string CompOffRequest = "CompOffRequest";
+
 
         // Events Modules
         public const string Events = "Events";
@@ -56,6 +59,9 @@
         public const string WFHResponse = "WFHResponse";
         public const string WFHRequestReview = "WFHRequestReview";
 
+        public const string OnboardingManagement = "OnboardingManagement";
+        public const string PendingDocsReminder = "PendingDocsReminder";
+
         public const string Membership = "Membership";
         public const string LanguageSkills = "LanguageSkills";
 
@@ -73,6 +79,8 @@
         public const string RequestAssignShift = "RequestShift";
         public const string RequestShiftManagement = "RequestShiftManagement";
 
+        public const string TempUserCreationModule = "TempUser";
+        public const string TempUserCreationSubModule = "TempUserCreation";
 
 
 

@@ -15,7 +15,14 @@ namespace HRMS_Infrastructure.Interfaces.UserOnboarding
     Guid? companyId = null,
     CancellationToken ct = default);
         Task<PreofferApproval?> GetByIdAsync(long approvalId, CancellationToken ct = default);
-        Task<List<PreofferApproval>> GetPreofferApprovalsAllAsync(Guid companyId, CancellationToken ct = default);
+        Task<List<PreofferApproval>> GetPreofferApprovalsAllAsync(Guid companyId, string? searchText = null, CancellationToken ct = default);
         Task<List<PreofferApproval>> GetPreofferApprovalsUsersAsync(int userId, int masterId, CancellationToken ct = default);
+        Task<int> GetPreofferCompanyDocumentCount(Guid companyId, string type, CancellationToken ct = default);
+        Task<int> GetPreofferEmployeeDocumentCount(Guid companyId, string type, int userId, CancellationToken ct = default);
+        Task<bool> CheckAllEmployeeDocumentStatusProvided(int userId, Guid companyId, string type, CancellationToken ct = default);
+        Task<bool> CheckAllEmployeeDocumentStatusApproved(int userId, Guid companyId, string type, CancellationToken ct = default);
+        Task<bool> CheckAllEmployeeDocumentPreapprovalStatusRejected(int userId, Guid companyId, string type, CancellationToken ct = default);
+        Task<bool> CheckAllEmployeeDocumentPreapprovalStatusApproved(int userId, Guid companyId, string type, CancellationToken ct = default);
+        Task<PreofferApproval?> GetByEmpDocIdAsync(long empDocId, CancellationToken ct = default);
     }
 }

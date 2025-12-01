@@ -46,7 +46,23 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public int? EditedBy { get; set; }
         public string EditedByName { get; set; }
         public bool IsActive { get; set; }
-
+        public short CityId { get; set; }
+        public string City { get; set; } = string.Empty;
+        public short StateId { get; set; }
+        public string State { get; set; } = string.Empty;
+        public short CountryId { get; set; }
+        public string Country { get; set; } = string.Empty;
+        public string AddressLine1 { get; set; } = string.Empty;
+        public string AddressLine2 { get; set; } = string.Empty;
+        public string AddressLine3 { get; set; } = string.Empty;
+        public string AlternateContactNumber { get; set; } = string.Empty;
+        public string EmergencyContactPersonName { get; set; } = string.Empty;
+        public string EmergencyContactNumber { get; set; } = string.Empty;
+        public string Domicile { get; set; } = string.Empty;
+        public string PlaceOfBirth { get; set; } = string.Empty;
+        public string Religion { get; set; } = string.Empty;
+        public string Nationality { get; set; } = string.Empty;
+        public bool? IsOfferReleased { get; set; }
         public List<InterviewDto> Interviews { get; set; } = new();
         public IList<CandidateExperienceDto> Experiences { get; set; } = new List<CandidateExperienceDto>();
 

@@ -47,6 +47,8 @@ public partial class TempUser
 
     public short? RoleId { get; set; }
 
+    public virtual ICollection<AuthToken> AuthTokens { get; set; } = new List<AuthToken>();
+
     public virtual Branch? Branch { get; set; }
 
     public virtual CandidateScreening Candidate { get; set; } = null!;
@@ -59,6 +61,8 @@ public partial class TempUser
 
     public virtual EmployeeType? EmpType { get; set; }
 
+    public virtual ICollection<PreofferEmployeeDetail> PreofferEmployeeDetails { get; set; } = new List<PreofferEmployeeDetail>();
+
     public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocumentCreatedByNavigations { get; set; } = new List<PreofferEmployeeDocument>();
 
     public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocumentEditedByNavigations { get; set; } = new List<PreofferEmployeeDocument>();
@@ -66,4 +70,6 @@ public partial class TempUser
     public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocumentUsers { get; set; } = new List<PreofferEmployeeDocument>();
 
     public virtual Role? Role { get; set; }
+
+    public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

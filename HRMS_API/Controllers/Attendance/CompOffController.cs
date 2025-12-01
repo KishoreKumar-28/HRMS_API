@@ -18,11 +18,31 @@ namespace HRMS_API.Controllers.Attendance
         private readonly ICompOffService _svc;
         private readonly CurrentUserAccessor _me;
 
+        /// <summary>  
+        /// Initializes a new instance of the <see cref="CompOffController"/> class.  
+        /// </summary>  
+        /// <param name="svc">The service for Comp-Off operations.</param>  
+        /// <param name="me">The current user accessor.</param>  
         public CompOffController(ICompOffService svc, CurrentUserAccessor me)
         {
             _svc = svc;
             _me = me;
         }
+        /// <summary>
+        /// Retrieves a Comp-Off record by its ID.
+        /// </summary>
+        /// <param name="id">The ID of the Comp-Off record to retrieve.</param>
+        /// <param name="ct">The cancellation token to cancel the operation.</param>
+        /// <returns>An IActionResult containing the Comp-Off record.</returns>
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetById(int id, CancellationToken ct = default)
+        {
+            var uid = _me.UserIdInt();
+            AppLogger.Info($"[CompOffController] GetCompOffById | User={uid} | Id={id}");
+
+            var result = await _svc.GetById(id, ct);
+            return Ok(result);
+        }
 
         /// <summary>
         /// Retrieves paginated Comp-Off list of the current user.
@@ -33,7 +53,9 @@ namespace HRMS_API.Controllers.Attendance
             [FromQuery] string? search,
             [FromQuery] string? status,
             [FromQuery] long? id,
-            [FromQuery] int page = 1,
+            [FromQuery] DateTime? fromDate,
+            [FromQuery] DateTime? toDate,
+            [FromQuery] int page = 1,   
             [FromQuery] int pageSize = 10,
             CancellationToken ct = default)
         {
@@ -43,6 +65,8 @@ namespace HRMS_API.Controllers.Attendance
             {
                 Search = search,
                 Status = status,
+                FromDate = fromDate,
+                ToDate = toDate,
                 Page = page,
                 PageSize = pageSize
             };
@@ -62,6 +86,8 @@ namespace HRMS_API.Controllers.Attendance
             [FromQuery] string? search,
             [FromQuery] string? status,
             [FromQuery] long? id,
+            [FromQuery] DateTime? fromDate,
+            [FromQuery] DateTime? toDate,
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 10,
             CancellationToken ct = default)
@@ -72,6 +98,8 @@ namespace HRMS_API.Controllers.Attendance
             {
                 Search = search,
                 Status = status,
+                FromDate = fromDate,
+                ToDate = toDate,
                 Page = page,
                 PageSize = pageSize
             };

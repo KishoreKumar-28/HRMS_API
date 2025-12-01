@@ -67,6 +67,8 @@ public partial class User
 
     public long? GradeId { get; set; }
 
+    public int? TempUserId { get; set; }
+
     public virtual ICollection<AchievementType> AchievementTypeCreatedByNavigations { get; set; } = new List<AchievementType>();
 
     public virtual ICollection<AchievementType> AchievementTypeEditedByNavigations { get; set; } = new List<AchievementType>();
@@ -230,6 +232,10 @@ public partial class User
     public virtual ICollection<EmployeeAchievement> EmployeeAchievementUsers { get; set; } = new List<EmployeeAchievement>();
 
     public virtual ICollection<EmployeeAttendancePolicy> EmployeeAttendancePolicies { get; set; } = new List<EmployeeAttendancePolicy>();
+
+    public virtual ICollection<EmployeeBand> EmployeeBandCreatedByNavigations { get; set; } = new List<EmployeeBand>();
+
+    public virtual ICollection<EmployeeBand> EmployeeBandEditedByNavigations { get; set; } = new List<EmployeeBand>();
 
     public virtual ICollection<EmployeeBankInfo> EmployeeBankInfoCreatedByNavigations { get; set; } = new List<EmployeeBankInfo>();
 
@@ -541,7 +547,17 @@ public partial class User
 
     public virtual ICollection<Team> TeamEditedByNavigations { get; set; } = new List<Team>();
 
+    public virtual TempUser? TempUser { get; set; }
+
     public virtual ICollection<TempUser> TempUsers { get; set; } = new List<TempUser>();
+
+    public virtual ICollection<TemplateMaster> TemplateMasterCreatedByNavigations { get; set; } = new List<TemplateMaster>();
+
+    public virtual ICollection<TemplateMaster> TemplateMasterUpdatedByNavigations { get; set; } = new List<TemplateMaster>();
+
+    public virtual ICollection<TemplateTypeMaster> TemplateTypeMasterCreatedByNavigations { get; set; } = new List<TemplateTypeMaster>();
+
+    public virtual ICollection<TemplateTypeMaster> TemplateTypeMasterUpdatedByNavigations { get; set; } = new List<TemplateTypeMaster>();
 
     public virtual ICollection<WfhBalance> WfhBalances { get; set; } = new List<WfhBalance>();
 

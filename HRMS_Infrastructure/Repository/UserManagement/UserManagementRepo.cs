@@ -348,6 +348,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         {
             return await _hRMSDbContext.CoreSkills
                 .AsNoTracking()
+                .Include(x => x.Status)
                 .Where(cs => cs.UserId == userId && cs.IsActive == true)
                 .ToListAsync(ct);
         }
@@ -372,6 +373,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             return await _hRMSDbContext.EmployeeAchievements
                 .Include(a => a.AchievementType)
                 .AsNoTracking()
+                .Include(a => a.Status)
                 .Where(a => a.UserId == userId && a.IsActive == true)
                 .ToListAsync(ct);
         }
@@ -601,6 +603,40 @@ CancellationToken ct = default)
                 //.Include(u => u.ReasonId) 
                 //.Include(u => u.Grade)
                 .ToListAsync(ct);
+        }
+
+        public async Task<TempUser?> GetTempUserByIdAsync(int userId, CancellationToken ct)
+        {
+            var user = await _hRMSDbContext.TempUsers
+                 .Include(u => u.Department)
+                  .Include(u => u.Branch)
+                 .Include(u => u.Role)
+                 .Include(u => u.Company)
+                 .Include(u => u.EmpType)
+                             .Include(u => u.Candidate)
+                 //.AsNoTracking()
+                 .FirstOrDefaultAsync(u => u.TempUserId == userId && u.IsActive==true, ct);
+            if (user == null)
+                throw new NotFoundException($"User with ID {userId} not found.");
+
+            return user;
+        }
+
+        public async Task<TempUser?> GetTempUserByCandidateIdAsync(int candidateId, CancellationToken ct)
+        {
+            var user = await _hRMSDbContext.TempUsers
+                 .Include(u => u.Department)
+                 .Include(u=>u.Branch)
+                 .Include(u => u.Role)
+                 .Include(u => u.Company)
+                 .Include(u => u.EmpType)
+                             .Include(u => u.Candidate)
+                 //.AsNoTracking()
+                 .FirstOrDefaultAsync(u => u.CandidateId == candidateId && u.IsActive == true, ct);
+            if (user == null)
+                throw new NotFoundException($"User with candidate ID {candidateId} not found.");
+
+            return user;
         }
     }
 }

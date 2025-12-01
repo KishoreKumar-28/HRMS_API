@@ -10,6 +10,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System.Text;
 using HRMS_Application.Interfaces.Attendance;
+using HRMS_Application.Interfaces.Notifications;
 
 namespace HRMS_Application.Services.BackgroundService
 {
@@ -95,6 +96,9 @@ namespace HRMS_Application.Services.BackgroundService
             var me = scope.ServiceProvider.GetRequiredService<CurrentUserAccessor>();
             var mailer = scope.ServiceProvider.GetRequiredService<IEmailSender>();
             var audit = scope.ServiceProvider.GetRequiredService<IAuditRepository>();
+            var notifConfigService = scope.ServiceProvider.GetRequiredService<INotificationConfigurationService>();
+            var notification = scope.ServiceProvider.GetRequiredService<INotificationService>();
+
 
             var localNow = NowLocal();
             var yesterday = DateOnly.FromDateTime(localNow.AddDays(-1));
@@ -110,7 +114,7 @@ namespace HRMS_Application.Services.BackgroundService
             AppLogger.Info($"[Scheduler] Pending records found: {pending.Count}");
 
             await audit.AddAsync(
-                "AttendanceScheduler",
+                "AttendanceRegularizationScheduler",
                 jobId.ToString(),
                 null,
                 new { Scheduler = "DailyRegularizationReminder", Date = yesterday, PendingCount = pending.Count },
@@ -121,7 +125,7 @@ namespace HRMS_Application.Services.BackgroundService
             if (pending.Count == 0)
             {
                 await audit.AddAsync(
-                    "AttendanceScheduler",
+                    "AttendanceRegularizationScheduler",
                     jobId.ToString(),
                     null,
                     new { Message = "No pending regularization" },
@@ -152,7 +156,7 @@ namespace HRMS_Application.Services.BackgroundService
                         failed++;
                         AppLogger.Warn($"[Scheduler] Email template missing for Company={g.Key.CompanyId}, Branch={g.Key.BranchId}");
                         await audit.AddAsync(
-                            "AttendanceScheduler",
+                            "AttendanceRegularizationScheduler",
                             jobId.ToString(),
                             null,
                             new { g.Key.UserId, g.Key.Email, Reason = "Missing email template" },
@@ -180,7 +184,7 @@ namespace HRMS_Application.Services.BackgroundService
                     AppLogger.Info($"[Scheduler] Reminder sent to {g.Key.Email}");
 
                     await audit.AddAsync(
-                        "AttendanceScheduler",
+                        "AttendanceRegularizationScheduler",
                         jobId.ToString(),
                         null,
                         new
@@ -194,13 +198,51 @@ namespace HRMS_Application.Services.BackgroundService
                         "[EMAIL_SENT]",
                         1,
                         ct);
+
+                    var notifCfgList = await notifConfigService.GetByCompanyModuleAsync(
+                                            g.Key.CompanyId,
+                                            g.Key.BranchId,
+                                            ModuleConstants.Attendance,
+                                            ModuleConstants.DailyRegularizationReminder,
+                                            ct);
+
+                    var notifCfg = notifCfgList.FirstOrDefault();
+
+                    string notifTitle = notifCfg?.Title
+                                        ?? "Pending Attendance Regularization";
+
+                    string notifMessage = notifCfg?.Description
+                                          ?? $"You have pending attendance regularization for {yesterday:dd-MMM-yyyy}. Please submit.";
+
+                    await notification.SendNotificationAsync(
+                        g.Key.UserId,
+                        notifTitle,
+                        notifMessage,
+                        notifCfg?.Action ?? NotificationActions.REGULARIZATION_VIEW,
+                        yesterday.ToString(),       
+                        ct);
+
+                    await audit.AddAsync(
+                        "AttendanceRegularizationScheduler",
+                        jobId.ToString(),
+                        null,
+                        new
+                        {
+                            g.Key.UserId,
+                            g.Key.Email,
+                            Title = notifTitle,
+                            Message = notifMessage
+                        },
+                        "[NOTIFICATION_SENT]",
+                        1,
+                        ct);
                 }
                 catch (Exception ex)
                 {
                     failed++;
                     AppLogger.Error($"[Scheduler] Failed to send reminder to {g.Key.Email}", ex);
                     await audit.AddAsync(
-                        "AttendanceScheduler",
+                        "AttendanceRegularizationScheduler",
                         jobId.ToString(),
                         null,
                         new { g.Key.UserId, g.Key.Email, Error = ex.Message },
@@ -212,7 +254,7 @@ namespace HRMS_Application.Services.BackgroundService
 
             // --- Audit completion
             await audit.AddAsync(
-                "AttendanceScheduler",
+                "AttendanceRegularizationScheduler",
                 jobId.ToString(),
                 null,
                 new

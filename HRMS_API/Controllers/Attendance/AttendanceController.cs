@@ -224,6 +224,7 @@ namespace HRMS_API.Controllers.Attendance
         ///   <item><description><c>UserManagement.ManageHr</c> → Required to view this report.</description></item>
         /// </list>
         /// </remarks>
+        /// <param name="req"></param>
         /// <param name="fromDate">Start date for the report (inclusive).</param>
         /// <param name="toDate">End date for the report (inclusive).</param>
         /// <param name="departmentId"></param>
@@ -259,7 +260,7 @@ namespace HRMS_API.Controllers.Attendance
             var result = await _svc.GetLateEarlyReportAsync(
                 from, to, _me, ct,
                 req.DepartmentId, req.DesignationId, req.EmployeeIds,
-                req.Page, req.PageSize
+                req.Page, req.PageSize, req.SearchText
             );
 
             return Ok(result);

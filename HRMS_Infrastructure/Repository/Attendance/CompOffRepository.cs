@@ -7,6 +7,8 @@ using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using Microsoft.EntityFrameworkCore;
+using NLog.Filters;
+using SendGrid.Helpers.Errors.Model;
 
 namespace HRMS_Infrastructure.Repository.Attendance
 {
@@ -35,7 +37,18 @@ namespace HRMS_Infrastructure.Repository.Attendance
             _db.CompOffMasters.Add(entity);
             await _db.SaveChangesAsync(ct);
 
-            await _audit.AddAsync("CompOffMaster", entity.CompOffId.ToString(), null, entity, reason, createdBy, ct);
+            await _audit.AddAsync("CompOffMaster", entity.CompOffId.ToString(), null, new
+            {
+                entity.CompOffId,
+                entity.UserId,
+                entity.WorkDate,
+                entity.WorkedHours,
+                entity.RequiredHours,
+                entity.StatusId,
+                entity.CreatedBy,
+                entity.CreatedAt,
+                entity.IsActive
+            }, reason, createdBy, ct);
 
             await tx.CommitAsync(ct);
             return entity;
@@ -79,6 +92,24 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 query = query.Where(c =>
                     c.User.EmployeeCode.ToLower().Contains(keyword) ||
                     c.User.UserName.ToLower().Contains(keyword));
+            }
+
+            if (filter.FromDate.HasValue && filter.ToDate.HasValue)
+            {
+                query = query.Where(c =>
+                c.WorkDate >= DateOnly.FromDateTime(filter.FromDate.Value) &&
+                c.WorkDate <= DateOnly.FromDateTime(filter.ToDate.Value));
+            }
+
+            else if (filter.FromDate.HasValue)
+            {
+                query = query.Where(c =>
+                c.WorkDate >= DateOnly.FromDateTime(filter.FromDate.Value));
+            }
+            else if (filter.ToDate.HasValue)
+            {
+                query = query.Where(c =>
+                c.WorkDate <= DateOnly.FromDateTime(filter.ToDate.Value));
             }
 
             var totalCount = await query.CountAsync(ct);
@@ -153,6 +184,31 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     c.User.UserName.ToLower().Contains(keyword));
             }
 
+            if (filter.FromDate.HasValue && filter.ToDate.HasValue)
+            {
+                var f = DateOnly.FromDateTime(filter.FromDate.Value);
+                var t = DateOnly.FromDateTime(filter.ToDate.Value);
+
+                query = query.Where(c =>
+                    c.WorkDate >= f &&
+                    c.WorkDate <= t);
+            }
+            else if (filter.FromDate.HasValue)
+            {
+                var f = DateOnly.FromDateTime(filter.FromDate.Value);
+
+                query = query.Where(c =>
+                    c.WorkDate >= f);
+            }
+            else if (filter.ToDate.HasValue)
+            {
+                var t = DateOnly.FromDateTime(filter.ToDate.Value);
+
+                query = query.Where(c =>
+                    c.WorkDate <= t);
+            }
+
+
             var totalCount = await query.CountAsync(ct);
 
             var data = await query
@@ -196,6 +252,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 throw new InvalidOperationException("Only pending Comp-Off records can be approved.");
 
             e.StatusId = approvedId;
+            e.Remarks = reason;
             e.ApprovedBy = approvedBy;
             e.ApprovedAt = DateTime.UtcNow;
             e.EditedBy = approvedBy;
@@ -203,7 +260,23 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await _db.SaveChangesAsync(ct);
 
-            await _audit.AddAsync("CompOffMaster", id.ToString(), null, e, reason, approvedBy, ct);
+            await _audit.AddAsync(
+                "CompOffMaster",
+                id.ToString(),
+                null,
+                new
+                {
+                    e.StatusId,
+                    e.ApprovedBy,
+                    e.ApprovedAt,
+                    e.EditedBy,
+                    e.EditedAt
+                },
+                reason,
+                approvedBy,
+                ct
+            );
+
             await tx.CommitAsync(ct);
         }
 
@@ -223,6 +296,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 throw new InvalidOperationException("Only pending Comp-Off records can be rejected.");
 
             e.StatusId = rejectedId;
+            e.Remarks = reason;
             e.ApprovedBy = rejectedBy;
             e.ApprovedAt = DateTime.UtcNow;
             e.EditedBy = rejectedBy;
@@ -230,7 +304,23 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             await _db.SaveChangesAsync(ct);
 
-            await _audit.AddAsync("CompOffMaster", id.ToString(), null, e, reason, rejectedBy, ct);
+            await _audit.AddAsync(
+                "CompOffMaster",
+                id.ToString(),
+                null,
+                new
+                {
+                    e.StatusId,
+                    e.ApprovedBy,
+                    e.ApprovedAt,
+                    e.EditedBy,
+                    e.EditedAt
+                },
+                reason,
+                rejectedBy,
+                ct
+            );
+
             await tx.CommitAsync(ct);
         }
 
@@ -298,6 +388,36 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return await _db.CompOffMasters
                 .Include(c => c.User)
                 .FirstOrDefaultAsync(c => c.CompOffId == id && c.IsActive, ct);
+        }
+        /// <inheritdoc/>
+        public async Task<CompOffDetailsDto> GetById(int id, CancellationToken ct)
+        {
+            var query = _db.CompOffMasters
+               .AsNoTracking()
+               .Include(c => c.User)
+               .ThenInclude(u => u.Shift)
+               .Include(c => c.Status)
+               .Where(c => c.CompOffId == id && c.IsActive);
+
+            var data = await query
+               .Select(c => new CompOffDetailsDto(
+                   c.CompOffId,
+                   c.UserId,
+                   c.User.EmployeeCode ?? "N/A",
+                   c.User.UserName,
+                   c.WorkDate,
+                   c.User.Shift != null ? c.User.Shift.ShiftName : "N/A",
+                   c.WorkedHours,
+                   c.RequiredHours,
+                   c.Status.StatusId,
+                   c.Status.StatusName,
+                   c.Remarks,
+                   c.ApprovedBy,
+                   c.ApprovedAt,
+                   c.ExpiryDate,
+                   c.IsActive)).FirstOrDefaultAsync(ct);
+
+            return data ?? throw new KeyNotFoundException("No CompOff record found for this Id");
         }
     }
 }

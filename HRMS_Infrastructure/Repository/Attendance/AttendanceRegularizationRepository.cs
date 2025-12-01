@@ -278,6 +278,12 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Select(u => u.UserName)
                 .FirstOrDefaultAsync(ct) ?? string.Empty;
         }
+        public async Task<User> GetUserDetailsAsync(int userId, CancellationToken ct)
+        {
+            return await _db.Users
+                .Where(u => u.UserId == userId)
+                .FirstOrDefaultAsync(ct) ?? new User();
+        }
         public async Task<EmployeeAttendancePolicy?> GetPolicyByUserIdAsync(int userId, CancellationToken ct)
         {
             return await _db.EmployeeAttendancePolicies

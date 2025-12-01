@@ -311,6 +311,67 @@ namespace HRMS_Application.Services.Attendance
                         totalHours = 0m;
                         workingHours = 0m;
                     }
+                    // ----------------------------------------------------------
+                    // AUTO COMP-OFF CREATION (Using policy.MinWorkingHours)
+                    // ----------------------------------------------------------
+                    try
+                    {
+                        // Check WeekOff or Holiday (from repository)
+                        bool isWeekOff = await _repo.IsWeeklyOffAsync(userId, d, ct);
+                        bool isHoliday = await _repo.IsHolidayAsync(userId, d, ct);
+
+                        if (isHoliday || isWeekOff)
+                        {
+                            AppLogger.Info($"[Recalc][AUTO-COMPOFF] {d}: {(isHoliday ? "HOLIDAY" : "WEEKOFF")}");
+
+                            // Get attendance policy for that date
+                            var policy = await _repo.GetPolicyConfigForUserOnDateAsync(userId, d, ct);
+
+                            if (policy == null)
+                            {
+                                AppLogger.Warn("[Recalc][AUTO-COMPOFF] No policy found → skipping comp-off creation");
+                            }
+                            else
+                            {
+                                decimal minRequiredHours = policy.MinWorkingHours;
+
+                                AppLogger.Info($"[Recalc][AUTO-COMPOFF] Required={minRequiredHours} | Worked={workingHours}");
+
+                                if (workingHours >= minRequiredHours)
+                                {
+                                    // Prevent duplicate comp-off for same date
+                                    var existing = await _compOffService.GetByUserAndDateAsync(userId, d, ct);
+
+                                    if (existing == null)
+                                    {
+                                        AppLogger.Info($"[Recalc][AUTO-COMPOFF] Creating Comp-Off for User={userId} Date={d}");
+
+                                        await _compOffService.CreateAsync(
+                                            userId,
+                                            d,
+                                            workingHours ?? 0m,
+                                            minRequiredHours,
+                                            ct
+                                        );
+
+                                        AppLogger.Info($"[Recalc][AUTO-COMPOFF] SUCCESS: Comp-Off Created");
+                                    }
+                                    else
+                                    {
+                                        AppLogger.Info("[Recalc][AUTO-COMPOFF] Already exists → Skipped");
+                                    }
+                                }
+                                else
+                                {
+                                    AppLogger.Info("[Recalc][AUTO-COMPOFF] Working hours insufficient → No Comp-Off");
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"[Recalc][AUTO-COMPOFF-ERROR] {ex.Message}");
+                    }
 
                     // STATUS DECISION (minutes-based)
                     AppLogger.Info($"[Recalc] Fetching policy for {d}");
@@ -504,50 +565,94 @@ namespace HRMS_Application.Services.Attendance
 
         private async Task ValidateFlowAsync(int uid, string typeCode, DateOnly date, CancellationToken ct)
         {
+            // Fetch all WEB punches for the date
             var punches = await _repo.ListDayPunchesAsync(uid, date, null, null, null, ct);
 
-            bool hasIn = punches.Any(x => x.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckIn);
-            bool hasOut = punches.Any(x => x.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckOut);
+            bool hasWebIn = punches.Any(x => x.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckIn);
+            bool hasWebOut = punches.Any(x => x.PunchType!.PunchTypeCode == AttendanceConstants.PTCheckOut);
             bool openBreak = IsOpenBreak(punches);
 
-            AppLogger.Info($"ValidateFlowAsync | User={uid} Type={typeCode} HasIn={hasIn} HasOut={hasOut} OpenBreak={openBreak}");
+            // Fetch EMPLOYEE for biometric validation
+            var users = await _userManagementService.GetUserListAsync(userId: uid);
+            var emp = users.FirstOrDefault();
+            var empCode = emp?.EmployeeCode;
 
+            // NEW: Check biometric check-in
+            bool hasBioIn = false;
+
+            if (!string.IsNullOrWhiteSpace(empCode))
+            {
+                hasBioIn = await _biometricRepository.HasCheckInAsync(empCode, date, ct);
+            }
+
+            // Combined check-in (web or biometric)
+            bool hasAnyCheckIn = hasWebIn || hasBioIn;
+
+            AppLogger.Info(
+                $"ValidateFlowAsync | User={uid} | Type={typeCode} | " +
+                $"WebIn={hasWebIn} BioIn={hasBioIn} AnyIn={hasAnyCheckIn} " +
+                $"WebOut={hasWebOut} OpenBreak={openBreak}"
+            );
+
+            // FLOW RULES
             switch (typeCode)
             {
+                // CHECK-IN
                 case AttendanceConstants.PTCheckIn:
-                    if (hasIn) throw new InvalidOperationException("Already checked in. Check out before another check-in.");
+                    if (hasWebIn)
+                        throw new InvalidOperationException("Already checked in (Web).");
+
+                    if (hasBioIn)
+                        throw new InvalidOperationException("Already checked in (Biometric).");
+
                     break;
+
+                // CHECK-OUT
                 case AttendanceConstants.PTCheckOut:
                     {
-                        if (!hasIn)
+                        // Must have check-in from ANY source
+                        if (!hasAnyCheckIn)
                             throw new InvalidOperationException("Check-out not allowed before check-in.");
 
                         if (openBreak)
                             throw new InvalidOperationException("Close the open break before check-out.");
 
+                        // Shift rules
                         var shift = await _repo.GetAssignedShiftAsync(uid, date, ct);
+
+                        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
                         if (shift is not null && shift.CrossMidnight)
                         {
-                            var today = DateOnly.FromDateTime(DateTime.UtcNow);
                             if (today != date && today != date.AddDays(1))
-                                throw new InvalidOperationException("Night shift checkout must happen on same or next day.");
+                                throw new InvalidOperationException("Night-shift checkout allowed only on shift date or next day morning.");
                         }
                         else
                         {
-                            var today = DateOnly.FromDateTime(DateTime.UtcNow);
                             if (today != date)
-                                throw new InvalidOperationException("Day shift checkout must happen on the same day.");
+                                throw new InvalidOperationException("Day-shift checkout must happen on the same day.");
                         }
 
                         break;
                     }
+
+                // BREAK-IN
                 case AttendanceConstants.PTBreakIn:
-                    if (!openBreak) throw new InvalidOperationException("No open break to close.");
+                    if (!openBreak)
+                        throw new InvalidOperationException("No open break to close.");
                     break;
+
+                // BREAK-OUT
                 case AttendanceConstants.PTBreakOut:
-                    if (!hasIn) throw new InvalidOperationException("Break-out not allowed before check-in.");
-                    if (hasOut) throw new InvalidOperationException("Already checked out.");
-                    if (openBreak) throw new InvalidOperationException("Close the open break before new break-out.");
+                    if (!hasAnyCheckIn)
+                        throw new InvalidOperationException("Break-out not allowed before check-in.");
+
+                    if (hasWebOut)
+                        throw new InvalidOperationException("Already checked out.");
+
+                    if (openBreak)
+                        throw new InvalidOperationException("Close the open break before starting another break-out.");
+
                     break;
             }
         }

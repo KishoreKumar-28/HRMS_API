@@ -174,5 +174,39 @@ namespace HRMS_Infrastructure.Services.Biometric
                 throw;
             }
         }
+        public async Task<List<BiometricPunchDto>> GetBiometricLogsForEmployeeCodesAsync(
+            List<string> empCodes, DateTime startUtc, DateTime endUtc, CancellationToken ct)
+        {
+            var all = new List<BiometricPunchDto>();
+            using var conn = new SqlConnection(_connStr);
+
+            var months = Enumerable.Range(0, ((endUtc - startUtc).Days + 2))
+                                   .Select(i => startUtc.AddDays(i))
+                                   .GroupBy(d => new { d.Month, d.Year })
+                                   .Select(g => g.Key)
+                                   .ToList();
+
+            foreach (var m in months)
+            {
+                string table = $"DeviceLogs_{m.Month:00}_{m.Year}";
+                string sql = $@"
+                                SELECT 
+                                    UserId AS EmployeeCode,
+                                    LogDate,
+                                    Direction
+                                FROM [{table}]
+                                WHERE UserId IN @empCodes
+                                  AND LogDate BETWEEN @s AND @e
+                                ORDER BY LogDate
+                            ";
+
+                var rows = await conn.QueryAsync<BiometricPunchDto>(sql,
+                    new { empCodes, s = startUtc, e = endUtc });
+
+                all.AddRange(rows);
+            }
+
+            return all;
+        }
     }
 }

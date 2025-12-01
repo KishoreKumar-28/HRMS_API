@@ -90,13 +90,17 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 if (leaveTransaction == null)
                     return false;
 
-                var oldValue = JsonSerializer.Serialize(leaveTransaction);
+                var options = new JsonSerializerOptions
+                {
+                    ReferenceHandler = ReferenceHandler.Preserve
+                };
+                var oldValue = JsonSerializer.Serialize(leaveTransaction, options);
                 // Soft delete
                 leaveTransaction.IsActive = false;
                 leaveTransaction.UpdatedAt = DateTime.UtcNow;
                 leaveTransaction.EditedBy = deletedBy;
 
-                var newValue = JsonSerializer.Serialize(leaveTransaction);
+                var newValue = JsonSerializer.Serialize(leaveTransaction, options);
 
                 var auditLog = new AuditLog
                 {

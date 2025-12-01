@@ -2,7 +2,6 @@
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Masters;
-using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
@@ -82,6 +81,15 @@ namespace HRMS_Application.Services.LeaveManagement
                 var employee = await _userManagementService.GetUserListAsync(userId: creditLeaveRequest.EmpId);
                 var employeeDetails = employee.FirstOrDefault() ?? throw new Exception("Employee not found");
 
+
+                // Validation: LoggedIn User's CompanyId and BranchId and Employee's CompanyId and BranchId should match
+                var loggedInUserCompanyId = _user.CompanyId();
+                var loggedInUserBranchId = _user.BranchId();
+                if (employeeDetails.CompanyId != loggedInUserCompanyId || employeeDetails.BranchId != loggedInUserBranchId)
+                {
+                    throw new ArgumentException("You cannot credit leave for employees belonging to another company or branch.");
+                }
+
                 // Get Employee Marital Status from MaritalDataService
                 var maritalStatus = await _maritalDataService.GetMaritalDataListAsync(userId: employeeDetails.UserId);
                 var maritalData = maritalStatus?.FirstOrDefault() ?? new();
@@ -96,6 +104,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     throw new Exception("Employee type not found or not assigned");
                 }
+
 
                 // Fetch leave policies including grade filter
                 var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employeeDetails.CompanyId,
@@ -225,21 +234,21 @@ namespace HRMS_Application.Services.LeaveManagement
             }
         }
 
-        public async Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest, int createdBy)
+        public async Task<LeaveValidationResult> ApplyLeave(ApplyLeaveRequest applyLeaveRequest, int userId)
         {
-            AppLogger.Info($"ApplyLeave started for EmpId: {applyLeaveRequest?.EmpId}");
+            AppLogger.Info($"ApplyLeave started for EmpId: {userId}");
             try
             {
                 var leaveDocumentUrl = string.Empty;
 
-                LeaveValidationResult canApply = await CanApplyLeave(applyLeaveRequest.EmpId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.NumberOfDays, applyLeaveRequest.ToLeaveDayPart);
+                LeaveValidationResult canApply = await CanApplyLeave(userId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.NumberOfDays, applyLeaveRequest.ToLeaveDayPart);
 
                 // 2. Create a new leave transaction record.
                 if (!canApply.CanApply)
                     return canApply;
 
                 // Calculate number of days including both start and end dates with leave day parts
-                var leaveDaysResponse = await CalculateLeaveDays(applyLeaveRequest.EmpId, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
+                var leaveDaysResponse = await CalculateLeaveDays(userId, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.ToLeaveDayPart);
 
                 // Validate Leave document.
                 if (applyLeaveRequest.IsMedicalLeave)
@@ -253,13 +262,13 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Upload Leave Document to Blob Storage if exists.
                 if (applyLeaveRequest.LeaveDocument != null && applyLeaveRequest.LeaveDocument.Length > 0)
                 {
-                    var documentUrl = await _leaveTransactionService.UploadLeaveDocumentAsync(applyLeaveRequest.LeaveDocument, applyLeaveRequest.EmpId);
+                    var documentUrl = await _leaveTransactionService.UploadLeaveDocumentAsync(applyLeaveRequest.LeaveDocument, userId);
                     leaveDocumentUrl = documentUrl;
                 }
 
                 LeaveTransactionDto leaveTransaction = new()
                 {
-                    EmpId = applyLeaveRequest.EmpId,
+                    EmpId = userId,
                     LeaveTypeId = applyLeaveRequest.LeaveTypeId,
                     FromDate = applyLeaveRequest.FromDate,
                     FromLeaveDayPart = applyLeaveRequest.FromLeaveDayPart,
@@ -270,22 +279,28 @@ namespace HRMS_Application.Services.LeaveManagement
                     Remarks = applyLeaveRequest.Remarks,
                     LeaveStatus = LeaveStatusConstants.Pending,
                     EmergencyContact = applyLeaveRequest.EmergencyContact,
-                    CreatedBy = createdBy,
+                    CreatedBy = userId,
                     CreatedAt = DateTime.UtcNow,
                     IsActive = true,
                     IsMedicalLeave = applyLeaveRequest.IsMedicalLeave,
                     LeaveDocument = leaveDocumentUrl
                 };
 
-                await _leaveTransactionService.CreateLeaveTransactionAsync(leaveTransaction);
+                var createdLeaveTransaction = await _leaveTransactionService.CreateLeaveTransactionAsync(leaveTransaction);
 
                 // 4. Return success or failure status.
-                var result = LeaveValidationResult.Valid();
+                var result = new LeaveValidationResult
+                {
+                    CanApply = true,
+                    Success = true,
+                    Data = createdLeaveTransaction
+                };
 
-                await _leaveNotificationService.NotifyLeaveApplicationReview(leaveTransaction);
-                await _leaveEmailService.SendForApproval(leaveTransaction);
+                await _leaveNotificationService.NotifyLeaveApplicationReview(createdLeaveTransaction);
+                await _leaveEmailService.SendForApproval(createdLeaveTransaction);
 
-                AppLogger.Info($"ApplyLeave completed for EmpId: {applyLeaveRequest?.EmpId}");
+                AppLogger.Info($"ApplyLeave completed for EmpId: {userId}");
+
                 return result;
             }
             catch (Exception ex)
@@ -457,46 +472,42 @@ namespace HRMS_Application.Services.LeaveManagement
             AppLogger.Info($"GetLeaveHistory started for EmpId: {query?.EmpId}");
             try
             {
+                // Ensure query is not null before accessing its properties
+                if (query == null)
+                {
+                    return new PagedResult<LeaveTransactionDto>();
+                }
+
                 // Get Current Logged in User ID
-                int loggedInUserId = _user.UserIdInt();
+                var loggedInUserId = _user.UserIdInt();
                 Guid loggedInUserCompanyId = _user.CompanyId();
+
+                var dbQuery = new LeaveHistoryQuery();
 
                 bool canViewSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewSelf);
                 bool canViewTeam = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewTeam);
                 bool canViewCompany = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewCompany);
 
-                // If ViewLeaveSelf is true, set EmpId to the current user's ID
-                if (canViewSelf && !canViewTeam)
+                // Always prioritize self access if query requests only own records
+                if (query.EmpId.HasValue && query.EmpId.Value == loggedInUserId && canViewSelf)
                 {
-                    query.EmpId = loggedInUserId;
-                    query.ReportingManagerId = null;
+                    dbQuery.EmpId = loggedInUserId;
                 }
-
                 // If ViewLeaveTeam is true, fetch leave records for all team members under the current user's supervision
-                else if (canViewTeam)
+                else if (query.ReportingManagerId.HasValue && query.ReportingManagerId.Value == loggedInUserId && canViewTeam)
                 {
                     // Get all team member user IDs reporting to current user
                     var teamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, CancellationToken.None);
-                    // If no team members, fallback to self
-                    if (teamUserIds == null || teamUserIds.Count == 0)
+
+                    if (teamUserIds != null && teamUserIds.Count > 0)
                     {
-                        query.EmpId = loggedInUserId;
-                        query.ReportingManagerId = null;
-                    }
-                    else
-                    {
-                        // If EmpId is not set, show all team members
-                        query.EmpId = null;
-                        query.ReportingManagerId = loggedInUserId;
+                        dbQuery.ReportingManagerId = loggedInUserId;
                     }
                 }
-
-                else if (canViewCompany)
+                else if (query.CompanyId.HasValue && query.CompanyId.Value == loggedInUserCompanyId && canViewCompany)
                 {
                     // Company-wide access, no need to filter by EmpId or ReportingManagerId
-                    query.EmpId = null;
-                    query.ReportingManagerId = null;
-                    query.CompanyId = loggedInUserCompanyId;
+                    dbQuery.CompanyId = loggedInUserCompanyId;
                 }
                 else
                 {
@@ -504,7 +515,17 @@ namespace HRMS_Application.Services.LeaveManagement
                     return new PagedResult<LeaveTransactionDto>();
                 }
 
-                var leaveHistory = await _leaveTransactionService.GetLeaveTransactionsAsync(query);
+                // Assign other filters from the query
+                dbQuery.Status = query.Status;
+                dbQuery.PageNumber = query.PageNumber;
+                dbQuery.PageSize = query.PageSize;
+                dbQuery.SortBy = query.SortBy;
+                dbQuery.SortOrder = query.SortOrder;
+                dbQuery.SearchTerm = query.SearchTerm;
+                dbQuery.FromDate = query.FromDate;
+                dbQuery.ToDate = query.ToDate;
+
+                var leaveHistory = await _leaveTransactionService.GetLeaveTransactionsAsync(dbQuery);
 
                 AppLogger.Info($"GetLeaveHistory completed for EmpId: {query?.EmpId}");
                 return leaveHistory ?? new PagedResult<LeaveTransactionDto>();
@@ -608,13 +629,14 @@ namespace HRMS_Application.Services.LeaveManagement
                         leaveTransaction.NumberOfDays = approvedDays;
                         leaveTransaction.StatusChangedBy = loggedInUserId;
                         leaveTransaction.UpdatedAt = DateTime.UtcNow;
+
                         leaveTransaction.EditedBy = loggedInUserId;
 
-                        await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                        var updatedLeaveTransactionLop = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
-                        // Notify the employee on the leave application approval.
-                        await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
-                        await _leaveEmailService.SendLeaveResponse(leaveTransaction);
+                        // Notify the employee on the leave application approval. ( LOP )
+                        await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransactionLop);
+                        await _leaveEmailService.SendLeaveResponse(updatedLeaveTransactionLop);
 
                         AppLogger.Info($"ApproveLeave completed for LeaveTransactionId: {LeaveTransactionId}");
                     }
@@ -675,7 +697,11 @@ namespace HRMS_Application.Services.LeaveManagement
                         leaveTransaction.EditedBy = loggedInUserId;
                         leaveTransaction.IsRead = true;
 
-                        await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                        var updatedLeaveTransactionReqLeave = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                        
+                        // Notify the employee on the leave application approval.( Requested Leave )
+                        await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransactionReqLeave);
+                        await _leaveEmailService.SendLeaveResponse(updatedLeaveTransactionReqLeave);
 
                         if (lopEntitlementUser != null)
                         {
@@ -715,21 +741,13 @@ namespace HRMS_Application.Services.LeaveManagement
                             lopTransaction.UpdatedAt = DateTime.UtcNow;
                             lopTransaction.EditedBy = loggedInUserId;
 
-                            await _leaveTransactionService.UpdateLeaveTransactionAsync(lopTransaction);
+                            var updatedLeaveTransactionReqPlusLop = await _leaveTransactionService.UpdateLeaveTransactionAsync(lopTransaction);
+
+                            // Notify the employee on the leave application approval. ( LOP )
+                            await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransactionReqPlusLop);
+                            await _leaveEmailService.SendLeaveResponse(updatedLeaveTransactionReqPlusLop);
                         }
                     }
-
-                    // Get employee details
-                    var employeeDetails = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
-                    if (employeeDetails == null) return false;
-
-                    // Get manager details
-                    var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
-                    if (managerDetails == null) return false;
-
-                    // Notify the employee on the leave application approval.
-                    await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
-                    await _leaveEmailService.SendLeaveResponse(leaveTransaction);
 
                     AppLogger.Info($"ApproveLeave completed for LeaveTransactionId: {LeaveTransactionId}");
                     return true;
@@ -747,12 +765,12 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.StatusChangedBy = loggedInUserId;
                     leaveTransaction.UpdatedAt = DateTime.UtcNow;
                     leaveTransaction.EditedBy = loggedInUserId;
-                    leaveTransaction.IsRead = true;
-                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                    leaveTransaction.IsRead = true; 
+                    var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
-                    // Notify the employee on the leave application approval.
-                    await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
-                    await _leaveEmailService.SendLeaveResponse(leaveTransaction);
+                    // Notify the employee on the leave application approval. ( Requested Leave )
+                    await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransaction);
+                    await _leaveEmailService.SendLeaveResponse(updatedLeaveTransaction);
 
                     AppLogger.Info($"ApproveLeave completed for LeaveTransactionId: {LeaveTransactionId}");
 
@@ -797,18 +815,15 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Rejected;
                     leaveTransaction.StatusChangedBy = rejectedBy;
                     leaveTransaction.IsRead = true;
-                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                    var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
-                    await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
-                    await _leaveEmailService.SendLeaveResponse(leaveTransaction);
+                    // Notify the employee on the leave application rejection.
+                    await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransaction);
+                    await _leaveEmailService.SendLeaveResponse(updatedLeaveTransaction);
 
                     AppLogger.Info($"RejectLeave completed for LeaveTransactionId: {leaveTransactionId}");
                     return true;
                 }
-
-                // Notify the employee on the leave application rejected.
-                await _leaveNotificationService.NotifyLeaveApplicationResponse(leaveTransaction);
-                await _leaveEmailService.SendLeaveResponse(leaveTransaction);
 
                 return false;
             }
@@ -846,7 +861,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Revoked;
                     leaveTransaction.StatusChangedBy = cancelledBy;
                     leaveTransaction.IsRead = true;
-                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                   var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                     // RevokeLeave should restore used leave
                     var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);
@@ -901,7 +916,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Withdrawn;
                     leaveTransaction.StatusChangedBy = withdrawnBy;
                     leaveTransaction.IsRead = true;
-                    await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                   var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
                     AppLogger.Info($"WithdrawLeave completed for LeaveTransactionId: {LeaveTransactionId}");
                     return true;
                 }
@@ -1283,12 +1298,15 @@ namespace HRMS_Application.Services.LeaveManagement
                 var shiftWO = (listOfShifts?.FirstOrDefault(s => s.ShiftCode == "WO") ?? null)
                     ?? throw new KeyNotFoundException("WeekOff shift not defined in the system.");
 
-                // Get AssignShifts for the Employee to determine weekly off days
-                //var (empShiftData, TotalCount) = await _assignShiftService.GetAssignShifts(
-                //    employeeId: employeeId,
-                //    fromDate: fromDate,
-                //    toDate: toDate
-                //);
+              //  Get AssignShifts for the Employee to determine weekly off days
+
+               var empShifts = await _assignShiftService.GetAssignShiftsAsync(null, null,
+                   allowedEmployeeIds: new List<int> { employeeId },
+                   fromDate: fromDate,
+                   toDate: toDate,
+                   pageNumber: 1,
+                   pageSize: int.MaxValue
+               );
 
                 // Get Holidays for the Company and Branch to determine holidays
                 var holidays = await _holidayService.GetHolidays(
@@ -1312,9 +1330,13 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
 
                 // Countings
-                // var empShiftsData = empShiftData.FirstOrDefault();
-                var empShiftsData = new AssignShiftResponseDto();
-                var weekoffDaysCount = empShiftsData?.Shifts.Count(s => s.ShiftId == shiftWO.ShiftId) ?? 0;
+                var empShiftsData = empShifts.Items.FirstOrDefault();
+                var shiftData = empShiftsData?.Shifts ?? null;
+                int weekoffDaysCount = 0;
+                if (shiftData is not null)
+                {
+                    weekoffDaysCount = shiftData.Count(s => s.ShiftId == shiftWO.ShiftId);
+                }
                 var holidayCount = holidays.Count(h => h.Date >= fromDate && h.Date <= toDate);
                 var excludedDays = weekoffDaysCount + holidayCount;
                 decimal totalCalendarDays = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);

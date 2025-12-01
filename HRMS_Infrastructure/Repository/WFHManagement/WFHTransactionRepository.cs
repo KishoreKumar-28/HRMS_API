@@ -87,15 +87,17 @@ namespace HRMS_Infrastructure.Repository.WFHManagement
                 var wfhTransaction = await _context.WfhTransactions.FindAsync(wfhTransactionId);
                 if (wfhTransaction == null)
                     return false;
+                
+                var options = new JsonSerializerOptions { ReferenceHandler = ReferenceHandler.IgnoreCycles };
 
-                var oldValue = JsonSerializer.Serialize(wfhTransaction);
+                var oldValue = JsonSerializer.Serialize(wfhTransaction, options);
 
                 // Soft delete
                 wfhTransaction.IsActive = false;
                 wfhTransaction.UpdatedAt = DateTime.UtcNow;
                 wfhTransaction.EditedBy = deletedBy;
 
-                var newValue = JsonSerializer.Serialize(wfhTransaction);
+                var newValue = JsonSerializer.Serialize(wfhTransaction, options);
 
                 var auditLog = new AuditLog
                 {

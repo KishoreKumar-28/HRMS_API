@@ -243,6 +243,7 @@ namespace HRMS_API.Controllers.TalentAcquisition
 
             return Ok("Candidate Overall Status updated successfully.");
         }
+
         /// <summary>
         /// Generate Offer for candidate (e.g., release offer).
         /// </summary>
@@ -324,26 +325,27 @@ namespace HRMS_API.Controllers.TalentAcquisition
         /// <summary>
         /// Update a candidate experience entry.
         /// </summary>
-        /// <param name="id">Experience id</param>
+        /// <param name="candidateId">Candidate Id</param>
         /// <param name="dto">Update DTO</param>
         /// <param name="ct">Cancellation token</param>
         /// <returns>200 OK on success, 401 if not authorized, 404 if not found</returns>
         [Authorize]
-        [HttpPut("{id:int}")]
-        [ProducesResponseType((int)HttpStatusCode.OK)]
-        [ProducesResponseType((int)HttpStatusCode.NotFound)]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateCandidateExperienceDto dto, CancellationToken ct)
+        [HttpPut]
+        public async Task<IActionResult> Update([FromBody] List<UpdateCandidateExperienceDto> dto,CancellationToken ct)
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user in token.");
 
-            var ok = await _service.UpdateAsync(id, dto, loggedInUserId, ct);
+            var ok = await _service.UpdateAsync(dto, loggedInUserId, ct);
 
             if (!ok)
-                return NotFound($"Candidate Experience with Id={id} not found.");
+                return NotFound("No candidate experience records found to update.");
 
-            return Ok("Candidate Experience updated successfully.");
+            return Ok("Candidate experience updated successfully.");
         }
+
+
+
 
         /// <summary>
         /// Delete a candidate experience entry.

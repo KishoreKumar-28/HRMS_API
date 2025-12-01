@@ -1,9 +1,12 @@
 ﻿using HRMS_Application.Interfaces.UserOnboarding;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Auth;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.UserManagement;
@@ -93,7 +96,7 @@ namespace HRMS_Application.Services.UserOnboarding
             if (entity.PreofferApprovalId <= 0)
                 throw new System.ArgumentException("PreofferApprovalId is required.", nameof(entity.PreofferApprovalId));
 
-            var existing = await _repo.GetByIdAsync(entity.PreofferApprovalId, ct)
+            var existing = await _repo.GetByEmpDocIdAsync(entity.PreofferEmpDocId, ct)
                 ?? throw new KeyNotFoundException($"PreofferApproval ID {entity.PreofferApprovalId} not found.");
 
             var oldSnapshot = JsonSerializer.Serialize(ToAuditApprovalObject(existing));
@@ -127,6 +130,8 @@ namespace HRMS_Application.Services.UserOnboarding
         {
             if (dto == null )
                 throw new ArgumentException("The list of PreofferEmployeeDocument DTOs cannot be null or empty.", nameof(dto));
+            if (string.IsNullOrWhiteSpace(dto.Type))
+                throw new ArgumentException("Document classification type is required to update the content.", nameof(dto.Type));
             foreach (var id in dto.PreofferEmpDocIds)
             {
                 PreofferApproval entity = new PreofferApproval
@@ -144,16 +149,40 @@ namespace HRMS_Application.Services.UserOnboarding
                 throw new Exception("Temporary user not found for sending notification email.");
             var status = await _statusRepository.GetStatusById(dto.StatusId, ct);
             var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
-            if (tempUser != null)
+
+            if(status==null || hrUsers==null)
+                throw new Exception("Status or HR user not found for sending notification email.");
+            string preOfferDocUrl= $"{_resetOpt.BaseUrl}login?tempUser=true&tempRedirectUrl=/temp/pre-joining-documents";
+            string postOfferDocUrl= $"{_resetOpt.BaseUrl}login?tempUser=true&tempRedirectUrl=/temp/post-joining-documents";
+            string url = dto.Type.ToLower() == DocumentTypeConstants.Preoffer ? preOfferDocUrl : postOfferDocUrl;
+            if (status.StatusAction== StatusConstants.Rejected)
             {
-                var emailBody = EmailTemplates.BuildEmployeeDocumentStatusEmail(
-                  tempUser.UserName, tempUser.EmployeeCode,status.StatusAction,dto.Comments, hrUsers.UserName, _resetOpt.BaseUrl
-                  );
-            
-                await _emailSender.SendEmailAsync(tempUser.Email, "HRMS Document Status Update", emailBody, ct);
+                if (tempUser != null)
+                {
+                    var emailBody = EmailTemplates.BuildEmployeeDocumentStatusEmail(
+                      tempUser.UserName, tempUser.EmployeeCode, status.StatusAction, dto.Comments, hrUsers.UserName, url
+                      );
+
+                    await _emailSender.SendEmailAsync(tempUser.Email, "HRMS Document Status Update", emailBody, ct);
+                }
+            }
+            else if(status.StatusAction== StatusConstants.Approved)
+            {
+                var allApproved = await _repo.CheckAllEmployeeDocumentPreapprovalStatusApproved(dto.UserId, tempUser.CompanyId, dto.Type, ct);
+                if (allApproved)
+                {
+                    if (tempUser != null)
+                    {
+                        var emailBody = EmailTemplates.BuildEmployeeDocumentStatusEmail(
+                          tempUser.UserName, tempUser.EmployeeCode, status.StatusAction, dto.Comments, hrUsers.UserName, url
+                          );
+                        await _emailSender.SendEmailAsync(tempUser.Email, "HRMS Document Status Update", emailBody, ct);
+                    }
+                }
             }
 
-            return true;
+
+             return true;
         }
         #endregion
 
@@ -252,51 +281,137 @@ namespace HRMS_Application.Services.UserOnboarding
         }
 
 
-        public async Task<List<PreofferApprovalAllUsersDto>> GetPreofferApprovalsAllUsersListAsync(
-     Guid companyId,
-     int? pageNo = 1,
-     int? pageSize = 10,
-     string? sortOrder = "asc",
-     CancellationToken ct = default)
-        {
-            var entities = await _repo.GetPreofferApprovalsAllAsync(companyId, ct);
+        //   public async Task<PagedResult<List<PreofferApprovalAllUsersDto>>> GetPreofferApprovalsAllUsersListAsync(
+        //Guid companyId,
+        //string type,
+        //string? searchText = null,
+        //int? pageNo = 1,
+        //int? pageSize = 10,
+        //string? sortOrder = "asc",
+        //CancellationToken ct = default)
+        //   {
+        //       var entities = await _repo.GetPreofferApprovalsAllAsync(companyId, searchText,ct);
 
-            // Group & project
-            var groupedQuery = entities
+        //       // Group & project
+        //       var groupedQuery = entities
+        //           .GroupBy(e => new
+        //           {
+        //               UserId = e.PreofferEmpDoc?.UserId ?? 0
+        //               //,
+        //               //StatusDate = e.StatusDate.HasValue
+        //               //    ? e.StatusDate.Value.Date
+        //               //    : DateTime.MinValue.Date
+        //           })
+        //           .Select(g =>
+        //           {
+        //               var latestForDay = g
+        //                   .OrderByDescending(x => x.StatusDate)
+        //                   .First();
+
+        //               return new PreofferApprovalAllUsersDto
+        //               {
+        //                   MRFId = latestForDay.PreofferEmpDoc?.User?.Candidate?.Mrfid ?? 0,
+        //                   UserId = g.Key.UserId,
+        //                   Name = latestForDay.PreofferEmpDoc?.User?.Candidate?.CandidateName ?? string.Empty,
+        //                   Gender = latestForDay.PreofferEmpDoc?.User?.Gender ?? string.Empty,
+        //                   UserName = latestForDay.PreofferEmpDoc?.User?.UserName ?? string.Empty,
+        //                   EmployeeCode = latestForDay.PreofferEmpDoc?.User?.EmployeeCode ?? string.Empty,
+        //                   DocStatusName= CheckEmployeeDocumentStatus(companyId, g.Key.UserId, type, ct).Result,
+        //                   StatusName = CheckEmployeePreApprovalDocumentStatus(companyId, g.Key.UserId, type, ct).Result,
+        //                  // StatusDate = g.Key.StatusDate
+        //               };
+        //           });
+
+        //       // Sorting with sortOrder
+        //       bool isDesc = string.Equals(sortOrder, "desc", StringComparison.OrdinalIgnoreCase);
+
+        //       var orderedQuery = isDesc
+        //           ? groupedQuery
+        //               .OrderByDescending(x => x.UserName)
+        //               .ThenByDescending(x => x.StatusDate)
+        //           : groupedQuery
+        //               .OrderBy(x => x.UserName)
+        //               .ThenBy(x => x.StatusDate);
+
+        //       var totalCount = orderedQuery.Count();
+        //       // Pagination
+        //       int page = pageNo.GetValueOrDefault(1);
+        //       int size = pageSize.GetValueOrDefault(10);
+        //       if (page <= 0) page = 1;
+        //       if (size <= 0) size = 10;
+
+        //       var paged = orderedQuery
+        //           .Skip((page - 1) * size)
+        //           .Take(size)
+        //           .ToList();
+
+        //       return new PagedResult<List<PreofferApprovalAllUsersDto>>
+        //       {
+        //           Items = (IEnumerable<List<PreofferApprovalAllUsersDto>>)orderedQuery,
+        //           TotalCount = totalCount,
+        //           PageNo = pageNo,
+        //           PageSize = pageSize
+        //       };
+        //   }
+        public async Task<PagedResult<PreofferApprovalAllUsersDto>> GetPreofferApprovalsAllUsersListAsync(
+       Guid companyId,
+       string type,
+       string? searchText = null,
+       int? pageNo = 1,
+       int? pageSize = 10,
+       string? sortOrder = "asc",
+       CancellationToken ct = default)
+        {
+            // fetch source entities
+            var entities = await _repo.GetPreofferApprovalsAllAsync(companyId, searchText, ct);
+
+            // Group and materialize each group's items (so we can await inside the projection)
+            var groups = entities
                 .GroupBy(e => new
                 {
-                    UserId = e.PreofferEmpDoc?.UserId ?? 0,
-                    StatusDate = e.StatusDate.HasValue
-                        ? e.StatusDate.Value.Date
-                        : DateTime.MinValue.Date
+                    UserId = e.PreofferEmpDoc?.UserId ?? 0
+                    //,
+                    //StatusDate = e.StatusDate.HasValue ? e.StatusDate.Value.Date : DateTime.MinValue.Date
                 })
-                .Select(g =>
+                .Select(g => new
                 {
-                    var latestForDay = g
-                        .OrderByDescending(x => x.StatusDate)
-                        .First();
+                    Key = g.Key,
+                    Items = g.ToList()
+                })
+                .ToList();
 
-                    return new PreofferApprovalAllUsersDto
-                    {
-                        UserId = g.Key.UserId,
-                        UserName = latestForDay.PreofferEmpDoc?.User?.UserName ?? string.Empty,
-                        EmployeeCode = latestForDay.PreofferEmpDoc?.User?.EmployeeCode ?? string.Empty,
-                        StatusId = (int)latestForDay.StatusId,
-                        StatusName = latestForDay.Status?.StatusAction ?? string.Empty,
-                        StatusDate = g.Key.StatusDate
-                    };
+            // Build DTO list with awaited status lookups
+            var dtoList = new List<PreofferApprovalAllUsersDto>(groups.Count);
+            foreach (var g in groups)
+            {
+                var latestForDay = g.Items
+                    .OrderByDescending(x => x.StatusDate)
+                    .First();
+
+                // await instead of using .Result
+                var docStatus = await CheckEmployeeDocumentStatus(companyId, g.Key.UserId, type, ct);
+                var preApprovalStatus = await CheckEmployeePreApprovalDocumentStatus(companyId, g.Key.UserId, type, ct);
+
+                dtoList.Add(new PreofferApprovalAllUsersDto
+                {
+                    MRFId = latestForDay.PreofferEmpDoc?.User?.Candidate?.Mrfid ?? 0,
+                    UserId = g.Key.UserId,
+                    PositionName= latestForDay.PreofferEmpDoc?.User?.Candidate?.Mrf?.PositionName ?? string.Empty,
+                    Name = latestForDay.PreofferEmpDoc?.User?.Candidate?.CandidateName ?? string.Empty,
+                    Gender = latestForDay.PreofferEmpDoc?.User?.Gender ?? string.Empty,
+                    UserName = latestForDay.PreofferEmpDoc?.User?.UserName ?? string.Empty,
+                    EmployeeCode = latestForDay.PreofferEmpDoc?.User?.EmployeeCode ?? string.Empty,
+                    DocStatusName = docStatus,
+                    StatusName = preApprovalStatus,
+                    //StatusDate = g.Key.StatusDate
                 });
+            }
 
-            // Sorting with sortOrder
+            // Sorting
             bool isDesc = string.Equals(sortOrder, "desc", StringComparison.OrdinalIgnoreCase);
-
-            var orderedQuery = isDesc
-                ? groupedQuery
-                    .OrderByDescending(x => x.UserName)
-                    .ThenByDescending(x => x.StatusDate)
-                : groupedQuery
-                    .OrderBy(x => x.UserName)
-                    .ThenBy(x => x.StatusDate);
+            var ordered = isDesc
+                ? dtoList.OrderByDescending(x => x.MRFId).ThenByDescending(x => x.UserName)
+                : dtoList.OrderBy(x => x.MRFId).ThenBy(x => x.UserName);
 
             // Pagination
             int page = pageNo.GetValueOrDefault(1);
@@ -304,21 +419,62 @@ namespace HRMS_Application.Services.UserOnboarding
             if (page <= 0) page = 1;
             if (size <= 0) size = 10;
 
-            var paged = orderedQuery
+            var totalCount = ordered.Count();
+            var paged = ordered
                 .Skip((page - 1) * size)
                 .Take(size)
                 .ToList();
 
-            return paged;
+            return new PagedResult<PreofferApprovalAllUsersDto>
+            {
+                Items = paged,
+                TotalCount = totalCount,
+                PageNo = page,
+                PageSize = size
+            };
         }
 
+        public async Task<string> CheckEmployeeDocumentStatus(Guid companyId, int userId, string type, CancellationToken ct=default)
+        {
+            string status = StatusConstants.Pending;
+            var TotalCompanyDocs = await _repo.GetPreofferCompanyDocumentCount(companyId, type, ct);
+            var TotalEmployeeDocs = await _repo.GetPreofferEmployeeDocumentCount(companyId, type, userId,ct);
+            if(TotalCompanyDocs>0 && TotalEmployeeDocs>0)
+            {
+                if (TotalCompanyDocs == TotalEmployeeDocs)
+                {
+                    if (await _repo.CheckAllEmployeeDocumentStatusProvided(userId, companyId, type, ct))
+                        status = StatusConstants.Provided;
+                    else if (await _repo.CheckAllEmployeeDocumentStatusApproved(userId, companyId, type, ct))
+                        status = StatusConstants.Approved;                    
+                }
+            }
+            return status;
+        }
+        public async Task<string> CheckEmployeePreApprovalDocumentStatus(Guid companyId, int userId, string type, CancellationToken ct = default)
+        {
+            string status = StatusConstants.Pending;
+            var TotalCompanyDocs = await _repo.GetPreofferCompanyDocumentCount(companyId, type, ct);
+            var TotalEmployeeDocs = await _repo.GetPreofferEmployeeDocumentCount(companyId, type, userId, ct);
+            if (TotalCompanyDocs > 0 && TotalEmployeeDocs > 0)
+            {
+                if (TotalCompanyDocs == TotalEmployeeDocs)
+                {
+                    if (await _repo.CheckAllEmployeeDocumentPreapprovalStatusRejected(userId, companyId, type, ct))
+                        status = StatusConstants.Rejected;
+                    else if (await _repo.CheckAllEmployeeDocumentPreapprovalStatusApproved(userId, companyId, type, ct))
+                        status = StatusConstants.Approved;
+                }
+            }
+            return status;
+        }
 
         public async Task<List<PreofferDocApptovalGetDto>> GetPreofferApprovalUserAsync(int userId,string type,CancellationToken ct = default)
         {
             if (userId <= 0)
                 throw new ArgumentException("UserId must have positive values.", nameof(userId));
 
-            var user = await _userManagement.GetByIdAsync(userId, ct);
+            var user = await _userManagement.GetTempUserByIdAsync(userId, ct);
             if (user == null)
                 throw new KeyNotFoundException($"User with Id {userId} not found.");
 

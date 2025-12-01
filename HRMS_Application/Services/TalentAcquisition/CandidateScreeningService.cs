@@ -1,8 +1,11 @@
 ﻿using Azure.Core;
+using DocumentFormat.OpenXml.Bibliography;
+using DocumentFormat.OpenXml.Wordprocessing;
 using HRMS_Application.Interfaces.FileUploadService;
 using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.DTOs.UserManagement;
@@ -16,15 +19,18 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.Masters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using OpenXmlPowerTools;
 using System.ComponentModel.Design;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using static iTextSharp.text.pdf.events.IndexEvents;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace HRMS_Application.Services.TalentAcquisition
 {
@@ -42,7 +48,13 @@ namespace HRMS_Application.Services.TalentAcquisition
         private readonly IFileUploadService _fileUploadService;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IConfiguration _configuration;
-        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender, IEmployeePrefix employeePrefix, INotificationService notificationService, IPreOfferMasterRepo preofferrepo, IMRFRepo mrfrepo, IFileUploadService fileUploadService, IHttpClientFactory httpClientFactory,IConfiguration configuration)
+        private readonly IPreofferApprovalService _preofferApprovalService;
+        private readonly IUserManagement _userRepo;
+        private readonly string? _portalBaseUrl;
+
+
+
+        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IConfiguration config,IPreofferApprovalService preofferApprovalService, IUserManagement userRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender, IEmployeePrefix employeePrefix, INotificationService notificationService, IPreOfferMasterRepo preofferrepo, IMRFRepo mrfrepo, IFileUploadService fileUploadService, IHttpClientFactory httpClientFactory,IConfiguration configuration)
         {
             _candidateRepo = candidateRepo;
             _auditRepo = auditRepo;
@@ -56,18 +68,20 @@ namespace HRMS_Application.Services.TalentAcquisition
             _fileUploadService = fileUploadService;
             _httpClientFactory= httpClientFactory;
             _configuration = configuration;
-
+            _preofferApprovalService = preofferApprovalService;
+            _userRepo = userRepo;
+            _portalBaseUrl = config.GetValue<string>("Portal:BaseUrl");
         }
 
         public async Task<PagedResult<CandidateScreeningDto>> GetCandidateListAsync(
-     int loggedInUserId,
-     int? candidateId = null,
-     int? mrfId = null,
-     bool? isActive = true,
-     string? searchText = null,
-     int pageNo = 1,
-     int pageSize = 10,
-     CancellationToken ct = default)
+         int loggedInUserId,
+         int? candidateId = null,
+         int? mrfId = null,
+         bool? isActive = true,
+         string? searchText = null,
+         int pageNo = 1,
+         int pageSize = 10,
+         CancellationToken ct = default)
         {
             AppLogger.Debug($"[Service] Fetching candidates. User={loggedInUserId}, Candidate={candidateId}, MRF={mrfId}, Search={searchText}");
 
@@ -79,6 +93,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 pageSize: pageSize,
                 ct: ct
             );
+
             data = data.Where(c => c.IsActive).ToList();
             data = data.Where(c => c.CreatedBy == loggedInUserId).ToList();
 
@@ -95,9 +110,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 ).ToList();
             }
 
-
             int totalCount = data.Count();
-
 
             data = data
                 .OrderByDescending(c => c.CreatedAt)
@@ -105,91 +118,140 @@ namespace HRMS_Application.Services.TalentAcquisition
                 .Take(pageSize)
                 .ToList();
 
-            var result = data.Select(c => new CandidateScreeningDto
-            {
-                CandidateId = c.CandidateId,
-                Mrfid = c.Mrfid,
-                CandidateName = c.CandidateName,
-                Gender = c.Gender,
-                EmailId = c.EmailId,
-                ReferralEmployeeId = c.ReferralEmployeeId,
-                ContactNumber = c.ContactNumber,
-                ResumeName = c.ResumeName,
-                ResumeUrl = c.ResumeUrl,
-                //Dob = c.Dob,
-                NoticePeriod = c.NoticePeriod,
-                //EducationStartDate = c.EducationStartDate,
-                //EducationEndDate = c.EducationEndDate,
-                Percentage = c.Percentage,
-                HighestQualification = c.HighestQualification,
-                Specialization = c.Specialization,
-                Institution = c.Institution,
-                CurrentCtc = c.CurrentCtc,
-                ExpectedCtc = c.ExpectedCtc,
-                Location = c.Location,
-                Hrremark = c.Hrremark,
-                DepartmentId = c.DepartmentId,
-                DepartmentName = c.Department?.DepartmentName,
-                StatusId = c.StatusId,
-                Status = c.Status?.StatusAction ?? string.Empty,
-                Reason = c.Reason,
-                EmployeeSource = c.EmployeeSource,
-                OverallStatusId = c.OverallStatusId,
-                OverallStatusName = c.OverallStatus?.StatusAction ?? string.Empty,
-                IsActive = c.IsActive,
-                IsAddCandidate = c.IsAddCandidate,
-                CreatedBy = c.CreatedBy,
-                CreatedByName = c.CreatedByNavigation?.UserName,
-                EditedAt = c.EditedAt,
-                EditedBy = c.EditedBy,
-                EditedByName = c.EditedByNavigation?.UserName,
+            var result = new List<CandidateScreeningDto>();
 
-                // Map Interviews
-                Interviews = c.Interviews?.Select(i => new InterviewDto
+            foreach (var c in data)
+            {
+                Guid companyId = _currentUser.CompanyId();
+
+                string preJoiningDocsStatus = await GetDocumentStatusAsync(companyId, "Pre-offer", c.CandidateId);
+                string postJoiningDocsStatus = await GetDocumentStatusAsync(companyId, "Post-offer", c.CandidateId);
+
+                string preApprovalStatus = await GetPreApprovalStatusAsync(companyId, "Pre-offer", c.CandidateId);
+                string postJoiningApprovalStatus = await GetPreApprovalStatusAsync(companyId, "Post-offer", c.CandidateId);
+
+                string preOfferStatus = preJoiningDocsStatus;           
+                string preOfferUpdateStatus = preApprovalStatus;  
+
+                var candidateDto = new CandidateScreeningDto
                 {
-                    InterviewId = i.InterviewId,
-                    CandidateScreeningId = i.CandidateScreeningId,
-                    InterviewModeId = i.InterviewModeId,
-                    InterviewModeName = i.InterviewMode?.InterviewModeName,
-                    ScheduledDate = i.ScheduledDate,
-                    InterviewRound = i.InterviewRound,
-                    Feedback = i.Feedback ?? string.Empty,
-                    Status = i.Status?.StatusAction ?? string.Empty,
-                    StatusId = i.StatusId,
-                    PrimaryInterviewer = i.PrimaryInterviewer,
-                    SecondaryInterviewer = i.SecondaryInterviewer,
-                    FromTime = i.FromTime,
-                    ToTime = i.ToTime,
-                    MeetingLink = i.MeetingLink,
-                    IsActive = i.IsActive,
-                    CreatedBy = i.CreatedBy,
-                    CreatedByName = i.CreatedByNavigation?.UserName,
-                    CreatedAt = i.CreatedAt,
-                    EditedBy = i.EditedBy,
-                    EditedByName = i.EditedByNavigation?.UserName,
-                    UpdatedAt = i.UpdatedAt
-                }).ToList() ?? new List<InterviewDto>(),
-                Experiences = c.CandidateExperiences?
-             .Where(e => e.IsActive)
-             .OrderByDescending(e => e.StartDate)
-             .Select(e => new CandidateExperienceDto
-             {
-                 ExperienceId = e.ExperienceId,
-                 Experience = e.Experience,
-                 JobTitle = e.JobTitle,
-                 CompanyName = e.CompanyName,
-                 StartDate = e.StartDate,
-                 EndDate = e.EndDate,
-                 Address = e.Address,
-                 ContactInfo = e.ContactInfo,
-                 CandidateId = e.CandidateId,
-                 CreatedBy = e.CreatedBy,
-                 EditedBy = e.EditedBy,
-                 CreatedAt = e.CreatedAt,
-                 EditedAt = e.EditedAt,
-                 IsActive = e.IsActive
-             }).ToList() ?? new List<CandidateExperienceDto>()
-            }).ToList();
+                    CandidateId = c.CandidateId,
+                    TempUserId=(int)await GetTempUserIdAsync((int)c.CandidateId),
+                    Mrfid = c.Mrfid,
+                    EmpTypeId=c.Mrf?.EmploymentTypeId ?? 0,
+                    EmpTypeName=c.Mrf?.EmploymentType?.EmpTypeName ?? string.Empty,
+                    ReportingManagerId=c.Mrf?.ReportingManagerId,
+                    ReportingManagerName=c.Mrf?.ReportingManager?.UserName ?? string.Empty,
+                    CandidateName = c.CandidateName,
+                    Gender = c.Gender,
+                    EmailId = c.EmailId,
+                    ReferralEmployeeId = c.ReferralEmployeeId,
+                    ContactNumber = c.ContactNumber,
+                    ResumeName = c.ResumeName ?? string.Empty,
+                    ResumeUrl = c.ResumeUrl ?? string.Empty,
+                    NoticePeriod = c.NoticePeriod ?? string.Empty,
+                    Percentage = c.Percentage,
+                    HighestQualification = c.HighestQualification,
+                    Specialization = c.Specialization,
+                    Institution = c.Institution,
+                    CurrentCtc = c.CurrentCtc,
+                    ExpectedCtc = c.ExpectedCtc,
+                    Location = c.Location,
+                    Hrremark = c.Hrremark,
+                    DepartmentId = c.DepartmentId,
+                    DepartmentName = c.Department?.DepartmentName ?? string.Empty,
+                    StatusId = c.StatusId,
+                    Status = c.Status?.StatusAction ?? string.Empty,
+                    Reason = c.Reason,
+                    EmployeeSource = c.EmployeeSource,
+                    OverallStatusId = c.OverallStatusId,
+                    OverallStatusName = c.OverallStatus?.StatusAction ?? string.Empty,
+                    IsActive = c.IsActive,
+                    IsAddCandidate = c.IsAddCandidate,
+                    CreatedBy = c.CreatedBy,
+                    CreatedByName = c.CreatedByNavigation?.UserName,
+                    EditedAt = c.EditedAt,
+                    EditedBy = c.EditedBy,
+                    EditedByName = c.EditedByNavigation?.UserName,
+                    EducationStartDate = c.EducationStartDate,
+                    EducationEndDate = c.EducationEndDate,
+
+                    PreJoiningDocumentsStatus = preJoiningDocsStatus,
+                    PostJoiningDocumentsStatus = postJoiningDocsStatus,
+                    PreApprovalStatus = preApprovalStatus,
+                    PreOfferStatus = preOfferStatus,
+                    PreOfferUpdateStatus = preOfferUpdateStatus,
+                    PostJoiningApprovalStatus = postJoiningApprovalStatus,
+
+                    AddressLine1 = c.AddressLine1 ?? string.Empty,
+                    AddressLine2 = c.AddressLine2 ?? string.Empty,
+                    AddressLine3 = c.AddressLine3 ?? string.Empty,
+                    CityId = c.CityId,
+                    StateId = c.StateId,
+                    CountryId = c.CountryId,
+                    City = c.City?.CityName ?? string.Empty,
+                    State = c.State?.StateName ?? string.Empty,
+                    Country = c.Country?.CountryName ?? string.Empty,
+                    AlternateContactNumber = c.AlternateContactNumber ?? string.Empty,
+                    EmergencyContactPersonName = c.EmergencyContactPersonName ?? string.Empty,
+                    EmergencyContactNumber = c.EmergencyContactNumber ?? string.Empty,
+                    Domicile = c.Domicile ?? string.Empty,
+                    PlaceOfBirth = c.PlaceOfBirth ?? string.Empty,
+                    Religion = c.Religion ?? string.Empty,
+                    Nationality = c.Nationality ?? string.Empty,
+                    IsOfferReleased =c.IsOfferReleased??false,
+                    // Interviews
+                    Interviews = c.Interviews?.Select(i => new InterviewDto
+                    {
+                        InterviewId = i.InterviewId,
+                        CandidateScreeningId = i.CandidateScreeningId,
+                        InterviewModeId = i.InterviewModeId,
+                        InterviewModeName = i.InterviewMode?.InterviewModeName ?? string.Empty,
+                        ScheduledDate = i.ScheduledDate,
+                        InterviewRound = i.InterviewRound,
+                        Feedback = i.Feedback ?? string.Empty,
+                        Status = i.Status?.StatusAction ?? string.Empty,
+                        StatusId = i.StatusId,
+                        PrimaryInterviewer = i.PrimaryInterviewer,
+                        SecondaryInterviewer = i.SecondaryInterviewer,
+                        FromTime = i.FromTime ?? string.Empty,
+                        ToTime = i.ToTime ?? string.Empty,
+                        MeetingLink = i.MeetingLink,
+                        IsActive = i.IsActive,
+                        CreatedBy = i.CreatedBy,
+                        CreatedByName = i.CreatedByNavigation?.UserName,
+                        CreatedAt = i.CreatedAt,
+                        EditedBy = i.EditedBy,
+                        EditedByName = i.EditedByNavigation?.UserName,
+                        UpdatedAt = i.UpdatedAt
+                    }).ToList() ?? new List<InterviewDto>(),
+
+                    // Experiences
+                    Experiences = c.CandidateExperiences?
+                        .Where(e => e.IsActive)
+                        .OrderByDescending(e => e.StartDate)
+                        .Select(e => new CandidateExperienceDto
+                        {
+                            ExperienceId = e.ExperienceId,
+                            Experience = e.Experience,
+                            JobTitle = e.JobTitle,
+                            CompanyName = e.CompanyName,
+                            StartDate = e.StartDate,
+                            EndDate = e.EndDate,
+                            Address = e.Address,
+                            ContactInfo = e.ContactInfo,
+                            CandidateId = e.CandidateId,
+                            CreatedBy = e.CreatedBy,
+                            EditedBy = e.EditedBy,
+                            CreatedAt = e.CreatedAt,
+                            EditedAt = e.EditedAt,
+                            IsActive = e.IsActive
+                        }).ToList() ?? new List<CandidateExperienceDto>(),
+                };
+
+                result.Add(candidateDto);
+            }
+
             return new PagedResult<CandidateScreeningDto>
             {
                 Items = result,
@@ -198,6 +260,40 @@ namespace HRMS_Application.Services.TalentAcquisition
                 PageSize = pageSize
             };
         }
+
+        private async Task<int?> GetTempUserIdAsync(int candidateId)
+        {
+            var tempUser = await _candidateRepo.getTempUser(candidateId);
+            return tempUser?.TempUserId??0;
+        }
+
+        private async Task<string> GetDocumentStatusAsync(Guid companyId, string type, int candidateId)
+        {
+            var tempUserId = await GetTempUserIdAsync(candidateId);
+
+            if (tempUserId == null)
+                return StatusConstants.Pending;
+
+            return await _preofferApprovalService.CheckEmployeeDocumentStatus(
+                companyId, tempUserId.Value, type
+            );
+        }
+
+        private async Task<string> GetPreApprovalStatusAsync(Guid companyId, string type, int candidateId)
+        {
+            var tempUserId = await GetTempUserIdAsync(candidateId);
+
+            if (tempUserId == null)
+                return StatusConstants.Pending;
+
+            return await _preofferApprovalService.CheckEmployeePreApprovalDocumentStatus(
+                companyId, tempUserId.Value, type
+            );
+        }
+
+
+
+
         public async Task<CandidateScreeningDto?> GetByIdAsync(int candidateId, CancellationToken ct = default)
         {
             var entity = await _candidateRepo.GetByIdAsync(candidateId, ct);
@@ -264,8 +360,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EmailId = dto.EmailId,
                 DepartmentId = dto.DepartmentId,
                 ContactNumber = dto.ContactNumber,
-                //EducationStartDate = dto.EducationStartDate?.ToUniversalTime(),
-                //EducationEndDate = dto.EducationEndDate?.ToUniversalTime(),
+                EducationStartDate = dto.EducationStartDate,
+                EducationEndDate = dto.EducationEndDate,
                 Percentage = dto.Percentage,
                 HighestQualification = dto.HighestQualification,
                 Specialization = dto.Specialization,
@@ -279,6 +375,20 @@ namespace HRMS_Application.Services.TalentAcquisition
                 Hrremark = dto.Hrremark,
                 EmployeeSource = dto.EmployeeSource,
                 ReferralEmployeeId = dto.ReferralEmployeeId,
+                AddressLine1 = dto.AddressLine1,
+                AddressLine2 = dto.AddressLine2,
+                AddressLine3 = dto.AddressLine3,
+                CityId = dto.CityId,
+                StateId = dto.StateId,
+                CountryId = dto.CountryId,
+                AlternateContactNumber = dto.AlternateContactNumber,
+                EmergencyContactPersonName = dto.EmergencyContactPersonName,
+                EmergencyContactNumber = dto.EmergencyContactNumber,
+                Domicile = dto.Domicile,
+                PlaceOfBirth = dto.PlaceOfBirth,
+                Religion = dto.Religion,
+                Nationality= dto.Nationality,
+              
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = loggedInUserId,
                 IsActive = true,
@@ -350,8 +460,8 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.EmailId = dto.EmailId;
             entity.ContactNumber = dto.ContactNumber;
             entity.HighestQualification = dto.HighestQualification;
-            //entity.EducationStartDate = dto.EducationStartDate?.ToUniversalTime();
-            //entity.EducationEndDate = dto.EducationEndDate?.ToUniversalTime();
+            entity.EducationStartDate = dto.EducationStartDate;
+            entity.EducationEndDate = dto.EducationEndDate;
             entity.Percentage = dto.Percentage;
             entity.Specialization = dto.Specialization;
             entity.Institution = dto.Institution;
@@ -362,6 +472,19 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.Hrremark = dto.Hrremark;
             entity.EmployeeSource = dto.EmployeeSource;
             entity.ReferralEmployeeId = dto.ReferralEmployeeId;
+            entity.AddressLine1 = dto.AddressLine1;
+            entity.AddressLine2 = dto.AddressLine2;
+            entity.AddressLine3 = dto.AddressLine3;
+            entity.CityId = dto.CityId;
+            entity.StateId = dto.StateId;
+            entity.CountryId = dto.CountryId;
+            entity.AlternateContactNumber = dto.AlternateContactNumber;
+            entity.EmergencyContactPersonName = dto.EmergencyContactPersonName;
+            entity.EmergencyContactNumber = dto.EmergencyContactNumber;
+            entity.Domicile = dto.Domicile;
+            entity.PlaceOfBirth = dto.PlaceOfBirth;
+            entity.Religion = dto.Religion;
+            entity.Nationality = dto.Nationality;
             entity.EditedAt = DateTime.UtcNow.ToUniversalTime();
             entity.EditedBy = loggedInUserId;
             entity.IsActive = true;
@@ -477,8 +600,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 ResumeUrl = c.ResumeUrl,
                 ContactNumber = c.ContactNumber,
                 HighestQualification = c.HighestQualification,
-                //EducationStartDate = c.EducationStartDate,
-                //EducationEndDate = c.EducationEndDate,
+                EducationStartDate = c.EducationStartDate,
+                EducationEndDate = c.EducationEndDate,
                 Percentage = c.Percentage,
                 CurrentCtc = c.CurrentCtc,
                 ExpectedCtc = c.ExpectedCtc,     
@@ -502,6 +625,23 @@ namespace HRMS_Application.Services.TalentAcquisition
                 StatusId = c.StatusId,
                 status = c.Status?.StatusAction ?? string.Empty,
                 Reason = c.Reason,
+                AddressLine1 = c.AddressLine1,
+                AddressLine2 = c.AddressLine2,
+                AddressLine3 = c.AddressLine3,
+                CityId = (short)c.CityId,
+                StateId = (short)c.StateId,
+                CountryId = (short)c.CountryId,
+                City = c.City?.CityName,
+                State= c.State?.StateName,
+                Country = c.Country?.CountryName,
+                AlternateContactNumber = c.AlternateContactNumber,
+                EmergencyContactPersonName = c.EmergencyContactPersonName,
+                EmergencyContactNumber = c.EmergencyContactNumber,
+                Domicile = c.Domicile,
+                PlaceOfBirth = c.PlaceOfBirth,
+                Religion = c.Religion,
+                Nationality = c.Nationality,
+                IsOfferReleased = c.IsOfferReleased,
                 Interviews = c.Interviews?.Select(i => new InterviewDto
                 {
                     InterviewId = i.InterviewId,
@@ -809,11 +949,11 @@ namespace HRMS_Application.Services.TalentAcquisition
             // DOCX: recommend using DOCX workflow (not implemented here)
             if (isDocx)
             {
-                return new GenerateOfferResponse
-                {
-                    Success = false,
-                    Message = "Template appears to be DOCX (binary). Use a DOCX templating workflow (OpenXML/DocX) to replace placeholders and then upload resulting file. This method currently supports filling HTML/text templates and copying PDFs."
-                };
+                //return new GenerateOfferResponse
+                //{
+                //    Success = false,
+                //    Message = "Template appears to be DOCX (binary). Use a DOCX templating workflow (OpenXML/DocX) to replace placeholders and then upload resulting file. This method currently supports filling HTML/text templates and copying PDFs."
+                //};
             }
 
             // HTML / plain text handling: fill placeholders, upload to blob, save DB
@@ -1083,18 +1223,16 @@ namespace HRMS_Application.Services.TalentAcquisition
             };
         }
         public async Task<bool> UpdateCandidateOverallStatusAsync(
-          int loggedInUserId,
-          UpdateCandidateOverallStatusRequest request,
-          CancellationToken ct = default)
+     int loggedInUserId,
+     UpdateCandidateOverallStatusRequest request,
+     CancellationToken ct = default)
         {
-
             if (request == null)
                 throw new ArgumentNullException(nameof(request));
 
             var candidate = await _candidateRepo.GetByIdAsync(request.CandidateId, ct);
             if (candidate == null)
                 throw new KeyNotFoundException($"Candidate with ID {request.CandidateId} not found.");
-
 
             var oldData = new
             {
@@ -1105,14 +1243,11 @@ namespace HRMS_Application.Services.TalentAcquisition
                 candidate.EditedAt
             };
 
-
             candidate.OverallStatusId = request.OverallStatusId;
             candidate.EditedBy = loggedInUserId;
             candidate.EditedAt = DateTime.UtcNow;
 
-
             await _candidateRepo.UpdateAsync(candidate, ct);
-
 
             var newData = new
             {
@@ -1123,25 +1258,117 @@ namespace HRMS_Application.Services.TalentAcquisition
                 candidate.EditedAt
             };
 
-
-            var reasonText = string.IsNullOrWhiteSpace(request.Reason)
+            string reasonText = string.IsNullOrWhiteSpace(request.Reason)
                 ? "Candidate overall status updated"
                 : request.Reason;
 
-            var auditId = await _auditRepo.AddAsync(
-                nameof(CandidateScreening),
-                candidate.CandidateId.ToString(),
+            await _auditRepo.AddAsync(
+                tableName: nameof(CandidateScreening),
+                recordId: candidate.CandidateId.ToString(),
                 oldValue: oldData,
                 newValue: newData,
-                reasonText,
-                loggedInUserId,
-                ct
+                reasonText: reasonText,
+                editedBy: loggedInUserId,
+                ct: ct
             );
 
-            await _candidateRepo.UpdateAsync(candidate, ct);
+            const int APPROVED_STATUS_ID = 4;
+
+            if (request.OverallStatusId == APPROVED_STATUS_ID)
+            {
+                await CreateTempUserAsync(candidate, loggedInUserId, ct);
+            }
 
             return true;
         }
+        private async Task CreateTempUserAsync(
+    CandidateScreening candidate,
+    int loggedInUserId,
+    CancellationToken ct)
+        {
+            var loggedInUser = await _userRepo.GetByIdAsync(loggedInUserId, ct);
+            if (loggedInUser == null)
+                throw new Exception("Logged-in user not found.");
+
+            Guid companyId = (Guid)loggedInUser.CompanyId;
+            short branchId = (short)loggedInUser.BranchId;
+
+            int nextTempUserId = await _candidateRepo.GetNextTempUserIdAsync();
+            string employeeCode = $"KITMP{nextTempUserId:D3}";
+
+            string plainPassword = Guid.NewGuid().ToString().Substring(0, 8);
+            string hashedPassword = BCrypt.Net.BCrypt.HashPassword(plainPassword);
+
+            var tempUser = new TempUser
+            {
+                CandidateId = candidate.CandidateId,     
+                EmployeeCode = employeeCode,
+                UserName = candidate.CandidateName,
+                Email = candidate.EmailId,
+                DepartmentId = candidate.DepartmentId ?? 1,
+                PasswordHash = hashedPassword,
+                EmpTypeId = 7,
+                CompanyId = companyId,
+                BranchId = branchId,
+                CreatedBy = loggedInUserId,   
+                CreatedAt = DateTime.UtcNow,
+                IsActive = true
+            };
+
+
+            await _candidateRepo.AddCandidate(tempUser, ct);
+
+            await SendTempUserEmailAsync(candidate, employeeCode, employeeCode, plainPassword, ct);
+        }
+        private async Task SendTempUserEmailAsync(
+    CandidateScreening candidate,
+    string employeeCode,
+    string loginUserName,
+    string plainPassword,
+    CancellationToken ct)
+        {
+            var emailConfig = await _currentUser.GetEmailConfigurationAsync(
+                _currentUser.CompanyId(),
+                (short?)_currentUser.BranchId(),
+                ModuleConstants.TempUserCreationModule,
+                ModuleConstants.TempUserCreationSubModule,
+                ct);
+
+            if (emailConfig == null)
+                throw new InvalidOperationException("Email configuration for Temp User Creation not found.");
+
+            string loginUrl = $"{_portalBaseUrl}login?tempUser=true&tempRedirectUrl=/temp/pre-joining-documents";
+
+            string htmlBody = emailConfig.Body
+                .Replace("{{UserName}}", candidate.CandidateName ?? string.Empty)
+                .Replace("{{EmployeeCode}}", employeeCode)
+                .Replace("{{LoginUserName}}", loginUserName)
+                .Replace("{{Password}}", plainPassword)
+                .Replace("{{LoginUrl}}", loginUrl)
+                .Replace("{{ModuleName}}", "Employee Login Portal")
+                .Replace("{{CurrentYear}}", DateTime.UtcNow.Year.ToString());
+
+            try
+            {
+                await _emailSender.SendEmail(
+                    candidate.EmailId,
+                    emailConfig.Subject ?? "Your Kryptos HRMS Login Credentials",
+                    htmlBody,
+                    emailConfig.ToAddress,
+                    emailConfig.CcAddress,
+                    emailConfig.BccAddress,
+                    emailConfig.FromAddress,
+                    emailConfig.FromName,
+                    ct);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("Error sending temp user creation email", ex);
+            }
+        }
+
+
+
         private static CandidateExperienceDto ToDto(CandidateExperience e) =>
                    new CandidateExperienceDto
                    {
@@ -1208,30 +1435,47 @@ namespace HRMS_Application.Services.TalentAcquisition
 
 
 
-        public async Task<bool> UpdateAsync(int experienceId, UpdateCandidateExperienceDto dto, int loggedInUserId, CancellationToken ct = default)
+        public async Task<bool> UpdateAsync(
+
+       List<UpdateCandidateExperienceDto> dtoList,
+       int loggedInUserId,
+       CancellationToken ct = default)
         {
-            if (loggedInUserId <= 0)
-                throw new UnauthorizedAccessException("Invalid logged-in user.");
+            bool updated = false;
 
-            var entity = await _candidateRepo.GetByExperienceIdAsync(experienceId, ct);
-            if (entity == null) return false;
+            foreach (var item in dtoList)
+            {
+                // Fetch the specific experience for given candidate
+                var entity = await _candidateRepo
+                    .GetByExperienceIdAsync( item.ExperienceId, ct);
 
-            entity.Experience = dto.Experience ?? entity.Experience;
-            entity.JobTitle = dto.JobTitle ?? entity.JobTitle;
-            entity.CompanyName = dto.CompanyName ?? entity.CompanyName;
-            entity.StartDate = dto.StartDate ?? entity.StartDate;
-            entity.EndDate = dto.EndDate ?? entity.EndDate;
-            entity.Address = dto.Address ?? entity.Address;
-            entity.ContactInfo = dto.ContactInfo ?? entity.ContactInfo;
-            entity.EditedBy = loggedInUserId;
-            entity.EditedAt = DateTime.UtcNow;
-            entity.IsActive = true;
+                if (entity == null)
+                    continue;
 
-            await _candidateRepo.UpdateAsync(entity, ct);
-            await _candidateRepo.SaveChangesAsync(ct);
+                updated = true;
 
-            return true;
+                // Apply updates from DTO
+                entity.Experience = item.Experience ?? entity.Experience;
+                entity.JobTitle = item.JobTitle ?? entity.JobTitle;
+                entity.CompanyName = item.CompanyName ?? entity.CompanyName;
+                entity.StartDate = item.StartDate ?? entity.StartDate;
+                entity.EndDate = item.EndDate ?? entity.EndDate;
+                entity.Address = item.Address ?? entity.Address;
+                entity.ContactInfo = item.ContactInfo ?? entity.ContactInfo;
+
+                entity.EditedBy = loggedInUserId;
+                entity.EditedAt = DateTime.UtcNow;
+
+                await _candidateRepo.UpdateAsync(entity, ct);
+            }
+
+            if (updated)
+                await _candidateRepo.SaveChangesAsync(ct);
+
+            return updated;
         }
+
+
 
         public async Task<bool> DeleteAsync(int experienceId, int userId, CancellationToken ct = default)
         {
@@ -1247,6 +1491,63 @@ namespace HRMS_Application.Services.TalentAcquisition
             return true;
         }
 
+        public async Task<bool> UpdateCandidateIsOfferReleasedAsync(int loggedInUserId,
+        int candidateId,
+CancellationToken ct = default)
+        {
+            if (candidateId<=0)
+                throw new ArgumentNullException("Please check the candidate id, may be incorrect or zero.");
+
+            var candidate = await _candidateRepo.GetByIdAsync(candidateId, ct);
+            if (candidate == null)
+                throw new KeyNotFoundException($"Candidate with ID {candidateId} not found.");
+
+            // ----- OLD DATA FOR AUDIT -----
+            var oldData = new
+            {
+                candidate.CandidateId,
+                candidate.IsOfferReleased,
+                candidate.StatusId,
+                candidate.EditedBy,
+                candidate.EditedAt
+            };
+
+            // ----- UPDATE CANDIDATE -----
+            candidate.IsOfferReleased = true;
+            candidate.EditedBy = loggedInUserId;
+            candidate.EditedAt = DateTime.UtcNow;
+
+            await _candidateRepo.UpdateAsync(candidate, ct);
+
+            // ----- NEW DATA FOR AUDIT -----
+            var newData = new
+            {
+                candidate.CandidateId,
+                candidate.IsOfferReleased,
+                candidate.StatusId,
+                candidate.EditedBy,
+                candidate.EditedAt
+            };
+
+            string reasonText = "Candidate offer released and status updated";
+    
+
+            // ----- SAVE AUDIT -----
+            var auditId=await _auditRepo.AddAsync(
+                tableName: nameof(CandidateScreening),
+                recordId: candidate.CandidateId.ToString(),
+                oldValue: oldData,
+                newValue: newData,
+                reasonText: reasonText,
+                editedBy: loggedInUserId,
+                ct: ct
+            );
+            candidate.ReasonId = auditId;
+            await _candidateRepo.UpdateAsync(candidate, ct);
+
+            return true;
+        }
+       
     }
 
 }
