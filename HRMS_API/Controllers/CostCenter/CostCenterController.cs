@@ -48,7 +48,7 @@ namespace HRMS_API.Controllers.CostCenter
             if (userId <= 0)
                 return Unauthorized("Invalid user token.");
 
-            if (!await _user.HasPermissionAsync(userId, _permissions.CostCenter.CostCenterManage))
+            if (!await _user.HasPermissionAsync(userId, _permissions.CostCenter.CostCenterFinance))
                 return Forbid("You do not have permission to manage cost centers.");
 
             await _service.AddAsync(dto, userId, ct);
@@ -81,7 +81,7 @@ namespace HRMS_API.Controllers.CostCenter
             if (userId <= 0)
                 return Unauthorized("Invalid user token.");
 
-            if (!await _user.HasPermissionAsync(userId, _permissions.CostCenter.CostCenterManage))
+            if (!await _user.HasPermissionAsync(userId, _permissions.CostCenter.CostCenterFinance))
                 return Forbid("You do not have permission to update cost centers.");
 
             await _service.UpdateAsync(dto, userId, ct);
@@ -139,7 +139,7 @@ namespace HRMS_API.Controllers.CostCenter
             if (userId <= 0)
                 return Unauthorized("Invalid user token.");
 
-            if (!await _user.HasPermissionAsync(userId, _permissions.CostCenter.CostCenterManage))
+            if (!await _user.HasPermissionAsync(userId, _permissions.CostCenter.CostCenterFinance))
                 return Forbid("You do not have permission to delete cost centers.");
 
             await _service.SoftDeleteAsync(costCenterId, userId, ct);

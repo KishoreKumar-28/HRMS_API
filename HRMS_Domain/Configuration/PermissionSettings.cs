@@ -94,6 +94,7 @@ namespace HRMS_Domain.Configuration
     public class CostCenter
     {
         public string CostCenterManage { get; set; } = string.Empty;
+        public string CostCenterFinance {  get; set; } = string.Empty;
     }
 
     public class CandidateScreenings
