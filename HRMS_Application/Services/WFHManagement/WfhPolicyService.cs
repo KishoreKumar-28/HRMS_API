@@ -2,8 +2,9 @@
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Models.DTOs.WFHManagement;
-using HRMS_Infrastructure.Interfaces.WFHManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Infrastructure.Interfaces.WFHManagement;
 
 namespace HRMS_Application.Services.WFHManagement
 {
@@ -106,11 +107,11 @@ namespace HRMS_Application.Services.WFHManagement
             AppLogger.Info($"DeleteWfhPolicyAsync started for PolicyId: {wfhPolicyId}, DeletedBy: {deletedBy}");
 
             // Ensure policy exists
-            var policy = await _repository.GetWfhPolicyByIdAsync(wfhPolicyId);
-            if (policy == null || policy.WfhPolicyId == 0)
+            var wfhPolicy = await _repository.GetWfhPolicyByIdAsync(wfhPolicyId);
+            if (wfhPolicy == null || wfhPolicy.WfhPolicyId == 0 || !wfhPolicy.IsActive)
             {
                 AppLogger.Warn($"DeleteWfhPolicyAsync: PolicyId {wfhPolicyId} not found.");
-                return false;
+                throw new KeyNotFoundException("Work from home policy not found and cannot be deleted.");
             }
 
             // Check if policy is in use
@@ -154,8 +155,16 @@ namespace HRMS_Application.Services.WFHManagement
 
             ArgumentNullException.ThrowIfNull(wfhPolicyDto, nameof(wfhPolicyDto));
 
+            // Ensure policy exists
+            var wfhPolicy = await _repository.GetWfhPolicyByIdAsync(wfhPolicyDto.WfhPolicyId);
+            if (wfhPolicy == null || wfhPolicy.WfhPolicyId == 0 || !wfhPolicy.IsActive)
+            {
+                AppLogger.Warn($"UpdateWfhPolicyAsync: PolicyId {wfhPolicyDto.WfhPolicyId} not found.");
+                throw new KeyNotFoundException("Work from home policy not found and cannot be updated.");
+            }
+
             if (wfhPolicyDto.CompanyId == Guid.Empty)
-                throw new ArgumentException("Valid CompanyId is required.", nameof(wfhPolicyDto.CompanyId));
+                throw new ArgumentException("Valid CompanyId is required.");
 
             // Validate company exists
             var companies = await _companyService.GetCompanies(wfhPolicyDto.CompanyId);
@@ -175,11 +184,7 @@ namespace HRMS_Application.Services.WFHManagement
             var effectiveTo = wfhPolicyDto.EffectiveTo ?? DateOnly.MaxValue;
 
             if (wfhPolicyDto.EffectiveTo.HasValue && effectiveFrom > effectiveTo)
-                throw new ArgumentException("EffectiveFrom must be on or before EffectiveTo.", nameof(wfhPolicyDto.EffectiveFrom));
-
-            // Do not allow EffectiveTo in the past
-            if (wfhPolicyDto.EffectiveTo.HasValue && effectiveTo < nowDate)
-                throw new ArgumentException("EffectiveTo cannot be in the past.", nameof(wfhPolicyDto.EffectiveTo));
+                throw new ArgumentException("EffectiveFrom must be on or before EffectiveTo.");
 
             // Fetch existing policies for same company & grade to validate overlaps and duplicates. Exclude current policy.
             var existingPolicies = (await _repository.GetWfhPolicyAsync(wfhPolicyDto.CompanyId, gradeId))
@@ -209,7 +214,7 @@ namespace HRMS_Application.Services.WFHManagement
                 var latestStart = existingPolicies.Max(p => p.EffectiveFrom);
                 if (effectiveFrom <= latestStart)
                 {
-                    throw new ArgumentException("EffectiveFrom must be later than the most recent policy's EffectiveFrom.", nameof(wfhPolicyDto.EffectiveFrom));
+                    throw new ArgumentException("EffectiveFrom must be later than the most recent policy's EffectiveFrom.");
                 }
             }
 
