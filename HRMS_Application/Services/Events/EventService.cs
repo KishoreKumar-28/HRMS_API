@@ -137,14 +137,15 @@ namespace HRMS_Application.Services.Events
                 var currentCompanyId = _currentUser.CompanyId();
                 var currentUserBranchId = (short)_currentUser.BranchId();
 
+                // HR Manager should be able to update only events in their own company
                 if (!existing.CompanyId.Contains(currentCompanyId))
                     throw new UnauthorizedAccessException("You cannot update events outside your company");
 
                 if (!existing.BranchId.Contains(currentUserBranchId))
                     throw new UnauthorizedAccessException("You cannot update events outside your branch");
 
-                existing.CompanyId = existing.CompanyId;  
-                existing.BranchId = existing.BranchId;   
+                existing.CompanyId = existing.CompanyId;
+                existing.BranchId = existing.BranchId;
             }
 
             bool isActive = true;
@@ -158,11 +159,11 @@ namespace HRMS_Application.Services.Events
             existing.Title = dto.Title;
             existing.Description = dto.Description;
             existing.MediaUrl = dto.MediaUrl;
-            existing.IsActive = isActive; 
+            existing.IsActive = isActive;
             existing.EditedBy = userId;
             existing.EditedAt = DateTime.UtcNow;
             existing.FromDate = dto.FromDate;
-            existing.ToDate = dto.ToDate;   
+            existing.ToDate = dto.ToDate;
 
             await _repo.UpdateEvent(existing, cancellationToken);
 
@@ -179,6 +180,7 @@ namespace HRMS_Application.Services.Events
 
             AppLogger.Info($"[Service] Event {eventId} updated by User={userId}");
         }
+
         public async Task DeleteEvent(int eventId, int userId, CancellationToken cancellationToken = default)
         {
             var existing = await _repo.GetEventById(eventId, cancellationToken);
@@ -186,11 +188,25 @@ namespace HRMS_Application.Services.Events
                 throw new KeyNotFoundException("Event not found");
 
             bool isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, cancellationToken);
-            if (!isSuperAdmin)
+            bool isHR = await _currentUser.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken);
+
+            if (!isSuperAdmin && !isHR)
+            {
+                throw new UnauthorizedAccessException("Only Super Admin and HR Manager can delete events.");
+            }
+
+            if (existing.CreatedByRole == "SuperAdmin" && !isSuperAdmin)
+                throw new UnauthorizedAccessException("Only the Super Admin who created this event can delete it.");
+
+            if (existing.CreatedByRole == "HRManager" && (!isHR || existing.CreatedBy != userId))
+                throw new UnauthorizedAccessException("You can only delete events you created.");
+
+            if (isHR)
             {
                 var currentCompanyId = _currentUser.CompanyId();
                 var currentBranchId = (short)_currentUser.BranchId();
 
+                // HR Manager should only be able to delete events within their own company and branch
                 if (!existing.CompanyId.Contains(currentCompanyId))
                     throw new UnauthorizedAccessException("You cannot delete events outside your company");
 
