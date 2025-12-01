@@ -243,6 +243,7 @@ namespace HRMS_API.Controllers.TalentAcquisition
 
             return Ok("Candidate Overall Status updated successfully.");
         }
+
         /// <summary>
         /// Generate Offer for candidate (e.g., release offer).
         /// </summary>

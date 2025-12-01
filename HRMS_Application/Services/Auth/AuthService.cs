@@ -380,7 +380,7 @@ namespace HRMS_Application.Services.Auth
                 emailConfig.BccAddress,
                 emailConfig.FromAddress,
                 emailConfig.FromName,
-                ct);
+                ct,null);
         }
         public async Task ResetPasswordAsync(string token, string newPassword, CancellationToken ct = default)
         {

@@ -200,5 +200,60 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             }
             throw new ForbiddenException("You do not have permission to update preoffer employee detail");
         }
+        /// <summary>
+        /// Marks the pre-offer as accepted for the specified temporary user ID.
+        /// </summary>
+        /// <param name="tempUserId">The temporary user ID for which to accept the offer.</param>
+        /// <param name="ct">Cancellation token to cancel the operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> indicating the result of the acceptance operation.
+        /// </returns>
+        [HttpPost("preoffer-acceptance")]
+        public async Task<IActionResult> ProfferAcceptance(int tempUserId, CancellationToken ct)
+        {
+                var result = await _preofferEmployeeDetailService.UpdateAcceptOffer(tempUserId, ct);
+                return Ok(result); 
+        }
+        /// <summary>
+        /// Marks the pre-offer as rejected for the specified temporary user ID.
+        /// </summary>
+        /// <param name="tempUserId">The temporary user ID for which to reject the offer.</param>
+        /// <param name="ct">Cancellation token to cancel the operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> indicating the result of the rejection operation.
+        /// </returns>
+        [HttpPost("preoffer-reject")]
+        public async Task<IActionResult> ProfferReject(int tempUserId, CancellationToken ct)
+        {
+            var result = await _preofferEmployeeDetailService.UpdateRejectOffer(tempUserId, ct);
+            return Ok(result);
+        }
+        /// <summary>
+        /// Sends the appointment letter email to the specified temporary user.
+        /// </summary>
+        /// <param name="tempUserId">The temporary user ID to whom the appointment letter email will be sent.</param>
+        /// <param name="ct">Cancellation token to cancel the operation.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> indicating the result of the email sending operation.
+        /// Returns <see cref="UnauthorizedObjectResult"/> when token doesn't contain valid user information,
+        /// <see cref="BadRequestObjectResult"/> when company information in token is invalid,
+        /// or throws <see cref="ForbiddenException"/> when the caller lacks permission.
+        /// </returns>
+        [HttpPost("send-appointment-letter-email/{tempUserId}")]
+        public async Task<IActionResult> SendAppointmentLetterEmailAsync([FromRoute] int tempUserId, CancellationToken ct)
+        {
+            var loggedUserId = _user.UserIdInt();
+            var loggedCompanyId = _user.CompanyId();
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+            if (loggedCompanyId == Guid.Empty)
+                return BadRequest("Invalid company information in token.");
+            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            {
+                var result = await _preofferEmployeeDetailService.SendAppointmentLetter(tempUserId, ct);
+                return Ok(result);
+            }
+            throw new ForbiddenException("You do not have permission to send appointment letter email");
+        }
     }
 }

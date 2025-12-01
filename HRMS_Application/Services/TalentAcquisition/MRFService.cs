@@ -109,6 +109,23 @@ namespace HRMS_Application.Services.MRF
                     EditedByName = c.EditedByNavigation?.UserName,
                     IsActive = c.IsActive,
                     IsAddCandidate = c.IsAddCandidate,
+                    AddressLine1 = c.AddressLine1,
+                    AddressLine2 = c.AddressLine2,
+                    AddressLine3 = c.AddressLine3,
+                    CityId = (short)c.CityId,
+                    StateId = (short)c.StateId,
+                    CountryId = (short)c.CountryId,
+                    City = c.City?.CityName,
+                    State = c.State?.StateName,
+                    Country = c.Country?.CountryName,
+                    AlternateContactNumber = c.AlternateContactNumber,
+                    EmergencyContactPersonName = c.EmergencyContactPersonName,
+                    EmergencyContactNumber = c.EmergencyContactNumber,
+                    Domicile = c.Domicile,
+                    PlaceOfBirth = c.PlaceOfBirth,
+                    Religion = c.Religion,
+                    Nationality = c.Nationality,
+                    IsOfferReleased = c.IsOfferReleased,
                     Interviews = c.Interviews?.Select(i => new InterviewDto
                     {
                         InterviewId = i.InterviewId,
@@ -160,9 +177,7 @@ namespace HRMS_Application.Services.MRF
                     PositionName = m.PositionName,
                     NoOfPositions = m.NoOfPositions,
                     Justification = m.Justification,
-                    
-                    
-                    
+
                     RequiredBy = m.RequiredBy,
                     IsBudgeted = m.IsBudgeted,
                     CreatedAt = m.CreatedAt,

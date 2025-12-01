@@ -162,7 +162,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// can retrieve approvals only for users in their assigned company.
         /// </remarks>
         [HttpGet("get-by-userid")]
-    public async Task<IActionResult> GetPreofferApprovalsByUserIdAsync(int userId,string type, CancellationToken ct)
+    public async Task<IActionResult> GetPreofferApprovalsByUserIdAsync(int userId,string type,int? candidateId, CancellationToken ct=default)
     {
         var loggedUserId = _user.UserIdInt();
         var loggedCompanyId = _user.CompanyId();
@@ -175,6 +175,16 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             return await GetPreofferApprovalsByUserIdListAsync(userId,type, ct);
         else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
         {
+            if (candidateId.HasValue)
+            {
+                var candidateUser = await _userManagementService.GetTempUserByCandidateIdAsync(candidateId.Value, ct);
+                if (candidateUser == null)
+                    return NotFound("The specified candidate user does not exist.");
+                if (candidateUser.CompanyId != loggedCompanyId)
+                    throw new ForbiddenException("You can only view Pre-offer approvals for your assigned company.");
+                return await GetPreofferApprovalsByUserIdListAsync(candidateUser.TempUserId, type, ct);
+            }
+
             var targetUser = await _userManagementService.GetTempUserByIdAsync(userId, ct);
             if (targetUser == null)
                 return NotFound("The specified user does not exist.");
@@ -187,7 +197,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
     private async Task<IActionResult> GetPreofferApprovalsByUserIdListAsync(
 int userId,string type,
 CancellationToken ct = default)
-    {
+    {       
         var result = await _preofferApproval.GetPreofferApprovalUserAsync(userId,type, ct);
         return Ok(result);
     }

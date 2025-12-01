@@ -1,8 +1,10 @@
 ﻿using HRMS_Application.Interfaces.OnboardingManagement;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -42,6 +44,110 @@ namespace HRMS_API.Controllers.OnboardingManagement
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _currentUserAccessor = currentUserAccessor ?? throw new ArgumentNullException(nameof(currentUserAccessor));
         }
+
+        /// <summary>
+        /// Retrieves users with pending pre-joining checklist items (new joining checklist pending screen).
+        /// </summary>
+        /// <param name="paginationQuery">Pagination parameters.</param>
+        /// <param name="type">The preoffer type/category to filter by (e.g., "preoffer").</param>
+        /// <param name="searchText">Optional search text.</param>
+        /// <returns>Paged list of users with preoffer approval status.</returns>
+        [HttpGet("/onboarding/checklist-pending")]
+        [ProducesResponseType(typeof(PagedResult<PreofferApprovalAllUsersDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetPreofferApprovalsPendingUsersAsync([
+            FromQuery] PaginationQuery paginationQuery,
+            [FromQuery] string? searchText = null)
+        {
+            try
+            {
+                var companyId = _currentUserAccessor.CompanyId();
+                var type = DocumentTypeConstants.Preoffer;
+                var result = await _onboardingManagerService.GetPreofferApprovalsPendingUsersAsync(companyId, type, paginationQuery, searchText);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error retrieving pending checklist users: {ex.Message}", ex);
+                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while retrieving pending checklist users.");
+            }
+        }
+
+        /// <summary>
+        /// Retrieves a paged list of candidates with their appointment status and progress information.
+        /// </summary>
+        /// <remarks>
+        /// This endpoint displays candidates along with their MRF details, interview progress, 
+        /// hiring manager feedback, and overall appointment status. Useful for tracking 
+        /// the recruitment and onboarding pipeline.
+        /// </remarks>
+        /// <param name="paginationQuery">Pagination parameters including page number and page size.</param>
+        /// <param name="searchText">Optional search text to filter candidates by name, position, email, or contact number.</param>
+        /// <returns>A paged list of candidates with their appointment status information.</returns>
+        /// <response code="200">Returns the paged list of appointment status</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="500">If there was an internal server error</response>
+        [HttpGet("/onboarding/appointment-status")]
+        [ProducesResponseType(typeof(PagedResult<AppointmentStatusDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetAppointmentStatusAsync(
+            [FromQuery] PaginationQuery paginationQuery,
+            [FromQuery] string? searchText = null)
+        {
+            try
+            {
+                var companyId = _currentUserAccessor.CompanyId();
+                var result = await _onboardingManagerService.GetAppointmentStatusAsync(companyId, paginationQuery, searchText);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error retrieving appointment status: {ex.Message}", ex);
+                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while retrieving appointment status.");
+            }
+        }
+
+        /// <summary>
+        /// Sends a reminder notification to a candidate who has pending onboarding documents.
+        /// </summary>
+        /// <remarks>Use this endpoint to prompt a single candidate to complete outstanding onboarding
+        /// documentation. The operation requires a valid company context and a valid candidate ID.</remarks>
+        /// <param name="request">The request containing the candidate ID to receive the reminder. Must not be null and must include a
+        /// valid candidate ID.</param>
+        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation. Returns a status code of 200 (OK)
+        /// with a success message if the reminder was sent, 400 (Bad Request) if the request is invalid or the reminder could not be sent,
+        /// or 500 (Internal Server Error) if an unexpected error occurs.</returns>
+        [HttpPost("/onboarding/pending-docs-send-reminder")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> SendReminderToPendingDocsCandidateAsync([FromBody] SendReminderToPendingDocsCandidatesRequest request)
+        {
+            if (request == null || request.CandidateId <= 0)
+            {
+                return BadRequest("Invalid request. A valid candidate ID is required.");
+            }
+            try
+            {
+                var companyId = _currentUserAccessor.CompanyId();
+                var result = await _onboardingManagerService.SendReminderToPendingDocsCandidatesAsync(request, companyId);
+                
+                if (!result)
+                {
+                    return BadRequest("Failed to send reminder. Candidate may not exist or email could not be sent.");
+                }
+                
+                return Ok(new { success = true, message = "Reminder sent successfully to the candidate." });
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error sending reminder to candidate with pending documents: {ex.Message}", ex);
+                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while sending the reminder.");
+            }
+        }
+
 
         /// <summary>
         /// Retrieves a list of users currently in the onboarding process.

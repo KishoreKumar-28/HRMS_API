@@ -1,5 +1,7 @@
 ﻿using HRMS_Application.Interfaces.OnboardingManagement;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Interfaces.UserOnboarding;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Utilities.Logging;
@@ -20,15 +22,21 @@ namespace HRMS_Application.Services.OnboardingMangement
         private readonly IOnboardingManagerRepository _onboardingManagerRepository;
         private readonly IUserManagementService _userManagementService;
         private readonly IPreviousEmploymentService _previousEmploymentService;
+        private readonly IPreofferApprovalService _preofferApprovalService;
+        private readonly IOnboardingEmailService _onboardingEmailService;
 
         public OnboardingManagerService(
             IOnboardingManagerRepository onboardingManagerRepository,
             IUserManagementService userManagementService,
-            IPreviousEmploymentService previousEmploymentService)
+            IPreviousEmploymentService previousEmploymentService,
+            IPreofferApprovalService preofferApprovalService,
+            IOnboardingEmailService onboardingEmailService)
         {
             _onboardingManagerRepository = onboardingManagerRepository;
             _userManagementService = userManagementService;
             _previousEmploymentService = previousEmploymentService;
+            _preofferApprovalService = preofferApprovalService ?? throw new ArgumentNullException(nameof(preofferApprovalService));
+            _onboardingEmailService = onboardingEmailService ?? throw new ArgumentNullException(nameof(onboardingEmailService));
         }
 
         /// <inheritdoc />
@@ -36,6 +44,14 @@ namespace HRMS_Application.Services.OnboardingMangement
         {
             var candidatesToOnboard = await _onboardingManagerRepository.GetAllCandidatesForOnboardingAsync(companyId, query);
             return candidatesToOnboard;
+        }
+
+        /// <inheritdoc />
+        public async Task<PagedResult<PreofferApprovalAllUsersDto>> GetPreofferApprovalsPendingUsersAsync(Guid companyId, string type, PaginationQuery query, string? searchText = null)
+        {
+            type = DocumentTypeConstants.Preoffer;
+            var result = await _preofferApprovalService.GetPreofferApprovalsAllUsersListAsync(companyId, type, searchText, query.PageNumber, query.PageSize, "asc");
+            return result;
         }
 
         /// <inheritdoc />
@@ -166,6 +182,9 @@ namespace HRMS_Application.Services.OnboardingMangement
             if (overrides.RoleId.HasValue)
                 userDetails.RoleId = overrides.RoleId.Value;
 
+            if (overrides.GradeId.HasValue)
+                userDetails.GradeId = overrides.GradeId.Value;
+
             if (!string.IsNullOrWhiteSpace(overrides.ReasonToEdit))
                 userDetails.ReasonToEdit = overrides.ReasonToEdit;
         }
@@ -203,7 +222,7 @@ namespace HRMS_Application.Services.OnboardingMangement
                             CompanyName = experience.CompanyName ?? "Not Specified",
                             FromDate = experience.StartDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.MinValue,
                             ToDate = experience.EndDate?.ToDateTime(TimeOnly.MinValue),
-                            RoleId = null, 
+                            RoleId = null,
                             DesignationId = null,
                             Salary = null, // Not available in CandidateExperience
                             FunctionalArea = experience.Experience, // Using Experience field as functional area
@@ -239,6 +258,41 @@ namespace HRMS_Application.Services.OnboardingMangement
                 AppLogger.Error($"Error saving candidate experience as previous employment for CandidateId: {candidateId}. Error: {ex.Message}");
                 return 0;
             }
+        }
+
+        public async Task<bool> SendReminderToPendingDocsCandidatesAsync(SendReminderToPendingDocsCandidatesRequest request, Guid companyId)
+        {
+            if (request == null || request.CandidateId <= 0)
+                return false;
+
+            try
+            {
+                // Get candidate preoffer approval details
+                var type = DocumentTypeConstants.Preoffer;
+                var candidateDetails = await _preofferApprovalService.GetPreofferApprovalsAllUsersListAsync(companyId, type, null, 1, int.MaxValue, "asc");
+                
+                var candidate = candidateDetails.Items.FirstOrDefault(c => c.UserId == request.CandidateId);
+                if (candidate == null)
+                {
+                    AppLogger.Warn($"Candidate with userId {request.CandidateId} not found in preoffer approvals.");
+                    return false;
+                }
+
+                await _onboardingEmailService.SendPendingDocsReminder(candidate);
+                AppLogger.Info($"Successfully sent pending docs reminder to userId {request.CandidateId}");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error sending pending docs reminder to userId {request.CandidateId}: {ex.Message}", ex);
+                return false;
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<PagedResult<AppointmentStatusDto>> GetAppointmentStatusAsync(Guid companyId, PaginationQuery query, string? searchText = null)
+        {
+            return await _onboardingManagerRepository.GetAppointmentStatusAsync(companyId, query, searchText);
         }
     }
 }

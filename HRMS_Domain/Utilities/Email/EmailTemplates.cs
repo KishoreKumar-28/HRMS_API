@@ -900,6 +900,12 @@ namespace HRMS_Domain.Utilities.Email
       color: #888888;
       text-align: center;
     }}
+    .accept-btn {{
+      background-color: #28a745;
+    }}
+    .reject-btn {{
+      background-color: #d32f2f;
+    }}
   </style>
 </head>
 <body>
@@ -919,8 +925,128 @@ namespace HRMS_Domain.Utilities.Email
     </div>
 
     <p>You may download your offer letter using the link below. Additionally, you can access the HRMS portal for further steps.</p>
+    <a href='{portalUrl}offer-approval?uid={tempUserId}&status=approve' class='accept-btn'>Accept Offer</a>
+    <a href='{portalUrl}offer-approval?uid={tempUserId}&status=reject' class='reject-btn'>Reject Offer</a>
+    
+<a href='{portalUrl}' class='btn'>Open HRMS Portal</a>
 
-   
+    <div class='footer'>
+      &copy; {DateTime.UtcNow.Year} Kryptos HRMS. All rights reserved.
+    </div>
+  </div>
+</body>
+</html>";
+        }
+
+
+        public static string BuildAppointmentLetterEmail(
+    string candidateName,
+    string jobTitle,
+    string joiningDate,
+    string appointmentStatus,
+    string issuedDate,
+    string hrName,
+    int tempUserId,
+    string portalUrl)
+        {
+            // Status color coding
+            string statusColor = appointmentStatus.ToLower() switch
+            {
+                "issued" => "#2e7d32",       // Green
+                "accepted" => "#1e88e5",     // Blue
+                "rejected" or "withdrawn" => "#d32f2f", // Red
+                _ => "#003459"               // Default blue
+            };
+
+            return $@"
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset='UTF-8'>
+  <style>
+    body {{
+      font-family: Arial, sans-serif;
+      background-color: #f4f6f8;
+      margin: 0;
+      padding: 0;
+    }}
+    .container {{
+      max-width: 600px;
+      margin: 20px auto;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 30px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }}
+    h2 {{
+      color: #003459;
+      margin-bottom: 10px;
+    }}
+    .status-box {{
+      background-color: #f4f6f8;
+      border-left: 5px solid {statusColor};
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 5px;
+    }}
+    .status-box p {{
+      margin: 6px 0;
+      font-size: 15px;
+      color: #333;
+    }}
+    .status-label {{
+      font-weight: bold;
+      color: {statusColor};
+    }}
+    .btn {{
+      display: inline-block;
+      margin: 15px 10px 0 0;
+      padding: 12px 24px;
+      background-color: #003459;
+      color: #ffffff !important;
+      text-decoration: none;
+      border-radius: 5px;
+      font-weight: bold;
+    }}
+    p {{
+      color: #333333;
+      line-height: 1.6;
+    }}
+    .footer {{
+      margin-top: 30px;
+      font-size: 12px;
+      color: #888888;
+      text-align: center;
+    }}
+    .accept-btn {{
+      background-color: #28a745;
+    }}
+    .reject-btn {{
+      background-color: #d32f2f;
+    }}
+  </style>
+</head>
+<body>
+  <div class='container'>
+    <h2>Appointment Letter Notification</h2>
+
+    <p>Hello <strong>{candidateName}</strong>,</p>
+    <p>Your appointment letter has been generated. Kindly review the details below:</p>
+
+    <div class='status-box'>
+      <p><strong>Candidate Name:</strong> {candidateName}</p>
+      <p><strong>Job Title:</strong> {jobTitle}</p>
+      <p><strong>Joining Date:</strong> {joiningDate}</p>
+      <p><strong>Appointment Status:</strong> <span class='status-label'>{appointmentStatus}</span></p>
+      <p><strong>Issued Date:</strong> {issuedDate}</p>
+      <p><strong>Issued By:</strong> {hrName}</p>
+    </div>
+
+    <p>Please download and review your appointment letter using the link below. You may also visit the HRMS portal for additional documentation and onboarding steps.</p>
+
+    <a href='{portalUrl}appointment-approval?uid={tempUserId}&status=accept' class='accept-btn'>Accept Appointment</a>
+    <a href='{portalUrl}appointment-approval?uid={tempUserId}&status=reject' class='reject-btn'>Reject Appointment</a>
+
     <a href='{portalUrl}' class='btn'>Open HRMS Portal</a>
 
     <div class='footer'>
