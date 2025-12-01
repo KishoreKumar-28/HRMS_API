@@ -124,6 +124,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string Religion { get; set; } = string.Empty;
         public string Nationality { get; set; } = string.Empty;
         public bool? IsOfferReleased { get; set; }
+        public string ReportingManagerName { get; set; } = string.Empty;
+        public int? ReportingManagerId { get; set; }
         public ICollection<InterviewDto> Interviews { get; set; } = new List<InterviewDto>();
         public IList<CandidateExperienceDto> Experiences { get; set; } = new List<CandidateExperienceDto>();
      
