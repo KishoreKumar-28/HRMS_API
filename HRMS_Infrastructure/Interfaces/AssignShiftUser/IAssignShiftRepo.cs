@@ -56,8 +56,7 @@ namespace HRMS_Infrastructure.Interfaces.AssignShiftUser
         int userId,
         DateOnly shiftDate,
         CancellationToken cancellationToken = default);
-
-
+        Task<(string ShiftName, decimal StartTime, decimal EndTime)> GetShiftDetailsAsync(int shiftId, CancellationToken cancellationToken = default);
     }
 
 

@@ -118,6 +118,25 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
                 .Select(s => s.ShiftCode)
                 .FirstOrDefaultAsync(cancellationToken);
         }
+        public async Task<(string ShiftName, decimal StartTime, decimal EndTime)> GetShiftDetailsAsync(int shiftId, CancellationToken cancellationToken = default)
+        {
+            var shiftDetails = await _context.Shifts
+                .Where(s => s.ShiftId == shiftId)
+                .Select(s => new
+                {
+                    s.ShiftName,
+                    s.StartTime,
+                    s.EndTime
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (shiftDetails != null)
+            {
+                return (shiftDetails.ShiftName, shiftDetails.StartTime, shiftDetails.EndTime);
+            }
+
+            return (null, 0.0m, 0.0m);
+        }
 
         public async Task<Dictionary<string, short>> GetShiftsByCodesAsync(
          List<string> shiftCodes,
