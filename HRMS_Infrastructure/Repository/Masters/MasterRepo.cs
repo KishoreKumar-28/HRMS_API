@@ -426,6 +426,7 @@ namespace HRMS_Infrastructure.Repository.Masters
         public async Task<IEnumerable<Team>> GetTeamsAsync(
      short? id,
      string? name,
+     short? departmentId,
      string? sortOrder = "asc",   // nullable, default ascending
      CancellationToken ct = default)
         {
@@ -435,6 +436,9 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             if (id.HasValue)
                 query = query.Where(t => t.TeamId == id.Value);
+
+            if (departmentId.HasValue)
+                query = query.Where(t => t.DepartmentId == departmentId.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
                 query = query.Where(t => t.TeamName != null && t.TeamName.Contains(name));

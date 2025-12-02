@@ -23,9 +23,13 @@ public partial class Team
 
     public Guid CompanyId { get; set; }
 
+    public short DepartmentId { get; set; }
+
     public virtual Company Company { get; set; } = null!;
 
     public virtual User CreatedByNavigation { get; set; } = null!;
+
+    public virtual Department Department { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
 
