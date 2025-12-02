@@ -36,6 +36,13 @@ namespace HRMS_Application.Services.LeaveManagement
                         await leaveBackgroundJobService.ProcessMonthlyAccrualCreditsAsync(now.Year, (short)now.Month, companyId: null, stoppingToken);
                     }
 
+                    // Run yearly entitlement reset on January 1st (for all companies)
+                    if (now.Month == 1 && now.Day == 1)
+                    {
+                        AppLogger.Info($"Running yearly entitlement reset for {now.Year} (all companies)");
+                        await leaveBackgroundJobService.ProcessYearlyEntitlementResetAsync(now.Year, companyId: null, stoppingToken);
+                    }
+
                     // Run yearly carry forward on December 31st (for all companies)
                     if (now.Month == 12 && now.Day == 31)
                     {

@@ -414,5 +414,265 @@ namespace HRMS_Application.Services.LeaveManagement
 
             return null;
         }
+
+        /// <inheritdoc/>
+        public async Task ProcessYearlyEntitlementResetAsync(int year, Guid? companyId, CancellationToken cancellationToken)
+        {
+            var companyFilter = companyId.HasValue ? $" for Company {companyId.Value}" : " for all companies";
+            AppLogger.Info($"Starting yearly entitlement reset processing for year {year}{companyFilter}");
+
+            if (cancellationToken.IsCancellationRequested)
+            {
+                AppLogger.Info("Yearly entitlement reset processing cancelled.");
+                return;
+            }
+
+            try
+            {
+                // Get all active employees, optionally filtered by company
+                var employees = await _userManagementService.GetUserListAsync(
+                    companyId: companyId,
+                    IsActive: true,
+                    ct: cancellationToken);
+
+                if (!employees.Any())
+                {
+                    AppLogger.Info($"No active employees found for yearly entitlement reset{companyFilter}.");
+                    return;
+                }
+
+                // Filter only active employees with employee type
+                employees = employees.Where(e => e.IsActive == true && e.EmpTypeId.HasValue).ToList();
+
+                int processedCount = 0;
+                int skippedCount = 0;
+
+                foreach (var employee in employees)
+                {
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        AppLogger.Info($"Yearly entitlement reset cancelled after processing {processedCount} employees.");
+                        break;
+                    }
+
+                    // Skip employees without an employee type
+                    if (!employee.EmpTypeId.HasValue)
+                        continue;
+
+                    try
+                    {
+                        // Get leave policies for this employee type including grade filter
+                        var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(
+                            companyId: employee.CompanyId,
+                            branchId: employee.BranchId,
+                            empTypeId: employee.EmpTypeId.Value,
+                            leaveTypeId: null,
+                            gradeId: employee.GradeId);
+
+                        if (leavePolicies == null || !leavePolicies.Any())
+                            continue;
+
+                        // Determine the processing date (January 1st of the reset year)
+                        var processingDate = new DateOnly(year, 1, 1);
+
+                        // Only consider active policies effective at reset date
+                        var applicablePolicies = leavePolicies.Where(p =>
+                            p.IsActive &&
+                            p.EffectiveFrom <= processingDate &&
+                            (p.EffectiveTo ?? DateOnly.MaxValue) >= processingDate)
+                            .ToList();
+
+                        if (!applicablePolicies.Any())
+                            continue;
+
+                        // Get current year entitlements for this employee
+                        var currentEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
+                            empId: employee.UserId,
+                            year: (short)year);
+
+                        bool employeeUpdated = false;
+
+                        // Process each leave policy
+                        foreach (var policy in applicablePolicies)
+                        {
+                            // Check if entitlement already exists for this year (idempotency check)
+                            var existingEntitlement = currentEntitlements?.FirstOrDefault(e =>
+                                e.LeaveTypeId == policy.LeaveTypeId &&
+                                e.Year == (short)year);
+
+                            if (existingEntitlement != null && existingEntitlement.TotalAllocated > 0)
+                            {
+                                // Already reset for this year, skip to prevent double resetting
+                                AppLogger.Info($"Entitlement already reset for EmpId={employee.UserId}, LeaveTypeId={policy.LeaveTypeId}, Year={year}. Skipping.");
+                                skippedCount++;
+                                continue;
+                            }
+
+                            // Calculate fresh allocation
+                            decimal freshAllocation = policy.YearlyLeaveLimit;
+
+                            // Get previous year's entitlement for carry forward calculation
+                            int previousYear = year - 1;
+                            var previousEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
+                                empId: employee.UserId,
+                                leaveTypeId: policy.LeaveTypeId,
+                                year: (short)previousYear);
+
+                            var previousEntitlement = previousEntitlements?.FirstOrDefault();
+
+                            // Calculate carry forward based on policy
+                            decimal carryForwardAmount = 0;
+                            DateTime? carryForwardExpiry = null;
+
+                            if (previousEntitlement != null && policy.CarryForwardType == LeaveConstants.ToCarryForwardDisplayText(LeaveConstants.CarryForward_Yearly))
+                            {
+                                // Calculate unused leave from previous year
+                                decimal unusedLeave = Math.Max(0, previousEntitlement.Balance);
+
+                                // Use the full unused leave for carry forward
+                                carryForwardAmount = unusedLeave;
+
+                                // Set carry forward expiry if specified in policy
+                                if (policy.CarryForwardExpiry.HasValue && policy.CarryForwardExpiry.Value > 0)
+                                {
+                                    carryForwardExpiry = new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+                                        .AddDays((double)policy.CarryForwardExpiry.Value);
+                                }
+                            }
+
+                            // Calculate expiry date for new allocation
+                            DateTime? expiresOn = CalculateExpiryDateForYear(policy, year);
+
+                            if (existingEntitlement != null)
+                            {
+                                // Update existing entitlement with fresh allocation
+                                existingEntitlement.TotalAllocated = freshAllocation;
+                                existingEntitlement.CarryForward = carryForwardAmount;
+                                existingEntitlement.CarryForwardExpiry = carryForwardExpiry;
+                                existingEntitlement.MonthAllocation = policy.IsMonthlyCredit ? policy.MonthlyCredit : null;
+                                existingEntitlement.LastCreditedMonth = policy.IsMonthlyCredit ? (short)1 : (short)0;
+                                existingEntitlement.TotalUsed = 0.0m;
+                                existingEntitlement.IsExpired = false;
+                                existingEntitlement.IsCarryForwardExpired = false;
+                                existingEntitlement.ExpiresOn = expiresOn;
+                                existingEntitlement.EditedBy = 1; // System user ID
+                                existingEntitlement.UpdatedAt = DateTime.UtcNow;
+                                existingEntitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(existingEntitlement);
+
+                                await _leaveEntitlementService.UpdateLeaveEntitlementAsync(existingEntitlement);
+                                employeeUpdated = true;
+
+                                AppLogger.Info($"Reset entitlement for EmpId={employee.UserId}, LeaveTypeId={policy.LeaveTypeId}, " +
+                                    $"Year={year}, Allocated={freshAllocation}, CarryForward={carryForwardAmount}");
+                            }
+                            else
+                            {
+                                // Create new entitlement for this year
+                                var newEntitlement = new LeaveEntitlementDto
+                                {
+                                    EmpId = employee.UserId,
+                                    EmpTypeId = employee.EmpTypeId.Value,
+                                    LeaveTypeId = policy.LeaveTypeId,
+                                    Year = (short)year,
+                                    TotalAllocated = freshAllocation,
+                                    CarryForward = carryForwardAmount,
+                                    CarryForwardExpiry = carryForwardExpiry,
+                                    MonthAllocation = policy.IsMonthlyCredit ? policy.MonthlyCredit : null,
+                                    LastCreditedMonth = policy.IsMonthlyCredit ? (short)1 : (short)0,
+                                    TotalUsed = 0.0m,
+                                    IsExpired = false,
+                                    IsCarryForwardExpired = false,
+                                    ExpiresOn = expiresOn,
+                                    CreatedBy = 1, // System user ID
+                                    CreatedAt = DateTime.UtcNow,
+                                    IsActive = true
+                                };
+
+                                newEntitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(newEntitlement);
+
+                                await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlement);
+                                employeeUpdated = true;
+
+                                AppLogger.Info($"Created new entitlement for EmpId={employee.UserId}, LeaveTypeId={policy.LeaveTypeId}, " +
+                                    $"Year={year}, Allocated={freshAllocation}, CarryForward={carryForwardAmount}");
+                            }
+                        }
+
+                        if (employeeUpdated)
+                            processedCount++;
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"Error processing yearly entitlement reset for employee {employee.UserId}: {ex.Message}", ex);
+                        // Continue processing other employees
+                    }
+                }
+
+                AppLogger.Info($"Completed yearly entitlement reset for year {year}{companyFilter}. " +
+                    $"Processed: {processedCount} employees, Skipped: {skippedCount} (already reset).");
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error in ProcessYearlyEntitlementResetAsync for year {year}{companyFilter}: {ex.Message}", ex);
+                throw;
+            }
+        }
+
+        /// <inheritdoc/>
+        public async Task<int> TriggerYearlyEntitlementResetAsync(int year, Guid? companyId, CancellationToken cancellationToken)
+        {
+            var companyFilter = companyId.HasValue ? $" for Company {companyId.Value}" : " for all companies";
+            AppLogger.Info($"Manual trigger: Yearly entitlement reset for year {year}{companyFilter}");
+
+            try
+            {
+                await ProcessYearlyEntitlementResetAsync(year, companyId, cancellationToken);
+
+                // Return count of employees processed
+                var employees = await _userManagementService.GetUserListAsync(
+                    companyId: companyId,
+                    IsActive: true,
+                    ct: cancellationToken);
+                return employees.Count(e => e.IsActive == true && e.EmpTypeId.HasValue);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error in TriggerYearlyEntitlementResetAsync{companyFilter}: {ex.Message}", ex);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Calculates the expiry date for leave entitlement for a specific year based on policy settings.
+        /// </summary>
+        /// <param name="policy">The leave policy.</param>
+        /// <param name="year">The year for which to calculate expiry.</param>
+        /// <returns>The expiry date or null if never expires.</returns>
+        private DateTime? CalculateExpiryDateForYear(LeavePolicyDto policy, int year)
+        {
+            if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_Never))
+            {
+                return null;
+            }
+
+            if (!policy.ExpiryPeriod.HasValue || policy.ExpiryPeriod.Value <= 0)
+            {
+                return null;
+            }
+
+            if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_InDays))
+            {
+                return new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+                    .AddDays(policy.ExpiryPeriod.Value)
+                    .Date.AddHours(23).AddMinutes(59).AddSeconds(59);
+            }
+
+            if (policy.ExpiryType == LeaveConstants.ToLeaveExpiryDisplayText(LeaveConstants.LeaveExpiry_EndOfYear))
+            {
+                return new DateTime(year, 12, 31, 23, 59, 59, DateTimeKind.Utc);
+            }
+
+            return null;
+        }
     }
 }
