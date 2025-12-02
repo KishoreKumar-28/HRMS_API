@@ -21,7 +21,7 @@ namespace HRMS_Infrastructure.Interfaces.UserOnboarding
         Task<int> GetPreofferEmployeeDocumentCount(Guid companyId, string type, int userId, CancellationToken ct = default);
         Task<bool> CheckAllEmployeeDocumentStatusProvided(int userId, Guid companyId, string type, CancellationToken ct = default);
         Task<bool> CheckAllEmployeeDocumentStatusApproved(int userId, Guid companyId, string type, CancellationToken ct = default);
-        Task<bool> CheckAllEmployeeDocumentPreapprovalStatusRejected(int userId, Guid companyId, string type, CancellationToken ct = default);
+        Task<bool> CheckAnyEmployeeDocumentPreapprovalStatusRejected(int userId, Guid companyId, string type, CancellationToken ct = default);
         Task<bool> CheckAllEmployeeDocumentPreapprovalStatusApproved(int userId, Guid companyId, string type, CancellationToken ct = default);
         Task<PreofferApproval?> GetByEmpDocIdAsync(long empDocId, CancellationToken ct = default);
         Task<bool> CheckAnyEmployeeDocumentStatusProvided(int userId, Guid companyId, string type, CancellationToken ct = default);
