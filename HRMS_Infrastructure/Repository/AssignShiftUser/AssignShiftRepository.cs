@@ -334,15 +334,31 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
 
             return new PagedResult<AssignShiftResponseDto>(pageNumber, pageSize, totalEmployees, resultList);
         }
-        private static TimeOnly ConvertDecimalToTime(decimal value)
+        //private static TimeOnly ConvertDecimalToTime(decimal value)
+        //{
+        //    int hours = (int)value;
+        //    decimal fractionalPart = value - hours;
+
+        //    int minutes = (int)(fractionalPart * 60);
+
+        //    return new TimeOnly(hours, minutes);
+        //}
+
+        private static TimeOnly? ConvertDecimalToTime(decimal value)
         {
+            if (value < 0 || value >= 24)
+                return null; // return null instead of crashing
+
             int hours = (int)value;
             decimal fractionalPart = value - hours;
 
             int minutes = (int)(fractionalPart * 60);
+            if (minutes >= 60)
+                minutes = 59;
 
             return new TimeOnly(hours, minutes);
         }
+
 
         public async Task<List<ExistingShiftDto>> GetExistingShiftsAsync(
             List<int> userIds,
