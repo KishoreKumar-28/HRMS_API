@@ -352,7 +352,7 @@ namespace HRMS_Application.Services.UserOnboarding
             if (userId <= 0)
                 throw new ArgumentException("UserId must have positive values.", nameof(userId));
 
-            var user = await _userManagement.GetByIdAsync(userId, ct);
+            var user = await _userManagement.GetTempUserByIdAsync(userId, ct);
             if (user == null)
                 throw new KeyNotFoundException($"User with Id {userId} not found.");
 
