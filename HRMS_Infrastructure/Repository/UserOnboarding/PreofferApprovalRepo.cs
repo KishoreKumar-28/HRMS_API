@@ -297,6 +297,35 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 d.DocStatus != null &&
                 d.DocStatus.StatusAction.ToLower() == StatusConstants.Provided.ToLower());
         }
+
+        public async Task<bool> CheckAnyEmployeeDocumentStatusProvided(
+            int userId,
+            Guid companyId,
+            string type,
+            CancellationToken ct = default)
+        {
+            // Fetch employee documents relevant to the type, company & user
+            var employeeDocs = await _dbContext.PreofferEmployeeDocuments
+                .AsNoTracking()
+                .Include(x => x.DocStatus) // Status table (StatusAction)
+                .Include(x => x.PreofferCompanyDoc)
+                    .ThenInclude(p => p.DocumentType)
+                        .ThenInclude(d => d.DocumentTypeMaster)
+                .Where(x => x.UserId == userId
+                            && x.IsActive
+                            && x.PreofferCompanyDoc.CompanyId == companyId
+                            && x.PreofferCompanyDoc.DocumentType.DocumentTypeMaster.Type.ToLower() == type.ToLower())
+                .ToListAsync(ct);
+
+            if (!employeeDocs.Any())
+                return false;  // No docs = not provided
+
+            // Check any one are "Provided"
+            return employeeDocs.Any(d =>
+                d.DocStatus != null &&
+                d.DocStatus.StatusAction.ToLower() == StatusConstants.Provided.ToLower());
+        }
+
         public async Task<bool> CheckAllEmployeeDocumentStatusApproved(
            int userId,
            Guid companyId,

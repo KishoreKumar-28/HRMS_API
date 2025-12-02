@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Context;
+﻿using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
@@ -326,5 +327,37 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .FirstOrDefaultAsync(x => x.CandidateId == candidateId);
         }
        
+        public async Task<string> IsPreofferReleased(int userId, CancellationToken ct = default)
+        {
+           var resultVal= await _dbContext.PreofferEmployeeDetails
+                .AnyAsync(cos => cos.TempUserId == userId && cos.IsActive==true, ct);
+            if (resultVal)
+                return StatusConstants.Released;
+            else
+                return StatusConstants.Pending;
+        }
+        public async Task<string> IsPreofferUpdateStatus(int tempUserId, CancellationToken ct = default)
+        {
+            var temp = await _dbContext.PreofferEmployeeDetails
+                .FirstOrDefaultAsync(p => p.TempUserId == tempUserId && p.IsActive == true, ct);
+            if(temp==null)
+            {
+                return StatusConstants.Pending;
+            }
+            var status = temp.PreofferStatusId;
+            if(status>0)
+            {
+                var statusAction = await _dbContext.Statuses
+                    .Where(s => s.StatusId == status)
+                    .Select(s => s.StatusAction)
+                    .FirstOrDefaultAsync(ct);
+                return statusAction ?? StatusConstants.Pending;
+            }
+            else
+            {
+                return StatusConstants.Pending;
+            }
+
+        }     
     }
 }
