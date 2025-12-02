@@ -24,6 +24,7 @@ using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Org.BouncyCastle.Cms;
 using SendGrid.Helpers.Errors.Model;
@@ -54,8 +55,9 @@ namespace HRMS_Application.Services.UserManagement
         private readonly PasswordResetOptions _resetOpt;
         private readonly IEmailSender _emailSender;
         private readonly IMaritalData _maritalData;
-        private readonly ILeaveManagerService _leaveManagerService;
-        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser, IPersonalData personalDataRepo, IDrivingData drivingDataRepo, IMedicalData medicalDataRepo, IPassportData passportDataRepo, IPreviousEmployment experienceRepo,IEmployeePrefix employeePrefix, IOptions<PasswordResetOptions> resetOpt,IEmailSender emailSender,IMaritalData maritalData,ILeaveManagerService leaveManagerService)
+        private readonly IServiceProvider _serviceProvider; // Use service provider for lazy resolution
+        
+        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser, IPersonalData personalDataRepo, IDrivingData drivingDataRepo, IMedicalData medicalDataRepo, IPassportData passportDataRepo, IPreviousEmployment experienceRepo,IEmployeePrefix employeePrefix, IOptions<PasswordResetOptions> resetOpt,IEmailSender emailSender,IMaritalData maritalData,IServiceProvider serviceProvider)
         {
             _userManagement = userManagement;
             _auditRepository = auditRepository;
@@ -71,7 +73,7 @@ namespace HRMS_Application.Services.UserManagement
             _emailSender = emailSender;
 
             _maritalData = maritalData;
-            _leaveManagerService = leaveManagerService;
+            _serviceProvider = serviceProvider;
         }
 
         #region Helpers
@@ -521,8 +523,17 @@ namespace HRMS_Application.Services.UserManagement
             AppLogger.Info($"Attempting to credit leave entitlement for newly created UserId={userId}");
             try
             {
-                var leaveEntitlement = await _leaveManagerService.CreditEmployeeLeave(new CreditLeaveRequest { EmpId = userId }, loogedUserId);
-                AppLogger.Info($"Successfully credited leave entitlement for UserId={userId}");
+                // Lazy resolve ILeaveManagerService to avoid circular dependency
+                var leaveManagerService = _serviceProvider.GetService(typeof(ILeaveManagerService)) as ILeaveManagerService;
+                if (leaveManagerService != null)
+                {
+                    var leaveEntitlement = await leaveManagerService.CreditEmployeeLeave(new CreditLeaveRequest { EmpId = userId }, loogedUserId);
+                    AppLogger.Info($"Successfully credited leave entitlement for UserId={userId}");
+                }
+                else
+                {
+                    AppLogger.Info($"ILeaveManagerService not available. Skipping leave entitlement credit for UserId={userId}");
+                }
             }
             catch (Exception ex)
             {
