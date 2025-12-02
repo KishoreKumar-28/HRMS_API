@@ -41,9 +41,9 @@ namespace HRMS_Application.Services.AssignShiftUser
 
         #region Add Assign Shift
         public async Task<ShiftAssignmentResultDto> AddAssignShift(
-       AssignShiftDto dto,
-       int createdByUserId,
-       CancellationToken cancellationToken = default)
+    AssignShiftDto dto,
+    int createdByUserId,
+    CancellationToken cancellationToken = default)
         {
             if (dto == null) throw new ArgumentNullException(nameof(dto));
             if (dto.UserIds == null || !dto.UserIds.Any())
@@ -54,8 +54,11 @@ namespace HRMS_Application.Services.AssignShiftUser
                 throw new ArgumentException("ShiftDates cannot be empty.");
 
             var result = new ShiftAssignmentResultDto();
-            var shiftName = await _repo.GetShiftNameAsync(dto.ShiftId, cancellationToken) ?? "Shift";
+
+            var (shiftName, startTime, endTime) = await _repo.GetShiftDetailsAsync(dto.ShiftId, cancellationToken);
+            shiftName = shiftName ?? "Shift";
             var shiftCode = await _repo.GetShiftCodeAsync(dto.ShiftId, cancellationToken) ?? "";
+
             var users = await _repo.GetActiveUsersByIdsAsync(dto.UserIds, cancellationToken);
             var userDict = users.ToDictionary(u => u.UserId);
 
@@ -163,14 +166,14 @@ namespace HRMS_Application.Services.AssignShiftUser
                     var sortedAssignedDates = assignedDates.OrderBy(d => d).ToList();
 
                     var shiftDatesTableRows = string.Join("", sortedAssignedDates.Select(d =>
-                        $"<tr><td>{d:dd-MMM-yyyy}</td><td>{shiftName}</td></tr>"));
+                        $"<tr><td>{d:dd-MMM-yyyy}</td><td>{shiftName}</td><td>{startTime:00.00} - {endTime:00.00}</td></tr>"));  // Added shift times
 
                     var htmlBody = emailConfig.Body
                         .Replace("{{UserName}}", user.UserName ?? string.Empty)
                         .Replace("{{UserEmail}}", user.Email ?? string.Empty)
                         .Replace("{{ShiftName}}", shiftName ?? string.Empty)
                         .Replace("{{CurrentYear}}", DateTime.UtcNow.Year.ToString())
-                        .Replace("{{ShiftTable}}", $"<table><thead><tr><th>Date</th><th>Shift</th></tr></thead><tbody>{shiftDatesTableRows}</tbody></table>");
+                        .Replace("{{ShiftTable}}", $"<table><thead><tr><th>Date</th><th>Shift</th><th>Shift Time</th></tr></thead><tbody>{shiftDatesTableRows}</tbody></table>");
 
                     try
                     {
@@ -189,6 +192,7 @@ namespace HRMS_Application.Services.AssignShiftUser
                     {
                         AppLogger.Error("Error sending shift assignment email", ex);
                     }
+
                     var today = DateOnly.FromDateTime(DateTime.UtcNow);
                     var yesterday = today.AddDays(-1);
 
