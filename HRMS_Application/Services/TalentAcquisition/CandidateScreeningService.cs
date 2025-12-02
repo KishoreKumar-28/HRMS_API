@@ -129,14 +129,14 @@ namespace HRMS_Application.Services.TalentAcquisition
 
                 string preApprovalStatus = await GetPreApprovalStatusAsync(companyId, "Pre-offer", c.CandidateId);
                 string postJoiningApprovalStatus = await GetPreApprovalStatusAsync(companyId, "Post-offer", c.CandidateId);
-
-                string preOfferStatus = preJoiningDocsStatus;           
-                string preOfferUpdateStatus = preApprovalStatus;  
+                var tempUserId =(int)await GetTempUserIdAsync((int)c.CandidateId);
+                string preOfferStatus =await _candidateRepo.IsPreofferReleased(tempUserId, ct);           
+                string preOfferUpdateStatus = await _candidateRepo.IsPreofferUpdateStatus(tempUserId,ct);  
 
                 var candidateDto = new CandidateScreeningDto
                 {
                     CandidateId = c.CandidateId,
-                    TempUserId=(int)await GetTempUserIdAsync((int)c.CandidateId),
+                    TempUserId= tempUserId,
                     Mrfid = c.Mrfid,
                     EmpTypeId=c.Mrf?.EmploymentTypeId ?? 0,
                     EmpTypeName=c.Mrf?.EmploymentType?.EmpTypeName ?? string.Empty,

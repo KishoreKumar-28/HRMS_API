@@ -62,5 +62,8 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         Task<TempUser?> getTempUser(int candudateId);
         Task<int> GetNextTempUserIdAsync();
         Task AddCandidate(TempUser entity, CancellationToken ct);
+
+        Task<string> IsPreofferReleased(int userId, CancellationToken ct = default);
+        Task<string> IsPreofferUpdateStatus(int tempUserId, CancellationToken ct = default);
     }
 }

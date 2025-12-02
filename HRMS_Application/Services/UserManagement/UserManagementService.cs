@@ -413,15 +413,29 @@ namespace HRMS_Application.Services.UserManagement
             var normalizedPersonalEmail = Guard.Normalize(dto.PersonalEmail)?.ToLowerInvariant();
             var normalizedEmployeeCode = Guard.Normalize(employeeCode);
             if(normalizedEmail != null)
-            if (await _userManagement.ExistsUserEmailAsync(normalizedEmail))
-                throw new InvalidOperationException("Email already exists.");
+            {
+                bool resultEmail = false;
+                resultEmail= await _userManagement.ExistsUserEmailAsync(normalizedEmail);
+                if (resultEmail)
+                    throw new InvalidOperationException("Email already exists.");
+            }
+            
             if (normalizedPersonalEmail != null)
-                if (await _userManagement.ExistsUserPersonalEmailAsync(normalizedPersonalEmail))
-                throw new InvalidOperationException("Personal Email already exists.");
+            {
+                bool personalEmail = false;
+                personalEmail = await _userManagement.ExistsUserPersonalEmailAsync(normalizedPersonalEmail);
+                if(personalEmail)
+                    throw new InvalidOperationException("Personal Email already exists.");
+            }
+                
             if(normalizedEmployeeCode != null)
-            if (await _userManagement.ExistsUserEmployeeCodeAsync(normalizedEmployeeCode))
-                throw new InvalidOperationException("EmployeeCode already exists.");
-
+            {
+                bool existEmployeeCode = false;
+                existEmployeeCode = await _userManagement.ExistsUserEmployeeCodeAsync(normalizedEmployeeCode);
+                if (existEmployeeCode)
+                    throw new InvalidOperationException("EmployeeCode already exists.");
+            }
+           
             if (string.IsNullOrWhiteSpace(normalizedUserName))
                 throw new ArgumentException("UserName is required.", nameof(dto.UserName));
             if (string.IsNullOrWhiteSpace(normalizedEmail))
