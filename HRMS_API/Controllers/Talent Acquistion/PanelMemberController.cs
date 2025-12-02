@@ -50,6 +50,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
         /// <param name="includeInactive">If true, includes inactive panel member records.</param>
         /// <param name="isPrimary">If true, returns only primary panel member roles.</param>
         /// <param name="isSecondary">If true, returns only secondary panel member roles.</param>
+        /// <param name="companyId"></param>
         /// <param name="ct">Cancellation token to cancel request.</param>
         /// <returns>A list of panel member records.</returns>
         /// <response code="200">Returns list of panel members.</response>
@@ -60,22 +61,50 @@ namespace HRMS_API.Controllers.Talent_Acquistion
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> GetPanelMembers(
             [FromQuery] bool includeInactive = false,
             [FromQuery] bool isPrimary = false,
             [FromQuery] bool isSecondary = false,
+            [FromQuery] Guid? companyId = null,
             CancellationToken ct = default)
         {
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            var result = await _panelService.GetPanelMembersAsync(includeInactive, isPrimary, isSecondary, ct);
+            // Permission check
+            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                throw new SecurityException("You do not have permission.");
+
+            var isSuperAdmin = _user.IsSuperAdmin();
+
+            Guid resolvedCompanyId = Guid.Empty;
+
+            if (isSuperAdmin)
+            {
+                if (!companyId.HasValue || companyId.Value == Guid.Empty)
+                    return BadRequest("SuperAdmin must specify a valid companyId.");
+
+                resolvedCompanyId = companyId.Value;
+            }
+            else
+            {
+                var companyIdClaim = _user.CompanyId();
+            }
+
+            var result = await _panelService.GetPanelMembersAsync(
+                includeInactive,
+                isPrimary,
+                isSecondary,
+                resolvedCompanyId,
+                ct);
 
             if (result == null || !result.Any())
-                return NotFound("No panel members found.");
+                return Ok(Array.Empty<object>());
 
             return Ok(result);
         }
+
 
         /// <summary>
         /// Creates a new panel member configuration. If an active panel exists,
