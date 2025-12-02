@@ -1,4 +1,6 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Services.LeaveManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Auth;
@@ -9,6 +11,7 @@ using HRMS_Domain.Models.DTOs.IdentificationDetail;
 using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
@@ -51,7 +54,8 @@ namespace HRMS_Application.Services.UserManagement
         private readonly PasswordResetOptions _resetOpt;
         private readonly IEmailSender _emailSender;
         private readonly IMaritalData _maritalData;
-        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser, IPersonalData personalDataRepo, IDrivingData drivingDataRepo, IMedicalData medicalDataRepo, IPassportData passportDataRepo, IPreviousEmployment experienceRepo,IEmployeePrefix employeePrefix, IOptions<PasswordResetOptions> resetOpt,IEmailSender emailSender,IMaritalData maritalData)
+        private readonly ILeaveManagerService _leaveManagerService;
+        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser, IPersonalData personalDataRepo, IDrivingData drivingDataRepo, IMedicalData medicalDataRepo, IPassportData passportDataRepo, IPreviousEmployment experienceRepo,IEmployeePrefix employeePrefix, IOptions<PasswordResetOptions> resetOpt,IEmailSender emailSender,IMaritalData maritalData,ILeaveManagerService leaveManagerService)
         {
             _userManagement = userManagement;
             _auditRepository = auditRepository;
@@ -67,6 +71,7 @@ namespace HRMS_Application.Services.UserManagement
             _emailSender = emailSender;
 
             _maritalData = maritalData;
+            _leaveManagerService = leaveManagerService;
         }
 
         #region Helpers
@@ -512,6 +517,17 @@ namespace HRMS_Application.Services.UserManagement
                     emailConfig.FromName,
                     ct);
 
+            // Credit Leave Entitlement for the created User
+            AppLogger.Info($"Attempting to credit leave entitlement for newly created UserId={userId}");
+            try
+            {
+                var leaveEntitlement = await _leaveManagerService.CreditEmployeeLeave(new CreditLeaveRequest { EmpId = userId }, loogedUserId);
+                AppLogger.Info($"Successfully credited leave entitlement for UserId={userId}");
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Failed to credit leave entitlement for UserId={userId}: {ex.Message}", ex);
+            }
 
             return userId;
         }
