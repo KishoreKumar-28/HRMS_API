@@ -1335,6 +1335,7 @@ namespace HRMS_API.Controllers.Masters
         public async Task<ActionResult<PagedResult<TeamDto>>> GetTeams(
          [FromQuery] short? id,
          [FromQuery] string? name,
+         [FromQuery] short? departmentId,   
          [FromQuery] string? sortOrder,      // pass "asc" or "desc"
          [FromQuery] int? pageNo,
          [FromQuery] int? pageSize,
@@ -1385,7 +1386,7 @@ namespace HRMS_API.Controllers.Masters
             // Default to ascending if sortOrder is null or invalid
             sortOrder = string.IsNullOrWhiteSpace(sortOrder) ? "asc" : sortOrder.ToLower();
 
-            var teams = await _masterService.GetTeamsAsync(resolvedCompanyId, id, name, sortOrder, pageNo, pageSize, ct);
+            var teams = await _masterService.GetTeamsAsync(resolvedCompanyId, id, name, departmentId, sortOrder, pageNo, pageSize, ct);
 
             if (!teams.Items.Any())
                 AppLogger.Warn("No teams found for the given criteria.");
@@ -1410,12 +1411,19 @@ namespace HRMS_API.Controllers.Masters
         public async Task<IActionResult> AddTeam(
          [FromQuery] string teamName,
          [FromQuery] Guid? companyId, // optional input for non-SuperAdmin
+         [FromQuery] short departmentId,
          CancellationToken ct)
         {
             AppLogger.Info($"Adding new Team: {teamName}");
 
             if (string.IsNullOrEmpty(teamName))
                 return BadRequest("TeamName should not be null or empty.");
+
+            if (departmentId <= 0)
+            {
+                AppLogger.Warn("Invalid DepartmentId passed.");
+                return BadRequest("DepartmentId must be a valid integer.");
+            }
 
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
@@ -1462,7 +1470,7 @@ namespace HRMS_API.Controllers.Masters
                 AppLogger.Info($"Using companyId from token: {resolvedCompanyId}");
             }
 
-            await _masterService.AddTeamAsync(resolvedCompanyId, teamName, userId, ct);
+            await _masterService.AddTeamAsync(resolvedCompanyId, teamName, departmentId,  userId, ct);
 
             AppLogger.Info($"Team '{teamName}' added successfully by UserId={userId} for CompanyId={resolvedCompanyId}.");
             return StatusCode(StatusCodes.Status201Created);
@@ -1480,13 +1488,16 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> UpdateTeam([FromQuery] short id, [FromQuery] string teamName, CancellationToken ct)
+        public async Task<IActionResult> UpdateTeam([FromQuery] short id, [FromQuery] string teamName, [FromQuery] short departmentId, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(teamName))
                 return BadRequest("TeamName should not be null or empty.");
 
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
+
+            if (departmentId <= 0)
+                return BadRequest("DepartmentId must be greater than zero.");
 
             // Check SuperAdmin role
             var roleClaim = User.FindFirst("role")?.Value ??
@@ -1507,7 +1518,7 @@ namespace HRMS_API.Controllers.Masters
                 companyId = parsedCompanyId;
             }
 
-            var result = await _masterService.UpdateTeamAsync(id, teamName, userId, companyId, isSuperAdmin, ct);
+            var result = await _masterService.UpdateTeamAsync(id, teamName, departmentId, userId, companyId, isSuperAdmin, ct);
 
             if (!result)
                 return NotFound();
@@ -1527,10 +1538,13 @@ namespace HRMS_API.Controllers.Masters
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> DeleteTeam([FromQuery] short id, CancellationToken ct)
+        public async Task<IActionResult> DeleteTeam([FromQuery] short id, [FromQuery] short departmentId, CancellationToken ct)
         {
             if (id <= 0)
                 return BadRequest("Id must be greater than 0.");
+
+            if (departmentId <= 0)
+                return BadRequest("DepartmentId must be greater than zero.");
 
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
@@ -1554,7 +1568,7 @@ namespace HRMS_API.Controllers.Masters
                 companyId = parsedCompanyId;
             }
 
-            var deleted = await _masterService.DeleteTeamAsync(id, userId, companyId, isSuperAdmin, ct);
+            var deleted = await _masterService.DeleteTeamAsync(id, departmentId, userId, companyId, isSuperAdmin, ct);
 
             if (!deleted)
                 return NotFound();

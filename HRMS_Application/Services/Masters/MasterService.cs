@@ -1837,6 +1837,7 @@ namespace HRMS_Application.Services.Masters
      Guid companyId,
      short? id,
      string? name,
+     short? departmentId,
      string? sortOrder = "asc",
      int? pageNo = null,
      int? pageSize = null,
@@ -1845,7 +1846,7 @@ namespace HRMS_Application.Services.Masters
             AppLogger.Info($"[Service] Fetching Teams for CompanyId={companyId}, Id={id}, Name={name}, SortOrder={sortOrder}, PageNo={pageNo}, PageSize={pageSize}");
 
             // Fetch from repository without filtering by name (we handle it here)
-            var teams = await _masterRepository.GetTeamsAsync(id, null, sortOrder, ct);
+            var teams = await _masterRepository.GetTeamsAsync(id, null, departmentId, sortOrder, ct);
 
             // Filter by company and active status
             var filtered = teams.Where(t => t.CompanyId == companyId && t.IsActive).ToList();
@@ -1866,6 +1867,7 @@ namespace HRMS_Application.Services.Masters
             {
                 TeamId = t.TeamId,
                 TeamName = t.TeamName,
+                DepartmentId = t.DepartmentId,
                 CompanyId = t.CompanyId,
                 IsActive = t.IsActive,
                 CreatedBy = t.CreatedBy,
@@ -1908,7 +1910,7 @@ namespace HRMS_Application.Services.Masters
 
 
 
-        public async Task AddTeamAsync(Guid companyId, string teamName, int userId, CancellationToken ct = default)
+        public async Task AddTeamAsync(Guid companyId, string teamName, short departmentId, int userId, CancellationToken ct = default)
         {
             AppLogger.Info($"[Service] Request received to add Team. CompanyId={companyId}, TeamName={teamName}, UserId={userId}");
 
@@ -1917,6 +1919,9 @@ namespace HRMS_Application.Services.Masters
                 AppLogger.Warn("[Service] TeamName cannot be null or empty.");
                 throw new ArgumentException("TeamName cannot be null or empty.", nameof(teamName));
             }
+
+            if (departmentId <= 0)
+                throw new ValidationException("Invalid DepartmentId. It must be a valid Department record.");
 
             // Normalize team name: trim + collapse multiple spaces
             var normalizedTeamName = Regex.Replace(teamName.Trim(), @"\s+", " ");
@@ -1929,6 +1934,7 @@ namespace HRMS_Application.Services.Masters
             var existingTeams = await _masterRepository.GetTeamsAsync(
                 id: null,
                 name: null,
+                departmentId,
                 sortOrder: "asc",
                 ct: ct
             );
@@ -1950,6 +1956,7 @@ namespace HRMS_Application.Services.Masters
             {
                 CompanyId = companyId,
                 TeamName = normalizedTeamName,
+                DepartmentId = departmentId,
                 IsActive = true,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
@@ -1981,6 +1988,7 @@ namespace HRMS_Application.Services.Masters
         public async Task<bool> UpdateTeamAsync(
      short id,
      string teamName,
+     short departmentId,
      int userId,
      Guid? companyId,
      bool isSuperAdmin,
@@ -1991,13 +1999,16 @@ namespace HRMS_Application.Services.Masters
             if (string.IsNullOrWhiteSpace(teamName))
                 throw new ArgumentException("TeamName cannot be null or empty.", nameof(teamName));
 
+            if (departmentId <= 0)
+                throw new ValidationException("Invalid DepartmentId. It must be greater than zero.");
+
             if (!Regex.IsMatch(teamName, @"^[A-Za-z\s]+$"))
                 throw new ValidationException("Team name can only contain letters and spaces.");
 
             var normalizedTeamName = Regex.Replace(teamName.Trim(), @"\s+", " ");
 
             // Fetch all teams
-            var existingTeams = await _masterRepository.GetTeamsAsync(null, null, "asc", ct);
+            var existingTeams = await _masterRepository.GetTeamsAsync(null, null, departmentId, "asc", ct);
 
             // Duplicate check
             var duplicateCheck = existingTeams
@@ -2030,6 +2041,7 @@ namespace HRMS_Application.Services.Masters
 
             // Update team details
             team.TeamName = normalizedTeamName;
+            team.DepartmentId = departmentId;
             team.EditedBy = userId;
             team.EditedAt = DateTime.UtcNow;
 
@@ -2057,6 +2069,7 @@ namespace HRMS_Application.Services.Masters
 
         public async Task<bool> DeleteTeamAsync(
     short id,
+    short departmentId,
     int userId,
     Guid? companyId,
     bool isSuperAdmin,
@@ -2066,6 +2079,10 @@ namespace HRMS_Application.Services.Masters
 
             if (id <= 0)
                 throw new ArgumentException("Id must be greater than 0.", nameof(id));
+
+            if (departmentId <= 0)
+                throw new ValidationException("Invalid DepartmentId. It must be greater than zero.");
+
 
             // Check if the team is referenced by any active users
             var isReferenced = await _masterRepository.IsTeamReferencedAsync(id, ct);
@@ -2077,9 +2094,9 @@ namespace HRMS_Application.Services.Masters
 
             // Fetch the team
             var team = await _masterRepository.GetTeamByIdAsync(id, ct);
-            if (team == null || (!isSuperAdmin && team.CompanyId != companyId))
+            if (team == null || (!isSuperAdmin && team.CompanyId != companyId) || team.DepartmentId != departmentId)
             {
-                AppLogger.Warn($"[Service] Team not found or company mismatch. Id={id}, CompanyId={companyId}");
+                AppLogger.Warn($"[Service] Team not found, department mismatch, or company mismatch. Id={id}, DepartmentId={departmentId}, CompanyId={companyId}");
                 return false;
             }
 
