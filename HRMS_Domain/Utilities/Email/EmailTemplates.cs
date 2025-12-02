@@ -829,7 +829,7 @@ namespace HRMS_Domain.Utilities.Email
     string issuedDate,
     string validTillDate,
     string hrName,
-    int tempUserId,string portalUrl)
+    int tempUserId,string portalUrl,string doj)
         {
             // Status color coding
             string statusColor = offerStatus.ToLower() switch
@@ -925,8 +925,8 @@ namespace HRMS_Domain.Utilities.Email
     </div>
 
     <p>You may download your offer letter using the link below. Additionally, you can access the HRMS portal for further steps.</p>
-    <a href='{portalUrl}offer-approval?uid={tempUserId}&status=approve' class='accept-btn'>Accept Offer</a>
-    <a href='{portalUrl}offer-approval?uid={tempUserId}&status=reject' class='reject-btn'>Reject Offer</a>
+    <a href='{portalUrl}offer-approval?uid={tempUserId}&status=approve&doj={doj}&positionName={jobTitle}&candidateName={candidateName}' class='accept-btn'>Accept Offer</a>
+    <a href='{portalUrl}offer-approval?uid={tempUserId}&status=reject&doj={doj}&positionName={jobTitle}&candidateName={candidateName}' class='reject-btn'>Reject Offer</a>
     
 <a href='{portalUrl}' class='btn'>Open HRMS Portal</a>
 

@@ -178,10 +178,11 @@ namespace HRMS_Application.Services.UserOnboarding
             var candidate = await _candidateRepo.GetByIdAsync(tempUser.CandidateId, ct);
             if (candidate == null)
                 throw new ArgumentException("Candidate not found for this temp user.");
-            /*
+            
             var recruiterName = string.Empty;
             var recruiter = await _preofferEmployeeDetail.GetByIdAsync(tempUser.CreatedBy, ct);
             recruiterName= recruiter != null ? $"{recruiter.Name} {recruiter.ShortName}" : string.Empty;
+            /*
            // var template = await _preOfferRepo.GetActiveTemplateAsync(tempUser.CompanyId, (short)tempUser.BranchId, ct);
            var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Offer, ct);
               var templateMst = await _templateService.PagedListAsync(templateType.TemplateTypeId,true,null,1,10,false,tempUser.CompanyId,(short)tempUser.BranchId,ct);
@@ -262,10 +263,17 @@ namespace HRMS_Application.Services.UserOnboarding
             if (tempUser != null)
             {
                 var emailBody = EmailTemplates.BuildOfferLetterEmail(
-                   candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"),dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"),recruiterName,tempUser.TempUserId, url);
+                   candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"),dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"),recruiterName,tempUser.TempUserId, url,dto.Doj.ToString("dd-MM-yyyy"));
                 await _emailSender.SendEmail(primaryToEmail: "muralitharan.s@kryptosinfosys.com", subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
             }
             */
+            string url = $"{_resetOpt.BaseUrl}";
+            if (tempUser != null)
+            {
+                var emailBody = EmailTemplates.BuildOfferLetterEmail(
+                   candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"), dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url,dto.Doj.ToString("dd-MM-yyyy"));
+                await _emailSender.SendEmail(primaryToEmail: "muralitharan.s@kryptosinfosys.com", subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody);
+            }
             await _candidateService.UpdateCandidateIsOfferReleasedAsync(_currentUser.UserIdInt(),candidate.CandidateId, ct);
             return true;
         }
