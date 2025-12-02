@@ -471,7 +471,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IEmployeeBandService, EmployeeBandService>();
 
             services.AddScoped<IOnboardingEmailService, OnboardingEmailService>();
-
+            services.AddScoped<ILeaveBackgroundJobService, LeaveBackgroundJobService>();
             return services;
         }
 

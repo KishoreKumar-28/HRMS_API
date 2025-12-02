@@ -1234,6 +1234,13 @@ namespace HRMS_Application.Services.TalentAcquisition
             if (candidate == null)
                 throw new KeyNotFoundException($"Candidate with ID {request.CandidateId} not found.");
 
+            const int APPROVED_STATUS_ID = 4;
+
+            if (candidate.OverallStatusId == APPROVED_STATUS_ID)
+            {
+                throw new InvalidOperationException("This candidate has already been selected and cannot be selected again.");
+            }
+
             var oldData = new
             {
                 candidate.CandidateId,
@@ -1272,8 +1279,6 @@ namespace HRMS_Application.Services.TalentAcquisition
                 ct: ct
             );
 
-            const int APPROVED_STATUS_ID = 4;
-
             if (request.OverallStatusId == APPROVED_STATUS_ID)
             {
                 await CreateTempUserAsync(candidate, loggedInUserId, ct);
@@ -1281,6 +1286,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             return true;
         }
+
         private async Task CreateTempUserAsync(
     CandidateScreening candidate,
     int loggedInUserId,
@@ -1342,7 +1348,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             string htmlBody = emailConfig.Body
                 .Replace("{{UserName}}", candidate.CandidateName ?? string.Empty)
                 .Replace("{{EmployeeCode}}", employeeCode)
-                .Replace("{{LoginUserName}}", loginUserName)
+                .Replace("{{LoginUserName}}", candidate.CandidateName ?? string.Empty)
                 .Replace("{{Password}}", plainPassword)
                 .Replace("{{LoginUrl}}", loginUrl)
                 .Replace("{{ModuleName}}", "Employee Login Portal")
