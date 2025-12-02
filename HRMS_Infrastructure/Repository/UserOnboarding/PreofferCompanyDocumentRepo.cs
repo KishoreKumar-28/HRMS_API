@@ -38,6 +38,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
 
             db.DocumentTypeId = entity.DocumentTypeId;
             db.IsActive = entity.IsActive;
+            db.IsRequired = entity.IsRequired;
             db.EditedBy = entity.EditedBy;
             db.EditedAt = entity.EditedAt;
             db.ReasonId = entity.ReasonId;
@@ -118,6 +119,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                     PreofferCompanyDocId = p.PreofferCompanyDocId,
                     CompanyId = p.CompanyId,
                     // use null-propagation to avoid possible null navigation properties
+                    IsRequired = p.IsRequired??false,
                     CompanyName = p.Company != null ? p.Company.Name : null,
                     DocumentTypeId = p.DocumentTypeId,
                     DocumentTypeName = p.DocumentType != null ? p.DocumentType.DocumentTypeName : null,

@@ -443,7 +443,7 @@ namespace HRMS_Application.Services.UserOnboarding
             {
                 if (TotalCompanyDocs == TotalEmployeeDocs)
                 {
-                    if (await _repo.CheckAnyEmployeeDocumentStatusProvided(userId, companyId, type, ct))
+                    if (await _repo.CheckAllEmployeeDocumentStatusProvided(userId, companyId, type, ct))
                         status = StatusConstants.Provided;
                     else if (await _repo.CheckAllEmployeeDocumentStatusApproved(userId, companyId, type, ct))
                         status = StatusConstants.Approved;                    
@@ -460,7 +460,7 @@ namespace HRMS_Application.Services.UserOnboarding
             {
                 if (TotalCompanyDocs == TotalEmployeeDocs)
                 {
-                    if (await _repo.CheckAllEmployeeDocumentPreapprovalStatusRejected(userId, companyId, type, ct))
+                    if (await _repo.CheckAnyEmployeeDocumentPreapprovalStatusRejected(userId, companyId, type, ct))
                         status = StatusConstants.Rejected;
                     else if (await _repo.CheckAllEmployeeDocumentPreapprovalStatusApproved(userId, companyId, type, ct))
                         status = StatusConstants.Approved;

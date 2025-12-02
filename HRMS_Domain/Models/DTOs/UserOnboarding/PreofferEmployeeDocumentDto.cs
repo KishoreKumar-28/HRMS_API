@@ -37,6 +37,7 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
 
         public long PreofferCompanyDocId { get; set; }
         public int DocumentTypeId { get; set; }
+        public bool IsRequired { get; set; }
         public int DocumentTypMastereId { get; set; }
         public int UserId { get; set; }
 

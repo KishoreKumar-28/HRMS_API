@@ -67,6 +67,7 @@ namespace HRMS_Application.Services.UserOnboarding
             {
                 CompanyId = dto.CompanyId,
                 DocumentTypeId = dto.DocumentTypeId,
+                IsRequired = dto.IsRequired,
                 CreatedBy = _currentUser.UserIdInt(),
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
@@ -100,6 +101,7 @@ namespace HRMS_Application.Services.UserOnboarding
             {
                 entity.PreofferCompanyDocId,
                 entity.CompanyId,
+                entity.IsRequired,
                 CompanyName = entity.Company?.Name ?? string.Empty,
                 entity.DocumentTypeId,
                 DocumentTypeName = entity.DocumentType?.DocumentTypeName ?? string.Empty,
@@ -151,6 +153,7 @@ namespace HRMS_Application.Services.UserOnboarding
 
             // 7) Apply updates
             entity.DocumentTypeId = dto.DocumentTypeId;
+            entity.IsRequired = dto.IsRequired;
             entity.IsActive = true; // Reactivate if it was inactive
             entity.EditedBy = _currentUser.UserIdInt();
             entity.EditedAt = DateTime.UtcNow;
@@ -249,7 +252,7 @@ namespace HRMS_Application.Services.UserOnboarding
                         {
                             existing.PreofferCompanyDocId,
                             existing.CompanyId,
-                            existing.DocumentTypeId,
+                            existing.DocumentTypeId,                            
                             IsActive = true,
                             EditedBy= userId,
                             EditedAt = now
@@ -273,7 +276,29 @@ namespace HRMS_Application.Services.UserOnboarding
                         existing.IsActive = true;
                         existing.EditedBy = userId;
                         existing.EditedAt = now;
+                        existing.IsRequired=dto.IsRequired;
+                        await _repo.UpdatePreofferCompanyDocumentAsync(existing, ct);
+                    }
+                    else
+                    {
+                        var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(existing));
+                        existing.EditedBy = userId;
+                        existing.IsRequired = dto.IsRequired;
+                        existing.EditedAt = now;
+                        await _repo.UpdatePreofferCompanyDocumentAsync(existing, ct);
+                        string reason = string.IsNullOrWhiteSpace(dto.ReasonToEdit)
+                            ? "Re-activated Preoffer Company Document"
+                            : dto.ReasonToEdit!;
+                        var auditId = await _auditRepository.AddAsync(
+                           nameof(PreofferCompanyDocument),
+                           existing.PreofferCompanyDocId.ToString(),
+                           oldSnapshot,
+                           JsonSerializer.Serialize(ToAuditObject(existing)),
+                           reason,
+                           userId,
+                           ct);
 
+                        existing.ReasonId = auditId;
                         await _repo.UpdatePreofferCompanyDocumentAsync(existing, ct);
                     }
                     // else already active -> nothing to do
@@ -285,6 +310,7 @@ namespace HRMS_Application.Services.UserOnboarding
                     {                  
                         CompanyId = dto.CompanyId,
                         DocumentTypeId = docTypeId,
+                        IsRequired = dto.IsRequired,
                         CreatedBy = _currentUser.UserIdInt(),
                         CreatedAt = DateTime.UtcNow,
                         IsActive = true
@@ -331,7 +357,7 @@ namespace HRMS_Application.Services.UserOnboarding
             var existing = await _repo.GetPreofferCompanyDocumentByIdAsync(id, ct)
                 ?? throw new KeyNotFoundException($"PreofferCompanyDocument ID {id} not found.");
 
-            var oldSnapshot = JsonSerializer.Serialize(existing);
+            var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(existing));
 
             existing.IsActive = false;
             existing.EditedBy = userId;
@@ -343,7 +369,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 nameof(PreofferCompanyDocument),
                 existing.PreofferCompanyDocId.ToString(),
                 oldSnapshot,
-                JsonSerializer.Serialize(existing),
+                JsonSerializer.Serialize(ToAuditObject(existing)),
                 reason ?? "Deactivated Preoffer Company Document",
                 userId,
                 ct);
@@ -391,7 +417,8 @@ namespace HRMS_Application.Services.UserOnboarding
         PreofferCompanyDocId = d.PreofferCompanyDocId,
                     DocumentTypeId = d.DocumentTypeId,
         DocumentTypeName = d.DocumentTypeName,
-        CreatedAt = d.CreatedAt
+        IsRequired = d.IsRequired,
+                    CreatedAt = d.CreatedAt
     })
     .ToList();
                 preofferCompanyDocGetDtos.Add(documentTypeMasterGetDto);

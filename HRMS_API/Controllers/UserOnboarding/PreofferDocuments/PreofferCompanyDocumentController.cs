@@ -88,6 +88,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                 PreofferCompanyDocumentCreateDto newDto=new PreofferCompanyDocumentCreateDto();
                 newDto.CompanyId = dto.CompanyId;
                 newDto.DocumentTypeId = docId;
+                newDto.IsRequired = dto.IsRequired;
                 var result = await _preofferCompanyDocumentService.CreatePreofferCompanyDocumentAsync(newDto, ct);
             }
             return StatusCode(StatusCodes.Status201Created, "Pre-offer company document created successfully.");
