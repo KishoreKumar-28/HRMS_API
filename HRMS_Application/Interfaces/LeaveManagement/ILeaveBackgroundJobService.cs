@@ -48,5 +48,27 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>A task representing the asynchronous operation returning the number of employees processed.</returns>
         Task<int> TriggerYearlyCarryForwardAsync(int year, Guid? companyId, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Processes yearly entitlement reset for all eligible employees based on leave policies.
+        /// Resets leave entitlements on January 1st or configured Financial Year Start date.
+        /// Recalculates entitlements with fresh allocation and processes carry-forwards as per policy.
+        /// This operation is idempotent to prevent double resetting.
+        /// </summary>
+        /// <param name="year">The year to reset entitlements for.</param>
+        /// <param name="companyId">Optional company ID to filter processing. If null, processes all companies.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>A task representing the asynchronous operation.</returns>
+        Task ProcessYearlyEntitlementResetAsync(int year, Guid? companyId, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Triggers the yearly entitlement reset for a specific year.
+        /// This can be called manually via the API endpoint.
+        /// </summary>
+        /// <param name="year">The year to reset entitlements for.</param>
+        /// <param name="companyId">Optional company ID to filter processing. If null, processes all companies.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>A task representing the asynchronous operation returning the number of employees processed.</returns>
+        Task<int> TriggerYearlyEntitlementResetAsync(int year, Guid? companyId, CancellationToken cancellationToken);
     }
 }

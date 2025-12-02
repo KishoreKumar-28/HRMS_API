@@ -118,6 +118,25 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
                 .Select(s => s.ShiftCode)
                 .FirstOrDefaultAsync(cancellationToken);
         }
+        public async Task<(string ShiftName, decimal StartTime, decimal EndTime)> GetShiftDetailsAsync(int shiftId, CancellationToken cancellationToken = default)
+        {
+            var shiftDetails = await _context.Shifts
+                .Where(s => s.ShiftId == shiftId)
+                .Select(s => new
+                {
+                    s.ShiftName,
+                    s.StartTime,
+                    s.EndTime
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (shiftDetails != null)
+            {
+                return (shiftDetails.ShiftName, shiftDetails.StartTime, shiftDetails.EndTime);
+            }
+
+            return (null, 0.0m, 0.0m);
+        }
 
         public async Task<Dictionary<string, short>> GetShiftsByCodesAsync(
          List<string> shiftCodes,
@@ -315,15 +334,31 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
 
             return new PagedResult<AssignShiftResponseDto>(pageNumber, pageSize, totalEmployees, resultList);
         }
-        private static TimeOnly ConvertDecimalToTime(decimal value)
+        //private static TimeOnly ConvertDecimalToTime(decimal value)
+        //{
+        //    int hours = (int)value;
+        //    decimal fractionalPart = value - hours;
+
+        //    int minutes = (int)(fractionalPart * 60);
+
+        //    return new TimeOnly(hours, minutes);
+        //}
+
+        private static TimeOnly? ConvertDecimalToTime(decimal value)
         {
+            if (value < 0 || value >= 24)
+                return null; // return null instead of crashing
+
             int hours = (int)value;
             decimal fractionalPart = value - hours;
 
             int minutes = (int)(fractionalPart * 60);
+            if (minutes >= 60)
+                minutes = 59;
 
             return new TimeOnly(hours, minutes);
         }
+
 
         public async Task<List<ExistingShiftDto>> GetExistingShiftsAsync(
             List<int> userIds,
