@@ -22,16 +22,23 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
           
         }
 
-        public async Task<IEnumerable<PanelMember>> GetPanelMembersAsync(bool includeInactive = false, CancellationToken ct = default)
+        public async Task<IEnumerable<PanelMember>> GetPanelMembersAsync(
+            bool includeInactive,
+            Guid companyId,
+            CancellationToken ct = default)
         {
-            AppLogger.Info($"[Repo] GetPanelMembersAsync(includeInactive={includeInactive})");
+            AppLogger.Info($"[Repo] GetPanelMembersAsync(includeInactive={includeInactive}, companyId={companyId})");
 
-            var query = _context.PanelMembers.AsQueryable();
+            var query = _context.PanelMembers
+                .Where(p => p.CompanyId == companyId)
+                .AsQueryable();
+
             if (!includeInactive)
                 query = query.Where(p => p.IsActive);
 
             return await query.ToListAsync(ct);
         }
+
 
         public async Task<PanelMember?> GetActivePanelMemberAsync(CancellationToken ct = default)
         {

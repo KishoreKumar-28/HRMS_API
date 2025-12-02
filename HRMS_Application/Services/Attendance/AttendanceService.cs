@@ -818,6 +818,7 @@ namespace HRMS_Application.Services.Attendance
                 raw.CheckOutTime.HasValue
                     ? TimeOnly.FromTimeSpan(raw.CheckOutTime.Value)
                     : (TimeOnly?)null,
+                raw.TotalHours,
                 raw.WorkingHours,
                 raw.AttendanceStatus,
                 raw.IsLate,

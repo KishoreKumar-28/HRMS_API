@@ -20,14 +20,15 @@ namespace HRMS_Application.Services.TalentAcquisition
         }
 
         public async Task<IEnumerable<object>> GetPanelMembersAsync(
-    bool includeInactive,
-    bool isPrimary,
-    bool isSecondary,
-    CancellationToken ct = default)
+            bool includeInactive,
+            bool isPrimary,
+            bool isSecondary,
+            Guid companyId,
+            CancellationToken ct = default)
         {
-            var members = await _repository.GetPanelMembersAsync(includeInactive, ct);
+            var members = await _repository.GetPanelMembersAsync(includeInactive, companyId, ct);
 
-            var result = members.Select(m => new
+            return members.Select(m => new
             {
                 m.Id,
                 PrimaryMembers = isPrimary || (!isPrimary && !isSecondary) ? m.PrimaryMembers : null,
@@ -38,11 +39,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 m.EditedBy,
                 m.EditedAt
             });
-
-            return result;
         }
-
-
 
         public async Task AddPanelMemberAsync(
         List<short> primaryMembers,
