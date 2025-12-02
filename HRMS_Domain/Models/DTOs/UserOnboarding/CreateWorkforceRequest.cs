@@ -88,6 +88,11 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public int UserId { get; set; }
 
         /// <summary>
+        /// The temp user ID.
+        /// </summary>
+        public int TempUserId { get; set; }
+
+        /// <summary>
         /// Success message.
         /// </summary>
         public string Message { get; set; } = string.Empty;

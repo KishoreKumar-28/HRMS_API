@@ -19,5 +19,6 @@ namespace HRMS_Application.Interfaces.HierarchyChart
      int? pageNo = null,
      int? pageSize = null,
      CancellationToken ct = default);
+        Task<PagedResult<UserHierarchyDto>> GetHierarchyAllAsync(int userId, Guid companyId, int branchId, string? searchText = null, int? pageNo = null, int? pageSize = null, CancellationToken ct = default); 
     }
 }

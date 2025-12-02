@@ -243,7 +243,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
 
 
         /// <summary>
-        /// KRA Review approve and reject for the reporting manager
+        /// Qurterly Goal KRA approve and reject for the reporting manager
         /// </summary>
 
         [HttpPost("{goalId:int}/approve")]
@@ -312,7 +312,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         #region Goal Kra review methods
 
         /// <summary>
-        /// Creates a new KRA Review (Employee self-review with optional comment).
+        /// Creates a new KRA Review (Employee self-review with optional summary comment).
         /// </summary>
         /// <param name="dto">Review details including Rating and Comment.</param>
         /// <returns>ActionResult with success message.</returns>
@@ -512,6 +512,35 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
 
 
         #endregion
+
+        /// <summary>
+        /// Allows the employee to dispute the manager's review and mark the status as "Disputed by Employee".
+        /// </summary>
+        /// <param name="quarterlyReviewId">Quarterly Review ID.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Returns success message if the dispute is submitted.</returns>
+        [HttpPost("{quarterlyReviewId:int}/dispute")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> DisputeManagerReview(int quarterlyReviewId, CancellationToken ct)
+        {
+            var employeeId = _user.UserIdInt();
+            if (employeeId <= 0)
+                return Unauthorized(new { message = "Invalid or missing user identity." });
+
+            await _service.DisputeManagerReviewAsync(
+                quarterlyReviewId,
+                employeeId,
+                ct);
+            
+            return Ok(new
+            {
+                Message = "Manager review disputed successfully."
+            });
+        }
 
     }
 }

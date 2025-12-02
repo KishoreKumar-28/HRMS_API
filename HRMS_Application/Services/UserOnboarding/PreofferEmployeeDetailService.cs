@@ -178,10 +178,11 @@ namespace HRMS_Application.Services.UserOnboarding
             var candidate = await _candidateRepo.GetByIdAsync(tempUser.CandidateId, ct);
             if (candidate == null)
                 throw new ArgumentException("Candidate not found for this temp user.");
-            /*
+            
             var recruiterName = string.Empty;
             var recruiter = await _preofferEmployeeDetail.GetByIdAsync(tempUser.CreatedBy, ct);
             recruiterName= recruiter != null ? $"{recruiter.Name} {recruiter.ShortName}" : string.Empty;
+            /*
            // var template = await _preOfferRepo.GetActiveTemplateAsync(tempUser.CompanyId, (short)tempUser.BranchId, ct);
            var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Offer, ct);
               var templateMst = await _templateService.PagedListAsync(templateType.TemplateTypeId,true,null,1,10,false,tempUser.CompanyId,(short)tempUser.BranchId,ct);
@@ -262,10 +263,17 @@ namespace HRMS_Application.Services.UserOnboarding
             if (tempUser != null)
             {
                 var emailBody = EmailTemplates.BuildOfferLetterEmail(
-                   candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"),dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"),recruiterName,tempUser.TempUserId, url);
+                   candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"),dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"),recruiterName,tempUser.TempUserId, url,dto.Doj.ToString("dd-MM-yyyy"));
                 await _emailSender.SendEmail(primaryToEmail: "muralitharan.s@kryptosinfosys.com", subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
             }
             */
+            string url = $"{_resetOpt.BaseUrl}";
+            if (tempUser != null)
+            {
+                var emailBody = EmailTemplates.BuildOfferLetterEmail(
+                   candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"), dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url,dto.Doj.ToString("dd-MM-yyyy"));
+                await _emailSender.SendEmail(primaryToEmail: candidate.EmailId, subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody);
+            }
             await _candidateService.UpdateCandidateIsOfferReleasedAsync(_currentUser.UserIdInt(),candidate.CandidateId, ct);
             return true;
         }
@@ -489,20 +497,16 @@ namespace HRMS_Application.Services.UserOnboarding
         public async Task<bool> SendAppointmentLetter(int tempUserId, CancellationToken ct)
         {
             //Load employee preoffer details
-            var preofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
             var tempUser = await _preofferEmployeeDetail.GetTempUserByIdAsync(tempUserId, ct);
+            if (tempUser == null)
+                throw new ArgumentException("Temp User not found for this temp user.");
+            var preofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
+            if (preofferEmployeeDetail == null)
+                throw new ArgumentException("Preoffer Employee Detail not found for this temp user.");
             var recruiterName = string.Empty;
             var recruiter = await _preofferEmployeeDetail.GetByIdAsync(tempUser.CreatedBy, ct);
             recruiterName = recruiter != null ? $"{recruiter.Name} {recruiter.ShortName}" : string.Empty;
-
-            // Load template for appointment letter
-            var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Appointment, ct);
-            var templateMst = await _templateService.PagedListAsync(templateType.TemplateTypeId, true, null, 1, 10, false, tempUser.CompanyId, (short)tempUser.BranchId, ct);
-            var template = templateMst.Items.FirstOrDefault();
-            if (template == null)
-                throw new ArgumentException("No template found for this company/branch.");
-
-            // Load Candidate details
+           // Load Candidate details
             var candidate = await _candidateRepo.GetByIdAsync(tempUser.CandidateId, ct);
             if (candidate == null)
                 throw new ArgumentException("Candidate not found for this temp user.");
@@ -523,74 +527,179 @@ namespace HRMS_Application.Services.UserOnboarding
             decimal MonthlySpecialAllowance= Math.Round(((decimal)preofferEmployeeDetail.SpecialAllowance) / 12);
             decimal MonthlyProvidentFund= Math.Round(((decimal)preofferEmployeeDetail.ProvidentFund) / 12);
             decimal MonthlyEsi= Math.Round(((decimal)preofferEmployeeDetail.Esi) / 12);
-            // Prepare placeholders
-            var placeholders = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+            if(candidate.Mrf == null)
+                throw new ArgumentException("MRF not found for this candidate.");
+            if(candidate.Mrf.EmploymentType == null)
+                throw new ArgumentException("Employee type not found for this candidate.");
+            if (candidate.Mrf.EmploymentType.EmpTypeName.ToLower() == TemplateTypeConstants.Trainee.ToLower())        
             {
-                ["«Name»"] = candidate.CandidateName ?? "",
-                ["«Address»"] = fullAddress,
-                ["«JobTitle»"] = jobTitle,
-                ["«Prefix»"] = prefix,
-                ["«LetterDate»"] = preofferEmployeeDetail.OfferDate.ToString("dd-MMM-yyyy"),
-                ["«DOJ»"] = (preofferEmployeeDetail.Doj.ToString("dd-MMM-yyyy")),
-                ["«LevelName»"] = candidate.Mrf.PositionName,
-                ["«CTC_Ann»"] = preofferEmployeeDetail.AnnualCtc.ToString(),
-                ["«Annual_CTCWords»"] = ctcWords,
-                ["«BA_Ann»"] =preofferEmployeeDetail.Basic.ToString(),
-                ["«BA»"] = MonthlyBasic.ToString(),
-                ["«HRA_Ann»"] =preofferEmployeeDetail.Hra.ToString(),
-                ["«HRA»"] = MonthlyHRA.ToString(),
-                ["«CON_Ann»"] =preofferEmployeeDetail.Conveyance.ToString(),
-                ["«CON"] = MonthlyConveyance.ToString(),
-                ["«A1007_Ann»"] =preofferEmployeeDetail.MedicalAllowance.ToString(),
-                ["«A1007»"] = MonthlyMedicalAllowance.ToString(),
-                ["«SP_Ann»"] =preofferEmployeeDetail.SpecialAllowance.ToString(),
-                ["«SP»"] = MonthlySpecialAllowance.ToString(),
-                ["«ERPF_Ann»"] =preofferEmployeeDetail.ProvidentFund.ToString(),
-                ["«ERPF»"] = MonthlyProvidentFund.ToString(),
-                ["«CESI_Ann»"] =preofferEmployeeDetail.Esi.ToString(),
-                ["«CESI»"] = MonthlyEsi.ToString(),
-                ["«GRMS_Ann»"] =preofferEmployeeDetail.Gratuity.ToString(),
-                ["«A1028_Ann»"] =preofferEmployeeDetail.PerformanceLinkedPay.ToString(),
-                ["«A1034_Ann»"] =preofferEmployeeDetail.RetentionPay.ToString(),
-                ["«A1018_Ann» "] =preofferEmployeeDetail.HealthInsurance.ToString(),
-                ["«A1032_Ann»"] =preofferEmployeeDetail.GrossSalary.ToString()
-            };
+                var placeholdersTrainee = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["«Name»"] = candidate.CandidateName ?? "",
+                    ["«Address»"] = fullAddress,
+                    ["«JobTitle»"] = jobTitle,
+                    ["«Prefix»"] = prefix,
+                    ["«LetterDate»"] = preofferEmployeeDetail.OfferDate.ToString("dd-MMM-yyyy"),
+                    ["«DOJ»"] = (preofferEmployeeDetail.Doj.ToString("dd-MMM-yyyy")),
+                    ["«LevelName»"] = candidate.Mrf.PositionName
+                };
+                var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Trainee, ct);
+                var templateMst = await _templateService.PagedListAsync(templateType.TemplateTypeId, true, null, 1, 10, false, tempUser.CompanyId, (short)tempUser.BranchId, ct);
+                var template = templateMst.Items.FirstOrDefault();
+                if (template == null)
+                    throw new ArgumentException("No template found for this company/branch.");
+                string uploadedDocUrl = string.Empty;
+                //Local file paths for testing
+                //byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Trainee_Appointment_Letter.docx");
+                //string folderPath = @"C:\Documents\SavedTemplates";
+                //string localfileName = $"Trainee_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
+                //string filePath = Path.Combine(folderPath, localfileName);
 
-            //Local file paths for testing
-            byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Appointment_Letter.docx");
-            string folderPath = @"C:\Documents\SavedTemplates";
-            string localfileName = $"Appointment_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
-            string filePath = Path.Combine(folderPath, localfileName);
+                byte[] fileBytes = GetBlobBytesFromUrlAsync(template.TemplateUrl).Result;
 
-            WordEditResult wordEditResult = new WordEditResult();
-            GemBoxWordDocProcessor gemBoxWordDocProcessor = new GemBoxWordDocProcessor();
-            wordEditResult.UpdatedPdf = gemBoxWordDocProcessor.ReplaceTextInDocx(fileBytes, placeholders);
+                WordEditResult wordEditResult = new WordEditResult();
+                GemBoxWordDocProcessor gemBoxWordDocProcessor = new GemBoxWordDocProcessor();
+                wordEditResult.UpdatedPdf = gemBoxWordDocProcessor.ReplaceTextInDocx(fileBytes, placeholdersTrainee);
 
 
 
-            //// Create folder if not exists
-            Directory.CreateDirectory(folderPath);
-            await File.WriteAllBytesAsync(filePath, wordEditResult.UpdatedPdf);
+                //// Create folder if not exists
+                //Directory.CreateDirectory(folderPath);
+                //await File.WriteAllBytesAsync(filePath, wordEditResult.UpdatedPdf);
 
 
-            var base64Pdf = Convert.ToBase64String(wordEditResult.UpdatedPdf);
-            var fileName = $"Appointment_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
-            string companyName = _currentUser?.CompanyName ?? tempUser.CompanyId.ToString();
-            string branchName = tempUser.Branch.BranchName.ToString();
-            string empCode = tempUser.EmployeeCode.ToString();
-            string folderName = "Appointments";
-            string url = $"{_resetOpt.BaseUrl}";
+                var base64Pdf = Convert.ToBase64String(wordEditResult.UpdatedPdf);
+                var fileName = $"Trainee_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
+                string companyName = _currentUser?.CompanyName ?? tempUser.CompanyId.ToString();
+                string branchName = tempUser.Branch.BranchName.ToString();
+                string empCode = tempUser.EmployeeCode.ToString();
+                string folderName = "Trainee";
+                string url = $"{_resetOpt.BaseUrl}";
 
-            string uploadedDocUrl = string.Empty;
-            Dictionary<string, KeyValuePair<string, string>> attachments = new Dictionary<string, KeyValuePair<string, string>>();
-            attachments.Add(fileName, new KeyValuePair<string, string>("application/vnd.openxmlformats-officedocument.wordprocessingml.document", base64Pdf));
-            if (tempUser != null)
-            {
-                var emailBody = EmailTemplates.BuildAppointmentLetterEmail(
-                   candidate.CandidateName, candidate.Mrf.PositionName,  preofferEmployeeDetail.OfferDate.ToString("dd-MM-yyyy"), StatusConstants.Released, DateTime.UtcNow.ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url);
-                await _emailSender.SendEmail(primaryToEmail: "muralitharan.s@kryptosinfosys.com", subject: "Your Official Appointment Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
+                  uploadedDocUrl = await _fileUploadService.UploadBase64FileAsync(base64Pdf, fileName, companyName, branchName, empCode, folderName);
+
+                var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
+                var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
+                oldpreofferEmployeeDetail.OfferUrl = uploadedDocUrl;
+
+                await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
+
+                var auditIdNew = await _auditRepository.AddAsync(
+                   nameof(PreofferEmployeeDetail),
+                   oldpreofferEmployeeDetail.PreofferEmpDetailId.ToString(),
+                   oldObject,
+                   JsonSerializer.Serialize(ToAuditObject(oldpreofferEmployeeDetail)),
+                   "Updated employee " + tempUser.EmployeeCode + " offer letter in blob.",
+                   _currentUser.UserIdInt(),
+                   ct);
+                oldpreofferEmployeeDetail.ReasonId = auditIdNew;
+                await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
+
+
+                Dictionary<string, KeyValuePair<string, string>> attachments = new Dictionary<string, KeyValuePair<string, string>>();
+                attachments.Add(fileName, new KeyValuePair<string, string>("application/vnd.openxmlformats-officedocument.wordprocessingml.document", base64Pdf));
+                if (tempUser != null)
+                {
+                    var emailBody = EmailTemplates.BuildAppointmentLetterEmail(
+                       candidate.CandidateName, candidate.Mrf.PositionName, preofferEmployeeDetail.OfferDate.ToString("dd-MM-yyyy"), StatusConstants.Released, DateTime.UtcNow.ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url);
+                    await _emailSender.SendEmail(primaryToEmail: "muralitharan.s@kryptosinfosys.com", subject: "Your Official Trainee Appointment Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
+                }
             }
+            else
+            {
+                // Prepare placeholders
+                var placeholders = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["«Name»"] = candidate.CandidateName ?? "",
+                    ["«Address»"] = fullAddress,
+                    ["«JobTitle»"] = jobTitle,
+                    ["«Prefix»"] = prefix,
+                    ["«LetterDate»"] = preofferEmployeeDetail.OfferDate.ToString("dd-MMM-yyyy"),
+                    ["«DOJ»"] = (preofferEmployeeDetail.Doj.ToString("dd-MMM-yyyy")),
+                    ["«LevelName»"] = candidate.Mrf.PositionName,
+                    ["«CTC_Ann»"] = preofferEmployeeDetail.AnnualCtc.ToString(),
+                    ["«Annual_CTCWords»"] = ctcWords,
+                    ["«BA_Ann»"] = preofferEmployeeDetail.Basic.ToString(),
+                    ["«BA»"] = MonthlyBasic.ToString(),
+                    ["«HRA_Ann»"] = preofferEmployeeDetail.Hra.ToString(),
+                    ["«HRA»"] = MonthlyHRA.ToString(),
+                    ["«CON_Ann»"] = preofferEmployeeDetail.Conveyance.ToString(),
+                    ["«CON"] = MonthlyConveyance.ToString(),
+                    ["«A1007_Ann»"] = preofferEmployeeDetail.MedicalAllowance.ToString(),
+                    ["«A1007»"] = MonthlyMedicalAllowance.ToString(),
+                    ["«SP_Ann»"] = preofferEmployeeDetail.SpecialAllowance.ToString(),
+                    ["«SP»"] = MonthlySpecialAllowance.ToString(),
+                    ["«ERPF_Ann»"] = preofferEmployeeDetail.ProvidentFund.ToString(),
+                    ["«ERPF»"] = MonthlyProvidentFund.ToString(),
+                    ["«CESI_Ann»"] = preofferEmployeeDetail.Esi.ToString(),
+                    ["«CESI»"] = MonthlyEsi.ToString(),
+                    ["«GRMS_Ann»"] = preofferEmployeeDetail.Gratuity.ToString(),
+                    ["«A1028_Ann»"] = preofferEmployeeDetail.PerformanceLinkedPay.ToString(),
+                    ["«A1034_Ann»"] = preofferEmployeeDetail.RetentionPay.ToString(),
+                    ["«A1018_Ann» "] = preofferEmployeeDetail.HealthInsurance.ToString(),
+                    ["«A1032_Ann»"] = preofferEmployeeDetail.GrossSalary.ToString()
+                };
 
+                // Load template for appointment letter
+                var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Appointment, ct);
+                var templateMst = await _templateService.PagedListAsync(templateType.TemplateTypeId, true, null, 1, 10, false, tempUser.CompanyId, (short)tempUser.BranchId, ct);
+                var template = templateMst.Items.FirstOrDefault();
+                if (template == null)
+                    throw new ArgumentException("No template found for this company/branch.");
+                string uploadedDocUrl = string.Empty;
+                //Local file paths for testing
+                //byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Appointment_Letter.docx");
+                //string folderPath = @"C:\Documents\SavedTemplates";
+                //string localfileName = $"Appointment_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
+                //string filePath = Path.Combine(folderPath, localfileName);
+
+                byte[] fileBytes = GetBlobBytesFromUrlAsync(template.TemplateUrl).Result;
+
+                WordEditResult wordEditResult = new WordEditResult();
+                GemBoxWordDocProcessor gemBoxWordDocProcessor = new GemBoxWordDocProcessor();
+                wordEditResult.UpdatedPdf = gemBoxWordDocProcessor.ReplaceTextInDocx(fileBytes, placeholders);
+
+
+
+                //// Create folder if not exists
+                //Directory.CreateDirectory(folderPath);
+                //await File.WriteAllBytesAsync(filePath, wordEditResult.UpdatedPdf);
+
+
+                var base64Pdf = Convert.ToBase64String(wordEditResult.UpdatedPdf);
+                var fileName = $"Appointment_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
+                string companyName = _currentUser?.CompanyName ?? tempUser.CompanyId.ToString();
+                string branchName = tempUser.Branch.BranchName.ToString();
+                string empCode = tempUser.EmployeeCode.ToString();
+                string folderName = "Appointments";
+                string url = $"{_resetOpt.BaseUrl}";
+
+                var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
+                var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
+                oldpreofferEmployeeDetail.OfferUrl = uploadedDocUrl;
+
+                await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
+
+                var auditIdNew = await _auditRepository.AddAsync(
+                   nameof(PreofferEmployeeDetail),
+                   oldpreofferEmployeeDetail.PreofferEmpDetailId.ToString(),
+                   oldObject,
+                   JsonSerializer.Serialize(ToAuditObject(oldpreofferEmployeeDetail)),
+                   "Updated employee " + tempUser.EmployeeCode + " offer letter in blob.",
+                   _currentUser.UserIdInt(),
+                   ct);
+                oldpreofferEmployeeDetail.ReasonId = auditIdNew;
+                await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
+
+                Dictionary<string, KeyValuePair<string, string>> attachments = new Dictionary<string, KeyValuePair<string, string>>();
+                attachments.Add(fileName, new KeyValuePair<string, string>("application/vnd.openxmlformats-officedocument.wordprocessingml.document", base64Pdf));
+                if (tempUser != null)
+                {
+                    var emailBody = EmailTemplates.BuildAppointmentLetterEmail(
+                       candidate.CandidateName, candidate.Mrf.PositionName, preofferEmployeeDetail.OfferDate.ToString("dd-MM-yyyy"), StatusConstants.Released, DateTime.UtcNow.ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url);
+                    await _emailSender.SendEmail(primaryToEmail: "muralitharan.s@kryptosinfosys.com", subject: "Your Official Appointment Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
+                }
+            }
             return true;
         }
     }

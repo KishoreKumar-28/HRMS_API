@@ -1,4 +1,6 @@
-﻿using HRMS_Application.Interfaces.UserManagement;
+﻿using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Services.LeaveManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Auth;
@@ -9,6 +11,7 @@ using HRMS_Domain.Models.DTOs.IdentificationDetail;
 using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
@@ -21,6 +24,7 @@ using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.UserManagement;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Org.BouncyCastle.Cms;
 using SendGrid.Helpers.Errors.Model;
@@ -51,7 +55,9 @@ namespace HRMS_Application.Services.UserManagement
         private readonly PasswordResetOptions _resetOpt;
         private readonly IEmailSender _emailSender;
         private readonly IMaritalData _maritalData;
-        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser, IPersonalData personalDataRepo, IDrivingData drivingDataRepo, IMedicalData medicalDataRepo, IPassportData passportDataRepo, IPreviousEmployment experienceRepo,IEmployeePrefix employeePrefix, IOptions<PasswordResetOptions> resetOpt,IEmailSender emailSender,IMaritalData maritalData)
+        private readonly IServiceProvider _serviceProvider; // Use service provider for lazy resolution
+        
+        public UserManagementService(IUserManagement userManagement, IAuditRepository auditRepository, CurrentUserAccessor currentUser, IPersonalData personalDataRepo, IDrivingData drivingDataRepo, IMedicalData medicalDataRepo, IPassportData passportDataRepo, IPreviousEmployment experienceRepo,IEmployeePrefix employeePrefix, IOptions<PasswordResetOptions> resetOpt,IEmailSender emailSender,IMaritalData maritalData,IServiceProvider serviceProvider)
         {
             _userManagement = userManagement;
             _auditRepository = auditRepository;
@@ -67,6 +73,7 @@ namespace HRMS_Application.Services.UserManagement
             _emailSender = emailSender;
 
             _maritalData = maritalData;
+            _serviceProvider = serviceProvider;
         }
 
         #region Helpers
@@ -465,7 +472,8 @@ namespace HRMS_Application.Services.UserManagement
                 Gender = !string.IsNullOrWhiteSpace(dto.Gender) ? dto.Gender : "N/A",
                 FirstLogin = true,
                 PersonalEmail = dto.PersonalEmail,
-                GradeId = dto.GradeId
+                GradeId = dto.GradeId,
+                TempUserId = dto.TempUserId
             };
 
             var userId = await _userManagement.AddAsync(user, ct);
@@ -511,6 +519,26 @@ namespace HRMS_Application.Services.UserManagement
                     emailConfig.FromName,
                     ct);
 
+            // Credit Leave Entitlement for the created User
+            AppLogger.Info($"Attempting to credit leave entitlement for newly created UserId={userId}");
+            try
+            {
+                // Lazy resolve ILeaveManagerService to avoid circular dependency
+                var leaveManagerService = _serviceProvider.GetService(typeof(ILeaveManagerService)) as ILeaveManagerService;
+                if (leaveManagerService != null)
+                {
+                    var leaveEntitlement = await leaveManagerService.CreditEmployeeLeave(new CreditLeaveRequest { EmpId = userId }, loogedUserId);
+                    AppLogger.Info($"Successfully credited leave entitlement for UserId={userId}");
+                }
+                else
+                {
+                    AppLogger.Info($"ILeaveManagerService not available. Skipping leave entitlement credit for UserId={userId}");
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Failed to credit leave entitlement for UserId={userId}: {ex.Message}", ex);
+            }
 
             return userId;
         }

@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.DTOs.UserOnboarding;
+﻿using DocumentFormat.OpenXml.Math;
+using HRMS_Domain.Models.DTOs.UserOnboarding;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,7 +29,12 @@ namespace HRMS_Domain.Utilities.UserOnboarding
             var conveyance = 19200m;                   // Fixed yearly
             var medicalAllowance = 15000m;             // Fixed yearly
             decimal gratuity = Math.Round(basic * 0.05m, 2);
-            var specialAllowance = salaryPool - (basic + hra + conveyance + medicalAllowance) - gratuity - 1800;
+            var reduction = (basic + hra + conveyance + medicalAllowance+ gratuity+1800);
+            decimal specialAllowance = 0;
+            if (reduction > salaryPool)
+                specialAllowance = 0;
+            else
+                specialAllowance = salaryPool - (basic + hra + conveyance + medicalAllowance + gratuity + 1800);
 
             return new SalaryBreakupResult
             {
@@ -85,10 +91,19 @@ namespace HRMS_Domain.Utilities.UserOnboarding
 
             // ESI Employer = 3.25% of monthly gross
             decimal employerESI = Math.Round(grossWithoutSpecial * 0.0325m, 2);
-            decimal specialAllowanceAnnual = (calculativeCTC - basicAnnual - hraAnnual - conveyanceMonthly * 12 - medicalMonthly * 12);
+           // decimal specialAllowanceAnnual = calculativeCTC - (basicAnnual + hraAnnual+(conveyanceMonthly * 12) +(medicalMonthly * 12));
+
+            var reduction = (basicAnnual + hraAnnual + conveyance + medicalAllowance + gratuity + 1800);
+            decimal specialAllowanceAnnual = 0;
+            if (reduction > calculativeCTC)
+                specialAllowanceAnnual = 0;
+            else
+                specialAllowanceAnnual = calculativeCTC - reduction;
+
+
             // Remaining goes to Special Allowance to ensure total annual matches calculative CTC
             decimal monthlySpecialAllowance =
-                Math.Round(((calculativeCTC - basicAnnual - hraAnnual - conveyanceMonthly * 12 - medicalMonthly * 12) / 12), 2);
+                Math.Round((specialAllowanceAnnual / 12), 2);
 
             decimal monthlyGross = grossWithoutSpecial + monthlySpecialAllowance + employerESI;
             decimal annualGross = Math.Round(monthlyGross * 12, 2);
@@ -96,7 +111,7 @@ namespace HRMS_Domain.Utilities.UserOnboarding
             return new ESISalaryBreakupResult
             {
                 AnnualCTC = annualCTC,
-                CTCForSalary = basicAnnual,
+                CTCForSalary = calculativeCTC,
                 PFEmployerAnnual = annualPF,
                 PerformanceLinkedPay = performancePay,
                 RetentionPay = retentionPay,

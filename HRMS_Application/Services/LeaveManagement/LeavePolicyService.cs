@@ -3,10 +3,11 @@ using HRMS_Application.Interfaces.Masters;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Data;
 using HRMS_Domain.Utilities.JWT;
-using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Infrastructure.Interfaces.LeaveManagement;
 
 namespace HRMS_Application.Services.LeaveManagement
 {
@@ -163,6 +164,14 @@ namespace HRMS_Application.Services.LeaveManagement
                 return false;
             }
 
+            // Ensure policy exists
+            var leavePolicy = await _repository.GetLeavePolicyByIdAsync(leavePolicyId);
+            if (leavePolicy == null || leavePolicy.LeavePolicyId == 0 || !leavePolicy.IsActive)
+            {
+                AppLogger.Warn($"DeleteLeavePolicyAsync: PolicyId {leavePolicyId} not found.");
+                throw new KeyNotFoundException("Leave policy not found and cannot be deleted.");
+            }
+
             var inUse = await _repository.IsLeavePolicyInUseAsync(leavePolicyId);
             if (inUse)
             {
@@ -248,6 +257,14 @@ namespace HRMS_Application.Services.LeaveManagement
             ArgumentNullException.ThrowIfNull(leavePolicyDto, nameof(leavePolicyDto));
 
             DataHelper.SanitizeLeavePolicyDto(leavePolicyDto);
+
+            // Ensure policy exists
+            var leavePolicy = await _repository.GetLeavePolicyByIdAsync(leavePolicyDto.LeavePolicyId);
+            if (leavePolicy == null || leavePolicy.LeavePolicyId == 0 || !leavePolicy.IsActive)
+            {
+                AppLogger.Warn($"UpdateLeavePolicyAsync: PolicyId {leavePolicyDto.LeavePolicyId} not found.");
+                throw new KeyNotFoundException("Leave policy not found and cannot be updated.");
+            }
 
             // Validation: Validate employee type and leave type exist in the system
             var empTypeExists = await _context.EmployeeTypes.FindAsync(leavePolicyDto.EmpTypeId) ?? throw new KeyNotFoundException("The specified employee type does not exist.");

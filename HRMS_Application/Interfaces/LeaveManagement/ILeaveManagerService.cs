@@ -81,29 +81,6 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         Task<PagedResult<LeaveTransactionDto>> GetLeaveHistory(LeaveHistoryQuery query);
 
         /// <summary>
-        /// Processes monthly leave credits for all eligible employees.
-        /// </summary>
-        /// <param name="year">The year to process credits for.</param>
-        /// <param name="month">The month to process credits for.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        Task ProcessMonthlyCreditsAsync(int year, short month, CancellationToken cancellationToken);
-
-        /// <summary>
-        /// Processes monthly leave carry forward for all eligible employees.
-        /// </summary>
-        /// <param name="year">The year to process for.</param>
-        /// <param name="month">The month to process for.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        Task ProcessMonthlyCarryForwardAsync(int year, short month, CancellationToken cancellationToken);
-
-        /// <summary>
-        /// Processes yearly leave carry forward for all eligible employees.
-        /// </summary>
-        /// <param name="year">The year to process carry forward for.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        Task ProcessYearlyCarryForwardAsync(int year, CancellationToken cancellationToken);
-
-        /// <summary>
         /// Calculates the total leave days and calendar days for a given employee and leave period.
         /// </summary>
         /// <param name="employeeId">The ID of the employee.</param>

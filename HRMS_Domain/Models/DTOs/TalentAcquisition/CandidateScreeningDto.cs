@@ -57,6 +57,7 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     public class CandidateScreeningDto
     {
         public int CandidateId { get; set; }
+        public int TempUserId { get; set; }
         public int Mrfid { get; set; }
         public short? DepartmentId { get; set; }
         public string DepartmentName { get; set; }
@@ -124,6 +125,8 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string Religion { get; set; } = string.Empty;
         public string Nationality { get; set; } = string.Empty;
         public bool? IsOfferReleased { get; set; }
+        public string ReportingManagerName { get; set; } = string.Empty;
+        public int? ReportingManagerId { get; set; }
         public ICollection<InterviewDto> Interviews { get; set; } = new List<InterviewDto>();
         public IList<CandidateExperienceDto> Experiences { get; set; } = new List<CandidateExperienceDto>();
      
