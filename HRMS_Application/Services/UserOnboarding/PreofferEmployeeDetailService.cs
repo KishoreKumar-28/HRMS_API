@@ -272,7 +272,7 @@ namespace HRMS_Application.Services.UserOnboarding
             {
                 var emailBody = EmailTemplates.BuildOfferLetterEmail(
                    candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"), dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url,dto.Doj.ToString("dd-MM-yyyy"));
-                await _emailSender.SendEmail(primaryToEmail: "muralitharan.s@kryptosinfosys.com", subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody);
+                await _emailSender.SendEmail(primaryToEmail: candidate.EmailId, subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody);
             }
             await _candidateService.UpdateCandidateIsOfferReleasedAsync(_currentUser.UserIdInt(),candidate.CandidateId, ct);
             return true;
