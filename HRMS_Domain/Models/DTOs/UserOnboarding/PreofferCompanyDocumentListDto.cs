@@ -9,9 +9,15 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
     public class PreOffComDocCreateDto
     {
         public Guid CompanyId { get; set; }
-        public bool IsRequired { get; set; }
-        public List<int> Ids { get; set; }
+        public List<DocumentTypeReqIdDto> Ids { get; set; }
     }
+
+    public class DocumentTypeReqIdDto
+    {
+        public int DocumentTypeId { get; set; }
+        public bool IsRequired { get; set; }
+    }
+
     public class PreofferCompanyDocumentCreateDto
     {
         public Guid CompanyId { get; set; }
@@ -31,9 +37,8 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
     public class PreofferUpdateInDto
     {
         public Guid CompanyId { get; set; }
-        public bool IsRequired { get; set; }
         public string ReasonToEdit { get; set; } = string.Empty;
-        public List<int> DocumentTypeIds { get; set; }
+        public List<DocumentTypeReqIdDto> DocumentTypeIds { get; set; }
     }
 
     public class PreofferCompanyDocumentListDto
