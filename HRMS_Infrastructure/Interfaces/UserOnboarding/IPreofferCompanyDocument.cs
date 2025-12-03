@@ -16,5 +16,6 @@ namespace HRMS_Infrastructure.Interfaces.UserOnboarding
     
         IQueryable<PreofferCompanyDocumentListDto> QueryPreofferCompanyDocumentsWithMaster(Guid companyId, int docTypeMasterId);
         Task<IEnumerable<PreofferCompanyDocument>> GetPreofferCompanyDocumentsByCompanyIdInActiveAsync(Guid companyId, CancellationToken ct);
+        Task<PreofferCompanyDocument?> GetPreofferCompanyDocumentByDocIdAsync(long docId, Guid companyId, CancellationToken ct);
     }
 }

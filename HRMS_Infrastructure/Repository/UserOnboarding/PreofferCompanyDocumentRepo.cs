@@ -55,6 +55,15 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 .Include(d => d.DocumentType)
                 .FirstOrDefaultAsync(x => x.PreofferCompanyDocId == id, ct);
         }
+
+        public async Task<PreofferCompanyDocument?> GetPreofferCompanyDocumentByDocIdAsync(long docId,Guid companyId, CancellationToken ct)
+        {
+            return await _context.PreofferCompanyDocuments
+                .AsNoTracking()
+                .Include(d => d.DocumentType)
+                .FirstOrDefaultAsync(x => x.CompanyId== companyId && x.DocumentType.DocumentTypeId == docId && x.IsActive==true, ct);
+        }
+
         #endregion
 
         #region Get All By Company

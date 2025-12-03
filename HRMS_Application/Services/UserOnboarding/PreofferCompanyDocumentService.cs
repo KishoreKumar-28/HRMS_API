@@ -122,18 +122,15 @@ namespace HRMS_Application.Services.UserOnboarding
         public async Task<bool> UpdatePreofferCompanyDocumentAsync(PreofferCompanyDocumentUpdateDto dto, CancellationToken ct)
         {
             // 1) Validate IDs
-            if (dto.PreofferCompanyDocId <= 0)
-                throw new ArgumentException("PreofferCompanyDocId is required.", nameof(dto.PreofferCompanyDocId));
+
             if (dto.CompanyId == Guid.Empty)
                 throw new ArgumentException("CompanyId is required.", nameof(dto.CompanyId));
             if (dto.DocumentTypeId <= 0)
                 throw new ArgumentException("DocumentTypeId is required.", nameof(dto.DocumentTypeId));
 
-           
-
             // 3) Load existing row
-            var entity = await _repo.GetPreofferCompanyDocumentByIdAsync(dto.PreofferCompanyDocId, ct)
-                ?? throw new KeyNotFoundException($"PreofferCompanyDocument ID {dto.PreofferCompanyDocId} not found.");
+            var entity = await _repo.GetPreofferCompanyDocumentByDocIdAsync(dto.DocumentTypeId, dto.CompanyId , ct)
+                ?? throw new KeyNotFoundException($"DocumentTypeId ID {dto.DocumentTypeId} not found.");
 
             // Guard against cross-company tampering (optional but recommended)
             if (entity.CompanyId != dto.CompanyId)
@@ -143,10 +140,10 @@ namespace HRMS_Application.Services.UserOnboarding
             var dt = await _documentTypeRepo.GetDocumentTypeByIdAsync(dto.DocumentTypeId, ct)
                 ?? throw new KeyNotFoundException($"DocumentType ID {dto.DocumentTypeId} not found.");
 
-            // 5) Duplicate check within same company (exclude current row)
-            var duplicateExists = await _repo.ExistsForCompanyExceptIdAsync(dto.CompanyId, dto.DocumentTypeId, dto.PreofferCompanyDocId, ct);
-            if (duplicateExists)
-                throw new InvalidOperationException("This document type is already assigned to the selected company.");
+            //// 5) Duplicate check within same company (exclude current row)
+            //var duplicateExists = await _repo.ExistsForCompanyExceptIdAsync(dto.CompanyId, dto.DocumentTypeId, dto.PreofferCompanyDocId, ct);
+            //if (duplicateExists)
+            //    throw new InvalidOperationException("This document type is already assigned to the selected company.");
 
             // 6) Snapshot for audit
             var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(entity));
