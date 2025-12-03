@@ -195,11 +195,85 @@ namespace HRMS_API.Controllers.LeaveManagement
         }
 
         /// <summary>
+        /// Triggers the yearly entitlement reset process for all eligible employees.
+        /// </summary>
+        /// <remarks>
+        /// Resets leave entitlements on January 1st or configured Financial Year Start date.
+        /// Recalculates entitlements with fresh allocation based on leave policies.
+        /// Processes carry-forwards from previous year as per policy configuration.
+        /// This operation is idempotent - multiple calls for the same year will not cause double resetting.
+        /// 
+        /// If companyId is not provided, uses the logged-in user's company.
+        /// 
+        /// Requires permission: <c>LeaveManagement.ManageLeaveEntitlement</c>
+        /// </remarks>
+        /// <param name="year">The year to reset entitlements for.</param>
+        /// <param name="companyId">Optional company ID. If not provided, uses logged-in user's company.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>HTTP 200 with the number of employees processed, or HTTP 400/403 on error.</returns>
+        /// <response code="200">Returns the number of employees processed successfully</response>
+        /// <response code="400">If the year parameter is invalid</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="403">If user does not have required permissions</response>
+        /// <response code="500">If there was an internal server error</response>
+        [HttpPost("yearly-entitlement-reset")]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> TriggerYearlyEntitlementReset(
+            [FromQuery] int year,
+            [FromQuery] Guid? companyId,
+            CancellationToken ct)
+        {
+            // Validate user permissions
+            var userId = _user.UserIdInt();
+            var hasPermission = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeaveEntitlement, ct);
+
+            if (!hasPermission)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = "You do not have permission to trigger yearly entitlement reset." });
+            }
+
+            // Use logged-in user's company if not provided
+            var targetCompanyId = companyId ?? _user.CompanyId();
+
+            // Validate input parameters
+            if (year < 2000 || year > 2100)
+            {
+                return BadRequest(new { message = "Invalid year. Year must be between 2000 and 2100." });
+            }
+
+            try
+            {
+                var employeesProcessed = await _leaveBackgroundJobService.TriggerYearlyEntitlementResetAsync(year, targetCompanyId, ct);
+
+                return Ok(new
+                {
+                    message = "Yearly entitlement reset processed successfully.",
+                    companyId = targetCompanyId,
+                    year,
+                    employeesProcessed,
+                    processedAt = DateTime.UtcNow
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, new
+                {
+                    message = "An error occurred while processing yearly entitlement reset.",
+                    error = ex.Message
+                });
+            }
+        }
+
+        /// <summary>
         /// Gets the status and configuration information for leave background jobs.
         /// </summary>
         /// <remarks>
         /// Returns information about the scheduled leave background jobs including
-        /// monthly accrual credits and yearly carry forward processes.
+        /// monthly accrual credits, yearly carry forward, and yearly entitlement reset processes.
         /// 
         /// Requires permission: <c>LeaveManagement.ManageLeaveEntitlement</c>
         /// </remarks>
@@ -227,11 +301,12 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             var now = DateTime.UtcNow;
             var nextMonthlyRun = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(1);
-            var nextYearlyRun = new DateTime(now.Year, 12, 31, 0, 0, 0, DateTimeKind.Utc);
+            var nextYearlyReset = new DateTime(now.Year + 1, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            var nextYearlyCarryForward = new DateTime(now.Year, 12, 31, 0, 0, 0, DateTimeKind.Utc);
 
             if (now.Month == 12 && now.Day == 31)
             {
-                nextYearlyRun = nextYearlyRun.AddYears(1);
+                nextYearlyCarryForward = nextYearlyCarryForward.AddYears(1);
             }
 
             return Ok(new
@@ -245,11 +320,20 @@ namespace HRMS_API.Controllers.LeaveManagement
                     lastProcessedMonth = now.Month == 1 ? 12 : now.Month - 1,
                     lastProcessedYear = now.Month == 1 ? now.Year - 1 : now.Year
                 },
+                yearlyEntitlementReset = new
+                {
+                    description = "Resets leave entitlements with fresh allocation and processes carry-forwards",
+                    schedule = "Runs on January 1st at midnight UTC (Financial Year Start)",
+                    nextScheduledRun = nextYearlyReset,
+                    lastProcessedYear = now.Month == 1 ? now.Year : now.Year - 1,
+                    isIdempotent = true,
+                    note = "Operation is idempotent - safe to run multiple times for the same year"
+                },
                 yearlyCarryForward = new
                 {
                     description = "Processes carry forward of unused leave balances to the new year",
                     schedule = "Runs on December 31st at midnight UTC",
-                    nextScheduledRun = nextYearlyRun,
+                    nextScheduledRun = nextYearlyCarryForward,
                     lastProcessedYear = now.Month == 1 ? now.Year - 1 : now.Year
                 }
             });

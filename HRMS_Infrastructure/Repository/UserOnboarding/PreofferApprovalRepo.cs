@@ -257,7 +257,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
             return await _dbContext.PreofferCompanyDocuments
                 .AsNoTracking()
                 .Include(p => p.DocumentType).ThenInclude(d=>d.DocumentTypeMaster)
-                .Where(p => p.CompanyId == companyId && p.DocumentType.DocumentTypeMaster.Type.ToLower() == type.ToLower() && p.IsActive==true)
+                .Where(p => p.CompanyId == companyId && p.DocumentType.DocumentTypeMaster.Type.ToLower() == type.ToLower() && p.IsActive==true && p.IsRequired==true)
                 .CountAsync(ct);
         }
         public async Task<int> GetPreofferEmployeeDocumentCount(Guid companyId, string type,int userId, CancellationToken ct = default)
@@ -266,7 +266,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 .AsNoTracking()
                 .Include(x=>x.PreofferCompanyDoc)
                 .ThenInclude(p => p.DocumentType).ThenInclude(d => d.DocumentTypeMaster)
-                .Where(x=>x.UserId ==userId && x.PreofferCompanyDoc.CompanyId == companyId && x.PreofferCompanyDoc.DocumentType.DocumentTypeMaster.Type.ToLower() == type.ToLower() && x.IsActive == true)
+                .Where(x=>x.UserId ==userId && x.PreofferCompanyDoc.CompanyId == companyId && x.PreofferCompanyDoc.DocumentType.DocumentTypeMaster.Type.ToLower() == type.ToLower() && x.IsActive == true && x.PreofferCompanyDoc.IsRequired==true)
                 .CountAsync(ct);
         }
 
@@ -286,7 +286,8 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 .Where(x => x.UserId == userId
                             && x.IsActive
                             && x.PreofferCompanyDoc.CompanyId == companyId
-                            && x.PreofferCompanyDoc.DocumentType.DocumentTypeMaster.Type.ToLower() == type.ToLower())
+                            && x.PreofferCompanyDoc.DocumentType.DocumentTypeMaster.Type.ToLower() == type.ToLower() 
+                            && x.PreofferCompanyDoc.IsRequired == true)
                 .ToListAsync(ct);
 
             if (!employeeDocs.Any())
@@ -297,6 +298,36 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 d.DocStatus != null &&
                 d.DocStatus.StatusAction.ToLower() == StatusConstants.Provided.ToLower());
         }
+
+        public async Task<bool> CheckAnyEmployeeDocumentStatusProvided(
+            int userId,
+            Guid companyId,
+            string type,
+            CancellationToken ct = default)
+        {
+            // Fetch employee documents relevant to the type, company & user
+            var employeeDocs = await _dbContext.PreofferEmployeeDocuments
+                .AsNoTracking()
+                .Include(x => x.DocStatus) // Status table (StatusAction)
+                .Include(x => x.PreofferCompanyDoc)
+                    .ThenInclude(p => p.DocumentType)
+                        .ThenInclude(d => d.DocumentTypeMaster)
+                .Where(x => x.UserId == userId
+                            && x.IsActive
+                            && x.PreofferCompanyDoc.CompanyId == companyId
+                            && x.PreofferCompanyDoc.DocumentType.DocumentTypeMaster.Type.ToLower() == type.ToLower()
+                            && x.PreofferCompanyDoc.IsRequired == true)
+                .ToListAsync(ct);
+
+            if (!employeeDocs.Any())
+                return false;  // No docs = not provided
+
+            // Check any one are "Provided"
+            return employeeDocs.Any(d =>
+                d.DocStatus != null &&
+                d.DocStatus.StatusAction.ToLower() == StatusConstants.Provided.ToLower());
+        }
+
         public async Task<bool> CheckAllEmployeeDocumentStatusApproved(
            int userId,
            Guid companyId,
@@ -313,7 +344,8 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 .Where(x => x.UserId == userId
                             && x.IsActive
                             && x.PreofferCompanyDoc.CompanyId == companyId
-                            && x.PreofferCompanyDoc.DocumentType.DocumentTypeMaster.Type.ToLower() == type.ToLower())
+                            && x.PreofferCompanyDoc.DocumentType.DocumentTypeMaster.Type.ToLower() == type.ToLower()
+                            && x.PreofferCompanyDoc.IsRequired == true)
                 .ToListAsync(ct);
 
             if (!employeeDocs.Any())
@@ -341,7 +373,8 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 .Where(x => x.PreofferEmpDoc.UserId == userId
                             && x.IsActive
                             && x.PreofferEmpDoc.PreofferCompanyDoc.CompanyId == companyId
-                            && x.PreofferEmpDoc.PreofferCompanyDoc.DocumentType.DocumentTypeMaster.Type.ToLower() == type.ToLower())
+                            && x.PreofferEmpDoc.PreofferCompanyDoc.DocumentType.DocumentTypeMaster.Type.ToLower() == type.ToLower()
+                             && x.PreofferEmpDoc.PreofferCompanyDoc.IsRequired == true)
                 .ToListAsync(ct);
 
             if (!approvalDocs.Any())
@@ -353,7 +386,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 d.Status.StatusAction.ToLower() == StatusConstants.Approved.ToLower());
         }
 
-        public async Task<bool> CheckAllEmployeeDocumentPreapprovalStatusRejected(
+        public async Task<bool> CheckAnyEmployeeDocumentPreapprovalStatusRejected(
         int userId,
         Guid companyId,
         string type,
@@ -369,7 +402,8 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 .Where(x => x.PreofferEmpDoc.UserId == userId
                             && x.IsActive
                             && x.PreofferEmpDoc.PreofferCompanyDoc.CompanyId == companyId
-                            && x.PreofferEmpDoc.PreofferCompanyDoc.DocumentType.DocumentTypeMaster.Type.ToLower() == type.ToLower())
+                            && x.PreofferEmpDoc.PreofferCompanyDoc.DocumentType.DocumentTypeMaster.Type.ToLower() == type.ToLower()
+                            && x.PreofferEmpDoc.PreofferCompanyDoc.IsRequired == true)
                 .ToListAsync(ct);
 
             if (!approvalDocs.Any())

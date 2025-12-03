@@ -23,6 +23,8 @@ public partial class PreofferCompanyDocument
 
     public long? ReasonId { get; set; }
 
+    public bool? IsRequired { get; set; }
+
     public virtual Company Company { get; set; } = null!;
 
     public virtual User? CreatedByNavigation { get; set; }
