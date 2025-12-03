@@ -145,6 +145,8 @@ namespace HRMS_Application.Services.WFHManagement
         public async Task<WfhPolicyDto> GetWfhPolicyByIdAsync(long wfhPolicyId)
         {
             var wfhPolicy = await _repository.GetWfhPolicyByIdAsync(wfhPolicyId);
+            if (wfhPolicy.WfhPolicyId <= 0)
+                throw new KeyNotFoundException("WFH Policy not found.");
             return wfhPolicy;
         }
 
