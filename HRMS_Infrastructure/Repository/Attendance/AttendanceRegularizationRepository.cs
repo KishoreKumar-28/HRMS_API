@@ -245,6 +245,11 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return _db.DailyAttendances
                 .FirstOrDefaultAsync(d => d.UserId == userId && d.AttendanceDate == date, ct);
         }
+        public Task<DailyAttendance?> GetDailyAsync(long attendanceId, CancellationToken ct)
+        {
+            return _db.DailyAttendances
+                .FirstOrDefaultAsync(d => d.AttendanceId == attendanceId, ct);
+        }
         public async Task<bool> ExistsAsync(int userId, DateOnly attendanceDate, CancellationToken ct)
         {
             return await _db.AttendanceRegularizations
@@ -266,7 +271,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             if (result == null)
             {
-                throw new InvalidOperationException($"AttendanceRegularization with ID {regularizationId} not found.");
+                throw new KeyNotFoundException($"AttendanceRegularization with ID {regularizationId} not found.");
             }
             return result;
         }
