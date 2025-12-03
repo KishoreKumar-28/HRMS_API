@@ -14,6 +14,7 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public long PreofferApprovalId { get; set; }
         public long PreofferEmpDocId { get; set; }
         public long PreofferCompanyDocId { get; set; }
+        public bool IsRequired { get; set; }
         public int UserId { get; set; }
         public string UserName { get; set; } = string.Empty;
         public string EmployeeCode { get; set; } = string.Empty;

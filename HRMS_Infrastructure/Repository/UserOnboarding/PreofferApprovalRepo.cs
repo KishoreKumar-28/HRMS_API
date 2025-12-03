@@ -50,6 +50,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
 
             // Include related entities AFTER filtering
             query = query
+                .Include(p => p.Status)
                 .Include(p => p.PreofferEmpDoc)
                     .ThenInclude(d => d.User)
                 .Include(p => p.PreofferEmpDoc)
@@ -366,7 +367,8 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
             // Fetch employee preapproval documents relevant to the type, company & user
             var approvalDocs = await _dbContext.PreofferApprovals
                 .AsNoTracking()
-                .Include(x=>x.PreofferEmpDoc).ThenInclude(p => p.DocStatus) 
+                .Include(x=>x.Status) // Status table (StatusAction)
+                .Include(x=>x.PreofferEmpDoc).ThenInclude(p => p.DocStatus)
                 .Include(x => x.PreofferEmpDoc).ThenInclude(q => q.PreofferCompanyDoc)
                     .ThenInclude(r => r.DocumentType)
                         .ThenInclude(d => d.DocumentTypeMaster)
@@ -395,6 +397,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
             // Fetch employee preapproval documents relevant to the type, company & user
             var approvalDocs = await _dbContext.PreofferApprovals
                 .AsNoTracking()
+                .Include(x => x.Status) // Status table (StatusAction)
                 .Include(x => x.PreofferEmpDoc).ThenInclude(p => p.DocStatus)
                 .Include(x => x.PreofferEmpDoc).ThenInclude(q => q.PreofferCompanyDoc)
                     .ThenInclude(r => r.DocumentType)
