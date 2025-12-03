@@ -28,27 +28,35 @@ namespace HRMS_Infrastructure.Repository.Notifications
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
 
+            // SAFETY CHECKS — validate foreign keys BEFORE hitting SaveChanges
+
+            bool userExists = await _db.Users.AnyAsync(u => u.UserId == entity.UserId, ct);
+            if (!userExists)
+                throw new InvalidOperationException("Invalid UserId provided.");
+
+            bool companyExists = await _db.Companies.AnyAsync(c => c.CompanyId == entity.CompanyId, ct);
+            bool branchExists = await _db.Branches.AnyAsync(b => b.BranchId == entity.BranchId, ct);
+
+            if (!companyExists || !branchExists)
+                throw new InvalidOperationException("Invalid CompanyId or BranchId provided.");
+
+            // CHECK: Is this FCM token already registered previously?
+
             var existingTokenGlobal = await _db.UserDevices
-     .FirstOrDefaultAsync(x => x.FcmToken == entity.FcmToken, ct);
+                .FirstOrDefaultAsync(x => x.FcmToken == entity.FcmToken, ct);
+
+            // CASE 1: TOKEN EXISTS IN SYSTEM BUT BELONGS TO ANOTHER USER
+            // Reassign token to new user & purge duplicates safely
 
             if (existingTokenGlobal != null && existingTokenGlobal.UserId != entity.UserId)
             {
-                var duplicates = await _db.UserDevices
-                    .Where(x => x.FcmToken == entity.FcmToken &&
-                                x.UserDeviceId != existingTokenGlobal.UserDeviceId)
-                    .ToListAsync(ct);
-
-                if (duplicates.Count > 0)
-                {
-                    _db.UserDevices.RemoveRange(duplicates);
-                    await _db.SaveChangesAsync(ct);
-                }
-
+                // STEP 1: reassign to new user
                 var old = new
                 {
                     existingTokenGlobal.UserId,
                     existingTokenGlobal.CompanyId,
                     existingTokenGlobal.BranchId,
+                    existingTokenGlobal.DeviceTypeId,
                     existingTokenGlobal.UpdatedAt
                 };
 
@@ -61,6 +69,19 @@ namespace HRMS_Infrastructure.Repository.Notifications
 
                 await _db.SaveChangesAsync(ct);
 
+                // STEP 2: remove duplicates SAFELY AFTER successful update
+                var duplicates = await _db.UserDevices
+                    .Where(x => x.FcmToken == entity.FcmToken &&
+                                x.UserDeviceId != existingTokenGlobal.UserDeviceId)
+                    .ToListAsync(ct);
+
+                if (duplicates.Count > 0)
+                {
+                    _db.UserDevices.RemoveRange(duplicates);
+                    await _db.SaveChangesAsync(ct);
+                }
+
+                // STEP 3: Audit log
                 await _auditRepo.AddAsync(
                     "UserDevice",
                     existingTokenGlobal.UserDeviceId.ToString(),
@@ -71,7 +92,8 @@ namespace HRMS_Infrastructure.Repository.Notifications
                         existingTokenGlobal.CompanyId,
                         existingTokenGlobal.BranchId,
                         existingTokenGlobal.DeviceTypeId,
-                        existingTokenGlobal.IsActive
+                        existingTokenGlobal.IsActive,
+                        existingTokenGlobal.UpdatedAt
                     },
                     "FCM token reassigned to new user",
                     _me.UserIdInt(),
@@ -80,6 +102,8 @@ namespace HRMS_Infrastructure.Repository.Notifications
                 await tx.CommitAsync(ct);
                 return;
             }
+
+            // CASE 2: TOKEN DOES NOT EXIST FOR THIS USER → CREATE NEW DEVICE
 
             var existingDevices = await _db.UserDevices
                 .Where(x =>
@@ -92,13 +116,17 @@ namespace HRMS_Infrastructure.Repository.Notifications
 
             var existingToken = existingDevices.FirstOrDefault(x => x.FcmToken == entity.FcmToken);
 
+            // NEW TOKEN REGISTRATION
+            
             if (existingToken is null)
             {
                 entity.IsActive = true;
                 entity.UpdatedAt = DateTime.UtcNow;
+
                 _db.UserDevices.Add(entity);
                 await _db.SaveChangesAsync(ct);
 
+                // Audit
                 await _auditRepo.AddAsync(
                     "UserDevice",
                     entity.UserDeviceId.ToString(),
@@ -108,6 +136,7 @@ namespace HRMS_Infrastructure.Repository.Notifications
                     _me.UserIdInt(),
                     ct);
 
+                // Keep latest 2 entries — delete older ones
                 var extraDevices = existingDevices
                     .OrderByDescending(x => x.UpdatedAt)
                     .Skip(2)
@@ -118,24 +147,33 @@ namespace HRMS_Infrastructure.Repository.Notifications
                     _db.UserDevices.RemoveRange(extraDevices);
                     await _db.SaveChangesAsync(ct);
                 }
+
+                await tx.CommitAsync(ct);
+                return;
             }
-            else
+
+            // CASE 3: TOKEN ALREADY EXISTS FOR SAME USER → JUST REFRESH
+
+            var oldToken = new
             {
-                var old = new { existingToken.FcmToken, existingToken.UpdatedAt, existingToken.IsActive };
-                existingToken.IsActive = true;
-                existingToken.UpdatedAt = DateTime.UtcNow;
+                existingToken.FcmToken,
+                existingToken.UpdatedAt,
+                existingToken.IsActive
+            };
 
-                await _db.SaveChangesAsync(ct);
+            existingToken.IsActive = true;
+            existingToken.UpdatedAt = DateTime.UtcNow;
 
-                await _auditRepo.AddAsync(
-                    "UserDevice",
-                    existingToken.UserDeviceId.ToString(),
-                    old,
-                    existingToken,
-                    "Existing FCM token refreshed",
-                    _me.UserIdInt(),
-                    ct);
-            }
+            await _db.SaveChangesAsync(ct);
+
+            await _auditRepo.AddAsync(
+                "UserDevice",
+                existingToken.UserDeviceId.ToString(),
+                oldToken,
+                existingToken,
+                "Existing FCM token refreshed",
+                _me.UserIdInt(),
+                ct);
 
             await tx.CommitAsync(ct);
         }
