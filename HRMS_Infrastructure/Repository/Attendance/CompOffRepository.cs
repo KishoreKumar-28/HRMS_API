@@ -133,7 +133,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
                    c.ApprovedBy,
                    c.ApprovedAt,
                    c.ExpiryDate,
-                   c.IsActive))
+                   c.IsActive,
+                   c.IsRead))
                .ToListAsync(ct);
 
             return new PagedResult<CompOffDetailsDto>(filter.Page, filter.PageSize, totalCount, data);
@@ -416,7 +417,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
                    c.ApprovedBy,
                    c.ApprovedAt,
                    c.ExpiryDate,
-                   c.IsActive)).FirstOrDefaultAsync(ct);
+                   c.IsActive,
+                   c.IsRead)).FirstOrDefaultAsync(ct);
 
             return data ?? throw new KeyNotFoundException("No CompOff record found for this Id");
         }

@@ -40,7 +40,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         DateTime? ApprovedAt,
         DateOnly? ExpiryDate,
         bool IsActive,
-        bool IsRead
+        bool? IsRead
     );
     public sealed class CompOffFilterDto
     {

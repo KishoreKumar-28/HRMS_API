@@ -170,7 +170,8 @@ namespace HRMS_Application.Services.Attendance
                 entity.Remarks,
                 entity.ReviewerComments,
                 entity.CreatedAt,
-                entity.ReviewedAt
+                entity.ReviewedAt,
+                entity.IsRead
             );
         }
 
@@ -852,7 +853,8 @@ namespace HRMS_Application.Services.Attendance
                     r.Remarks,
                     r.ReviewerComments,
                     r.CreatedAt,
-                    r.ReviewedAt
+                    r.ReviewedAt,
+                    r.IsRead
                 )).ToListAsync(ct);
 
             return new PagedResult<RegularizationListItemDto>(req.Page, req.PageSize, total, items);
