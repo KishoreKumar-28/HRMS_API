@@ -39,7 +39,8 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         int? ApprovedBy,
         DateTime? ApprovedAt,
         DateOnly? ExpiryDate,
-        bool IsActive
+        bool IsActive,
+        bool IsRead
     );
     public sealed class CompOffFilterDto
     {

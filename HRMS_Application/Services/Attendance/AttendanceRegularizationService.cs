@@ -114,8 +114,34 @@ namespace HRMS_Application.Services.Attendance
             if (req.RegularizationId.HasValue)
                 qry = qry.Where(r => r.RegularizationId == req.RegularizationId.Value);
 
-            // Shared filters (status, month, search, sort, paging)
-            return await ApplyFiltersAsync(qry, req, ct);
+            // Apply filters and fetch paginated items
+            var paged = await ApplyFiltersAsync(qry, req, ct);
+
+            // AUTO-MARK AS READ FOR MANAGER VIEW
+
+            if (canViewAll || canViewTeam)
+            {
+                var regularizationIds = paged.Items
+                    .Where(x => x.IsRead == false)   // only unread
+                    .Select(x => x.RegularizationId)
+                    .ToList();
+
+                if (regularizationIds.Any())
+                {
+                    var unreadEntities = await _repo.GetManyAsync(regularizationIds, ct);
+
+                    foreach (var e in unreadEntities)
+                    {
+                        e.IsRead = true;
+                        e.EditedAt = DateTime.UtcNow;
+                        e.EditedBy = uid;
+                    }
+
+                    await _repo.UpdateManyAsync(unreadEntities, ct);
+                }
+            }
+
+            return paged;
         }
         public async Task<RegularizationListItemDto?> GetByIdAsync(
     long regularizationId, int requesterId,

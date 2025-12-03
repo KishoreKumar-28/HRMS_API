@@ -230,7 +230,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
                    c.ApprovedBy,
                    c.ApprovedAt,
                    c.ExpiryDate,
-                   c.IsActive))
+                   c.IsActive,
+                   c.IsRead))
                .ToListAsync(ct);
 
             return new PagedResult<CompOffDetailsDto>(filter.Page, filter.PageSize, totalCount, data);
@@ -419,5 +420,25 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             return data ?? throw new KeyNotFoundException("No CompOff record found for this Id");
         }
+        public async Task MarkAsReadAsync(IEnumerable<long> compOffIds, int reviewerId, CancellationToken ct)
+        {
+            if (compOffIds == null || !compOffIds.Any())
+                return;
+
+            var items = await _db.CompOffMasters
+                .Where(c => compOffIds.Contains(c.CompOffId) && c.IsActive)
+                .ToListAsync(ct);
+
+            foreach (var item in items)
+            {
+                item.IsRead = true;
+                item.EditedBy = reviewerId;
+                item.EditedAt = DateTime.UtcNow;
+            }
+
+            _db.CompOffMasters.UpdateRange(items);
+            await _db.SaveChangesAsync(ct);
+        }
+
     }
 }

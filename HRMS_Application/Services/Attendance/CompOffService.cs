@@ -189,7 +189,21 @@ namespace HRMS_Application.Services.Attendance
 
             AppLogger.Info($"[CompOffService] GetPendingApprovals | Reviewer={reviewerId} | Id={id}");
 
-            return await _repo.GetPendingForReviewerPagedAsync(reviewerId, filter, id, ct);
+            var paged = await _repo.GetPendingForReviewerPagedAsync(reviewerId, filter, id, ct);
+
+            // AUTO MARK AS READ FOR MANAGER VIEW
+            var unreadIds = paged.Items
+                .Where(x => x.IsRead == false)
+                .Select(x => x.CompOffId)
+                .ToList();
+
+            if (unreadIds.Any())
+            {
+                await _repo.MarkAsReadAsync(unreadIds, reviewerId, ct);
+                AppLogger.Info($"[CompOffService] Marked {unreadIds.Count} CompOff records as read.");
+            }
+
+            return paged;
         }
 
         /// <inheritdoc />
