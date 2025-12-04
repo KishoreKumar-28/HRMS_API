@@ -17,5 +17,7 @@ namespace HRMS_Application.Interfaces.UserOnboarding
         Task<bool> UpdateAcceptOffer(int tempUserId, CancellationToken ct);
         Task<bool> UpdatePreofferEmployeeDetailAsync(PreofferEmployeeDetailUpdateDto dto, CancellationToken ct);
         Task<bool> UpdateRejectOffer(int tempUserId, CancellationToken ct);
+        Task<IReadOnlyList<JoiningInfoDto>> GetJoiningTodayAndFutureAsync(int loggedUserId, CancellationToken ct);
+
     }
 }

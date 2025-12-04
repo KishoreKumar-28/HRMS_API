@@ -102,7 +102,7 @@ namespace HRMS_Application.Services.Attendance
             // window
             var shift = await _repo.GetAssignedShiftAsync(userId, d, ct);
             bool crossMidnight = shift?.CrossMidnight ?? false;
-            var (windowStart, windowEnd) = GetShiftWindow(d, crossMidnight);
+            var (windowStart, windowEnd) = GetShiftWindowUtc(d, crossMidnight);
 
             AppLogger.Info($"[TimelineWindow] User={userId} | Start={windowStart} | End={windowEnd}");
 
@@ -721,6 +721,43 @@ namespace HRMS_Application.Services.Attendance
             // normal day windows (local)
             return (d.ToDateTime(TimeOnly.MinValue), d.ToDateTime(new TimeOnly(23, 59, 59)));
         }
+        private (DateTime startUtc, DateTime endUtc) GetShiftWindowUtc(DateOnly d, bool crossMidnight)
+        {
+            // Use local "now" to pick noon boundary logic for cross-midnight shifts.
+            DateTime nowLocal = DateTime.Now;
+
+            DateTime startLocal;
+            DateTime endLocal;
+
+            if (crossMidnight)
+            {
+                if (nowLocal.TimeOfDay < new TimeSpan(12, 0, 0))
+                {
+                    // yesterday 12:00 (local) -> today 12:00 (local)
+                    startLocal = d.AddDays(-1).ToDateTime(new TimeOnly(12, 0));
+                    endLocal = d.ToDateTime(new TimeOnly(12, 0));
+                }
+                else
+                {
+                    // today 12:00 -> tomorrow 12:00
+                    startLocal = d.ToDateTime(new TimeOnly(12, 0));
+                    endLocal = d.AddDays(1).ToDateTime(new TimeOnly(12, 0));
+                }
+            }
+            else
+            {
+                // normal day windows (local)
+                startLocal = d.ToDateTime(TimeOnly.MinValue);
+                endLocal = d.ToDateTime(new TimeOnly(23, 59, 59));
+            }
+
+            // Make explicit that these are local DateTimes then convert to UTC
+            var startLocalWithKind = DateTime.SpecifyKind(startLocal, DateTimeKind.Local);
+            var endLocalWithKind = DateTime.SpecifyKind(endLocal, DateTimeKind.Local);
+
+            return (startLocalWithKind.ToUniversalTime(), endLocalWithKind.ToUniversalTime());
+        }
+
         // -------------------- RecalculateAttendanceForShiftAssignmentAsync --------------------
         public async Task<bool> RecalculateAttendanceForShiftAssignmentAsync(
             int userId,

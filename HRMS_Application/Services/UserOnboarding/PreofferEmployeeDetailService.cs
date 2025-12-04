@@ -604,7 +604,7 @@ namespace HRMS_Application.Services.UserOnboarding
 
                 var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
                 var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
-                oldpreofferEmployeeDetail.OfferUrl = uploadedDocUrl;
+                oldpreofferEmployeeDetail.PreOfferUrl = uploadedDocUrl;
 
                 await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
 
@@ -702,7 +702,7 @@ namespace HRMS_Application.Services.UserOnboarding
 
                 var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
                 var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
-                oldpreofferEmployeeDetail.OfferUrl = uploadedDocUrl;
+                oldpreofferEmployeeDetail.PreOfferUrl = uploadedDocUrl;
 
                 await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
 
@@ -728,5 +728,32 @@ namespace HRMS_Application.Services.UserOnboarding
             }
             return true;
         }
+        public async Task<IReadOnlyList<JoiningInfoDto>> GetJoiningTodayAndFutureAsync(
+            int loggedUserId,
+            CancellationToken ct)
+        {
+            DateTime today = DateTime.UtcNow.Date;
+
+            var acceptedStatus = await _statusRepository.GetStatusByAction(StatusConstants.Accepted, ct);
+            var acceptedStatusId = acceptedStatus.StatusId;
+
+            var list = await _preofferEmployeeDetail.GetJoiningTodayAndFutureAsync(
+                loggedUserId,
+                today,
+                acceptedStatusId,
+                ct);
+
+            return list.Select(x => new JoiningInfoDto
+            {
+                CandidateName = x.CandidateName,
+                Gender = x.Gender,
+                PositionName = x.PositionName,
+                MRFNumber = x.MRFNumber,
+                Doj = x.Doj,
+                OfferReleaseDate = x.OfferDate
+            }).ToList();
+        }
+
+
     }
 }
