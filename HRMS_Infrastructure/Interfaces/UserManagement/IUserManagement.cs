@@ -82,6 +82,7 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task<IEnumerable<TempUser>> GetTempUserListAsync(Guid? companyId = null, int? branchId = null, int? userId = null, string? userName = null, int? departmentId = null, int? teamId = null, int? reportingToId = null, bool? isActive = null, CancellationToken ct = default);
         Task<TempUser?> GetTempUserByIdAsync(int userId, CancellationToken ct);
         Task<TempUser?> GetTempUserByCandidateIdAsync(int candidateId, CancellationToken ct);
+        Task<User?> GetByTempIdAsync(int tempUserId, CancellationToken ct);
     }
     
 }

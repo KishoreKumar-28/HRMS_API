@@ -88,6 +88,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 throw new NotFoundException($"No branch addresses found for branch '{user.Branch.BranchName}'.");
             return user;
         }
+
         public async Task<bool> ExistsAsync(string email, string userName, string? employeeCode, CancellationToken ct)
         {
             return await _hRMSDbContext.Users.AnyAsync(u =>
@@ -635,6 +636,33 @@ CancellationToken ct = default)
                  .FirstOrDefaultAsync(u => u.CandidateId == candidateId && u.IsActive == true, ct);
             if (user == null)
                 throw new NotFoundException($"User with candidate ID {candidateId} not found.");
+
+            return user;
+        }
+
+        public async Task<User?> GetByTempIdAsync(int tempUserId, CancellationToken ct)
+        {
+            var user = await _hRMSDbContext.Users
+                 .Include(u => u.Department)
+                 .Include(u => u.Designation)
+                 .Include(u => u.Role)
+                 .Include(u => u.ReportingToNavigation)
+                 .Include(u => u.Company)
+                 .Include(u => u.Team)
+                 .Include(u => u.Branch!).ThenInclude(u => u.BranchAddresses)
+                 .Include(u => u.EmpType)
+                 .Include(u => u.Grade)
+                 //.AsNoTracking()
+                 .FirstOrDefaultAsync(u => u.TempUserId == tempUserId, ct);
+
+            if (user == null)
+                return null;
+
+            if (user.Branch == null)
+                throw new NotFoundException($"Branch not found for user {user.UserName}.");
+
+            if (user.Branch.BranchAddresses == null || !user.Branch.BranchAddresses.Any())
+                throw new NotFoundException($"No branch addresses found for branch '{user.Branch.BranchName}'.");
 
             return user;
         }
