@@ -273,7 +273,12 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// 400 – Invalid company information.<br/>
         /// </returns>
         [HttpGet("joining-today-and-future")]
-        public async Task<IActionResult> GetJoiningTodayAndFutureAsync(CancellationToken ct)
+        public async Task<IActionResult> GetJoiningTodayAndFutureAsync(
+            string? searchText = null,
+            int? pageNo = 1,
+            int? pageSize = 10,
+            string? sortOrder = "asc",
+            CancellationToken ct = default)
         {
             var loggedUserId = _user.UserIdInt();
             var companyId = _user.CompanyId();
@@ -284,11 +289,10 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             if (companyId == Guid.Empty)
                 return BadRequest("Invalid company information.");
 
-            var result = await _preofferEmployeeDetailService
-                .GetJoiningTodayAndFutureAsync(loggedUserId, ct);
+            var result = await _preofferEmployeeDetailService.GetJoiningTodayAndFutureAsync(
+                loggedUserId, searchText, pageNo, pageSize, sortOrder, ct);
 
             return Ok(result);
         }
-
     }
 }
