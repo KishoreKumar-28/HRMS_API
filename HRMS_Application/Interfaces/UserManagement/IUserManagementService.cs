@@ -46,5 +46,13 @@ namespace HRMS_Application.Interfaces.UserManagement
     CancellationToken ct);
         Task<TempUser?> GetTempUserByIdAsync(int userId, CancellationToken ct);
         Task<TempUser?> GetTempUserByCandidateIdAsync(int candidateId, CancellationToken ct);
+        
+        /// <summary>
+        /// Gets a user by their temporary user ID.
+        /// </summary>
+        /// <param name="tempUserId">The temporary user ID.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>The user entity if found, otherwise null.</returns>
+        Task<User?> GetUserByTempIdAsync(int tempUserId, CancellationToken ct);
     }
 }
