@@ -27,7 +27,11 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
                 .Include(c => c.Interviews)
                     .ThenInclude(i => i.Status)             
                 .Include(c => c.Interviews)
-                    .ThenInclude(i => i.InterviewMode)     
+                    .ThenInclude(i => i.InterviewMode)
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.PrimaryInterviewerNavigation)
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.SecondaryInterviewerNavigation)
                 .AsQueryable()
             .Include(c => c.CandidateExperiences)
     .AsQueryable();
@@ -164,6 +168,8 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
             var query = _dbContext.Interviews
                 .Include(i => i.Status)
                 .Include(i => i.InterviewMode)
+                .Include(i => i.PrimaryInterviewerNavigation)
+                .Include(i => i.SecondaryInterviewerNavigation)
                 .Include(i => i.CandidateScreening)
             .ThenInclude(cs => cs.CandidateExperiences)
 

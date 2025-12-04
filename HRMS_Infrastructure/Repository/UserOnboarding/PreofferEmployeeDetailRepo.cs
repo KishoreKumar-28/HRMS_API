@@ -2,6 +2,7 @@
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using Microsoft.EntityFrameworkCore;
@@ -78,12 +79,17 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
 
             return user;
         }
-        public async Task<IReadOnlyList<JoiningQueryResult>> GetJoiningTodayAndFutureAsync(
+        public async Task<PagedResult<JoiningQueryResult>> GetJoiningTodayAndFuturePagedAsync(
             int loggedUserId,
             DateTime today,
             int acceptedStatusId,
+            string? searchText,
+            int pageNo,
+            int pageSize,
+            string sortOrder,
             CancellationToken ct)
         {
+            // Base query
             var query =
                 from mrf in _hRMSDbContext.Mrfmasters
                     .Where(x => x.CreatedBy == loggedUserId && x.IsActive)
@@ -110,7 +116,41 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                     OfferDate = pre.OfferDate
                 };
 
-            return await query.ToListAsync(ct);
+            // Search (SQL-translatable)
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                string st = searchText.Trim().ToLower();
+
+                query = query.Where(x =>
+                    x.CandidateName.ToLower().Contains(st) ||
+                    x.PositionName.ToLower().Contains(st) ||
+                    x.MRFNumber.ToLower().Contains(st)
+                );
+            }
+
+            // Sorting
+            bool desc = string.Equals(sortOrder, "desc", StringComparison.OrdinalIgnoreCase);
+
+            query = desc
+                ? query.OrderByDescending(x => x.Doj)
+                : query.OrderBy(x => x.Doj);
+
+            // Total
+            int totalCount = await query.CountAsync(ct);
+
+            // Pagination (SQL side)
+            var items = await query
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return new PagedResult<JoiningQueryResult>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
         }
 
     }
