@@ -3,18 +3,22 @@ using DocumentFormat.OpenXml.Math;
 using DocumentFormat.OpenXml.Office2010.Excel;
 using DocumentFormat.OpenXml.Spreadsheet;
 using HRMS_Application.Interfaces.FileUploadService;
+using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Interfaces.Template;
 using HRMS_Application.Interfaces.TemplateType;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.Helpers;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.UserOnboarding;
 using HRMS_Domain.Utilities.WordDocProcessor;
 using HRMS_Infrastructure.Interfaces.Audit;
@@ -23,6 +27,7 @@ using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using HRMS_Infrastructure.Repository.WordDocProcessor;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
@@ -52,6 +57,7 @@ namespace HRMS_Application.Services.UserOnboarding
         private readonly PasswordResetOptions _resetOpt;
         private readonly ITemplateTypeService _templateTypeService;
         private readonly ITemplateService _templateService;
+        private readonly IServiceProvider _serviceProvider;
         public PreofferEmployeeDetailService(IPreofferEmployeeDetail preofferEmployeeDetail
             ,IStatusRepository statusRepository
             ,IAuditRepository auditRepository
@@ -66,6 +72,7 @@ namespace HRMS_Application.Services.UserOnboarding
             , ITemplateTypeService templateTypeService
             , ITemplateService templateService
             ,ICandidateScreeningService candidateService
+            ,IServiceProvider serviceProvider
             )
         {
             _preofferEmployeeDetail = preofferEmployeeDetail;
@@ -82,6 +89,7 @@ namespace HRMS_Application.Services.UserOnboarding
             _templateTypeService = templateTypeService;
             _templateService = templateService;
             _candidateService = candidateService;
+            _serviceProvider = serviceProvider;
         }
 
         #region Salary Breakup Operations
@@ -531,6 +539,20 @@ namespace HRMS_Application.Services.UserOnboarding
                 throw new ArgumentException("MRF not found for this candidate.");
             if(candidate.Mrf.EmploymentType == null)
                 throw new ArgumentException("Employee type not found for this candidate.");
+
+            // Get Created Workforce Details with TempUserId
+            var createdWorkforce = new User();
+            var userManagementService = _serviceProvider.GetService(typeof(IUserManagementService)) as IUserManagementService;
+            if (userManagementService != null)
+            {
+                createdWorkforce = await userManagementService.GetUserByTempIdAsync(tempUserId, ct);
+            }
+            else
+            {
+                AppLogger.Info($"IUserManagementService not available.");
+            }
+            
+
             if (candidate.Mrf.EmploymentType.EmpTypeName.ToLower() == TemplateTypeConstants.Trainee.ToLower())        
             {
                 var placeholdersTrainee = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
@@ -541,7 +563,9 @@ namespace HRMS_Application.Services.UserOnboarding
                     ["«Prefix»"] = prefix,
                     ["«LetterDate»"] = preofferEmployeeDetail.OfferDate.ToString("dd-MMM-yyyy"),
                     ["«DOJ»"] = (preofferEmployeeDetail.Doj.ToString("dd-MMM-yyyy")),
-                    ["«LevelName»"] = candidate.Mrf.PositionName
+                    ["«LevelName»"] = candidate.Mrf.PositionName,
+                    ["«EmployeeId»"] = createdWorkforce?.EmployeeCode ?? "",
+                    ["«GradeName»"] = createdWorkforce?.Grade?.GradeName ?? ""
                 };
                 var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Trainee, ct);
                 var templateMst = await _templateService.PagedListAsync(templateType.TemplateTypeId, true, null, 1, 10, false, tempUser.CompanyId, (short)tempUser.BranchId, ct);
@@ -637,7 +661,9 @@ namespace HRMS_Application.Services.UserOnboarding
                     ["«A1028_Ann»"] = preofferEmployeeDetail.PerformanceLinkedPay.ToString(),
                     ["«A1034_Ann»"] = preofferEmployeeDetail.RetentionPay.ToString(),
                     ["«A1018_Ann» "] = preofferEmployeeDetail.HealthInsurance.ToString(),
-                    ["«A1032_Ann»"] = preofferEmployeeDetail.GrossSalary.ToString()
+                    ["«A1032_Ann»"] = preofferEmployeeDetail.GrossSalary.ToString(),
+                    ["«EmployeeId»"] = createdWorkforce?.EmployeeCode ?? "",
+                    ["«GradeName»"] = createdWorkforce?.Grade?.GradeName ?? ""
                 };
 
                 // Load template for appointment letter
