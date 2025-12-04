@@ -251,6 +251,7 @@ namespace HRMS_Application.Services.UserOnboarding
             {
                 PreofferApprovalId = e.PreofferApprovalId,
                 PreofferEmpDocId = e.PreofferEmpDocId,
+                IsRequired = compDoc?.IsRequired ?? false,
                 PreofferCompanyDocId = empDoc?.PreofferCompanyDocId ?? 0,
                 UserId = empDoc?.UserId ?? 0,
                 UserName = empDoc?.User?.UserName ?? string.Empty,

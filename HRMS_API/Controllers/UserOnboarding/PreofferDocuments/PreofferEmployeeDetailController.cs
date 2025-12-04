@@ -208,6 +208,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// <returns>
         /// An <see cref="IActionResult"/> indicating the result of the acceptance operation.
         /// </returns>
+        [AllowAnonymous]
         [HttpPost("preoffer-acceptance")]
         public async Task<IActionResult> ProfferAcceptance(int tempUserId, CancellationToken ct)
         {
@@ -222,6 +223,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// <returns>
         /// An <see cref="IActionResult"/> indicating the result of the rejection operation.
         /// </returns>
+        [AllowAnonymous]
         [HttpPost("preoffer-reject")]
         public async Task<IActionResult> ProfferReject(int tempUserId, CancellationToken ct)
         {
@@ -255,5 +257,38 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             }
             throw new ForbiddenException("You do not have permission to send appointment letter email");
         }
+
+        /// <summary>
+        /// Returns candidates whose joining date is today or any future date,
+        /// based on MRFs created by the logged-in user.
+        /// </summary>
+        /// <remarks>
+        /// Only records where offer date ≥ today and both pre-offer and post-offer statuses
+        /// are marked as Accepted will be included.
+        /// </remarks>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// 200 OK – List of candidates with candidate name, gender, position, MRF number, DOJ, and offer release date.<br/>
+        /// 401 – Invalid user token.<br/>
+        /// 400 – Invalid company information.<br/>
+        /// </returns>
+        [HttpGet("joining-today-and-future")]
+        public async Task<IActionResult> GetJoiningTodayAndFutureAsync(CancellationToken ct)
+        {
+            var loggedUserId = _user.UserIdInt();
+            var companyId = _user.CompanyId();
+
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user.");
+
+            if (companyId == Guid.Empty)
+                return BadRequest("Invalid company information.");
+
+            var result = await _preofferEmployeeDetailService
+                .GetJoiningTodayAndFutureAsync(loggedUserId, ct);
+
+            return Ok(result);
+        }
+
     }
 }
