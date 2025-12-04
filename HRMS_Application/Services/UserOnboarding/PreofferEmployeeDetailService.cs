@@ -580,7 +580,7 @@ namespace HRMS_Application.Services.UserOnboarding
 
                 var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
                 var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
-                oldpreofferEmployeeDetail.OfferUrl = uploadedDocUrl;
+                oldpreofferEmployeeDetail.PreOfferUrl = uploadedDocUrl;
 
                 await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
 
@@ -676,7 +676,7 @@ namespace HRMS_Application.Services.UserOnboarding
 
                 var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
                 var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
-                oldpreofferEmployeeDetail.OfferUrl = uploadedDocUrl;
+                oldpreofferEmployeeDetail.PreOfferUrl = uploadedDocUrl;
 
                 await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
 

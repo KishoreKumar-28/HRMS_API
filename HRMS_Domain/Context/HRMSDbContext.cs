@@ -3391,7 +3391,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Esi).HasColumnName("ESI");
             entity.Property(e => e.HasEsi).HasColumnName("HasESI");
             entity.Property(e => e.Hra).HasColumnName("HRA");
-            entity.Property(e => e.OfferUrl).HasMaxLength(800);
             entity.Property(e => e.PayFrequency).HasMaxLength(100);
             entity.Property(e => e.PerformanceLinkedPay).HasColumnName(" PerformanceLinkedPay");
             entity.Property(e => e.RetentionPay).HasColumnName(" RetentionPay");
