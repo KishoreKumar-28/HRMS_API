@@ -91,5 +91,11 @@ namespace HRMS_Domain.Models.Request
         /// </summary>
         [MaxLength(50, ErrorMessage = "Emergency Contact cannot exceed {1} characters.")]
         public string? EmergencyContact { get; set; } = null!;
+
+        /// <summary>
+        /// Gets or sets the employee contact number.
+        /// </summary>
+        [Range(1000000000, 9999999999, ErrorMessage = "Employee Contact Number must be a valid 10-digit number.")]
+        public int? EmployeeContactNumber { get; set; } = null!;
     }
 }
