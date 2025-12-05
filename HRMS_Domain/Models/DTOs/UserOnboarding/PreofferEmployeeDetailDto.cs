@@ -204,5 +204,22 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public object? NewValue { get; set; }
         public string? ChangedField { get; set; }
     }
-
+    public class JoiningInfoDto
+    {
+        public string CandidateName { get; set; }
+        public string Gender { get; set; }
+        public string PositionName { get; set; }
+        public string MRFNumber { get; set; }
+        public DateTime Doj { get; set; }
+        public DateTime OfferReleaseDate { get; set; }
+    }
+    public class JoiningQueryResult
+    {
+        public string CandidateName { get; set; }
+        public string Gender { get; set; }
+        public string PositionName { get; set; }
+        public string MRFNumber { get; set; }
+        public DateTime Doj { get; set; }
+        public DateTime OfferDate { get; set; }
+    }
 }

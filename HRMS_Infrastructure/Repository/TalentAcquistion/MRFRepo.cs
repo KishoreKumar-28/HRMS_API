@@ -55,6 +55,12 @@ namespace HRMS_Infrastructure.Repository.MRF
                 .Include(m => m.CandidateScreenings)
                     .ThenInclude(c => c.Interviews)
                         .ThenInclude(i => i.InterviewMode)
+                .Include(m => m.CandidateScreenings)
+                    .ThenInclude(c => c.Interviews)
+                        .ThenInclude(i => i.PrimaryInterviewerNavigation)
+                .Include(m => m.CandidateScreenings)
+                    .ThenInclude(c => c.Interviews)
+                        .ThenInclude(i => i.SecondaryInterviewerNavigation)
                 .Include(m => m.Hrallocations)
                     .ThenInclude(h => h.AllocatedToNavigation)
                 // Newly added relationships

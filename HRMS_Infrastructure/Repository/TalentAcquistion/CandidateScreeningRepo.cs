@@ -36,6 +36,10 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.Interviews)
                     .ThenInclude(i => i.Status)
                 .Include(c => c.Interviews)
+                    .ThenInclude(c => c.PrimaryInterviewerNavigation)
+                .Include(c => c.Interviews)
+                    .ThenInclude(c => c.SecondaryInterviewerNavigation)
+                .Include(c => c.Interviews)
                     .ThenInclude(i => i.InterviewMode)
                 .Include(c => c.Department)
                 // <-- include candidate experiences
@@ -177,6 +181,10 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                     .ThenInclude(i => i.EditedByNavigation)
                 .Include(c => c.Interviews)
                     .ThenInclude(i => i.InterviewMode)
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.PrimaryInterviewerNavigation)
+                .Include(c => c.Interviews)
+                    .ThenInclude(i => i.SecondaryInterviewerNavigation)
                 // <-- add experiences include
                 .Include(c => c.CandidateExperiences)
                 .Include(c => c.City)

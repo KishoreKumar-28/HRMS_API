@@ -19,6 +19,7 @@ using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.Helpers;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.UserOnboarding;
 using HRMS_Domain.Utilities.WordDocProcessor;
 using HRMS_Infrastructure.Interfaces.Audit;
@@ -740,6 +741,47 @@ namespace HRMS_Application.Services.UserOnboarding
                 }
             }
             return true;
+        }
+        public async Task<PagedResult<JoiningInfoDto>> GetJoiningTodayAndFutureAsync(
+            int loggedUserId,
+            string? searchText,
+            int? pageNo,
+            int? pageSize,
+            string? sortOrder,
+            CancellationToken ct)
+        {
+            var acceptedStatus = await _statusRepository
+                .GetStatusByAction(StatusConstants.Accepted, ct);
+
+            var pagedResult = await _preofferEmployeeDetail
+                .GetJoiningTodayAndFuturePagedAsync(
+                    loggedUserId,
+                    DateTime.UtcNow.Date,
+                    acceptedStatus.StatusId,
+                    searchText,
+                    pageNo ?? 1,
+                    pageSize ?? 10,
+                    sortOrder ?? "asc",
+                    ct);
+
+            // Map to DTO
+            var dtoItems = pagedResult.Items.Select(x => new JoiningInfoDto
+            {
+                CandidateName = x.CandidateName,
+                Gender = x.Gender,
+                PositionName = x.PositionName,
+                MRFNumber = x.MRFNumber,
+                Doj = x.Doj,
+                OfferReleaseDate = x.OfferDate
+            }).ToList();
+
+            return new PagedResult<JoiningInfoDto>
+            {
+                Items = dtoItems,
+                TotalCount = pagedResult.TotalCount,
+                PageNo = pagedResult.PageNo,
+                PageSize = pagedResult.PageSize
+            };
         }
     }
 }
