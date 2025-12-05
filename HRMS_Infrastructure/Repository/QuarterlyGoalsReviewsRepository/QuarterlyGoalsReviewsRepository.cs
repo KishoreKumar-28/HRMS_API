@@ -704,7 +704,7 @@ GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = nu
                                 && r.EvaluationType == TableConstants.ReportingManager);
             }
 
-            var reviews = await query.OrderBy(r => r.Kra.KraTitle).ToListAsync(ct);
+            var reviews = await query.OrderBy(r => r.Kra.CreatedAt).ToListAsync(ct);
 
             // Overall comments
             List<GoalKraoverallComment> overallComments;
@@ -837,7 +837,7 @@ GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = nu
                 && r.IsActive == true
                 && employeeIds.Contains(r.Kra.UserId)
                 && (r.EvaluationType == TableConstants.Workforce || r.EvaluationType == TableConstants.ReportingManager))
-                .OrderBy(r => r.Kra.KraTitle)
+                .OrderBy(r => r.Kra.CreatedAt)
                 .ToListAsync(ct);
 
             // Fetch overall comments for employees

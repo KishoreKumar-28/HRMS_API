@@ -107,9 +107,9 @@ namespace HRMS_Application.Services.UserManagement
 
             if (loggedUserId <= 0)
                 throw new ArgumentException("Invalid user information in token.");
-            if (dto.HasPassport == true && string.IsNullOrWhiteSpace(dto.PassportNumber))
+            if (dto.HasPassport == true && !string.IsNullOrWhiteSpace(dto.PassportNumber))
             {
-                throw new ArgumentException("PassportNumber is required when HasPassport is true.");
+                ValidatePassportNumber(dto.PassportNumber);
             }
 
             if (dto.HasPassport == true && !string.IsNullOrWhiteSpace(dto.PassportNumber))
@@ -319,9 +319,9 @@ namespace HRMS_Application.Services.UserManagement
             }
 
 
-            if (dto.HasPassport == true && string.IsNullOrWhiteSpace(dto.PassportNumber))
+            if (dto.HasPassport == true && !string.IsNullOrWhiteSpace(dto.PassportNumber))
             {
-                throw new ArgumentException("PassportNumber is required when HasPassport is true.");
+                ValidatePassportNumber(dto.PassportNumber);
             }
 
             if (dto.HasPassport == true && !string.IsNullOrWhiteSpace(dto.PassportNumber))
@@ -498,6 +498,22 @@ namespace HRMS_Application.Services.UserManagement
                 PageSize = pageSize
             };
         }
+
+        private void ValidatePassportNumber(string? passportNumber)
+        {
+            if (string.IsNullOrWhiteSpace(passportNumber))
+                throw new ArgumentException("Passport number is required.");
+
+            // Convert to uppercase (optional)
+            passportNumber = passportNumber.ToUpper().Trim();
+
+            // Regex: 6–9 alphanumeric characters
+            var regex = new System.Text.RegularExpressions.Regex("^[A-Z0-9]{6,9}$");
+
+            if (!regex.IsMatch(passportNumber))
+                throw new ArgumentException("Invalid Passport Number format. It must be 6–9 characters, letters and digits only.");
+        }
+
 
     }
 }
