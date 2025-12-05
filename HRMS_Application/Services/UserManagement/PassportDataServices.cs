@@ -431,6 +431,13 @@ namespace HRMS_Application.Services.UserManagement
     int? pageSize = null,
     CancellationToken ct = default)
         {
+
+            if (!pageNo.HasValue || pageNo <= 0)
+                pageNo = null;
+
+            if (!pageSize.HasValue || pageSize <= 0)
+                pageSize = null;
+
             var query = _passportDataRepo.GetPassportDataQueryable(searchText, userId, passportId, isActive);
 
             var totalCount = await query.CountAsync(ct);
@@ -450,6 +457,9 @@ namespace HRMS_Application.Services.UserManagement
                 passports = await query
                     .OrderByDescending(p => p.PassportId)
                     .ToListAsync(ct);
+
+                pageNo = null;
+                pageSize = null;
             }
 
             var reasonIds = passports
