@@ -64,9 +64,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 throw new ArgumentException("FilePath is required.");
             if (string.IsNullOrWhiteSpace(dto.FileName))
                 throw new ArgumentException("FileName is required.");
-            var checkTempUser = await _userManagement.IsTemporaryUserAsync(dto.UserId, ct);
-            if (!checkTempUser)
-                throw new InvalidOperationException("Documents can only be added for temporary users.");
+          
             // Check for duplicate (same user + company doc)
             bool exists = await _repo.ExistsAsync(dto.PreofferCompanyDocId, dto.UserId, ct);
             if (exists)
@@ -150,10 +148,10 @@ namespace HRMS_Application.Services.UserOnboarding
                 await CreatePostofferEmployeeDocumentAsync(dtoObj, ct);
             }
             var dto = dtos.First();
-            var tempUsers = await _userManagement.GetTempUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
+            var tempUsers = await _userManagement.GetUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
             var tempUser = tempUsers.FirstOrDefault();
             if (tempUser == null)
-                throw new Exception("Temporary user not found for sending notification email.");
+                throw new Exception("User not found for sending notification email.");
 
             if (tempUser != null)
             {
@@ -193,9 +191,9 @@ namespace HRMS_Application.Services.UserOnboarding
             var pendingStatus = await _statusRepository.GetStatusByAction(StatusConstants.Pending, ct);
             if (pendingStatus == null)
                 throw new Exception("Required statuses (Pending) are not properly configured in the database.");
-            var checkTempUser = await _userManagement.IsTemporaryUserAsync(dto.UserId, ct);
-            if (!checkTempUser)
-                throw new InvalidOperationException("Documents can only be updated for temporary users.");
+            //var checkTempUser = await _userManagement.IsTemporaryUserAsync(dto.UserId, ct);
+            //if (!checkTempUser)
+            //    throw new InvalidOperationException("Documents can only be updated for temporary users.");
             var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(existing));
 
 
@@ -262,7 +260,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 await UpdatePostofferEmployeeDocumentAsync(dtoObj, ct);
             }
             var dto = dtos.First();
-            var tempUsers = await _userManagement.GetTempUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
+            var tempUsers = await _userManagement.GetUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
             var tempUser = tempUsers.FirstOrDefault();
             if (tempUser == null)
                 throw new Exception("Temporary user not found for sending notification email.");
@@ -352,7 +350,7 @@ namespace HRMS_Application.Services.UserOnboarding
             if (userId <= 0)
                 throw new ArgumentException("UserId must have positive values.", nameof(userId));
 
-            var user = await _userManagement.GetTempUserByIdAsync(userId, ct);
+            var user = await _userManagement.GetByIdAsync(userId, ct);
             if (user == null)
                 throw new KeyNotFoundException($"User with Id {userId} not found.");
 

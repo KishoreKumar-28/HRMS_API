@@ -182,10 +182,11 @@ namespace HRMS_API.Controllers.UserOnboarding.PostofferDocuments
                         return NotFound("The specified candidate user does not exist.");
                     if (candidateUser.CompanyId != loggedCompanyId)
                         throw new ForbiddenException("You can only view Pre-offer approvals for your assigned company.");
-                    return await GetPostofferApprovalsByUserIdListAsync(candidateUser.TempUserId, type, ct);
+                    var users = await _userManagementService.GetUserByTempIdAsync(candidateUser.TempUserId, ct);
+                    return await GetPostofferApprovalsByUserIdListAsync(users.UserId, type, ct);
                 }
 
-                var targetUser = await _userManagementService.GetTempUserByIdAsync(userId, ct);
+                var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
                 if (targetUser == null)
                     return NotFound("The specified user does not exist.");
                 if (targetUser.CompanyId != loggedCompanyId)
