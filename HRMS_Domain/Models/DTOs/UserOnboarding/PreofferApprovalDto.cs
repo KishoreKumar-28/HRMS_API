@@ -47,6 +47,7 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
 
     public class PreofferApprovalAllUsersDto
     {
+        public string MRFNumber { get; set; } = string.Empty;
         public int MRFId { get; set; }
         public int UserId { get; set; }
         public string PositionName { get; set; } = string.Empty;

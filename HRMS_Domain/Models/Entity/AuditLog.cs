@@ -39,6 +39,10 @@ public partial class AuditLog
 
     public virtual ICollection<LeaveType> LeaveTypes { get; set; } = new List<LeaveType>();
 
+    public virtual ICollection<PostofferApproval> PostofferApprovals { get; set; } = new List<PostofferApproval>();
+
+    public virtual ICollection<PostofferEmployeeDocument> PostofferEmployeeDocuments { get; set; } = new List<PostofferEmployeeDocument>();
+
     public virtual ICollection<PreofferApproval> PreofferApprovals { get; set; } = new List<PreofferApproval>();
 
     public virtual ICollection<PreofferCompanyDocument> PreofferCompanyDocuments { get; set; } = new List<PreofferCompanyDocument>();

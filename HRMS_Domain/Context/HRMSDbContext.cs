@@ -206,6 +206,10 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<PersonalDatum> PersonalData { get; set; }
 
+    public virtual DbSet<PostofferApproval> PostofferApprovals { get; set; }
+
+    public virtual DbSet<PostofferEmployeeDocument> PostofferEmployeeDocuments { get; set; }
+
     public virtual DbSet<PreofferApproval> PreofferApprovals { get; set; }
 
     public virtual DbSet<PreofferCompanyDocument> PreofferCompanyDocuments { get; set; }
@@ -286,6 +290,7 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
+
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -3293,6 +3298,82 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_personal_user");
         });
 
+        modelBuilder.Entity<PostofferApproval>(entity =>
+        {
+            entity.HasKey(e => e.PostofferApprovalId).HasName("PostofferApproval_pkey");
+
+            entity.ToTable("PostofferApproval");
+
+            entity.Property(e => e.PostofferApprovalId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.Comments).HasMaxLength(1000);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.EditedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PostofferApprovalCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("PostofferApproval_CreatedBy_fkey");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.PostofferApprovalEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("PostofferApproval_EditedBy_fkey");
+
+            entity.HasOne(d => d.PostofferEmpDoc).WithMany(p => p.PostofferApprovals)
+                .HasForeignKey(d => d.PostofferEmpDocId)
+                .HasConstraintName("PostofferApproval_PostofferEmpDocId_fkey");
+
+            entity.HasOne(d => d.Reason).WithMany(p => p.PostofferApprovals)
+                .HasForeignKey(d => d.ReasonId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("PostofferApproval_ReasonId_fkey");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.PostofferApprovals)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("PostofferApproval_StatusId_fkey");
+        });
+
+        modelBuilder.Entity<PostofferEmployeeDocument>(entity =>
+        {
+            entity.HasKey(e => e.PostofferEmpDocId).HasName("PostofferEmployeeDocuments_pkey");
+
+            entity.Property(e => e.PostofferEmpDocId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.EditedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.FileName).HasMaxLength(500);
+            entity.Property(e => e.FilePath).HasMaxLength(500);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.PostofferEmployeeDocumentCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .HasConstraintName("fk_postoffer_employee_document_createby");
+
+            entity.HasOne(d => d.DocStatus).WithMany(p => p.PostofferEmployeeDocuments)
+                .HasForeignKey(d => d.DocStatusId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("PostofferEmployeeDocuments_DocStatusId_fkey");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.PostofferEmployeeDocumentEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_postoffer_employee_documents_editby");
+
+            entity.HasOne(d => d.PreofferCompanyDoc).WithMany(p => p.PostofferEmployeeDocuments)
+                .HasForeignKey(d => d.PreofferCompanyDocId)
+                .HasConstraintName("PostofferEmployeeDocuments_PostofferCompanyDocId_fkey");
+
+            entity.HasOne(d => d.Reason).WithMany(p => p.PostofferEmployeeDocuments)
+                .HasForeignKey(d => d.ReasonId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("PostofferEmployeeDocuments_ReasonId_fkey");
+
+            entity.HasOne(d => d.User).WithMany(p => p.PostofferEmployeeDocumentUsers)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_postoffer_employee_documents_userid");
+        });
+
         modelBuilder.Entity<PreofferApproval>(entity =>
         {
             entity.HasKey(e => e.PreofferApprovalId).HasName("PreofferApproval_pkey");
@@ -3391,7 +3472,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Esi).HasColumnName("ESI");
             entity.Property(e => e.HasEsi).HasColumnName("HasESI");
             entity.Property(e => e.Hra).HasColumnName("HRA");
-            entity.Property(e => e.OfferUrl).HasMaxLength(800);
             entity.Property(e => e.PayFrequency).HasMaxLength(100);
             entity.Property(e => e.PerformanceLinkedPay).HasColumnName(" PerformanceLinkedPay");
             entity.Property(e => e.RetentionPay).HasColumnName(" RetentionPay");
