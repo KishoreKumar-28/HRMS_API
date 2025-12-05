@@ -20,12 +20,11 @@ namespace HRMS_API.Controllers.Events
         private readonly IUserPermissionValidator _permissionValidator;
         private readonly PermissionSettings _options;
 
-        public EventTemplateController(IEventTemplateService service, CurrentUserAccessor user, IUserPermissionValidator permissionValidator, PermissionSettings options)
+        public EventTemplateController(IEventTemplateService service, CurrentUserAccessor user, IUserPermissionValidator permissionValidator)
         {
             _service = service;
             _user = user;
             _permissionValidator = permissionValidator;
-            _options = options;
         }
         /// <summary>
         /// Creates a new event template.
