@@ -69,6 +69,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                 candidateMrfList.Add(new CandidateMrfDto
                 {
                     MrfId = mrf.Mrfid.ToString(),
+                    MrfNumber = mrf.MrfNumber,
                     Position = mrf.PositionName,
                     HubLocation = mrf.Location,
                     CandidateId = candidateScreening.CandidateId.ToString(),
