@@ -770,5 +770,42 @@ namespace HRMS_Application.Services.UserOnboarding
                 PageSize = pagedResult.PageSize
             };
         }
+
+        public async Task<PagedResult<PreofferLetterListDto>> GetPreofferLettersAsync(
+            int? candidateId,
+            int? tempUserId,
+            int? employeeId,
+            Guid? companyId,
+            string? searchText,
+            int? pageNo,
+            int? pageSize,
+            string? sortOrder,
+            CancellationToken ct)
+        {
+            // Validate pagination parameters
+            int validPageNo = pageNo ?? 1;
+            int validPageSize = pageSize ?? 10;
+            string validSortOrder = sortOrder ?? "desc";
+
+            if (validPageNo < 1)
+                validPageNo = 1;
+
+            if (validPageSize < 1 || validPageSize > 100)
+                validPageSize = 10;
+
+            // Call repository method
+            var result = await _preofferEmployeeDetail.GetPreofferLettersPagedAsync(
+                candidateId,
+                tempUserId,
+                employeeId,
+                companyId,
+                searchText,
+                validPageNo,
+                validPageSize,
+                validSortOrder,
+                ct);
+
+            return result;
+        }
     }
 }
