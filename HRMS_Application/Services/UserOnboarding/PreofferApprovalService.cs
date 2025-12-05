@@ -395,6 +395,7 @@ namespace HRMS_Application.Services.UserOnboarding
 
                 dtoList.Add(new PreofferApprovalAllUsersDto
                 {
+                    MRFNumber = latestForDay.PreofferEmpDoc?.User?.Candidate?.Mrf?.MrfNumber ?? string.Empty,
                     MRFId = latestForDay.PreofferEmpDoc?.User?.Candidate?.Mrfid ?? 0,
                     UserId = g.Key.UserId,
                     PositionName= latestForDay.PreofferEmpDoc?.User?.Candidate?.Mrf?.PositionName ?? string.Empty,
