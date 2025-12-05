@@ -33,6 +33,8 @@ public partial class PreofferCompanyDocument
 
     public virtual User? EditedByNavigation { get; set; }
 
+    public virtual ICollection<PostofferEmployeeDocument> PostofferEmployeeDocuments { get; set; } = new List<PostofferEmployeeDocument>();
+
     public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocuments { get; set; } = new List<PreofferEmployeeDocument>();
 
     public virtual AuditLog? Reason { get; set; }

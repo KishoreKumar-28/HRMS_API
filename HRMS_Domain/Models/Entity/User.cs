@@ -447,6 +447,16 @@ public partial class User
 
     public virtual ICollection<PersonalDatum> PersonalDatumUsers { get; set; } = new List<PersonalDatum>();
 
+    public virtual ICollection<PostofferApproval> PostofferApprovalCreatedByNavigations { get; set; } = new List<PostofferApproval>();
+
+    public virtual ICollection<PostofferApproval> PostofferApprovalEditedByNavigations { get; set; } = new List<PostofferApproval>();
+
+    public virtual ICollection<PostofferEmployeeDocument> PostofferEmployeeDocumentCreatedByNavigations { get; set; } = new List<PostofferEmployeeDocument>();
+
+    public virtual ICollection<PostofferEmployeeDocument> PostofferEmployeeDocumentEditedByNavigations { get; set; } = new List<PostofferEmployeeDocument>();
+
+    public virtual ICollection<PostofferEmployeeDocument> PostofferEmployeeDocumentUsers { get; set; } = new List<PostofferEmployeeDocument>();
+
     public virtual ICollection<PreofferApproval> PreofferApprovalCreatedByNavigations { get; set; } = new List<PreofferApproval>();
 
     public virtual ICollection<PreofferApproval> PreofferApprovalEditedByNavigations { get; set; } = new List<PreofferApproval>();
