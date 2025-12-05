@@ -56,6 +56,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 EmploymentEndDate = EmploymentEndDate,
                 OffboardingStatus = OffboardConstants.StateInitiated,
                 Remarks = request.Remarks,
+                IsActive = true,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow
             };
