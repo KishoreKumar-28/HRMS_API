@@ -129,14 +129,14 @@ namespace HRMS_Application.Services.TalentAcquisition
 
                 string preApprovalStatus = await GetPreApprovalStatusAsync(companyId, "Pre-offer", c.CandidateId);
                 string postJoiningApprovalStatus = await GetPreApprovalStatusAsync(companyId, "Post-offer", c.CandidateId);
-
-                string preOfferStatus = preJoiningDocsStatus;           
-                string preOfferUpdateStatus = preApprovalStatus;  
+                var tempUserId =(int)await GetTempUserIdAsync((int)c.CandidateId);
+                string preOfferStatus =await _candidateRepo.IsPreofferReleased(tempUserId, ct);           
+                string preOfferUpdateStatus = await _candidateRepo.IsPreofferUpdateStatus(tempUserId,ct);  
 
                 var candidateDto = new CandidateScreeningDto
                 {
                     CandidateId = c.CandidateId,
-                    TempUserId=(int)await GetTempUserIdAsync((int)c.CandidateId),
+                    TempUserId= tempUserId,
                     Mrfid = c.Mrfid,
                     EmpTypeId=c.Mrf?.EmploymentTypeId ?? 0,
                     EmpTypeName=c.Mrf?.EmploymentType?.EmpTypeName ?? string.Empty,
@@ -212,8 +212,10 @@ namespace HRMS_Application.Services.TalentAcquisition
                         Feedback = i.Feedback ?? string.Empty,
                         Status = i.Status?.StatusAction ?? string.Empty,
                         StatusId = i.StatusId,
-                        PrimaryInterviewer = i.PrimaryInterviewer,
-                        SecondaryInterviewer = i.SecondaryInterviewer,
+                        PrimaryInterviewerId = i.PrimaryInterviewer,
+                        PrimaryInterviewerName = i.PrimaryInterviewerNavigation.UserName,
+                        SecondaryInterviewerId = i.SecondaryInterviewer,
+                        SecondaryIterviewerName = i.SecondaryInterviewerNavigation?.UserName ?? "",
                         FromTime = i.FromTime ?? string.Empty,
                         ToTime = i.ToTime ?? string.Empty,
                         MeetingLink = i.MeetingLink,
@@ -653,8 +655,10 @@ namespace HRMS_Application.Services.TalentAcquisition
                     Feedback = i.Feedback ?? string.Empty,
                     Status = i.Status?.StatusAction ?? string.Empty,
                     StatusId = i.StatusId,
-                    PrimaryInterviewer = i.PrimaryInterviewer,
-                    SecondaryInterviewer = i.SecondaryInterviewer,
+                    PrimaryInterviewerId = i.PrimaryInterviewer,
+                    PrimaryInterviewerName = i.PrimaryInterviewerNavigation.UserName,
+                    SecondaryInterviewerId = i.SecondaryInterviewer,
+                    SecondaryIterviewerName = i.SecondaryInterviewerNavigation.UserName,
                     FromTime = i.FromTime,
                     ToTime = i.ToTime,
                     MeetingLink = i.MeetingLink,
@@ -1234,6 +1238,13 @@ namespace HRMS_Application.Services.TalentAcquisition
             if (candidate == null)
                 throw new KeyNotFoundException($"Candidate with ID {request.CandidateId} not found.");
 
+            const int APPROVED_STATUS_ID = 4;
+
+            if (candidate.OverallStatusId == APPROVED_STATUS_ID)
+            {
+                throw new InvalidOperationException("This candidate has already been selected and cannot be selected again.");
+            }
+
             var oldData = new
             {
                 candidate.CandidateId,
@@ -1272,8 +1283,6 @@ namespace HRMS_Application.Services.TalentAcquisition
                 ct: ct
             );
 
-            const int APPROVED_STATUS_ID = 4;
-
             if (request.OverallStatusId == APPROVED_STATUS_ID)
             {
                 await CreateTempUserAsync(candidate, loggedInUserId, ct);
@@ -1281,6 +1290,7 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             return true;
         }
+
         private async Task CreateTempUserAsync(
     CandidateScreening candidate,
     int loggedInUserId,
@@ -1342,7 +1352,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             string htmlBody = emailConfig.Body
                 .Replace("{{UserName}}", candidate.CandidateName ?? string.Empty)
                 .Replace("{{EmployeeCode}}", employeeCode)
-                .Replace("{{LoginUserName}}", loginUserName)
+                .Replace("{{LoginUserName}}", candidate.CandidateName ?? string.Empty)
                 .Replace("{{Password}}", plainPassword)
                 .Replace("{{LoginUrl}}", loginUrl)
                 .Replace("{{ModuleName}}", "Employee Login Portal")

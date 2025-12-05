@@ -1,4 +1,5 @@
-﻿using System;
+﻿using DocumentFormat.OpenXml.Office2010.PowerPoint;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -85,6 +86,7 @@ namespace HRMS_Domain.Models.DTOs.Masters
     {
         public short TeamId { get; set; }
         public string TeamName { get; set; } = null!;
+        public short DepartmentId { get; set; }
         public Guid CompanyId { get; set; }
         public bool IsActive { get; set; }
         public int CreatedBy { get; set; }

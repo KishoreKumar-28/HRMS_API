@@ -3389,7 +3389,6 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Esi).HasColumnName("ESI");
             entity.Property(e => e.HasEsi).HasColumnName("HasESI");
             entity.Property(e => e.Hra).HasColumnName("HRA");
-            entity.Property(e => e.OfferUrl).HasMaxLength(800);
             entity.Property(e => e.PayFrequency).HasMaxLength(100);
             entity.Property(e => e.PerformanceLinkedPay).HasColumnName(" PerformanceLinkedPay");
             entity.Property(e => e.RetentionPay).HasColumnName(" RetentionPay");
@@ -4038,6 +4037,11 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_createdby");
+
+            entity.HasOne(d => d.Department).WithMany(p => p.Teams)
+                .HasForeignKey(d => d.DepartmentId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_team_department");
 
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.TeamEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)

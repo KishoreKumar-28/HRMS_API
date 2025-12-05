@@ -245,8 +245,8 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         private async Task<IActionResult> GetByEmployeeAsyncInternal(int userId,string? type,  CancellationToken ct)
         {
             var result = await _preofferEmployeeDocumentService.GetPreofferEmployeeDocumentsWithMasterAsync(userId, type, ct);
-            if (result == null || !result.Any())
-                return NotFound("No Pre-offer company documents found for this company.");
+            //if (result == null || !result.Any())
+            //    return NotFound("No Pre-offer company documents found for this company.");
             return Ok(result);
         }
         /// <summary>
@@ -292,8 +292,8 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         private async Task<IActionResult> GetPreofferEmployeeDocumentByIdInternal(long id, CancellationToken ct)
         {
             var result = await _preofferEmployeeDocumentService.GetPreofferEmployeeDocumentByIdAsync(id, ct);
-            if (result == null)
-                return NotFound("Pre-offer employee document not found.");
+            //if (result == null)
+            //    return NotFound("Pre-offer employee document not found.");
             return Ok(result);
         }
 

@@ -79,7 +79,9 @@ public partial class PreofferEmployeeDetail
 
     public long? ReasonId { get; set; }
 
-    public string? OfferUrl { get; set; }
+    public string? PreOfferUrl { get; set; }
+
+    public string? PostOfferUrl { get; set; }
 
     public virtual EmployeeGrade Grade { get; set; } = null!;
 

@@ -93,8 +93,8 @@ namespace HRMS_Application.Services.UserOnboarding
             if (entity == null)
                 throw new System.ArgumentNullException(nameof(entity));
 
-            if (entity.PreofferApprovalId <= 0)
-                throw new System.ArgumentException("PreofferApprovalId is required.", nameof(entity.PreofferApprovalId));
+            if (entity.PreofferEmpDocId <= 0)
+                throw new System.ArgumentException("PreofferEmpDocId is required.", nameof(entity.PreofferEmpDocId));
 
             var existing = await _repo.GetByEmpDocIdAsync(entity.PreofferEmpDocId, ct)
                 ?? throw new KeyNotFoundException($"PreofferApproval ID {entity.PreofferApprovalId} not found.");
@@ -251,6 +251,7 @@ namespace HRMS_Application.Services.UserOnboarding
             {
                 PreofferApprovalId = e.PreofferApprovalId,
                 PreofferEmpDocId = e.PreofferEmpDocId,
+                IsRequired = compDoc?.IsRequired ?? false,
                 PreofferCompanyDocId = empDoc?.PreofferCompanyDocId ?? 0,
                 UserId = empDoc?.UserId ?? 0,
                 UserName = empDoc?.User?.UserName ?? string.Empty,
@@ -460,7 +461,7 @@ namespace HRMS_Application.Services.UserOnboarding
             {
                 if (TotalCompanyDocs == TotalEmployeeDocs)
                 {
-                    if (await _repo.CheckAllEmployeeDocumentPreapprovalStatusRejected(userId, companyId, type, ct))
+                    if (await _repo.CheckAnyEmployeeDocumentPreapprovalStatusRejected(userId, companyId, type, ct))
                         status = StatusConstants.Rejected;
                     else if (await _repo.CheckAllEmployeeDocumentPreapprovalStatusApproved(userId, companyId, type, ct))
                         status = StatusConstants.Approved;

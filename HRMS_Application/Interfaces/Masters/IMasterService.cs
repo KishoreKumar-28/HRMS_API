@@ -122,16 +122,18 @@ namespace HRMS_Application.Interfaces.Masters
       Guid companyId,
       short? id,
       string? name,
+      short? departmentId,
       string? sortOrder = "asc",
       int? pageNo = null,
       int? pageSize = null,
       CancellationToken ct = default);
 
-        Task AddTeamAsync(Guid companyId, string teamName, int userId, CancellationToken ct = default);
+        Task AddTeamAsync(Guid companyId, string teamName, short departmentId, int userId, CancellationToken ct = default);
 
         Task<bool> UpdateTeamAsync(
       short id,
       string teamName,
+      short departmentId,
       int userId,
       Guid? companyId,
       bool isSuperAdmin,
@@ -139,6 +141,7 @@ namespace HRMS_Application.Interfaces.Masters
 
         Task<bool> DeleteTeamAsync(
       short id,
+      short departmentId,
       int userId,
       Guid? companyId,
       bool isSuperAdmin,

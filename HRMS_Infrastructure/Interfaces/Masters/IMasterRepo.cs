@@ -92,6 +92,7 @@ namespace HRMS_Infrastructure.Interfaces.Masters
         Task<IEnumerable<Team>> GetTeamsAsync(
       short? id,
       string? name,
+      short? departmentId,
       string? sortOrder = "asc",   // nullable, default ascending
       CancellationToken ct = default);
         Task<Team?> GetTeamByIdAsync(short id, CancellationToken ct = default);

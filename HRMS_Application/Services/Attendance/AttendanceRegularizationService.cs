@@ -114,8 +114,34 @@ namespace HRMS_Application.Services.Attendance
             if (req.RegularizationId.HasValue)
                 qry = qry.Where(r => r.RegularizationId == req.RegularizationId.Value);
 
-            // Shared filters (status, month, search, sort, paging)
-            return await ApplyFiltersAsync(qry, req, ct);
+            // Apply filters and fetch paginated items
+            var paged = await ApplyFiltersAsync(qry, req, ct);
+
+            // AUTO-MARK AS READ FOR MANAGER VIEW
+
+            if (canViewAll || canViewTeam)
+            {
+                var regularizationIds = paged.Items
+                    .Where(x => x.IsRead == false)   // only unread
+                    .Select(x => x.RegularizationId)
+                    .ToList();
+
+                if (regularizationIds.Any())
+                {
+                    var unreadEntities = await _repo.GetManyAsync(regularizationIds, ct);
+
+                    foreach (var e in unreadEntities)
+                    {
+                        e.IsRead = true;
+                        e.EditedAt = DateTime.UtcNow;
+                        e.EditedBy = uid;
+                    }
+
+                    await _repo.UpdateManyAsync(unreadEntities, ct);
+                }
+            }
+
+            return paged;
         }
         public async Task<RegularizationListItemDto?> GetByIdAsync(
     long regularizationId, int requesterId,
@@ -144,7 +170,8 @@ namespace HRMS_Application.Services.Attendance
                 entity.Remarks,
                 entity.ReviewerComments,
                 entity.CreatedAt,
-                entity.ReviewedAt
+                entity.ReviewedAt,
+                entity.IsRead
             );
         }
 
@@ -671,7 +698,7 @@ namespace HRMS_Application.Services.Attendance
                 RegularizationRemarks = reg.Remarks,
                 ReviewerComments = reg.ReviewerComments,
                 ReviewedAt = reg.ReviewedAt,
-                RegularizationType = showReviewer ? reg.RegularizationType.RegularizationTypeName : null,
+                RegularizationType = reg.RegularizationType.RegularizationTypeName,
                 ApprovedById = showReviewer ? reg.ReviewerUserId : null,
                 ApprovedByName = showReviewer ? reviewerName : null,
                 EmployeeName = reg.User?.UserName ?? "-",
@@ -689,7 +716,7 @@ namespace HRMS_Application.Services.Attendance
 
             if (attendanceId > 0)
             {
-                att = await _repo.GetDailyAsync(userId, attendanceDate, ct);
+                att = await _repo.GetDailyAsync(attendanceId, ct);
             }
             else
             {
@@ -717,7 +744,7 @@ namespace HRMS_Application.Services.Attendance
             decimal graceHours = Math.Round(graceMinutes / 60m, 2);
 
             // ----------------- 3. Load shift (TimeSpan) -----------------
-            var shift = await _repo.GetShiftForDateAsync(userId, attendanceDate, ct);
+            var shift = await _repo.GetShiftForDateAsync(userId, att?.AttendanceDate ?? attendanceDate, ct);
             bool crossMidnight = shift?.CrossMidnight ?? false;
 
             // ----------------- 4. Load employee code -----------------
@@ -725,12 +752,12 @@ namespace HRMS_Application.Services.Attendance
 
             // ----------------- 5. Determine punch window -----------------
             var (windowStart, windowEnd) =
-                AttendanceMergeHelper.GetShiftWindowStatic(attendanceDate, crossMidnight);
+                AttendanceMergeHelper.GetShiftWindowStatic(att?.AttendanceDate ?? attendanceDate, crossMidnight);
 
             // ----------------- 6. Load Web Punches -----------------
             var webPunches = await _attendancePunchRepository.ListDayPunchesAsync(
                 userId,
-                attendanceDate,
+                att?.AttendanceDate ?? attendanceDate,
                 crossMidnight,
                 shift?.StartTime,    // TimeSpan OK
                 shift?.EndTime,      // TimeSpan OK
@@ -746,14 +773,12 @@ namespace HRMS_Application.Services.Attendance
             var events = AttendanceMergeHelper.MergePunchEvents(webPunches, bioPunches);
 
             DateTime? firstIn = events
-                .Where(e => e.Type == AttendanceConstants.PTCheckIn)
-                .Select(e => e.Timestamp)
-                .FirstOrDefault();
+                .FirstOrDefault(e => e.Type == AttendanceConstants.PTCheckIn)
+                ?.Timestamp;
 
             DateTime? lastOut = events
-                .Where(e => e.Type == AttendanceConstants.PTCheckOut)
-                .Select(e => e.Timestamp)
-                .LastOrDefault();
+                .LastOrDefault(e => e.Type == AttendanceConstants.PTCheckOut)
+                ?.Timestamp;
 
             // ----------------- 9. Compute working hours -----------------
             decimal? workingHours = null;
@@ -828,7 +853,8 @@ namespace HRMS_Application.Services.Attendance
                     r.Remarks,
                     r.ReviewerComments,
                     r.CreatedAt,
-                    r.ReviewedAt
+                    r.ReviewedAt,
+                    r.IsRead
                 )).ToListAsync(ct);
 
             return new PagedResult<RegularizationListItemDto>(req.Page, req.PageSize, total, items);

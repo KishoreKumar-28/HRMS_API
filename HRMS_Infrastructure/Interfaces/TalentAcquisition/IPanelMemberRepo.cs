@@ -9,7 +9,10 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
 {
     public interface IPanelMemberRepo
     {
-        Task<IEnumerable<PanelMember>> GetPanelMembersAsync(bool includeInactive = false, CancellationToken ct = default);
+        Task<IEnumerable<PanelMember>> GetPanelMembersAsync(
+                bool includeInactive,
+                Guid companyId,
+                CancellationToken ct = default);
         Task<PanelMember?> GetActivePanelMemberAsync(CancellationToken ct = default);
         Task<PanelMember?> GetByIdAsync(int id, CancellationToken ct = default);
         Task<PanelMember> AddAsync(PanelMember panelMember, CancellationToken ct = default);

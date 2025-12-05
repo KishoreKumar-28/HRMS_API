@@ -24,6 +24,7 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
             bool includeInactive,
             bool isPrimary,
             bool isSecondary,
+            Guid companyId,
             CancellationToken ct = default);
 
         /// <summary>

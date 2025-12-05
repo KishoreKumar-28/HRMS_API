@@ -1,5 +1,8 @@
-﻿using HRMS_Domain.Context;
+﻿using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using Microsoft.EntityFrameworkCore;
@@ -76,7 +79,79 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
 
             return user;
         }
+        public async Task<PagedResult<JoiningQueryResult>> GetJoiningTodayAndFuturePagedAsync(
+            int loggedUserId,
+            DateTime today,
+            int acceptedStatusId,
+            string? searchText,
+            int pageNo,
+            int pageSize,
+            string sortOrder,
+            CancellationToken ct)
+        {
+            // Base query
+            var query =
+                from mrf in _hRMSDbContext.Mrfmasters
+                    .Where(x => x.CreatedBy == loggedUserId && x.IsActive)
+                join cand in _hRMSDbContext.CandidateScreenings
+                    .Where(x => x.IsActive)
+                    on mrf.Mrfid equals cand.Mrfid
+                join temp in _hRMSDbContext.TempUsers
+                    .Where(x => x.IsActive)
+                    on cand.CandidateId equals temp.CandidateId
+                join pre in _hRMSDbContext.PreofferEmployeeDetails
+                    .Where(x =>
+                        x.IsActive == true &&
+                        x.Doj >= today &&
+                        x.PreofferStatusId == acceptedStatusId &&
+                        x.PostofferStatusId == acceptedStatusId)
+                    on temp.TempUserId equals pre.TempUserId
+                select new JoiningQueryResult
+                {
+                    CandidateName = cand.CandidateName,
+                    Gender = cand.Gender,
+                    PositionName = mrf.PositionName,
+                    MRFNumber = mrf.MrfNumber ?? "",
+                    Doj = pre.Doj,
+                    OfferDate = pre.OfferDate
+                };
 
-       
+            // Search (SQL-translatable)
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                string st = searchText.Trim().ToLower();
+
+                query = query.Where(x =>
+                    x.CandidateName.ToLower().Contains(st) ||
+                    x.PositionName.ToLower().Contains(st) ||
+                    x.MRFNumber.ToLower().Contains(st)
+                );
+            }
+
+            // Sorting
+            bool desc = string.Equals(sortOrder, "desc", StringComparison.OrdinalIgnoreCase);
+
+            query = desc
+                ? query.OrderByDescending(x => x.Doj)
+                : query.OrderBy(x => x.Doj);
+
+            // Total
+            int totalCount = await query.CountAsync(ct);
+
+            // Pagination (SQL side)
+            var items = await query
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return new PagedResult<JoiningQueryResult>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+
     }
 }

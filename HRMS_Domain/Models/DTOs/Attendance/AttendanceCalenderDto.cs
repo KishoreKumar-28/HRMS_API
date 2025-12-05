@@ -110,6 +110,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public DateTime AttendanceDate { get; set; }
         public TimeSpan? CheckInTime { get; set; }
         public TimeSpan? CheckOutTime { get; set; }
+        public decimal TotalHours { get; set; }
         public decimal WorkingHours { get; set; }
         public string AttendanceStatus { get; set; } = string.Empty;
         public bool IsLate { get; set; }
@@ -130,6 +131,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         DateOnly AttendanceDate,
         TimeOnly? CheckInTime,
         TimeOnly? CheckOutTime,
+        decimal TotalHours,
         decimal WorkingHours,
         string AttendanceStatus,
         bool IsLate,

@@ -473,6 +473,9 @@ namespace HRMS_Application.Services.WFHManagement
             try
             {
                 var txn = await _wfhTransactionService.GetWFHTransactionByIdAsync(id);
+                if (txn.WfhTransactionId <= 0)
+                    throw new KeyNotFoundException("WFH transaction not found.");
+
                 AppLogger.Info($"GetWfhTransactionByIdAsync completed for Id: {id}");
                 return txn;
             }

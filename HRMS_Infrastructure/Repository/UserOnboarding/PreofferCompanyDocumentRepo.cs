@@ -38,6 +38,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
 
             db.DocumentTypeId = entity.DocumentTypeId;
             db.IsActive = entity.IsActive;
+            db.IsRequired = entity.IsRequired;
             db.EditedBy = entity.EditedBy;
             db.EditedAt = entity.EditedAt;
             db.ReasonId = entity.ReasonId;
@@ -54,6 +55,15 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 .Include(d => d.DocumentType)
                 .FirstOrDefaultAsync(x => x.PreofferCompanyDocId == id, ct);
         }
+
+        public async Task<PreofferCompanyDocument?> GetPreofferCompanyDocumentByDocIdAsync(long docId,Guid companyId, CancellationToken ct)
+        {
+            return await _context.PreofferCompanyDocuments
+                .AsNoTracking()
+                .Include(d => d.DocumentType)
+                .FirstOrDefaultAsync(x => x.CompanyId== companyId && x.DocumentType.DocumentTypeId == docId && x.IsActive==true, ct);
+        }
+
         #endregion
 
         #region Get All By Company
@@ -118,6 +128,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                     PreofferCompanyDocId = p.PreofferCompanyDocId,
                     CompanyId = p.CompanyId,
                     // use null-propagation to avoid possible null navigation properties
+                    IsRequired = p.IsRequired??false,
                     CompanyName = p.Company != null ? p.Company.Name : null,
                     DocumentTypeId = p.DocumentTypeId,
                     DocumentTypeName = p.DocumentType != null ? p.DocumentType.DocumentTypeName : null,
