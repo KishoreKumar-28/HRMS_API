@@ -160,7 +160,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 .Include(x => x.PostofferEmpDoc).ThenInclude(d => d.User)
                 .Where(x => x.PostofferEmpDoc != null
                             && x.PostofferEmpDoc.User != null
-                            && x.PostofferEmpDoc.User.TempUserId == userId);
+                            && x.PostofferEmpDoc.User.UserId == userId);
             query = query.Where(x =>
     x.PostofferEmpDoc != null &&
     x.PostofferEmpDoc.PreofferCompanyDoc != null &&

@@ -153,7 +153,7 @@ namespace HRMS_Application.Services.UserOnboarding
             if(status==null || hrUsers==null)
                 throw new Exception("Status or HR user not found for sending notification email.");
             string preOfferDocUrl= $"{_resetOpt.BaseUrl}login?tempUser=true&tempRedirectUrl=/temp/pre-joining-documents";
-            string postOfferDocUrl= $"{_resetOpt.BaseUrl}login?tempUser=true&tempRedirectUrl=/temp/post-joining-documents";
+            string postOfferDocUrl= $"{_resetOpt.BaseUrl}login?offerRedirect=/profile/my-profile-view/my-document?section=post-offer";
             string url = dto.Type.ToLower() == DocumentTypeConstants.Preoffer ? preOfferDocUrl : postOfferDocUrl;
             if (status.StatusAction== StatusConstants.Rejected)
             {

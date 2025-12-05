@@ -75,7 +75,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PostofferDocuments
             // HR Permission (DocumentsManage)
             if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
             {
-                var targetUser = await _userManagementService.GetTempUserByIdAsync(dtoUserId, ct);
+                var targetUser = await _userManagementService.GetUserByIdAsync(dtoUserId, ct);
                 if (targetUser == null)
                     return NotFound($"User {dtoUserId} not found.");
                 if (targetUser.CompanyId != loggedCompanyId)
@@ -129,7 +129,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PostofferDocuments
 
             if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
             {
-                var targetUser = await _userManagementService.GetTempUserByIdAsync(dtoUserId, ct);
+                var targetUser = await _userManagementService.GetUserByIdAsync(dtoUserId, ct);
                 if (targetUser == null)
                     return NotFound($"User {dtoUserId} not found.");
                 if (targetUser.CompanyId != loggedCompanyId)
@@ -180,7 +180,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PostofferDocuments
             var dto = await _postofferEmployeeDocumentService.GetPostofferEmployeeDocumentByIdAsync(id, ct);
             if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
             {
-                var targetUser = await _userManagementService.GetTempUserByIdAsync(dto.UserId, ct);
+                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
                     return NotFound($"User {dto.UserId} not found.");
                 if (targetUser.CompanyId != loggedCompanyId)
@@ -226,7 +226,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PostofferDocuments
             else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct) ||
                 await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsView, ct))
             {
-                var targetUser = await _userManagementService.GetTempUserByIdAsync(userId, ct);
+                var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
                 if (targetUser == null)
                     return NotFound($"User {userId} not found.");
                 if (targetUser.CompanyId != loggedCompanyId)
@@ -271,7 +271,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PostofferDocuments
                 await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsView, ct))
             {
                 var dto = await _postofferEmployeeDocumentService.GetPostofferEmployeeDocumentByIdAsync(id, ct);
-                var targetUser = await _userManagementService.GetTempUserByIdAsync(dto.UserId, ct);
+                var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
                     return NotFound($"User {loggedUserId} not found.");
                 if (targetUser.CompanyId != loggedCompanyId)
