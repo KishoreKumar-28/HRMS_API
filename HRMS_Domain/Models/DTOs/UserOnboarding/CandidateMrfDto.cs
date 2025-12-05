@@ -11,6 +11,11 @@
         public string MrfId { get; set; } = null!;
 
         /// <summary>
+        /// Gets or sets the MRF (Manpower Requisition Form) name.
+        /// </summary>
+        public string MrfNumber { get; set; } = null!;
+
+        /// <summary>
         /// Gets or sets the position/role name for which the candidate is being hired.
         /// </summary>
         public string Position { get; set; } = null!;
