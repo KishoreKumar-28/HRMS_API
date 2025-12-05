@@ -143,17 +143,17 @@ namespace HRMS_Application.Services.UserOnboarding
                 await UpdatePostofferApprovalAsync(entity, ct);
             }
             //  var dto = dtos.First();
-            var tempUsers = await _userManagement.GetTempUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
+            var tempUsers = await _userManagement.GetUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
             var tempUser = tempUsers.FirstOrDefault();
             if (tempUser == null)
-                throw new Exception("Temporary user not found for sending notification email.");
+                throw new Exception("User not found for sending notification email.");
             var status = await _statusRepository.GetStatusById(dto.StatusId, ct);
             var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
 
             if (status == null || hrUsers == null)
                 throw new Exception("Status or HR user not found for sending notification email.");
             string PostofferDocUrl = $"{_resetOpt.BaseUrl}login?tempUser=true&tempRedirectUrl=/temp/pre-joining-documents";
-            string postOfferDocUrl = $"{_resetOpt.BaseUrl}login?tempUser=true&tempRedirectUrl=/temp/post-joining-documents";
+            string postOfferDocUrl = $"{_resetOpt.BaseUrl}login?offerRedirect=/profile/my-profile-view/my-document?section=post-offer";
             string url = dto.Type.ToLower() == DocumentTypeConstants.Postoffer ? PostofferDocUrl : postOfferDocUrl;
             if (status.StatusAction == StatusConstants.Rejected)
             {
@@ -476,7 +476,7 @@ namespace HRMS_Application.Services.UserOnboarding
             if (userId <= 0)
                 throw new ArgumentException("UserId must have positive values.", nameof(userId));
 
-            var user = await _userManagement.GetTempUserByIdAsync(userId, ct);
+            var user = await _userManagement.GetByIdAsync(userId, ct);
             if (user == null)
                 throw new KeyNotFoundException($"User with Id {userId} not found.");
 
