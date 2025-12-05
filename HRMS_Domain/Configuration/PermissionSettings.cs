@@ -69,6 +69,11 @@ namespace HRMS_Domain.Configuration
         /// </summary>
         public string ManageLeaveTypesMasters { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Gets or sets the identifier or configuration value for managing employee grade masters.
+        /// </summary>
+        public string ManageEmployeeGradeMasters { get; set; } = string.Empty;
+
     }
     public class MRFPermissions
     {
