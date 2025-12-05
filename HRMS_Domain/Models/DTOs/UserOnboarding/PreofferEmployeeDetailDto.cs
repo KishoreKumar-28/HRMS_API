@@ -222,4 +222,25 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public DateTime Doj { get; set; }
         public DateTime OfferDate { get; set; }
     }
+
+    /// <summary>
+    /// DTO for listing Pre-Offer/Post-Offer letters with filtering support
+    /// </summary>
+    public class PreofferLetterListDto
+    {
+        public int CandidateId { get; set; }
+        public string CandidateName { get; set; } = string.Empty;
+        public int TempUserId { get; set; }
+        public string TempUserEmployeeCode { get; set; } = string.Empty;
+        public int? EmployeeId { get; set; }
+        public string? EmployeeCode { get; set; }
+        public string PositionName { get; set; } = string.Empty;
+        public DateTime Doj { get; set; }
+        public int? PreofferStatusId { get; set; }
+        public string? PreofferStatusName { get; set; }
+        public int? PostofferStatusId { get; set; }
+        public string? PostofferStatusName { get; set; }
+        public string? PreOfferUrl { get; set; }
+        public string? PostOfferUrl { get; set; }
+    }
 }

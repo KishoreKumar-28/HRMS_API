@@ -60,9 +60,30 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
         public async Task<EmployeeNoticePeriodDto> UpdateEmployeeNoticePeriodAsync(EmployeeNoticePeriodDto employeeNoticePeriodDto)
         {
+            // Validate that the record being updated exists
+            if (employeeNoticePeriodDto.EmpNoticeId <= 0)
+                throw new ArgumentException("Invalid Employee Notice Period ID. Cannot update a record without a valid ID.", nameof(employeeNoticePeriodDto.EmpNoticeId));
+
+            // Get all existing notice periods
             var existing = await _repository.GetAllEmployeeNoticePeriodsAsync();
-            if (existing.Any(x => x.EmpTypeId == employeeNoticePeriodDto.EmpTypeId))
-                throw new InvalidOperationException("Employee notice period already exists for this employee type.");
+            
+            // Check for duplicate: Exclude the current record being edited (by EmpNoticeId)
+            // Only check for other active records with the same EmpTypeId
+            var duplicateExists = existing.Any(x => 
+                x.EmpTypeId == employeeNoticePeriodDto.EmpTypeId 
+                && x.EmpNoticeId != employeeNoticePeriodDto.EmpNoticeId 
+                && x.IsActive);
+
+            if (duplicateExists)
+            {
+                var conflictingRecord = existing.First(x => 
+                    x.EmpTypeId == employeeNoticePeriodDto.EmpTypeId 
+                    && x.EmpNoticeId != employeeNoticePeriodDto.EmpNoticeId 
+                    && x.IsActive);
+                
+                throw new InvalidOperationException(
+                    $"Cannot update: Another active notice period already exists for this employee type. Please deactivate or delete the existing record before creating a new one.");
+            }
 
             var updatedEntity = await _repository.UpdateEmployeeNoticePeriodAsync(employeeNoticePeriodDto);
 

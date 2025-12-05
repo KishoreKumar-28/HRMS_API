@@ -55,13 +55,28 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                 var mrf = candidateScreening.Mrf;
                 if (mrf == null || mrf.CompanyId != companyId) continue;
 
+                // Check if workforce (permanent User) has been created for this TempUser
+                var permanentUser = await _context.Users
+                    .Where(u => u.TempUserId == tempUser.TempUserId && u.IsActive == true)
+                    .Select(u => new
+                    {
+                        u.UserId,
+                        u.CreatedAt,
+                        u.CreatedBy
+                    })
+                    .FirstOrDefaultAsync();
+
                 candidateMrfList.Add(new CandidateMrfDto
                 {
                     MrfId = mrf.Mrfid.ToString(),
                     Position = mrf.PositionName,
                     HubLocation = mrf.Location,
                     CandidateId = candidateScreening.CandidateId.ToString(),
-                    CandidateName = candidateScreening.CandidateName
+                    CandidateName = candidateScreening.CandidateName,
+                    IsWorkforceCreated = permanentUser != null,
+                    WorkforceId = permanentUser?.UserId,
+                    WorkforceCreatedAt = permanentUser?.CreatedAt,
+                    WorkforceCreatedBy = permanentUser?.CreatedBy
                 });
             }
 
@@ -425,6 +440,8 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     .Include(cs => cs.Interviews)
                         .ThenInclude(i => i.Status)
                     .Include(cs => cs.OverallStatus)
+                    .Include(cs => cs.TempUsers)
+                        .ThenInclude(tu => tu.PreofferEmployeeDetails)
                     .Where(cs => cs.CompanyId == companyId && cs.IsActive);
 
                 // Apply search filter if provided
@@ -460,6 +477,17 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                         cs.CreatedAt,
                         cs.EditedAt,
                         OverallStatus = cs.OverallStatus != null ? cs.OverallStatus.StatusAction : "N/A",
+                        TempUserId = cs.TempUsers
+                            .Where(tu => tu.IsActive)
+                            .Select(tu => (int?)tu.TempUserId)
+                            .FirstOrDefault(),
+                        PostOfferUrl = cs.TempUsers
+                            .Where(tu => tu.IsActive)
+                            .SelectMany(tu => tu.PreofferEmployeeDetails)
+                            .Where(ped => ped.IsActive == true)
+                            .OrderByDescending(ped => ped.CreatedAt)
+                            .Select(ped => ped.PostOfferUrl)
+                            .FirstOrDefault(),
                         Interviews = cs.Interviews.Where(i => i.IsActive).Select(i => new
                         {
                             i.Feedback,
@@ -474,6 +502,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     MrfId = cs.Mrfid,
                     Position = cs.Position,
                     CandidateId = cs.CandidateId,
+                    TempUserId = cs.TempUserId,
                     Name = cs.CandidateName ?? "Unknown",
                     Gender = cs.Gender ?? "N/A",
                     ProfileView = cs.ResumeUrl != null ? "Available" : "Not Available",
@@ -492,7 +521,8 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     ContactNumber = cs.ContactNumber ?? "N/A",
                     ResumeUrl = cs.ResumeUrl,
                     CreatedAt = cs.CreatedAt,
-                    EditedAt = cs.EditedAt
+                    EditedAt = cs.EditedAt,
+                    PostOfferUrl = cs.PostOfferUrl
                 }).ToList();
 
                 return new PagedResult<AppointmentStatusDto>
