@@ -1744,6 +1744,7 @@ namespace HRMS_Application.Services.UserManagement
         {
             return await _userManagement.GetByIdAsync(userId, ct);
         }
+
         public async Task<TempUser?> GetTempUserByIdAsync(int userId, CancellationToken ct)
         {
             return await _userManagement.GetTempUserByIdAsync(userId, ct);
@@ -1752,6 +1753,12 @@ namespace HRMS_Application.Services.UserManagement
         {
             return await _userManagement.GetTempUserByCandidateIdAsync(candidateId, ct);
         }
+
+        public async Task<User?> GetUserByTempIdAsync(int tempUserId, CancellationToken ct)
+        {
+            return await _userManagement.GetByTempIdAsync(tempUserId, ct);
+        }
+
     }
 }
 

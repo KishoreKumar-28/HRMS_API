@@ -104,5 +104,6 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
             long id,
             CancellationToken ct = default);
         Task<CompOffDetailsDto> GetById(int id, CancellationToken ct);
+        Task MarkAsReadAsync(IEnumerable<long> compOffIds, int reviewerId, CancellationToken ct);
     }
 }

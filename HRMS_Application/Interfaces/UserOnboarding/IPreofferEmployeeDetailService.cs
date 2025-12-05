@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.UserOnboarding;
+using HRMS_Domain.Utilities.Pagination;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,5 +18,12 @@ namespace HRMS_Application.Interfaces.UserOnboarding
         Task<bool> UpdateAcceptOffer(int tempUserId, CancellationToken ct);
         Task<bool> UpdatePreofferEmployeeDetailAsync(PreofferEmployeeDetailUpdateDto dto, CancellationToken ct);
         Task<bool> UpdateRejectOffer(int tempUserId, CancellationToken ct);
+        Task<PagedResult<JoiningInfoDto>> GetJoiningTodayAndFutureAsync(
+                    int loggedUserId,
+                    string? searchText,
+                    int? pageNo,
+                    int? pageSize,
+                    string? sortOrder,
+                    CancellationToken ct);
     }
 }

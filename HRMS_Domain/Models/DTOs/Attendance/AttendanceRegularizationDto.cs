@@ -106,7 +106,8 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         string? Remarks,
         string? ReviewerComments,
         DateTime SubmittedAt,
-        DateTime? ReviewedAt
+        DateTime? ReviewedAt,
+        bool? IsRead
     );
 
     /// <summary>

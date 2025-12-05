@@ -17,6 +17,7 @@ namespace HRMS_Domain.Configuration
         public GoalsReviewsConfiguration GoalsReviewsConfiguration { get; set; } = new();
         public AttendancePermissions Attendance { get; set; } = new();
         public UserManagementPermissions UserManagement { get; set; } = new();
+        public EventTemplatePermissions EventTemplate { get; set; } = new();
         public GlobalMasterPermissions GlobalMasters { get; set; } = new();
         public LeavePermissions LeaveManagement { get; set; } = new();
         public MRFPermissions MRFPermissions { get; set; } = new();
@@ -110,7 +111,13 @@ namespace HRMS_Domain.Configuration
     {
 
         public string ManageHr { get; set; } = string.Empty;
-        public string ViewOwn { get; set; } = string.Empty;
+        public string ViewOwn { get; set; } = string.Empty;        
+    }
+
+    public class EventTemplatePermissions
+    {
+        public string ManageAdmin { get; set; } = string.Empty;
+        public string ManageHr { get; set; } = string.Empty;
     }
 
     /// <summary>

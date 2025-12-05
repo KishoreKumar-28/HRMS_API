@@ -79,8 +79,10 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
         public string FromTime { get; set; }
         public string ToTime { get; set; }
         public string InterviewRound { get; set; }
-        public int PrimaryInterviewer { get; set; }
-        public int? SecondaryInterviewer { get; set; }
+        public int PrimaryInterviewerId { get; set; }
+        public int? SecondaryInterviewerId { get; set; }
+        public string? PrimaryInterviewerName { get; set; }
+        public string? SecondaryIterviewerName { get; set; }
         public bool? IsInterviewComplete { get; set; }
 
 

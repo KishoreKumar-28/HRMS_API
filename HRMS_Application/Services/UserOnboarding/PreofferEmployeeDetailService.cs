@@ -3,18 +3,23 @@ using DocumentFormat.OpenXml.Math;
 using DocumentFormat.OpenXml.Office2010.Excel;
 using DocumentFormat.OpenXml.Spreadsheet;
 using HRMS_Application.Interfaces.FileUploadService;
+using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Interfaces.Template;
 using HRMS_Application.Interfaces.TemplateType;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.Helpers;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.UserOnboarding;
 using HRMS_Domain.Utilities.WordDocProcessor;
 using HRMS_Infrastructure.Interfaces.Audit;
@@ -23,6 +28,7 @@ using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using HRMS_Infrastructure.Repository.WordDocProcessor;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
@@ -52,6 +58,7 @@ namespace HRMS_Application.Services.UserOnboarding
         private readonly PasswordResetOptions _resetOpt;
         private readonly ITemplateTypeService _templateTypeService;
         private readonly ITemplateService _templateService;
+        private readonly IServiceProvider _serviceProvider;
         public PreofferEmployeeDetailService(IPreofferEmployeeDetail preofferEmployeeDetail
             ,IStatusRepository statusRepository
             ,IAuditRepository auditRepository
@@ -66,6 +73,7 @@ namespace HRMS_Application.Services.UserOnboarding
             , ITemplateTypeService templateTypeService
             , ITemplateService templateService
             ,ICandidateScreeningService candidateService
+            ,IServiceProvider serviceProvider
             )
         {
             _preofferEmployeeDetail = preofferEmployeeDetail;
@@ -82,6 +90,7 @@ namespace HRMS_Application.Services.UserOnboarding
             _templateTypeService = templateTypeService;
             _templateService = templateService;
             _candidateService = candidateService;
+            _serviceProvider = serviceProvider;
         }
 
         #region Salary Breakup Operations
@@ -126,12 +135,12 @@ namespace HRMS_Application.Services.UserOnboarding
                 BandId = dto.BandId,                
                 CandidateName = dto.CandidateName,
                 CostCenterId = dto.CostCenterId,
-                Doj = dto.Doj,              
+                Doj = DateTime.SpecifyKind(dto.Doj, DateTimeKind.Utc),
+                OfferDate = DateTime.SpecifyKind(dto.OfferDate, DateTimeKind.Utc),
+                EndDate = DateTime.SpecifyKind(dto.EndDate, DateTimeKind.Utc),
                 EmpTypId = dto.EmpTypId,    
-                EndDate = dto.EndDate,
                 GradeId = dto.GradeId,
                 HasEsi = dto.HasEsi,
-                OfferDate = dto.OfferDate,
                 OfferValidity = dto.OfferValidity,
                 PayFrequency = dto.PayFrequency,
                 PerformanceLinkedPay = dto.PerformanceLinkedPay,
@@ -503,6 +512,15 @@ namespace HRMS_Application.Services.UserOnboarding
             var preofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
             if (preofferEmployeeDetail == null)
                 throw new ArgumentException("Preoffer Employee Detail not found for this temp user.");
+
+            // Check it the PreOffer Accepted or not
+            var acceptStatus = await _statusRepository.GetStatusByAction(StatusConstants.Accepted, ct);
+            if (acceptStatus == null)
+                throw new ArgumentException("Cannot send Appointment letter.PreOffer status cannot be fetched.");
+            if (preofferEmployeeDetail.PreofferStatusId != acceptStatus.StatusId)
+            {
+                throw new InvalidOperationException("Cannot send Appointment letter. PreOffer not accepted by candidate.");
+            }
             var recruiterName = string.Empty;
             var recruiter = await _preofferEmployeeDetail.GetByIdAsync(tempUser.CreatedBy, ct);
             recruiterName = recruiter != null ? $"{recruiter.Name} {recruiter.ShortName}" : string.Empty;
@@ -531,6 +549,20 @@ namespace HRMS_Application.Services.UserOnboarding
                 throw new ArgumentException("MRF not found for this candidate.");
             if(candidate.Mrf.EmploymentType == null)
                 throw new ArgumentException("Employee type not found for this candidate.");
+
+            // Get Created Workforce Details with TempUserId
+            var createdWorkforce = new User();
+            var userManagementService = _serviceProvider.GetService(typeof(IUserManagementService)) as IUserManagementService;
+            if (userManagementService != null)
+            {
+                createdWorkforce = await userManagementService.GetUserByTempIdAsync(tempUserId, ct);
+            }
+            else
+            {
+                AppLogger.Info($"IUserManagementService not available.");
+            }
+            
+
             if (candidate.Mrf.EmploymentType.EmpTypeName.ToLower() == TemplateTypeConstants.Trainee.ToLower())        
             {
                 var placeholdersTrainee = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
@@ -541,7 +573,9 @@ namespace HRMS_Application.Services.UserOnboarding
                     ["«Prefix»"] = prefix,
                     ["«LetterDate»"] = preofferEmployeeDetail.OfferDate.ToString("dd-MMM-yyyy"),
                     ["«DOJ»"] = (preofferEmployeeDetail.Doj.ToString("dd-MMM-yyyy")),
-                    ["«LevelName»"] = candidate.Mrf.PositionName
+                    ["«LevelName»"] = candidate.Mrf.PositionName,
+                    ["«EmployeeId»"] = createdWorkforce?.EmployeeCode ?? "",
+                    ["«GradeName»"] = createdWorkforce?.Grade?.GradeName ?? ""
                 };
                 var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Trainee, ct);
                 var templateMst = await _templateService.PagedListAsync(templateType.TemplateTypeId, true, null, 1, 10, false, tempUser.CompanyId, (short)tempUser.BranchId, ct);
@@ -549,6 +583,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 if (template == null)
                     throw new ArgumentException("No template found for this company/branch.");
                 string uploadedDocUrl = string.Empty;
+                string uploadedPostOfferDocUrl = string.Empty;
                 //Local file paths for testing
                 //byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Trainee_Appointment_Letter.docx");
                 //string folderPath = @"C:\Documents\SavedTemplates";
@@ -580,7 +615,8 @@ namespace HRMS_Application.Services.UserOnboarding
 
                 var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
                 var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
-                oldpreofferEmployeeDetail.OfferUrl = uploadedDocUrl;
+                oldpreofferEmployeeDetail.PreOfferUrl = uploadedDocUrl;
+                oldpreofferEmployeeDetail.PostOfferUrl = uploadedPostOfferDocUrl;
 
                 await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
 
@@ -637,7 +673,9 @@ namespace HRMS_Application.Services.UserOnboarding
                     ["«A1028_Ann»"] = preofferEmployeeDetail.PerformanceLinkedPay.ToString(),
                     ["«A1034_Ann»"] = preofferEmployeeDetail.RetentionPay.ToString(),
                     ["«A1018_Ann» "] = preofferEmployeeDetail.HealthInsurance.ToString(),
-                    ["«A1032_Ann»"] = preofferEmployeeDetail.GrossSalary.ToString()
+                    ["«A1032_Ann»"] = preofferEmployeeDetail.GrossSalary.ToString(),
+                    ["«EmployeeId»"] = createdWorkforce?.EmployeeCode ?? "",
+                    ["«GradeName»"] = createdWorkforce?.Grade?.GradeName ?? ""
                 };
 
                 // Load template for appointment letter
@@ -647,6 +685,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 if (template == null)
                     throw new ArgumentException("No template found for this company/branch.");
                 string uploadedDocUrl = string.Empty;
+                string uploadedPostOfferDocUrl = string.Empty;
                 //Local file paths for testing
                 //byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Appointment_Letter.docx");
                 //string folderPath = @"C:\Documents\SavedTemplates";
@@ -676,7 +715,8 @@ namespace HRMS_Application.Services.UserOnboarding
 
                 var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
                 var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
-                oldpreofferEmployeeDetail.OfferUrl = uploadedDocUrl;
+                oldpreofferEmployeeDetail.PreOfferUrl = uploadedDocUrl;
+                oldpreofferEmployeeDetail.PostOfferUrl = uploadedPostOfferDocUrl;
 
                 await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
 
@@ -701,6 +741,47 @@ namespace HRMS_Application.Services.UserOnboarding
                 }
             }
             return true;
+        }
+        public async Task<PagedResult<JoiningInfoDto>> GetJoiningTodayAndFutureAsync(
+            int loggedUserId,
+            string? searchText,
+            int? pageNo,
+            int? pageSize,
+            string? sortOrder,
+            CancellationToken ct)
+        {
+            var acceptedStatus = await _statusRepository
+                .GetStatusByAction(StatusConstants.Accepted, ct);
+
+            var pagedResult = await _preofferEmployeeDetail
+                .GetJoiningTodayAndFuturePagedAsync(
+                    loggedUserId,
+                    DateTime.UtcNow.Date,
+                    acceptedStatus.StatusId,
+                    searchText,
+                    pageNo ?? 1,
+                    pageSize ?? 10,
+                    sortOrder ?? "asc",
+                    ct);
+
+            // Map to DTO
+            var dtoItems = pagedResult.Items.Select(x => new JoiningInfoDto
+            {
+                CandidateName = x.CandidateName,
+                Gender = x.Gender,
+                PositionName = x.PositionName,
+                MRFNumber = x.MRFNumber,
+                Doj = x.Doj,
+                OfferReleaseDate = x.OfferDate
+            }).ToList();
+
+            return new PagedResult<JoiningInfoDto>
+            {
+                Items = dtoItems,
+                TotalCount = pagedResult.TotalCount,
+                PageNo = pagedResult.PageNo,
+                PageSize = pagedResult.PageSize
+            };
         }
     }
 }
