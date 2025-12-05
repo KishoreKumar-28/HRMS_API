@@ -74,5 +74,10 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         /// Gets or sets the date when the candidate record was last edited.
         /// </summary>
         public DateTime? EditedAt { get; set; }
+
+        /// <summary>
+        /// Gets or sets the post-offer/appointment letter URL for the candidate.
+        /// </summary>
+        public string? PostOfferUrl { get; set; }
     }
 }
