@@ -21,6 +21,11 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public int CandidateId { get; set; }
 
         /// <summary>
+        /// Gets or sets the temporary user identifier for the candidate in the onboarding process.
+        /// </summary>
+        public int? TempUserId { get; set; }
+
+        /// <summary>
         /// Gets or sets the candidate's full name.
         /// </summary>
         public string Name { get; set; } = string.Empty;

@@ -477,6 +477,10 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                         cs.CreatedAt,
                         cs.EditedAt,
                         OverallStatus = cs.OverallStatus != null ? cs.OverallStatus.StatusAction : "N/A",
+                        TempUserId = cs.TempUsers
+                            .Where(tu => tu.IsActive)
+                            .Select(tu => (int?)tu.TempUserId)
+                            .FirstOrDefault(),
                         PostOfferUrl = cs.TempUsers
                             .Where(tu => tu.IsActive)
                             .SelectMany(tu => tu.PreofferEmployeeDetails)
@@ -498,6 +502,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     MrfId = cs.Mrfid,
                     Position = cs.Position,
                     CandidateId = cs.CandidateId,
+                    TempUserId = cs.TempUserId,
                     Name = cs.CandidateName ?? "Unknown",
                     Gender = cs.Gender ?? "N/A",
                     ProfileView = cs.ResumeUrl != null ? "Available" : "Not Available",
