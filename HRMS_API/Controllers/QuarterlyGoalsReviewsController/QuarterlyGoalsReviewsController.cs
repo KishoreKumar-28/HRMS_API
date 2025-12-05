@@ -337,7 +337,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         }
 
         /// <summary>
-        /// Creates an overall comment for a KRA (Key Result Area) as part of the quarterly goals review process.
+        /// c (Key Result Area) as part of the quarterly goals review process.
         /// </summary>
         /// <param name="dto">The data transfer object containing the overall comment details.</param>
         /// <param name="ct">Cancellation token for the async operation.</param>

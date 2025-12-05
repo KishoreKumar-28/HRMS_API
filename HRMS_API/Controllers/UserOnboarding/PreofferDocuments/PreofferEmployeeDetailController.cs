@@ -4,6 +4,7 @@ using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Pagination;
 using iTextSharp.text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -291,6 +292,82 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
 
             var result = await _preofferEmployeeDetailService.GetJoiningTodayAndFutureAsync(
                 loggedUserId, searchText, pageNo, pageSize, sortOrder, ct);
+
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Retrieves a paginated list of Pre-Offer/Post-Offer letters with optional filtering.
+        /// </summary>
+        /// <remarks>
+        /// This endpoint allows filtering by:
+        /// - CandidateId: Filter by specific candidate
+        /// - TempUserId: Filter by temporary user ID
+        /// - EmployeeId: Filter by permanent employee/user ID
+        /// - CompanyId: Filter by company
+        /// - SearchText: Search in candidate name, position, or employee codes
+        /// 
+        /// Results include document URLs for both pre-offer and post-offer letters (if available).
+        /// </remarks>
+        /// <param name="candidateId">Optional filter by candidate ID</param>
+        /// <param name="tempUserId">Optional filter by temporary user ID</param>
+        /// <param name="employeeId">Optional filter by permanent employee ID</param>
+        /// <param name="companyId">Optional filter by company ID</param>
+        /// <param name="searchText">Optional search text</param>
+        /// <param name="pageNo">Page number (default: 1)</param>
+        /// <param name="pageSize">Items per page (default: 10, max: 100)</param>
+        /// <param name="sortOrder">Sort order: "asc" or "desc" (default: "desc")</param>
+        /// <param name="ct">Cancellation token</param>
+        /// <returns>
+        /// 200 OK – Paginated list of pre-offer/post-offer letter details<br/>
+        /// 401 – Invalid user token<br/>
+        /// 400 – Invalid company information<br/>
+        /// 403 – Insufficient permissions
+        /// </returns>
+        [HttpGet("preoffer-letters")]
+        [ProducesResponseType(typeof(PagedResult<PreofferLetterListDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> GetPreofferLettersAsync(
+            [FromQuery] int? candidateId = null,
+            [FromQuery] int? tempUserId = null,
+            [FromQuery] int? employeeId = null,
+            [FromQuery] Guid? companyId = null,
+            [FromQuery] string? searchText = null,
+            [FromQuery] int? pageNo = 1,
+            [FromQuery] int? pageSize = 10,
+            [FromQuery] string? sortOrder = "desc",
+            CancellationToken ct = default)
+        {
+            var loggedUserId = _user.UserIdInt();
+            var loggedCompanyId = _user.CompanyId();
+
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user.");
+
+            if (loggedCompanyId == Guid.Empty)
+                return BadRequest("Invalid company information.");
+
+            // Check permissions
+            if (!await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsView, ct))
+            {
+                throw new ForbiddenException("You do not have permission to view preoffer/postoffer letters.");
+            }
+
+            // If companyId filter is not provided, default to logged user's company
+            Guid? filterCompanyId = companyId ?? loggedCompanyId;
+
+            var result = await _preofferEmployeeDetailService.GetPreofferLettersAsync(
+                candidateId,
+                tempUserId,
+                employeeId,
+                filterCompanyId,
+                searchText,
+                pageNo,
+                pageSize,
+                sortOrder,
+                ct);
 
             return Ok(result);
         }

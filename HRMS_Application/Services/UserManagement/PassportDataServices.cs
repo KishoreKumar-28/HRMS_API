@@ -107,9 +107,9 @@ namespace HRMS_Application.Services.UserManagement
 
             if (loggedUserId <= 0)
                 throw new ArgumentException("Invalid user information in token.");
-            if (dto.HasPassport == true && string.IsNullOrWhiteSpace(dto.PassportNumber))
+            if (dto.HasPassport == true && !string.IsNullOrWhiteSpace(dto.PassportNumber))
             {
-                throw new ArgumentException("PassportNumber is required when HasPassport is true.");
+                ValidatePassportNumber(dto.PassportNumber);
             }
 
             if (dto.HasPassport == true && !string.IsNullOrWhiteSpace(dto.PassportNumber))
@@ -319,9 +319,9 @@ namespace HRMS_Application.Services.UserManagement
             }
 
 
-            if (dto.HasPassport == true && string.IsNullOrWhiteSpace(dto.PassportNumber))
+            if (dto.HasPassport == true && !string.IsNullOrWhiteSpace(dto.PassportNumber))
             {
-                throw new ArgumentException("PassportNumber is required when HasPassport is true.");
+                ValidatePassportNumber(dto.PassportNumber);
             }
 
             if (dto.HasPassport == true && !string.IsNullOrWhiteSpace(dto.PassportNumber))
@@ -431,6 +431,13 @@ namespace HRMS_Application.Services.UserManagement
     int? pageSize = null,
     CancellationToken ct = default)
         {
+
+            if (!pageNo.HasValue || pageNo <= 0)
+                pageNo = null;
+
+            if (!pageSize.HasValue || pageSize <= 0)
+                pageSize = null;
+
             var query = _passportDataRepo.GetPassportDataQueryable(searchText, userId, passportId, isActive);
 
             var totalCount = await query.CountAsync(ct);
@@ -450,6 +457,9 @@ namespace HRMS_Application.Services.UserManagement
                 passports = await query
                     .OrderByDescending(p => p.PassportId)
                     .ToListAsync(ct);
+
+                pageNo = null;
+                pageSize = null;
             }
 
             var reasonIds = passports
@@ -498,6 +508,22 @@ namespace HRMS_Application.Services.UserManagement
                 PageSize = pageSize
             };
         }
+
+        private void ValidatePassportNumber(string? passportNumber)
+        {
+            if (string.IsNullOrWhiteSpace(passportNumber))
+                throw new ArgumentException("Passport number is required.");
+
+            // Convert to uppercase (optional)
+            passportNumber = passportNumber.ToUpper().Trim();
+
+            // Regex: 6–9 alphanumeric characters
+            var regex = new System.Text.RegularExpressions.Regex("^[A-Z0-9]{6,9}$");
+
+            if (!regex.IsMatch(passportNumber))
+                throw new ArgumentException("Invalid Passport Number format. It must be 6–9 characters, letters and digits only.");
+        }
+
 
     }
 }

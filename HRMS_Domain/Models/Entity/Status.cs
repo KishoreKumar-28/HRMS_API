@@ -73,6 +73,10 @@ public partial class Status
 
     public virtual ICollection<MrfstatusHistory> MrfstatusHistories { get; set; } = new List<MrfstatusHistory>();
 
+    public virtual ICollection<PostofferApproval> PostofferApprovals { get; set; } = new List<PostofferApproval>();
+
+    public virtual ICollection<PostofferEmployeeDocument> PostofferEmployeeDocuments { get; set; } = new List<PostofferEmployeeDocument>();
+
     public virtual ICollection<PreofferApproval> PreofferApprovals { get; set; } = new List<PreofferApproval>();
 
     public virtual ICollection<PreofferEmployeeDocument> PreofferEmployeeDocuments { get; set; } = new List<PreofferEmployeeDocument>();

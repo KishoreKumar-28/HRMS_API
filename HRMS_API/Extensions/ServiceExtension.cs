@@ -476,6 +476,12 @@ namespace HRMS_API.Extensions
             services.AddScoped<IOnboardingEmailService, OnboardingEmailService>();
             services.AddScoped<ILeaveBackgroundJobService, LeaveBackgroundJobService>();
 
+            services.AddScoped<IPostofferEmployeeDocument, PostofferEmployeeDocumentRepo>();
+            services.AddScoped<IPostofferEmployeeDocumentService, PostofferEmployeeDocumentService>();
+            services.AddScoped<IPostofferApproval, PostofferApprovalRepo>();
+            services.AddScoped<IPostofferApprovalService, PostofferApprovalService>();
+
+
             services.AddScoped<ISchedulerService, SchedulerService>();
             services.AddScoped<DailyRegularizationReminderServiceInvoker>();
             services.AddScoped<AttendanceUnifiedSchedulerInvoker>();

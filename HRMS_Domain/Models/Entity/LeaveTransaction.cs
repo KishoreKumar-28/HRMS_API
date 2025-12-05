@@ -49,6 +49,8 @@ public partial class LeaveTransaction
 
     public bool? IsRead { get; set; }
 
+    public int? EmployeeContactNumber { get; set; }
+
     public virtual AuditLog? Audit { get; set; }
 
     public virtual User Emp { get; set; } = null!;
