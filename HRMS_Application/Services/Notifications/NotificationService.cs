@@ -144,6 +144,90 @@ namespace HRMS_Application.Services.Notifications
 
 
         #endregion
+        #region Send Notification with company
+        public async Task<int> SendNotificationAsync(
+            int userId,
+            Guid companyId,
+            short? branchId,
+            int senderId,
+            string title,
+            string message,
+            string action,
+            string entityId,
+            CancellationToken ct)
+        {
+            Guard.Positive(userId, nameof(userId));
+            Guard.NotNull(title, nameof(title));
+            Guard.NotNull(message, nameof(message));
+            Guard.NotNull(action, nameof(action));
+            Guard.NotNull(entityId, nameof(entityId));
+
+            var entity = new HRMS_Domain.Models.Entity.Notification
+            {
+                UserId = userId,
+                CompanyId = companyId,
+                BranchId = branchId,
+                Title = title.Trim(),
+                Message = message.Trim(),
+                Action = action.Trim(),
+                EntityId = entityId.Trim(),
+                IsRead = false,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            // Save and audit handled in repo
+            var saved = await _notifRepo.CreateAsync(entity, "Notification created and sent to FCM", senderId, ct);
+            AppLogger.Info($"Notification {saved.NotificationId} created for User {userId}");
+
+            var tokens = await _deviceRepo.GetActiveTokensAsync(userId, companyId, branchId, ct);
+            if (tokens.Count == 0)
+            {
+                AppLogger.Warn($"No active devices found for User {userId}");
+                return saved.NotificationId;
+            }
+
+            var fcmMessage = new MulticastMessage
+            {
+                Tokens = tokens,
+                Notification = new FirebaseAdmin.Messaging.Notification
+                {
+                    Title = title,
+                    Body = message
+                },
+                Data = new Dictionary<string, string>
+                {
+                    ["notificationId"] = saved.NotificationId.ToString(),
+                    ["action"] = action,
+                    ["entityId"] = entityId,
+                    ["timestamp"] = DateTime.UtcNow.ToString("o")
+                }
+            };
+
+            var response = await _messaging.SendEachForMulticastAsync(fcmMessage, ct);
+            AppLogger.Info($"FCM sent: {response.SuccessCount} success, {response.FailureCount} failed.");
+
+            // Deactivate invalid tokens
+            for (int i = 0; i < response.Responses.Count; i++)
+            {
+                if (!response.Responses[i].IsSuccess)
+                {
+                    var errorCode = response.Responses[i].Exception?.MessagingErrorCode;
+                    if (errorCode == MessagingErrorCode.InvalidArgument ||
+                        errorCode == MessagingErrorCode.Unregistered)
+                    {
+                        await _deviceRepo.DeactivateTokenAsync(tokens[i], ct);
+                        AppLogger.Warn($"Deactivated invalid token for User {userId}");
+                    }
+                }
+            }
+
+            return saved.NotificationId;
+        }
+
+
+        #endregion
+
 
         #region Send Bulk Notification to users
         public async Task<List<int>> SendNotificationsAsync(

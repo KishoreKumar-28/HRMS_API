@@ -82,6 +82,11 @@ namespace HRMS_Application.Services.BackgroundService
             var target = now.Date.Add(at);
             return now <= target ? target : target.AddDays(1);
         }
+        // manual execution wrapper
+        public Task RunOnceForApiInvocation(CancellationToken ct)
+        {
+            return RunOnceAsync(ct); 
+        }
 
         private async Task RunOnceAsync(CancellationToken ct)
         {

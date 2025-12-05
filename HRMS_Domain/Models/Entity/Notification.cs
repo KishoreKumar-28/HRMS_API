@@ -11,7 +11,7 @@ public partial class Notification
 
     public Guid CompanyId { get; set; }
 
-    public short BranchId { get; set; }
+    public short? BranchId { get; set; }
 
     public int? DeviceTypeId { get; set; }
 

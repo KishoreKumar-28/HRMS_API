@@ -10,7 +10,7 @@ namespace HRMS_Infrastructure.Interfaces.Notifications
     public interface IUserDeviceRepository
     {
         Task UpsertAsync(UserDevice entity, CancellationToken ct = default);
-        Task<List<string>> GetActiveTokensAsync(int userId, Guid companyId, short branchId, CancellationToken ct = default);
+        Task<List<string>> GetActiveTokensAsync(int userId, Guid companyId, short? branchId, CancellationToken ct = default);
         Task DeactivateTokenAsync(string token, CancellationToken ct = default);
     }
 }
