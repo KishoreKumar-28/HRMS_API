@@ -153,5 +153,117 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
             };
         }
 
+        public async Task<PagedResult<PreofferLetterListDto>> GetPreofferLettersPagedAsync(
+            int? candidateId,
+            int? tempUserId,
+            int? employeeId,
+            Guid? companyId,
+            string? searchText,
+            int pageNo,
+            int pageSize,
+            string sortOrder,
+            CancellationToken ct)
+        {
+            // Base query with all necessary joins
+            var query = from pre in _hRMSDbContext.PreofferEmployeeDetails
+                        .Where(x => x.IsActive == true)
+                        join temp in _hRMSDbContext.TempUsers on pre.TempUserId equals temp.TempUserId
+                        join cand in _hRMSDbContext.CandidateScreenings on temp.CandidateId equals cand.CandidateId
+                        join mrf in _hRMSDbContext.Mrfmasters on cand.Mrfid equals mrf.Mrfid
+                        join company in _hRMSDbContext.Companies on temp.CompanyId equals company.CompanyId
+                        join preStatus in _hRMSDbContext.Statuses on pre.PreofferStatusId equals preStatus.StatusId into preStatusGrp
+                        from preStatus in preStatusGrp.DefaultIfEmpty()
+                        join postStatus in _hRMSDbContext.Statuses on pre.PostofferStatusId equals postStatus.StatusId into postStatusGrp
+                        from postStatus in postStatusGrp.DefaultIfEmpty()
+                        join user in _hRMSDbContext.Users on temp.TempUserId equals user.TempUserId into userGrp
+                        from user in userGrp.DefaultIfEmpty()
+                        select new
+                        {
+                            PreofferDetail = pre,
+                            TempUser = temp,
+                            Candidate = cand,
+                            Mrf = mrf,
+                            Company = company,
+                            PreStatus = preStatus,
+                            PostStatus = postStatus,
+                            User = user
+                        };
+
+            // Apply filters
+            if (candidateId.HasValue)
+            {
+                query = query.Where(x => x.Candidate.CandidateId == candidateId.Value);
+            }
+
+            if (tempUserId.HasValue)
+            {
+                query = query.Where(x => x.TempUser.TempUserId == tempUserId.Value);
+            }
+
+            if (employeeId.HasValue)
+            {
+                query = query.Where(x => x.User != null && x.User.UserId == employeeId.Value);
+            }
+
+            if (companyId.HasValue)
+            {
+                query = query.Where(x => x.Company.CompanyId == companyId.Value);
+            }
+
+            // Search text filter
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                string st = searchText.Trim().ToLower();
+                query = query.Where(x =>
+                    x.Candidate.CandidateName.ToLower().Contains(st) ||
+                    x.Mrf.PositionName.ToLower().Contains(st) ||
+                    (x.TempUser.EmployeeCode != null && x.TempUser.EmployeeCode.ToLower().Contains(st)) ||
+                    (x.User != null && x.User.EmployeeCode != null && x.User.EmployeeCode.ToLower().Contains(st))
+                );
+            }
+
+            // Projection to DTO
+            var dtoQuery = query.Select(x => new PreofferLetterListDto
+            {
+                CandidateId = x.Candidate.CandidateId,
+                CandidateName = x.Candidate.CandidateName,
+                TempUserId = x.TempUser.TempUserId,
+                TempUserEmployeeCode = x.TempUser.EmployeeCode ?? string.Empty,
+                EmployeeId = x.User != null ? (int?)x.User.UserId : null,
+                EmployeeCode = x.User != null ? x.User.EmployeeCode : null,
+                PositionName = x.Mrf.PositionName,
+                Doj = x.PreofferDetail.Doj,
+                PreofferStatusId = x.PreofferDetail.PreofferStatusId,
+                PreofferStatusName = x.PreStatus != null ? x.PreStatus.StatusAction : null,
+                PostofferStatusId = x.PreofferDetail.PostofferStatusId,
+                PostofferStatusName = x.PostStatus != null ? x.PostStatus.StatusAction : null,
+                PreOfferUrl = x.PreofferDetail.PreOfferUrl,
+                PostOfferUrl = x.PreofferDetail.PostOfferUrl
+            });
+
+            // Sorting - now by Doj instead of CreatedAt
+            bool desc = string.Equals(sortOrder, "desc", StringComparison.OrdinalIgnoreCase);
+            dtoQuery = desc
+                ? dtoQuery.OrderByDescending(x => x.Doj)
+                : dtoQuery.OrderBy(x => x.Doj);
+
+            // Get total count
+            int totalCount = await dtoQuery.CountAsync(ct);
+
+            // Pagination
+            var items = await dtoQuery
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return new PagedResult<PreofferLetterListDto>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+
     }
 }

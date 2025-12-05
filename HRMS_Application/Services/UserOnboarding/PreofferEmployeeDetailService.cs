@@ -512,6 +512,15 @@ namespace HRMS_Application.Services.UserOnboarding
             var preofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
             if (preofferEmployeeDetail == null)
                 throw new ArgumentException("Preoffer Employee Detail not found for this temp user.");
+
+            // Check it the PreOffer Accepted or not
+            var acceptStatus = await _statusRepository.GetStatusByAction(StatusConstants.Accepted, ct);
+            if (acceptStatus == null)
+                throw new ArgumentException("Cannot send Appointment letter.PreOffer status cannot be fetched.");
+            if (preofferEmployeeDetail.PreofferStatusId != acceptStatus.StatusId)
+            {
+                throw new InvalidOperationException("Cannot send Appointment letter. PreOffer not accepted by candidate.");
+            }
             var recruiterName = string.Empty;
             var recruiter = await _preofferEmployeeDetail.GetByIdAsync(tempUser.CreatedBy, ct);
             recruiterName = recruiter != null ? $"{recruiter.Name} {recruiter.ShortName}" : string.Empty;
@@ -574,6 +583,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 if (template == null)
                     throw new ArgumentException("No template found for this company/branch.");
                 string uploadedDocUrl = string.Empty;
+                string uploadedPostOfferDocUrl = string.Empty;
                 //Local file paths for testing
                 //byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Trainee_Appointment_Letter.docx");
                 //string folderPath = @"C:\Documents\SavedTemplates";
@@ -606,6 +616,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
                 var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
                 oldpreofferEmployeeDetail.PreOfferUrl = uploadedDocUrl;
+                oldpreofferEmployeeDetail.PostOfferUrl = uploadedPostOfferDocUrl;
 
                 await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
 
@@ -674,6 +685,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 if (template == null)
                     throw new ArgumentException("No template found for this company/branch.");
                 string uploadedDocUrl = string.Empty;
+                string uploadedPostOfferDocUrl = string.Empty;
                 //Local file paths for testing
                 //byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Appointment_Letter.docx");
                 //string folderPath = @"C:\Documents\SavedTemplates";
@@ -704,6 +716,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
                 var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
                 oldpreofferEmployeeDetail.PreOfferUrl = uploadedDocUrl;
+                oldpreofferEmployeeDetail.PostOfferUrl = uploadedPostOfferDocUrl;
 
                 await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
 
@@ -769,6 +782,43 @@ namespace HRMS_Application.Services.UserOnboarding
                 PageNo = pagedResult.PageNo,
                 PageSize = pagedResult.PageSize
             };
+        }
+
+        public async Task<PagedResult<PreofferLetterListDto>> GetPreofferLettersAsync(
+            int? candidateId,
+            int? tempUserId,
+            int? employeeId,
+            Guid? companyId,
+            string? searchText,
+            int? pageNo,
+            int? pageSize,
+            string? sortOrder,
+            CancellationToken ct)
+        {
+            // Validate pagination parameters
+            int validPageNo = pageNo ?? 1;
+            int validPageSize = pageSize ?? 10;
+            string validSortOrder = sortOrder ?? "desc";
+
+            if (validPageNo < 1)
+                validPageNo = 1;
+
+            if (validPageSize < 1 || validPageSize > 100)
+                validPageSize = 10;
+
+            // Call repository method
+            var result = await _preofferEmployeeDetail.GetPreofferLettersPagedAsync(
+                candidateId,
+                tempUserId,
+                employeeId,
+                companyId,
+                searchText,
+                validPageNo,
+                validPageSize,
+                validSortOrder,
+                ct);
+
+            return result;
         }
     }
 }

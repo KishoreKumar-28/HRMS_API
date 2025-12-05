@@ -472,6 +472,12 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<IOnboardingEmailService, OnboardingEmailService>();
             services.AddScoped<ILeaveBackgroundJobService, LeaveBackgroundJobService>();
+
+            services.AddScoped<IPostofferEmployeeDocument, PostofferEmployeeDocumentRepo>();
+            services.AddScoped<IPostofferEmployeeDocumentService, PostofferEmployeeDocumentService>();
+            services.AddScoped<IPostofferApproval, PostofferApprovalRepo>();
+            services.AddScoped<IPostofferApprovalService, PostofferApprovalService>();
+
             return services;
         }
 
