@@ -93,7 +93,7 @@ namespace HRMS_Infrastructure.Repository.Preoffer
                 .Include(p => p.PreofferCompanyDoc).ThenInclude(p => p.DocumentType)
                 .Include(p => p.DocStatus)
                 .Include(p => p.Reason)
-                .FirstOrDefaultAsync(p => p.PostofferEmpDocId == postofferEmpDocId, ct);
+                .FirstOrDefaultAsync(p => p.PostofferEmpDocId == postofferEmpDocId && p.IsActive==true, ct);
         }
 
         public async Task<IEnumerable<PostofferEmployeeDocument>> GetByUserIdAsync(int userId, CancellationToken ct = default)
