@@ -602,6 +602,9 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             var hrPendingStatus = await _repo.GetStatusByActionAsync("Pending HR Manager", ct)
                 ?? throw new InvalidOperationException("Pending with HR Manager status missing.");
 
+            var disputedStatus = await _repo.GetStatusByActionAsync("Disputed by Employee", ct)
+                ?? throw new InvalidOperationException("Disputed by Employee status missing.");
+
             var allReviews = await _repo.GetAllReviewsForQuarterAndEmployeeAsync(
                 dto.QuarterlyReviewId,
                 employeeUserId,
@@ -612,6 +615,9 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             foreach (var review in allReviews)
             {
+                if (review.StatusId == disputedStatus.StatusId)
+                    continue;
+
                 review.StatusId = hrPendingStatus.StatusId;
                 review.EditedBy = employeeUserId;
                 review.EditedAt = DateTime.UtcNow;
@@ -1113,14 +1119,22 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             if (review == null)
                 return null;
-
+            
             var statusText = "Pending with Me";
-            if (reviews.Any())
+
+            bool employeeSignOff = signOff != null;
+
+            if (employeeSignOff)
+            {
+                statusText = "Completed";
+            }
+
+            else if (reviews.Any())
             {
                 var statusList = reviews
                     .Select(r => r.Status?.StatusAction?.ToLower() ?? string.Empty)
                     .ToList();
-
+                
                 bool allCompleted = statusList.All(s => s.Contains("completed"));
                 bool allPendingWithManager = statusList.All(s => s.Contains("manager"));
                 bool anyPending = reviews.Any(r => r.RatingId == 0 || r.SummaryComment == null);
@@ -1213,6 +1227,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
                 var empReviews = kraReviews
                     .Where(r => r.Kra.UserId == userId.Value)
+                    .OrderBy(r => r.CreatedAt)
                     .ToList();
 
                 var empComments = overallComments
@@ -1304,7 +1319,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 var empReviews = kraReviews
                 .Where(r => r.Kra.UserId == emp.UserId
                 && (r.EvaluationType == TableConstants.Workforce || r.EvaluationType == TableConstants.ReportingManager))
-                .OrderBy(r => r.Kra.KraTitle)
+                .OrderBy(r => r.Kra.CreatedAt)
                 .ThenBy(r => r.EvaluationType)
                 .ToList();
 
@@ -1533,6 +1548,9 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             var status = await _repo.GetStatusByActionAsync("Pending with Employee", ct) // change for new flow 
                 ?? throw new InvalidOperationException("Pending with Manager status not configured.");
 
+            var hasOverallComment = await _repo.GetEmployeeOverallCommentAsync(dto.QuarterlyReviewId, dto.EmployeeId, ct)
+                    ?? throw new InvalidOperationException("Employee overall comment not found for this review.");
+
             foreach (var item in dto.Reviews)
             {
                 var employeeReview = await _repo.GetEmployeeKraReviewAsync(item.KraId, dto.QuarterlyReviewId, dto.EmployeeId, ct)
@@ -1592,6 +1610,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     QuarterlyReviewId = dto.QuarterlyReviewId,
                     CommentText = dto.OverallReplyComment,
                     UserId = managerId,
+                    RevieweeId = dto.EmployeeId,
                     IsActive = true,
                     CreatedBy = managerId,
                     CreatedAt = DateTime.UtcNow
