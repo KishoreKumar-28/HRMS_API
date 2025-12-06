@@ -106,6 +106,7 @@ namespace HRMS_Infrastructure.Repository.Preoffer
                 .Include(p => p.PreofferCompanyDoc).ThenInclude(p => p.DocumentType).ThenInclude(p => p.DocumentTypeMaster)
                 .Include(p => p.DocStatus)
                 .Include(p => p.Reason)
+                .Include(p=>p.User)
                 .ToListAsync(ct);
         }
 
@@ -114,12 +115,13 @@ namespace HRMS_Infrastructure.Repository.Preoffer
             return await _dbContext.PostofferEmployeeDocuments
                 .AsNoTracking()
                 .Where(p => p.UserId == userId && p.IsActive == true && p.PreofferCompanyDoc.DocumentType.DocumentTypeMasterId == docMasterId)
+                .Include(p => p.User)
                 .Include(p => p.CreatedByNavigation)
-                //   .Include(p => p.EditedByNavigation)
+                .Include(p => p.EditedByNavigation)
                 .Include(p => p.PreofferCompanyDoc).ThenInclude(p => p.DocumentType).ThenInclude(p => p.DocumentTypeMaster)
                 .Include(p => p.DocStatus)
                 .Include(p => p.Reason)
-                .Include(p => p.PostofferApprovals).ThenInclude(x => x.Status)
+                .Include(p => p.PostofferApprovals).ThenInclude(x => x.Status)               
                 .ToListAsync(ct);
         }
 
