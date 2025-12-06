@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.ICompanyService;
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Domain.Models.DTOs.Masters;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Masters;
 
@@ -11,11 +12,13 @@ namespace HRMS_Application.Services.Masters
     {
         private readonly IEmployeeBandRepository _repository;
         private readonly ICompanyService _companyService;
+        private readonly CurrentUserAccessor _user;
 
-        public EmployeeBandService(IEmployeeBandRepository repository, ICompanyService companyService)
+        public EmployeeBandService(IEmployeeBandRepository repository, ICompanyService companyService, CurrentUserAccessor currentUserAccessor)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
             _companyService = companyService ?? throw new ArgumentNullException(nameof(companyService));
+            _user = currentUserAccessor ?? throw new ArgumentNullException(nameof(currentUserAccessor));
         }
 
         public async Task<EmployeeBandDto> CreateEmployeeBandAsync(EmployeeBandDto employeeBandDto)
@@ -28,6 +31,22 @@ namespace HRMS_Application.Services.Masters
                     throw new ArgumentException("Employee band name cannot be empty or whitespace.", nameof(employeeBandDto));
                 if (string.IsNullOrWhiteSpace(employeeBandDto.BandCode))
                     throw new ArgumentException("Employee band code cannot be empty or whitespace.", nameof(employeeBandDto));
+
+                var userCompanyId = _user.CompanyId();
+
+                if (!_user.IsSuperAdmin())
+                {
+                    // Non-SuperAdmin users can only create employee bands for their own company
+                    // If CompanyId is null, it means it's a global employee band
+                    if (!employeeBandDto.CompanyId.HasValue)
+                        throw new UnauthorizedAccessException("Permission Denied. Cannot create global employee band.");
+                    // If CompanyId is provided, validate it matches user's company
+                    if (employeeBandDto.CompanyId.HasValue && employeeBandDto.CompanyId.Value != userCompanyId)
+                        throw new UnauthorizedAccessException("Permission Denied. Cannot create employee band for another company.");
+
+                    // Ensure CompanyId is set to user's company
+                    employeeBandDto.CompanyId = userCompanyId;
+                }
 
                 // Validation: Validate Company exists in the system
                 var companyExists = await _companyService.GetCompanies(employeeBandDto.CompanyId) ?? throw new KeyNotFoundException("The specified company does not exist.");
@@ -62,9 +81,26 @@ namespace HRMS_Application.Services.Masters
             {
                 if (employeeBandId <= 0)
                     throw new ArgumentException("Employee band ID must be provided.", nameof(employeeBandId));
+
+                // Check if employee band exists
+                var existingBand = await _repository.GetEmployeeBandAsync(employeeBandId) ?? throw new KeyNotFoundException("Employee band not found.");
+
+                var userCompanyId = _user.CompanyId();
+                if (!_user.IsSuperAdmin())
+                {
+                    // Non-SuperAdmin users can only delete employee bands for their own company
+                    // If CompanyId is null, it means it's a global employee band
+                    if (!existingBand.CompanyId.HasValue)
+                        throw new UnauthorizedAccessException("Permission Denied. Cannot delete global employee band.");
+                    // If CompanyId is provided, validate it matches user's company
+                    if (existingBand.CompanyId.HasValue && existingBand.CompanyId.Value != userCompanyId)
+                        throw new UnauthorizedAccessException("Permission Denied. Cannot delete employee band for another company.");
+                }
+
                 bool isInUse = await _repository.IsEmployeeBandInUseAsync(employeeBandId);
                 if (isInUse)
                     throw new InvalidOperationException("Cannot delete employee band that is currently in use.");
+
                 var result = await _repository.DeleteEmployeeBandAsync(employeeBandId, deletedBy);
                 AppLogger.Info($"Employee band deleted: {employeeBandId}, Success: {result}");
                 return result;
@@ -121,13 +157,32 @@ namespace HRMS_Application.Services.Masters
                     throw new ArgumentException("Employee band name cannot be empty or whitespace.", nameof(employeeBandDto));
                 if (string.IsNullOrWhiteSpace(employeeBandDto.BandCode))
                     throw new ArgumentException("Employee band code cannot be empty or whitespace.", nameof(employeeBandDto));
+
+                // Check if employee band exists
+                var existingBand = await _repository.GetEmployeeBandAsync((int)employeeBandDto.BandId);
+                if (existingBand == null)
+                    throw new KeyNotFoundException("Employee band not found.");
+
+                var userCompanyId = _user.CompanyId();
+                if (!_user.IsSuperAdmin())
+                {
+                    // Non-SuperAdmin users can only update employee bands for their own company
+                    // If CompanyId is null, it means it's a global employee band
+                    if (!employeeBandDto.CompanyId.HasValue)
+                        throw new UnauthorizedAccessException("Permission Denied. Cannot update global employee band.");
+                    // If CompanyId is provided, validate it matches user's company
+                    if (employeeBandDto.CompanyId.HasValue && employeeBandDto.CompanyId.Value != userCompanyId)
+                        throw new UnauthorizedAccessException("Permission Denied. Cannot update employee band for another company.");
+
+                    // Ensure CompanyId is set to user's company
+                    employeeBandDto.CompanyId = userCompanyId;
+                }
+
                 var companyExists = await _companyService.GetCompanies(employeeBandDto.CompanyId) ?? throw new KeyNotFoundException("The specified company does not exist.");
                 var company = companyExists.Items.FirstOrDefault(c => c.CompanyId == employeeBandDto.CompanyId) ?? null;
                 if (company == null)
                     throw new KeyNotFoundException("The specified company does not exist.");
-                var existingBand = await _repository.GetEmployeeBandAsync((int)employeeBandDto.BandId);
-                if (existingBand == null)
-                    throw new ArgumentException($"Employee band not found.");
+
                 var allBandsCompany = await GetByCompanyIdAsync(company.CompanyId);
                 bool isNameDuplicate = !string.Equals(existingBand.BandName, employeeBandDto.BandName, StringComparison.OrdinalIgnoreCase) &&
                     allBandsCompany.Any(x => x.BandId != employeeBandDto.BandId && x.BandName.Equals(employeeBandDto.BandName, StringComparison.OrdinalIgnoreCase));
@@ -137,6 +192,7 @@ namespace HRMS_Application.Services.Masters
                     throw new ArgumentException("Employee band name already exists.");
                 if (isCodeDuplicate)
                     throw new ArgumentException("Employee band code already exists.");
+
                 var updated = await _repository.UpdateEmployeeBandAsync(employeeBandDto);
                 AppLogger.Info($"Employee band updated: {updated.BandName} (ID: {updated.BandId})");
                 return updated;
