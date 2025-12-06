@@ -940,6 +940,26 @@ namespace HRMS_Application.Services.MRF
 
 
 
+        public async Task<List<MrfUserDto>> GetHRUsersAsync(Guid companyId, CancellationToken ct = default)
+        {
+            if (companyId == Guid.Empty)
+                throw new ArgumentException("CompanyId is required.", nameof(companyId));
+
+            var users = await _repo.GetHRUsersAsync(companyId, ct);
+
+            if (users == null || users.Count == 0)
+                return new List<MrfUserDto>();
+
+            var result = users.Select(u => new MrfUserDto
+            {
+                UserId = u.UserId,
+                UserName = u.UserName ?? string.Empty,
+                EmployeeCode = u.EmployeeCode ?? string.Empty
+            })
+            .ToList();
+
+            return result;
+        }
 
 
 

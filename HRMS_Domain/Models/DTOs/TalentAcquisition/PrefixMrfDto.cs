@@ -6,6 +6,12 @@ using System.Threading.Tasks;
 
 namespace HRMS_Domain.Models.DTOs.TalentAcquisition
 {
+    public class MrfUserDto
+    {
+        public int UserId { get; set; }
+        public string UserName { get; set; } = string.Empty;
+        public string EmployeeCode { get; set; } = string.Empty;
+    }
     public class MrfPrefixInDto
     {
         public int PrefixId { get; set; }
