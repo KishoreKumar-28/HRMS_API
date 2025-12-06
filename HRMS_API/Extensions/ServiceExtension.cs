@@ -26,6 +26,7 @@ using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Application.Interfaces.QuarterMasterService;
 using HRMS_Application.Interfaces.Reimbursement;
+using HRMS_Application.Interfaces.Scheduler;
 using HRMS_Application.Interfaces.StatusService;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Interfaces.Template;
@@ -46,6 +47,7 @@ using HRMS_Application.Services.Approvals;
 using HRMS_Application.Services.AssignShiftUser;
 using HRMS_Application.Services.Attendance;
 using HRMS_Application.Services.Auth;
+using HRMS_Application.Services.BackgroundService;
 using HRMS_Application.Services.CompanyBranchWithAddress;
 using HRMS_Application.Services.CompanyService;
 using HRMS_Application.Services.CostCenter;
@@ -68,6 +70,7 @@ using HRMS_Application.Services.Permissions;
 using HRMS_Application.Services.QuarterlyGoalsReview;
 using HRMS_Application.Services.QuarterMasterService;
 using HRMS_Application.Services.Reimbursement;
+using HRMS_Application.Services.Scheduler;
 using HRMS_Application.Services.StatusService;
 using HRMS_Application.Services.TalentAcquisition;
 using HRMS_Application.Services.Template;
@@ -477,6 +480,13 @@ namespace HRMS_API.Extensions
             services.AddScoped<IPostofferEmployeeDocumentService, PostofferEmployeeDocumentService>();
             services.AddScoped<IPostofferApproval, PostofferApprovalRepo>();
             services.AddScoped<IPostofferApprovalService, PostofferApprovalService>();
+
+
+            services.AddScoped<ISchedulerService, SchedulerService>();
+            services.AddScoped<DailyRegularizationReminderServiceInvoker>();
+            services.AddScoped<AttendanceUnifiedSchedulerInvoker>();
+            services.AddSingleton<DailyRegularizationReminderService>();
+            services.AddSingleton<AttendanceUnifiedScheduler>();
 
             return services;
         }
