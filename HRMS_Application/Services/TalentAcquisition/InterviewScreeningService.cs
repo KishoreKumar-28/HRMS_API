@@ -258,15 +258,15 @@ namespace HRMS_Application.Services.TalentAcquisition
             var companyName = _currentUser.CompanyName;
             var placeholders = new Dictionary<string, string?>
             {
-                ["{{CandidateName}}"] = candidateInfo.CandidateName ?? string.Empty,
-                ["{{InterviewRound}}"] = dto.InterviewRound?.ToString() ?? string.Empty,
-                ["{{InterviewMode}}"] = interviewMode ?? string.Empty,
-                ["{{Date}}"] = dto.ScheduledDate.ToString("dd-MMM-yyyy"),
-                ["{{FromTime}}"] = dto.FromTime?.ToString() ?? string.Empty,
-                ["{{ToTime}}"] = dto.ToTime?.ToString() ?? string.Empty,
-                ["{{MeetingLink}}"] = dto.MeetingLink ?? string.Empty,
-                ["{{InterviewerName}}"] = interviewerInfo.UserName ?? string.Empty,
-                ["{{CompanyName}}"] = companyName ?? string.Empty
+                ["{CandidateName}"] = candidateInfo.CandidateName.ToString() ?? string.Empty,
+                ["{InterviewRound}"] = dto.InterviewRound?.ToString() ?? string.Empty,
+                ["{InterviewMode}"] = interviewMode.ToString() ?? string.Empty,
+                ["{Date}"] = dto.ScheduledDate.ToString("dd-MMM-yyyy"),
+                ["{FromTime}"] = dto.FromTime?.ToString() ?? string.Empty,
+                ["{ToTime}"] = dto.ToTime?.ToString() ?? string.Empty,
+                ["{MeetingLink}"] = dto.MeetingLink ?? string.Empty,
+                ["{InterviewerName}"] = interviewerInfo.UserName ?? string.Empty,
+                ["{CompanyName}"] = companyName ?? string.Empty
             };
 
             static string ApplyPlaceholders(string template, Dictionary<string, string?> map)
@@ -483,15 +483,15 @@ namespace HRMS_Application.Services.TalentAcquisition
             var interviewModeName = await _repo.GetInterviewModeNameAsync(entity.InterviewModeId, ct);
             var placeholders = new Dictionary<string, string?>
             {
-                ["{{CandidateName}}"] = candidateInfo.CandidateName ?? string.Empty,
-                ["{{InterviewRound}}"] = entity.InterviewRound?.ToString() ?? string.Empty,
-                ["{{InterviewMode}}"] = interviewModeName ?? string.Empty,
-                ["{{Date}}"] = entity.ScheduledDate.ToString("dd-MMM-yyyy"),
-                ["{{FromTime}}"] = entity.FromTime ?? string.Empty,
-                ["{{ToTime}}"] = entity.ToTime ?? string.Empty,
-                ["{{MeetingLink}}"] = entity.MeetingLink ?? string.Empty,
-                ["{{CompanyName}}"] = companyName ?? string.Empty,
-                ["{{ReasonToEdit}}"] = dto.ReasonToEdit ?? string.Empty
+                ["{CandidateName}"] = candidateInfo.CandidateName.ToString() ?? string.Empty,
+                ["{InterviewRound}"] = entity.InterviewRound?.ToString() ?? string.Empty,
+                ["{InterviewMode}"] = interviewModeName.ToString() ?? string.Empty,
+                ["{Date}"] = entity.ScheduledDate.ToString("dd-MMM-yyyy"),
+                ["{FromTime}"] = entity.FromTime.ToString() ?? string.Empty,
+                ["{ToTime}"] = entity.ToTime.ToString() ?? string.Empty,
+                ["{MeetingLink}"] = entity.MeetingLink ?? string.Empty,
+                ["{CompanyName}"] = companyName ?? string.Empty,
+                ["{ReasonToEdit}"] = dto.ReasonToEdit ?? string.Empty
             };
 
             static string ApplyPlaceholders(string template, Dictionary<string, string?> map)
@@ -547,9 +547,6 @@ namespace HRMS_Application.Services.TalentAcquisition
             {
                 var subject = ApplyPlaceholders(candidateRescheduleTemplate.Subject ?? string.Empty, placeholders);
                 var body = ApplyPlaceholders(candidateRescheduleTemplate.Body ?? string.Empty, placeholders);
-
-               
-
                 await _emailSender.SendEmailAsync(candidateInfo.Email, subject, body, ct);
             }
             return true;
