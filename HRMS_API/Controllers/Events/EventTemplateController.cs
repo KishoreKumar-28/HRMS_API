@@ -7,6 +7,7 @@ using HRMS_Domain.Utilities.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.Events
 {
@@ -20,11 +21,12 @@ namespace HRMS_API.Controllers.Events
         private readonly IUserPermissionValidator _permissionValidator;
         private readonly PermissionSettings _options;
 
-        public EventTemplateController(IEventTemplateService service, CurrentUserAccessor user, IUserPermissionValidator permissionValidator)
+        public EventTemplateController(IEventTemplateService service, CurrentUserAccessor user, IUserPermissionValidator permissionValidator,IOptions<PermissionSettings> options)
         {
             _service = service;
             _user = user;
             _permissionValidator = permissionValidator;
+            _options = options.Value;
         }
         /// <summary>
         /// Creates a new event template.
