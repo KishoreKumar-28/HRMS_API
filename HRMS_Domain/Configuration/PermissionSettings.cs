@@ -74,6 +74,16 @@ namespace HRMS_Domain.Configuration
         /// </summary>
         public string ManageEmployeeGradeMasters { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Gets or sets the identifier or configuration value for managing employee type masters.
+        /// </summary>
+        public string ManageEmployeeTypesMasters { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets the identifier or configuration value for managing employee band masters.
+        /// </summary>
+        public string ManageEmployeeBandMasters { get; set; } = string.Empty;
+
     }
     public class MRFPermissions
     {

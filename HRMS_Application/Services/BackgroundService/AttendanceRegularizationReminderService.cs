@@ -90,6 +90,12 @@ namespace HRMS_Application.Services.BackgroundService
             return fromLocal <= target ? target : target.AddDays(1);
         }
 
+        // manual execution wrapper
+        public Task RunOnceForApiInvocation(CancellationToken ct)
+        {
+            return RunOnceAsync(ct);
+        }
+
         private async Task RunOnceAsync(CancellationToken ct)
         {
             using var scope = _scopeFactory.CreateScope();
@@ -216,6 +222,9 @@ namespace HRMS_Application.Services.BackgroundService
 
                     await notification.SendNotificationAsync(
                         g.Key.UserId,
+                        g.Key.CompanyId,
+                        g.Key.BranchId,
+                        1,
                         notifTitle,
                         notifMessage,
                         notifCfg?.Action ?? NotificationActions.REGULARIZATION_VIEW,

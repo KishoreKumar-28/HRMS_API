@@ -180,7 +180,7 @@ namespace HRMS_Infrastructure.Repository.Notifications
         #endregion
 
         #region Get Active Tokens
-        public async Task<List<string>> GetActiveTokensAsync(int userId, Guid companyId, short branchId, CancellationToken ct = default)
+        public async Task<List<string>> GetActiveTokensAsync(int userId, Guid companyId, short? branchId, CancellationToken ct = default)
         {
             return await _db.UserDevices
                 .AsNoTracking()

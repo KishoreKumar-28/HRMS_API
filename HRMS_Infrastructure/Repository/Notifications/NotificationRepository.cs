@@ -38,7 +38,7 @@ namespace HRMS_Infrastructure.Repository.Notifications
                 null,
                 entity,
                 reason,
-                _me.UserIdInt(),  
+                createdBy,  
                 ct);
 
             await tx.CommitAsync(ct);
