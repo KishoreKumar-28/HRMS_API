@@ -684,6 +684,92 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .OrderBy(a => a.AttendanceDate)
                 .ToListAsync(ct);
         }
+        public async Task<List<RawAttendanceBundle>> LoadAttendanceInputsForRangeAsync(
+    DateOnly from, DateOnly to, CancellationToken ct)
+        {
+            var users = await _db.Users
+                .AsNoTracking()
+                .Where(u => u.IsActive == true && u.JoiningDate <= to)
+                .ToListAsync(ct);
+
+            var attendances = await _db.DailyAttendances
+                .AsNoTracking()
+                .Include(a => a.AttendanceStatus)
+                .Where(a => a.AttendanceDate >= from && a.AttendanceDate <= to && a.IsActive)
+                .ToListAsync(ct);
+
+            var shifts = await _db.AssignShifts
+                .AsNoTracking()
+                .Include(s => s.Shift)
+                .Where(s => s.ShiftDate >= from && s.ShiftDate <= to && s.IsActive)
+                .ToListAsync(ct);
+
+            var leaves = await _db.LeaveTransactions
+                .AsNoTracking()
+                .Where(l => l.IsActive && l.FromDate <= to && l.ToDate >= from)
+                .ToListAsync(ct);
+
+            var holidays = await _db.Holidays
+                .AsNoTracking()
+                .Where(h => h.IsActive == true && h.Date >= from && h.Date <= to)
+                .ToListAsync(ct);
+
+            var regs = await _db.AttendanceRegularizations
+                .AsNoTracking()
+                .Where(r => r.IsActive && r.AttendanceDate >= from && r.AttendanceDate <= to)
+                .ToListAsync(ct);
+
+            var punches = await _db.AttendancePunches
+                .AsNoTracking()
+                .Include(p => p.PunchType)
+                .Include(p => p.PunchMode)
+                .Where(p => p.PunchDate >= from && p.PunchDate <= to)
+                .ToListAsync(ct);
+
+            var bundles = new List<RawAttendanceBundle>();
+
+            foreach (var u in users)
+            {
+                for (var d = from; d <= to; d = d.AddDays(1))
+                {
+                    if (u.JoiningDate > d) continue;
+
+                    var att = attendances.FirstOrDefault(a => a.UserId == u.UserId && a.AttendanceDate == d);
+                    var shift = shifts.FirstOrDefault(s => s.UserId == u.UserId && s.ShiftDate == d);
+                    var leave = leaves.Where(l => l.EmpId == u.UserId && l.FromDate <= d && l.ToDate >= d).ToList();
+                    var reg = regs.FirstOrDefault(r => r.UserId == u.UserId && r.AttendanceDate == d);
+
+                    bool isHoliday = holidays.Any(h => h.Date == d && h.CompanyId == u.CompanyId && h.BranchId == u.BranchId);
+                    bool isWeekOff = shift?.Shift?.ShiftCode == AttendanceConstants.WeekOffCode;
+
+                    var web = punches.Where(p => p.UserId == u.UserId && p.PunchDate == d).ToList();
+
+                    var bio = new List<BiometricPunchDto>();
+                    if (!string.IsNullOrWhiteSpace(u.EmployeeCode))
+                    {
+                        bool cross = shift?.Shift?.CrossMidnight ?? false;
+                        var (start, end) = AttendanceMergeHelper.GetShiftWindowStatic(d, cross);
+                        bio = await _biometricRepository.GetLogsBetween(u.EmployeeCode, start, end, ct);
+                    }
+
+                    bundles.Add(new RawAttendanceBundle
+                    {
+                        User = u,
+                        Attendance = att,
+                        Leaves = leave,
+                        Shift = shift,
+                        AttendanceDate = d,
+                        ExistingRegularization = reg,
+                        IsHoliday = isHoliday,
+                        IsWeekOff = isWeekOff,
+                        WebPunches = web,
+                        BioPunches = bio
+                    });
+                }
+            }
+
+            return bundles;
+        }
 
     }
 }
