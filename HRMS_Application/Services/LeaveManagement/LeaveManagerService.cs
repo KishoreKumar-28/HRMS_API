@@ -3,6 +3,7 @@ using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
@@ -38,13 +39,16 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IMaritalStatusMasterService _maritalStatusService;
         private readonly ICompOffRepository _compOffRepository;
         private readonly ILeaveNotificationService _leaveNotificationService;
+        private readonly IWfhTransactionService _wfhTransactionService;
+        private readonly IWfhManagerService _wfhManagerService;
 
         public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService,
             ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
             ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService,
             IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions,
             IMaritalStatusMasterService maritalStatusMasterService, ICompOffRepository compOffRepository,
-            ILeaveNotificationService leaveNotificationService)
+            ILeaveNotificationService leaveNotificationService, IWfhTransactionService wfhTransactionService,
+            IWfhManagerService wfhManagerService)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -61,6 +65,8 @@ namespace HRMS_Application.Services.LeaveManagement
             _maritalStatusService = maritalStatusMasterService;
             _compOffRepository = compOffRepository;
             _leaveNotificationService = leaveNotificationService;
+            _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(wfhTransactionService));
+            _wfhManagerService = wfhManagerService ?? throw new ArgumentNullException(nameof(wfhManagerService));
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -575,6 +581,26 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (leaveTransaction.FromDate > forwardLimitDate)
                 {
                     throw new ArgumentException("Leave cannot be approved for dates beyond 180 days from today.");
+                }
+
+                // Check for overlapping approved WFH requests and revoke them
+                AppLogger.Info($"Checking for overlapping WFH requests for EmpId: {leaveTransaction.EmpId}");
+                var existingWfhRequests = await _wfhTransactionService.GetWFHTransactionsByEmployeeIdAsync(leaveTransaction.EmpId);
+                var overlappingApprovedWfh = existingWfhRequests.Where(wfh =>
+                    wfh.Status == LeaveStatusConstants.Approved &&
+                    leaveTransaction.FromDate <= wfh.ToDate &&
+                    leaveTransaction.ToDate >= wfh.FromDate
+                ).ToList();
+
+                if (overlappingApprovedWfh.Any())
+                {
+                    AppLogger.Info($"Found {overlappingApprovedWfh.Count} overlapping WFH request(s) for EmpId: {leaveTransaction.EmpId}");
+                    foreach (var wfhRequest in overlappingApprovedWfh)
+                    {
+                        AppLogger.Info($"Revoking WFH request {wfhRequest.WfhTransactionId} from {wfhRequest.FromDate} to {wfhRequest.ToDate}");
+                        await _wfhManagerService.RevokeWfh(wfhRequest.WfhTransactionId, loggedInUserId);
+                        AppLogger.Info($"Successfully revoked WFH request {wfhRequest.WfhTransactionId}");
+                    }
                 }
 
                 // Get LOP Leave Type Id
