@@ -2,6 +2,8 @@
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Services.LeaveManagement;
+using HRMS_Application.Services.Notifications;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
@@ -24,6 +26,7 @@ namespace HRMS_Application.Services.Attendance
         private readonly IEmailSender _emailSender;
         private readonly INotificationService _notification;
         private readonly INotificationConfigurationService _notifConfigService;
+        private readonly ILeaveManagerService _leaveManagerService;
 
         public CompOffService(
             ICompOffRepository repo,
@@ -31,7 +34,8 @@ namespace HRMS_Application.Services.Attendance
             IUserManagement userRepo,
             IEmailSender emailSender,
             INotificationService notificationService,
-            INotificationConfigurationService notifConfigService
+            INotificationConfigurationService notifConfigService,
+            ILeaveManagerService leaveManagerService
         )
         {
             _repo = repo;
@@ -40,6 +44,7 @@ namespace HRMS_Application.Services.Attendance
             _emailSender = emailSender;
             _notification = notificationService;
             _notifConfigService = notifConfigService;
+            _leaveManagerService = leaveManagerService;
         }
         /// <inheritdoc />
         public async Task CreateAsync(
@@ -240,9 +245,26 @@ namespace HRMS_Application.Services.Attendance
 
             // Update DB (audit already handled inside repository)
             if (approve)
-                await _repo.ApproveAsync(dto.CompOffId, dto.Remarks ?? "[APPROVED]", reviewerId, ct);
+            {
+                // Credit Comp-Off balance to user account
+                var leaveEntitlement = await _leaveManagerService.ValidateAndCreditCompOff(compOff, ct);
+                if (leaveEntitlement.LeaveEntitlementId != 0)
+                {
+                    AppLogger.Info($"[CompOff] Compensatory Leave Entitled | CompOffId = {dto.CompOffId} | Approved = {dto.Approve} | Reviewer = {reviewerId}");
+                    await _repo.ApproveAsync(dto.CompOffId, dto.Remarks ?? "[APPROVED]", reviewerId, ct);
+
+                    AppLogger.Info($"[CompOff] Approved CompOff record | User={compOff.UserId} | Date={compOff.WorkDate} | CompOffId={compOff.CompOffId}");
+                }
+                else
+                {
+                    AppLogger.Error($"[CompOff] Compensatory off leave policy is not configured for this employee {compOff.UserId}");
+                    throw new ArgumentException("No Compensatory off policy is configured for this employee.");
+                }
+            }
             else
+            {
                 await _repo.RejectAsync(dto.CompOffId, dto.Remarks ?? "[REJECTED]", reviewerId, ct);
+            }
 
             // Build Email Body
             string body = emailConfig.Body
