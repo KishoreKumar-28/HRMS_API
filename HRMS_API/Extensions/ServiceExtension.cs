@@ -484,7 +484,7 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<ISchedulerService, SchedulerService>();
             services.AddScoped<DailyRegularizationReminderServiceInvoker>();
-            services.AddScoped<AttendanceUnifiedSchedulerInvoker>();
+            services.AddScoped<AttendanceRecalculationFilteredInvoker>();
             services.AddSingleton<DailyRegularizationReminderService>();
             services.AddSingleton<AttendanceUnifiedScheduler>();
 

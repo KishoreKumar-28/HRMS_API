@@ -58,6 +58,7 @@ namespace HRMS_Domain.Configuration
         public string EmployeePolicyView { get; set; } = string.Empty;
         public string EmployeePolicyManage { get; set; } = string.Empty;
         public string GlobalManageMasters { get; set; } = string.Empty;
+        public string ManualScheduler { get; set; } = string.Empty;
 
     }
     public class GlobalMasterPermissions
