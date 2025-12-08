@@ -107,6 +107,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
         Task UpdateGoalKraReviewsBulkAsync(List<GoalKrareview> reviews, CancellationToken ct);
         Task<List<GoalKrareview>> GetAllReviewsForQuarterAndEmployeeAsync(int quarterlyReviewId, int employeeUserId, CancellationToken ct);
         Task<bool> HasEmployeeSubmittedOverallCommentForQuarterlyReview(int quarterlyReviewId, int userId, CancellationToken ct);
+        Task<bool> HasEmployeeSubmittedSignOffCommentForQuarterlyReview(int quarterlyReviewId, int userId, CancellationToken ct);
 
         Task AddManagerKraAndOverallReplyAsync(
             List<GoalKrareview> managerKraReviews,

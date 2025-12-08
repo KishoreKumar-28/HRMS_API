@@ -1136,10 +1136,11 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     .ToList();
                 
                 bool allCompleted = statusList.All(s => s.Contains("completed"));
+                bool allPendingHR = statusList.All(s => s.Contains("hr manager"));
                 bool allPendingWithManager = statusList.All(s => s.Contains("manager"));
                 bool anyPending = reviews.Any(r => r.RatingId == 0 || r.SummaryComment == null);
 
-                if (allCompleted)
+                if (allCompleted || allPendingHR) 
                     statusText = "Completed";
                 else if (allPendingWithManager)
                     statusText = "Pending with Manager";
@@ -1407,6 +1408,15 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 throw new InvalidOperationException(
                     "The employee must submit an overall comment before the manager can approve or reject the Quarterly Review.");
 
+            bool hasWorkforceSignOff = await _repo.HasEmployeeSubmittedSignOffCommentForQuarterlyReview(
+                quarterlyReviewId, userId, ct);
+
+            if (hasWorkforceSignOff)
+            {
+                throw new InvalidOperationException(
+                    "The employee has already completed the Quarterly Review. Manager approval is not allowed.");
+            }
+
 
             var reviews = await _repo.GetGoalKraReviewsByQuarterAndUserAsync(
                 quarterlyReviewId, userId, managerUserId, ct);
@@ -1436,8 +1446,8 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             if (action.Equals("Approve", StringComparison.OrdinalIgnoreCase))
             {
                 //newStatus = await _repo.GetStatusByActionAsync("Completed", ct)
-                newStatus = await _repo.GetStatusByActionAsync("Pending", ct) // (new flow checking now)
-                    ?? throw new InvalidOperationException("Completed status missing.");
+                newStatus = await _repo.GetStatusByActionAsync("Pending HR Manager", ct)
+                    ?? throw new InvalidOperationException("Pending with HR Manager status missing.");
 
                 auditMessage = $"Quarterly Review {quarterlyReviewId} approved.";
                 decisionText = "approved";
@@ -1498,11 +1508,9 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             string body = emailConfig.Body
                 .Replace("{{EmployeeName}}", employeeUser.UserName ?? "")
                 .Replace("{{ManagerName}}", managerUser.UserName ?? "")
-                .Replace("{{ReviewTitle}}", reviews.First().Kra?.KraTitle ?? "Quarterly Review")
                 .Replace("{{Action}}", decisionText.ToUpper())
                 .Replace("{{ActionFormatted}}", CultureInfo.CurrentCulture.TextInfo.ToTitleCase(decisionText))
-                .Replace("{{ActionDate}}", DateTime.UtcNow.ToString("dd-MMM-yyyy hh:mm tt"))
-                .Replace("{{PortalUrl}}", _config["AppSettings:PortalUrl"] ?? "#");
+                .Replace("{{ActionDate}}", DateTime.UtcNow.ToString("dd-MMM-yyyy hh:mm tt"));
 
             string subject = emailConfig.Subject
                 .Replace("{{EmployeeName}}", employeeUser.UserName ?? "")
@@ -1544,8 +1552,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             var managerKraReviews = new List<GoalKrareview>();
             var managerKraComments = new List<GoalKrareviewComment>();
 
-            //var status = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
-            var status = await _repo.GetStatusByActionAsync("Pending with Employee", ct) // change for new flow 
+            var status = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
                 ?? throw new InvalidOperationException("Pending with Manager status not configured.");
 
             var hasOverallComment = await _repo.GetEmployeeOverallCommentAsync(dto.QuarterlyReviewId, dto.EmployeeId, ct)
