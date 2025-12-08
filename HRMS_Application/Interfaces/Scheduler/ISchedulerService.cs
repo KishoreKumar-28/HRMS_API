@@ -1,4 +1,5 @@
-﻿using System;
+﻿using HRMS_Domain.Models.DTOs.Scheduler;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -15,7 +16,9 @@ namespace HRMS_Application.Interfaces.Scheduler
     /// </summary>
     public interface ISchedulerService
     {
-        Task RunRegularizationReminderAsync(CancellationToken ct);
-        Task RunUnifiedAttendanceRecalculationAsync(CancellationToken ct);
+        Task RunRegularizationReminderFilteredAsync(RegularizationReminderFilterDto req, CancellationToken ct);
+        Task RunAttendanceRecalculationFilteredAsync(RegularizationReminderFilterDto req, CancellationToken ct);
+
+
     }
 }

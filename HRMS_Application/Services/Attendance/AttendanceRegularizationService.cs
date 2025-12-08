@@ -1050,6 +1050,8 @@ namespace HRMS_Application.Services.Attendance
                 BranchId = row.User.BranchId,
                 UserName = row.User.UserName,
                 Email = row.User.Email,
+                DepartmentId = row.User.DepartmentId,
+                TeamId = row.User.TeamId,
                 AttendanceDate = date,
                 CheckIn = row.Attendance?.CheckInTime?.ToString("HH:mm") ?? "",
                 CheckOut = row.Attendance?.CheckOutTime?.ToString("HH:mm") ?? "",

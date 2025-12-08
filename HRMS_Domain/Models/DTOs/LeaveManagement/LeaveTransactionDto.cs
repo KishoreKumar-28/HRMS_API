@@ -129,7 +129,7 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// <summary>
         /// Gets or sets the contact number for the employee.
         /// </summary>
-        public int? EmployeeContactNumber { get; set; }
+        public long? EmployeeContactNumber { get; set; }
 
         /// <summary>
         /// Gets or sets a value indicating whether the item has been marked as read.

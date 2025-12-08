@@ -143,7 +143,7 @@ namespace HRMS_API.Controllers
             AppLogger.Info($"AuthController.ChangePassword | User={_me.UserId}, IP={_me.IpAddress}, UA={_me.UserAgent}");
             await _auth.ChangePasswordAsync(int.Parse(_me.UserId), req.CurrentPassword, req.NewPassword, ct);
 
-            return NoContent();
+            return Ok(new {message = "Password changed successfully"});
         }
         /// <summary>  
         /// Retrieves information about the currently logged-in user including roles and permissions.  
