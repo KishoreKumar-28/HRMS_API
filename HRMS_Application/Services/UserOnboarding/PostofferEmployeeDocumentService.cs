@@ -477,40 +477,55 @@ namespace HRMS_Application.Services.UserOnboarding
 
 
 
-        public async Task<IEnumerable<PostofferEmployeeDocumentDataDto>> GetPostofferEmployeeDocumentsWithMastersync(int userId, int docMasterId, CancellationToken ct)
+        public async Task<IEnumerable<PostofferEmployeeDocumentDataDto>> GetPostofferEmployeeDocumentsWithMastersync(
+    int userId,
+    int docMasterId,
+    CancellationToken ct)
         {
             if (userId <= 0)
-                throw new ArgumentException("Invalid user ID.");
+                throw new ArgumentException("Invalid user ID.", nameof(userId));
 
             var data = await _repo.GetByUserWithDocumentsAsync(userId, docMasterId, ct);
 
-            return data.Select(x => new PostofferEmployeeDocumentDataDto
+            return data.Select(x =>
             {
-                PostofferEmpDocId = x.PostofferEmpDocId,
-                PreofferCompanyDocId = x.PreofferCompanyDocId,
-                DocumentTypeId = x.PreofferCompanyDoc?.DocumentTypeId ?? 0,
-                IsRequired = x.PreofferCompanyDoc?.IsRequired ?? false,
-                DocumentTypMastereId = x.PreofferCompanyDoc?.DocumentType?.DocumentTypeMasterId ?? 0,
-                UserId = x.UserId,
-                UserName = x.User?.UserName,
-                FilePath = x.FilePath,
-                FileName = x.FileName ?? "",
-                DocStatusId = x.DocStatusId,
-                DocStatusName = x.DocStatus?.StatusAction,
-                CreatedBy = x.CreatedBy,
-                CreatedByName = x.CreatedByNavigation?.UserName,
-                CreatedAt = x.CreatedAt,
-                EditedBy = x.EditedBy,
-                EditedByName = x.EditedByNavigation?.UserName,
-                EditedAt = x.EditedAt,
-                IsActive = x.IsActive,
-                ReasonId = x.ReasonId,
-                DocumentTypeName = x.PreofferCompanyDoc?.DocumentType?.DocumentTypeName,
-                Reason = x.Reason?.AuditInfo,
-                StatusId = x.PostofferApprovals.Where(pa => pa.PostofferEmpDocId == x.PostofferEmpDocId && pa.IsActive == true).OrderByDescending(pa => pa.StatusDate).FirstOrDefault().StatusId,
-                StatusName = x.PostofferApprovals.Where(pa => pa.PostofferEmpDocId == x.PostofferEmpDocId && pa.IsActive == true).OrderByDescending(pa => pa.StatusDate).FirstOrDefault().Status?.StatusAction
+                // Safely get latest active approval (if any)
+                var latestApproval = x.PostofferApprovals?
+                    .Where(pa => pa.PostofferEmpDocId == x.PostofferEmpDocId && pa.IsActive)
+                    .OrderByDescending(pa => pa.StatusDate)
+                    .FirstOrDefault();
+
+                return new PostofferEmployeeDocumentDataDto
+                {
+                    PostofferEmpDocId = x.PostofferEmpDocId,
+                    PreofferCompanyDocId = x.PreofferCompanyDocId,
+                    DocumentTypeId = x.PreofferCompanyDoc?.DocumentTypeId ?? 0,
+                    IsRequired = x.PreofferCompanyDoc?.IsRequired ?? false,
+                    DocumentTypMastereId = x.PreofferCompanyDoc?.DocumentType?.DocumentTypeMasterId ?? 0,
+                    UserId = x.UserId,
+                    UserName = x.User?.UserName,
+                    FilePath = x.FilePath,
+                    FileName = x.FileName ?? string.Empty,
+                    DocStatusId = x.DocStatusId,
+                    DocStatusName = x.DocStatus?.StatusAction,
+                    CreatedBy = x.CreatedBy,
+                    CreatedByName = x.CreatedByNavigation?.UserName,
+                    CreatedAt = x.CreatedAt,
+                    EditedBy = x.EditedBy,
+                    EditedByName = x.EditedByNavigation?.UserName,
+                    EditedAt = x.EditedAt,
+                    IsActive = x.IsActive,
+                    ReasonId = x.ReasonId,
+                    DocumentTypeName = x.PreofferCompanyDoc?.DocumentType?.DocumentTypeName,
+                    Reason = x.Reason?.AuditInfo,
+
+                    // Use null-conditional so it doesn't throw if latestApproval is null
+                    StatusId = latestApproval?.StatusId,
+                    StatusName = latestApproval?.Status?.StatusAction
+                };
             }).ToList();
         }
+
 
 
 

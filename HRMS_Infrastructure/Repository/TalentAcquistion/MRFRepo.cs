@@ -1,18 +1,21 @@
-﻿using HRMS_Domain.Context;
+﻿using HRMS_Domain.Configuration;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace HRMS_Infrastructure.Repository.MRF
 {
     public class MrfMasterRepository : IMRFRepo
     {
         private readonly HRMSDbContext _context;
-
-        public MrfMasterRepository(HRMSDbContext context)
+        private readonly PermissionSettings _permissions;
+        public MrfMasterRepository(HRMSDbContext context, IOptions<PermissionSettings> permissionSettings)
         {
             _context = context;
+            _permissions = permissionSettings?.Value ?? throw new ArgumentNullException(nameof(permissionSettings));
         }
         public async Task<User?> GetCeoUserAsync(Guid companyId, CancellationToken ct = default)
         {
@@ -359,6 +362,28 @@ namespace HRMS_Infrastructure.Repository.MRF
                 .Include(m => m.MrfstatusHistories)
                     .ThenInclude(h => h.Status)
                 .ToListAsync(ct);
+        }
+
+        public async Task<IList<User>> GetHRUsersAsync(Guid companyId, CancellationToken ct = default)
+        {
+            //        var roles = await _context.Roles
+            //.Include(r => r.RolePermissions)
+            //    .ThenInclude(rp => rp.Permission)
+            //.Where(r => r.RolePermissions
+            //    .Any(rp => rp.Permission.PermissionName == _permissions.UserManagement.ManageHr) && r.CompanyId== companyId)
+            //.ToListAsync(ct);
+
+
+            return await _context.Users
+        .AsNoTracking() // optional: remove if you need tracked entities
+        .Include(u => u.Role)
+            .ThenInclude(r => r.RolePermissions)
+                .ThenInclude(rp => rp.Permission)
+        .Where(u => u.CompanyId == companyId
+                    && u.IsActive==true
+                    && u.Role != null
+                    && u.Role.RolePermissions.Any(rp => rp.Permission.PermissionName == _permissions.UserManagement.ManageHr))
+        .ToListAsync(ct);
         }
 
     }
