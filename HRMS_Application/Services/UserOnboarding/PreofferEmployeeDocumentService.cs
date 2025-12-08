@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.UserOnboarding;
+﻿using DocumentFormat.OpenXml.Office2010.Excel;
+using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
@@ -123,20 +124,24 @@ namespace HRMS_Application.Services.UserOnboarding
                 IsActive = true,
                 Comments = "Candidate"+tempUser.UserName+"-"+tempUser.EmployeeCode+ " uploaded document."
             };
-            var approverId = await _preofferApproval.AddAsync(approvalEntity, ct);
+            var checkExists = await _preofferApproval.CheckIfExists(id);
 
-            var auditapproverId = await _auditRepository.AddAsync(
-                nameof(PreofferApproval),
-                approverId.ToString(),
-                null,
-                JsonSerializer.Serialize(ToAuditApprovalObject(approvalEntity)),
-                "Created new Preoffer Approval Document",
-                _currentUser.UserIdInt(),
-                ct);
+            if (!checkExists)
+            {
+                var approverId = await _preofferApproval.AddAsync(approvalEntity, ct);
 
-            approvalEntity.ReasonId = auditId;
-            await _preofferApproval.UpdateAsync(approvalEntity, ct);
-           
+                var auditapproverId = await _auditRepository.AddAsync(
+                    nameof(PreofferApproval),
+                    approverId.ToString(),
+                    null,
+                    JsonSerializer.Serialize(ToAuditApprovalObject(approvalEntity)),
+                    "Created new Preoffer Approval Document",
+                    _currentUser.UserIdInt(),
+                    ct);
+
+                approvalEntity.ReasonId = auditId;
+                await _preofferApproval.UpdateAsync(approvalEntity, ct);
+            }
 
             return true;
         }
@@ -236,20 +241,25 @@ namespace HRMS_Application.Services.UserOnboarding
                 IsActive = true,
                 Comments = "Candidate" + tempUser.UserName + "-" + tempUser.EmployeeCode + " uploaded document."
             };
-            var approverId = await _preofferApproval.AddAsync(approvalEntity, ct);
+            var checkExists = await _preofferApproval.CheckIfExists(id);
 
-            var auditapproverId = await _auditRepository.AddAsync(
-                nameof(PreofferApproval),
-                approverId.ToString(),
-                null,
-                JsonSerializer.Serialize(ToAuditApprovalObject(approvalEntity)),
-                "Updated new Preoffer Approval Document",
-                _currentUser.UserIdInt(),
-                ct);
+            if (!checkExists)
+            {
 
-            approvalEntity.ReasonId = auditId;
-            await _preofferApproval.UpdateAsync(approvalEntity, ct);
+                var approverId = await _preofferApproval.AddAsync(approvalEntity, ct);
 
+                var auditapproverId = await _auditRepository.AddAsync(
+                    nameof(PreofferApproval),
+                    approverId.ToString(),
+                    null,
+                    JsonSerializer.Serialize(ToAuditApprovalObject(approvalEntity)),
+                    "Updated new Preoffer Approval Document",
+                    _currentUser.UserIdInt(),
+                    ct);
+
+                approvalEntity.ReasonId = auditId;
+                await _preofferApproval.UpdateAsync(approvalEntity, ct);
+            }
             return true;
         }
 
