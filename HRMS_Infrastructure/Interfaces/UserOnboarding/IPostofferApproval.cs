@@ -30,5 +30,6 @@ namespace HRMS_Infrastructure.Interfaces.UserOnboarding
         Task<bool> CheckAllEmployeeDocumentPreapprovalStatusApproved(int userId, Guid companyId, string type, CancellationToken ct = default);
         Task<PostofferApproval?> GetByEmpDocIdAsync(long empDocId, CancellationToken ct = default);
         Task<bool> CheckAnyEmployeeDocumentStatusProvided(int userId, Guid companyId, string type, CancellationToken ct = default);
+        Task<bool> CheckIfExistsAsync(long empDocId, CancellationToken ct = default);
     }
 }

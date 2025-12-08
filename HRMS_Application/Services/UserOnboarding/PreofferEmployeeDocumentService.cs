@@ -241,7 +241,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 IsActive = true,
                 Comments = "Candidate" + tempUser.UserName + "-" + tempUser.EmployeeCode + " uploaded document."
             };
-            var checkExists = await _preofferApproval.CheckIfExists(id);
+            var checkExists = await _preofferApproval.CheckIfExists(existing.PreofferEmpDocId);
 
             if (!checkExists)
             {

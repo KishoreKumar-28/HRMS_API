@@ -418,14 +418,14 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 d.Status.StatusAction.ToLower() == StatusConstants.Rejected.ToLower());
         }
 
-        public async Task<bool> CheckIfExistsAsync(long empDocId, CancellationToken ct = default)
+        public async Task<bool> CheckIfExists(long empDocId)
         {
             if (empDocId <= 0)
                 return false;
 
             return await _dbContext.PreofferApprovals
                 .AsNoTracking()
-                .AnyAsync(x => x.PreofferEmpDocId == empDocId && x.IsActive, ct);
+                .AnyAsync(x => x.PreofferEmpDocId == empDocId && x.IsActive);
         }
 
         #endregion
