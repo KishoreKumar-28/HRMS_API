@@ -39,6 +39,8 @@ namespace HRMS_Domain.Configuration
 
         public CostCenter CostCenter { get; set; } = new();
 
+        public OffboardingPermissions Offboarding { get; set; } = new();
+
     }
 
     public class AttendancePermissions
@@ -284,5 +286,17 @@ namespace HRMS_Domain.Configuration
         public string ViewMasters { get; set; } = string.Empty;
         public string ManageMasters { get; set; } = string.Empty;
     }
+
+    /// <summary>
+    /// Represents permissions related to employee offboarding management.
+    /// </summary>
+    public class OffboardingPermissions
+    {
+        /// <summary>
+        /// Permission to manage notice period configurations for all employee types.
+        /// </summary>
+        public string ManageNoticePeriod { get; set; } = string.Empty;
+    }
 }
+
 
