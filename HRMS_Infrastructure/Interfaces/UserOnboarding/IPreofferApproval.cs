@@ -25,5 +25,6 @@ namespace HRMS_Infrastructure.Interfaces.UserOnboarding
         Task<bool> CheckAllEmployeeDocumentPreapprovalStatusApproved(int userId, Guid companyId, string type, CancellationToken ct = default);
         Task<PreofferApproval?> GetByEmpDocIdAsync(long empDocId, CancellationToken ct = default);
         Task<bool> CheckAnyEmployeeDocumentStatusProvided(int userId, Guid companyId, string type, CancellationToken ct = default);
+        Task<bool> CheckIfExists(long empDocId);
     }
 }
