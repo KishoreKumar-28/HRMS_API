@@ -46,8 +46,8 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
 
         public string? UserName { get; set; }
 
-        public string FilePath { get; set; } = null!;
-        public string FileName { get; set; } = null!;
+        public string? FilePath { get; set; }
+        public string? FileName { get; set; }
         public int? DocStatusId { get; set; }
 
         public string? DocStatusName { get; set; }

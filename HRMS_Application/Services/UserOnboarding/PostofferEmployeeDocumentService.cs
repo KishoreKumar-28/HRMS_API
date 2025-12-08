@@ -104,10 +104,10 @@ namespace HRMS_Application.Services.UserOnboarding
 
             if (id <= 0)
                 throw new Exception("Failed to create Postoffer Employee Document.");
-            var tempUsers = await _userManagement.GetTempUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
+            var tempUsers = await _userManagement.GetUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
             var tempUser = tempUsers.FirstOrDefault();
             if (tempUser == null)
-                throw new Exception("Temporary user not found for sending notification email.");
+                throw new Exception("User not found for sending notification email.");
 
             var approvalEntity = new PostofferApproval
             {
@@ -121,21 +121,27 @@ namespace HRMS_Application.Services.UserOnboarding
                 IsActive = true,
                 Comments = "Candidate" + tempUser.UserName + "-" + tempUser.EmployeeCode + " uploaded document."
             };
-            var approverId = await _postofferApproval.AddAsync(approvalEntity, ct);
 
-            var auditapproverId = await _auditRepository.AddAsync(
-                nameof(PostofferApproval),
-                approverId.ToString(),
-                null,
-                JsonSerializer.Serialize(ToAuditApprovalObject(approvalEntity)),
-                "Created new Postoffer Approval Document",
-                _currentUser.UserIdInt(),
-                ct);
+            var checkExists = await _postofferApproval.CheckIfExistsAsync(id);
 
-            approvalEntity.ReasonId = auditId;
-            await _postofferApproval.UpdateAsync(approvalEntity, ct);
+            if (!checkExists)
+            {
+                var approverId = await _postofferApproval.AddAsync(approvalEntity, ct);
 
 
+                var auditapproverId = await _auditRepository.AddAsync(
+                    nameof(PostofferApproval),
+                    approverId.ToString(),
+                    null,
+                    JsonSerializer.Serialize(ToAuditApprovalObject(approvalEntity)),
+                    "Created new Postoffer Approval Document",
+                    _currentUser.UserIdInt(),
+                    ct);
+
+                approvalEntity.ReasonId = auditId;
+                await _postofferApproval.UpdateAsync(approvalEntity, ct);
+
+            }
             return true;
         }
 
@@ -218,10 +224,10 @@ namespace HRMS_Application.Services.UserOnboarding
             existing.ReasonId = auditId;
             await _repo.UpdateAsync(existing, ct);
 
-            var tempUsers = await _userManagement.GetTempUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
+            var tempUsers = await _userManagement.GetUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
             var tempUser = tempUsers.FirstOrDefault();
             if (tempUser == null)
-                throw new Exception("Temporary user not found for sending notification email.");
+                throw new Exception("User not found for sending notification email.");
             var approvalEntity = new PostofferApproval
             {
                 PostofferEmpDocId = existing.PostofferEmpDocId,
@@ -234,20 +240,25 @@ namespace HRMS_Application.Services.UserOnboarding
                 IsActive = true,
                 Comments = "Candidate" + tempUser.UserName + "-" + tempUser.EmployeeCode + " uploaded document."
             };
-            var approverId = await _postofferApproval.AddAsync(approvalEntity, ct);
 
-            var auditapproverId = await _auditRepository.AddAsync(
-                nameof(PostofferApproval),
-                approverId.ToString(),
-                null,
-                JsonSerializer.Serialize(ToAuditApprovalObject(approvalEntity)),
-                "Updated new Postoffer Approval Document",
-                _currentUser.UserIdInt(),
-                ct);
+            var checkExists = await _postofferApproval.CheckIfExistsAsync(existing.PostofferEmpDocId);
 
-            approvalEntity.ReasonId = auditId;
-            await _postofferApproval.UpdateAsync(approvalEntity, ct);
+            if (!checkExists)
+            {
+                var approverId = await _postofferApproval.AddAsync(approvalEntity, ct);
 
+                var auditapproverId = await _auditRepository.AddAsync(
+                    nameof(PostofferApproval),
+                    approverId.ToString(),
+                    null,
+                    JsonSerializer.Serialize(ToAuditApprovalObject(approvalEntity)),
+                    "Updated new Postoffer Approval Document",
+                    _currentUser.UserIdInt(),
+                    ct);
+
+                approvalEntity.ReasonId = auditId;
+                await _postofferApproval.UpdateAsync(approvalEntity, ct);
+            }
             return true;
         }
 
@@ -477,40 +488,55 @@ namespace HRMS_Application.Services.UserOnboarding
 
 
 
-        public async Task<IEnumerable<PostofferEmployeeDocumentDataDto>> GetPostofferEmployeeDocumentsWithMastersync(int userId, int docMasterId, CancellationToken ct)
+        public async Task<IEnumerable<PostofferEmployeeDocumentDataDto>> GetPostofferEmployeeDocumentsWithMastersync(
+    int userId,
+    int docMasterId,
+    CancellationToken ct)
         {
             if (userId <= 0)
-                throw new ArgumentException("Invalid user ID.");
+                throw new ArgumentException("Invalid user ID.", nameof(userId));
 
             var data = await _repo.GetByUserWithDocumentsAsync(userId, docMasterId, ct);
 
-            return data.Select(x => new PostofferEmployeeDocumentDataDto
+            return data.Select(x =>
             {
-                PostofferEmpDocId = x.PostofferEmpDocId,
-                PreofferCompanyDocId = x.PreofferCompanyDocId,
-                DocumentTypeId = x.PreofferCompanyDoc?.DocumentTypeId ?? 0,
-                IsRequired = x.PreofferCompanyDoc?.IsRequired ?? false,
-                DocumentTypMastereId = x.PreofferCompanyDoc?.DocumentType?.DocumentTypeMasterId ?? 0,
-                UserId = x.UserId,
-                UserName = x.User?.UserName,
-                FilePath = x.FilePath,
-                FileName = x.FileName ?? "",
-                DocStatusId = x.DocStatusId,
-                DocStatusName = x.DocStatus?.StatusAction,
-                CreatedBy = x.CreatedBy,
-                CreatedByName = x.CreatedByNavigation?.UserName,
-                CreatedAt = x.CreatedAt,
-                EditedBy = x.EditedBy,
-                EditedByName = x.EditedByNavigation?.UserName,
-                EditedAt = x.EditedAt,
-                IsActive = x.IsActive,
-                ReasonId = x.ReasonId,
-                DocumentTypeName = x.PreofferCompanyDoc?.DocumentType?.DocumentTypeName,
-                Reason = x.Reason?.AuditInfo,
-                StatusId = x.PostofferApprovals.Where(pa => pa.PostofferEmpDocId == x.PostofferEmpDocId && pa.IsActive == true).OrderByDescending(pa => pa.StatusDate).FirstOrDefault().StatusId,
-                StatusName = x.PostofferApprovals.Where(pa => pa.PostofferEmpDocId == x.PostofferEmpDocId && pa.IsActive == true).OrderByDescending(pa => pa.StatusDate).FirstOrDefault().Status?.StatusAction
+                // Safely get latest active approval (if any)
+                var latestApproval = x.PostofferApprovals?
+                    .Where(pa => pa.PostofferEmpDocId == x.PostofferEmpDocId && pa.IsActive)
+                    .OrderByDescending(pa => pa.StatusDate)
+                    .FirstOrDefault();
+
+                return new PostofferEmployeeDocumentDataDto
+                {
+                    PostofferEmpDocId = x.PostofferEmpDocId,
+                    PreofferCompanyDocId = x.PreofferCompanyDocId,
+                    DocumentTypeId = x.PreofferCompanyDoc?.DocumentTypeId ?? 0,
+                    IsRequired = x.PreofferCompanyDoc?.IsRequired ?? false,
+                    DocumentTypMastereId = x.PreofferCompanyDoc?.DocumentType?.DocumentTypeMasterId ?? 0,
+                    UserId = x.UserId,
+                    UserName = x.User?.UserName,
+                    FilePath = x.FilePath,
+                    FileName = x.FileName ?? string.Empty,
+                    DocStatusId = x.DocStatusId,
+                    DocStatusName = x.DocStatus?.StatusAction,
+                    CreatedBy = x.CreatedBy,
+                    CreatedByName = x.CreatedByNavigation?.UserName,
+                    CreatedAt = x.CreatedAt,
+                    EditedBy = x.EditedBy,
+                    EditedByName = x.EditedByNavigation?.UserName,
+                    EditedAt = x.EditedAt,
+                    IsActive = x.IsActive,
+                    ReasonId = x.ReasonId,
+                    DocumentTypeName = x.PreofferCompanyDoc?.DocumentType?.DocumentTypeName,
+                    Reason = x.Reason?.AuditInfo,
+
+                    // Use null-conditional so it doesn't throw if latestApproval is null
+                    StatusId = latestApproval?.StatusId,
+                    StatusName = latestApproval?.Status?.StatusAction
+                };
             }).ToList();
         }
+
 
 
 

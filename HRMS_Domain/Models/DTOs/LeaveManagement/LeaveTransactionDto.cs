@@ -127,6 +127,11 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         public string? EmergencyContact { get; set; }
 
         /// <summary>
+        /// Gets or sets the contact number for the employee.
+        /// </summary>
+        public long? EmployeeContactNumber { get; set; }
+
+        /// <summary>
         /// Gets or sets a value indicating whether the item has been marked as read.
         /// </summary>
         public bool IsRead { get; set; } = false;

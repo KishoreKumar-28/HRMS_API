@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.ICompanyService;
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Domain.Models.DTOs.Masters;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Masters;
 
@@ -12,12 +13,14 @@ namespace HRMS_Application.Services.Masters
         private readonly IEmployeeGradeRepository _repository;
         private readonly ICompanyService _companyService;
         private readonly IEmployeeBandService _employeeBandService;
+        private readonly CurrentUserAccessor _user;
 
-        public EmployeeGradeService(IEmployeeGradeRepository repository, ICompanyService companyService, IEmployeeBandService employeeBandService)
+        public EmployeeGradeService(IEmployeeGradeRepository repository, ICompanyService companyService, IEmployeeBandService employeeBandService, CurrentUserAccessor currentUserAccessor)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
             _companyService = companyService ?? throw new ArgumentNullException(nameof(companyService));
             _employeeBandService = employeeBandService ?? throw new ArgumentNullException(nameof(employeeBandService));
+            _user = currentUserAccessor ?? throw new ArgumentNullException(nameof(currentUserAccessor));
         }
 
         public async Task<EmployeeGradeDto> CreateEmployeeGradeAsync(EmployeeGradeDto employeeGradeDto)
@@ -30,6 +33,22 @@ namespace HRMS_Application.Services.Masters
                     throw new ArgumentException("Employee grade name cannot be empty or whitespace.", nameof(employeeGradeDto));
                 if (string.IsNullOrWhiteSpace(employeeGradeDto.GradeCode))
                     throw new ArgumentException("Employee grade code cannot be empty or whitespace.", nameof(employeeGradeDto));
+
+                var userCompanyId = _user.CompanyId();
+
+                if (!_user.IsSuperAdmin())
+                {
+                    // Non-SuperAdmin users can only create employee grades for their own company
+                    // If CompanyId is null, it means it's a global employee grade
+                    if (!employeeGradeDto.CompanyId.HasValue)
+                        throw new UnauthorizedAccessException("Permission Denied. Cannot create global employee grade.");
+                    // If CompanyId is provided, validate it matches user's company
+                    if (employeeGradeDto.CompanyId.HasValue && employeeGradeDto.CompanyId.Value != userCompanyId)
+                        throw new UnauthorizedAccessException("Permission Denied. Cannot create employee grade for another company.");
+
+                    // Ensure CompanyId is set to user's company
+                    employeeGradeDto.CompanyId = userCompanyId;
+                }
 
                 // Validation: Validate Company exists in the system
                 var companyExists = await _companyService.GetCompanies(employeeGradeDto.CompanyId) ?? throw new KeyNotFoundException("The specified company does not exist.");
@@ -73,9 +92,26 @@ namespace HRMS_Application.Services.Masters
             {
                 if (employeeGradeId <= 0)
                     throw new ArgumentException("Employee grade ID must be provided.", nameof(employeeGradeId));
+
+                // Check If employee grade exists
+                var existingGrade = await _repository.GetEmployeeGradeAsync(employeeGradeId) ?? throw new KeyNotFoundException("Employee grade not found.");
+
+                var userCompanyId = _user.CompanyId();
+                if (!_user.IsSuperAdmin())
+                {
+                    // Non-SuperAdmin users can only delete employee grades for their own company
+                    // If CompanyId is null, it means it's a global employee grade
+                    if (!existingGrade.CompanyId.HasValue)
+                        throw new UnauthorizedAccessException("Permission Denied. Cannot delete global employee grade.");
+                    // If CompanyId is provided, validate it matches user's company
+                    if (existingGrade.CompanyId.HasValue && existingGrade.CompanyId.Value != userCompanyId)
+                        throw new UnauthorizedAccessException("Permission Denied. Cannot delete employee grade for another company.");
+                }
+
                 bool isInUse = await _repository.IsEmployeeGradeInUseAsync(employeeGradeId);
                 if (isInUse)
                     throw new InvalidOperationException("Cannot delete employee grade that is currently in use.");
+
                 var result = await _repository.DeleteEmployeeGradeAsync(employeeGradeId, deletedBy);
                 AppLogger.Info($"Employee grade deleted: {employeeGradeId}, Success: {result}");
                 return result;
@@ -132,13 +168,32 @@ namespace HRMS_Application.Services.Masters
                     throw new ArgumentException("Employee grade name cannot be empty or whitespace.", nameof(employeeGradeDto));
                 if (string.IsNullOrWhiteSpace(employeeGradeDto.GradeCode))
                     throw new ArgumentException("Employee grade code cannot be empty or whitespace.", nameof(employeeGradeDto));
+
+                // Check If employee grade exists
+                var existingGrade = await _repository.GetEmployeeGradeAsync((int)employeeGradeDto.GradeId);
+                if (existingGrade == null)
+                    throw new KeyNotFoundException("Employee grade not found.");
+
+                var userCompanyId = _user.CompanyId();
+                if (!_user.IsSuperAdmin())
+                {
+                    // Non-SuperAdmin users can only update employee grades for their own company
+                    // If CompanyId is null, it means it's a global employee grade
+                    if (!employeeGradeDto.CompanyId.HasValue)
+                        throw new UnauthorizedAccessException("Permission Denied. Cannot update global employee grade.");
+                    // If CompanyId is provided, validate it matches user's company
+                    if (employeeGradeDto.CompanyId.HasValue && employeeGradeDto.CompanyId.Value != userCompanyId)
+                        throw new UnauthorizedAccessException("Permission Denied. Cannot update employee grade for another company.");
+
+                    // Ensure CompanyId is set to user's company
+                    employeeGradeDto.CompanyId = userCompanyId;
+                }
+
                 var companyExists = await _companyService.GetCompanies(employeeGradeDto.CompanyId) ?? throw new KeyNotFoundException("The specified company does not exist.");
                 var company = companyExists.Items.FirstOrDefault(c => c.CompanyId == employeeGradeDto.CompanyId) ?? null;
                 if (company == null)
                     throw new KeyNotFoundException("The specified company does not exist.");
-                var existingGrade = await _repository.GetEmployeeGradeAsync((int)employeeGradeDto.GradeId);
-                if (existingGrade == null)
-                    throw new ArgumentException($"Employee grade not found.");
+
                 var allGradesCompany = await GetByCompanyIdAsync(company.CompanyId);
                 bool isNameDuplicate = !string.Equals(existingGrade.GradeName, employeeGradeDto.GradeName, StringComparison.OrdinalIgnoreCase) &&
                     allGradesCompany.Any(x => x.GradeId != employeeGradeDto.GradeId && x.GradeName.Equals(employeeGradeDto.GradeName, StringComparison.OrdinalIgnoreCase));
@@ -148,6 +203,7 @@ namespace HRMS_Application.Services.Masters
                     throw new ArgumentException("Employee grade name already exists.");
                 if (isCodeDuplicate)
                     throw new ArgumentException("Employee grade code already exists.");
+
                 var updated = await _repository.UpdateEmployeeGradeAsync(employeeGradeDto);
                 AppLogger.Info($"Employee grade updated: {updated.GradeName} (ID: {updated.GradeId})");
                 return updated;

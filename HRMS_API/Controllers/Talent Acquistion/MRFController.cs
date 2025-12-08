@@ -218,7 +218,18 @@ namespace HRMS_API.Controllers.MRF
 
             return Ok(result);
         }
-
+        
+        
+        [HttpGet("hr-users")]  
+        public async Task<IActionResult> GetHRUsersAsync(CancellationToken ct = default)
+        {
+            var companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+                return BadRequest("CompanyId is required.");
+            var hrUsers = await _service.GetHRUsersAsync(companyId, ct);
+                return Ok(hrUsers);
+           
+        }
 
 
     }

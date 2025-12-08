@@ -39,6 +39,8 @@ namespace HRMS_Domain.Configuration
 
         public CostCenter CostCenter { get; set; } = new();
 
+        public OffboardingPermissions Offboarding { get; set; } = new();
+
     }
 
     public class AttendancePermissions
@@ -58,6 +60,7 @@ namespace HRMS_Domain.Configuration
         public string EmployeePolicyView { get; set; } = string.Empty;
         public string EmployeePolicyManage { get; set; } = string.Empty;
         public string GlobalManageMasters { get; set; } = string.Empty;
+        public string ManualScheduler { get; set; } = string.Empty;
 
     }
     public class GlobalMasterPermissions
@@ -68,6 +71,21 @@ namespace HRMS_Domain.Configuration
         /// Gets or sets the identifier or configuration value for managing leave type masters.
         /// </summary>
         public string ManageLeaveTypesMasters { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets the identifier or configuration value for managing employee grade masters.
+        /// </summary>
+        public string ManageEmployeeGradeMasters { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets the identifier or configuration value for managing employee type masters.
+        /// </summary>
+        public string ManageEmployeeTypesMasters { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets the identifier or configuration value for managing employee band masters.
+        /// </summary>
+        public string ManageEmployeeBandMasters { get; set; } = string.Empty;
 
     }
     public class MRFPermissions
@@ -268,5 +286,17 @@ namespace HRMS_Domain.Configuration
         public string ViewMasters { get; set; } = string.Empty;
         public string ManageMasters { get; set; } = string.Empty;
     }
+
+    /// <summary>
+    /// Represents permissions related to employee offboarding management.
+    /// </summary>
+    public class OffboardingPermissions
+    {
+        /// <summary>
+        /// Permission to manage notice period configurations for all employee types.
+        /// </summary>
+        public string ManageNoticePeriod { get; set; } = string.Empty;
+    }
 }
+
 

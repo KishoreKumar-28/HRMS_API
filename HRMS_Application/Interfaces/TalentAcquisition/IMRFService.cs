@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.TalentAcquisition;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
 using System;
 using System.Collections.Generic;
@@ -42,5 +43,6 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
       int pageNo,
       int pageSize,
       CancellationToken ct = default);
+        Task<List<MrfUserDto>> GetHRUsersAsync(Guid companyId, CancellationToken ct = default);
     }
 }

@@ -82,7 +82,7 @@ namespace HRMS_Domain.Utilities.ExceptionHandling
         {
             // 400 Bad Request
             ArgumentNullException or ArgumentException or FormatException or InvalidCastException
-                or OverflowException or IndexOutOfRangeException => HttpStatusCode.BadRequest,
+                or OverflowException or IndexOutOfRangeException or BadRequestException => HttpStatusCode.BadRequest,
 
             // 401 Unauthorized
             UnauthorizedAccessException => HttpStatusCode.Unauthorized,
