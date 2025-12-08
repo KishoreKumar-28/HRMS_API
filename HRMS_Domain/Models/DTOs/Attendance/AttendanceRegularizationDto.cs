@@ -157,7 +157,8 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public short? BranchId { get; set; }
         public string? UserName { get; set; }
         public string? Email { get; set; }
-
+        public int? DepartmentId { get; set; }
+        public int? TeamId { get; set; }
         public DateOnly AttendanceDate { get; set; }
         public string? CheckIn { get; set; }
         public string? CheckOut { get; set; }

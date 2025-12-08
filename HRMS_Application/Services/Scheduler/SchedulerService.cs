@@ -1,6 +1,10 @@
-﻿using HRMS_Application.Interfaces.Scheduler;
+﻿using HRMS_Application.Interfaces.Attendance;
+using HRMS_Application.Interfaces.Scheduler;
 using HRMS_Application.Services.BackgroundService;
+using HRMS_Domain.Models.DTOs.Scheduler;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
@@ -22,31 +26,28 @@ namespace HRMS_Application.Services.Scheduler
             _scopeFactory = scopeFactory;
         }
 
-        /// <summary>
-        /// Executes the Daily Regularization Reminder Scheduler once.
-        /// </summary>
-        public async Task RunRegularizationReminderAsync(CancellationToken ct)
+        public async Task RunRegularizationReminderFilteredAsync(RegularizationReminderFilterDto req, CancellationToken ct)
         {
-            AppLogger.Info("[SchedulerService] Manual trigger: Regularization Reminder");
+            AppLogger.Info("[SchedulerService] Manual trigger: Regularization Reminder (Filtered)");
 
             using var scope = _scopeFactory.CreateScope();
 
             var reminder = scope.ServiceProvider.GetRequiredService<DailyRegularizationReminderServiceInvoker>();
-            await reminder.ExecuteNowAsync(ct);
+            await reminder.ExecuteFilteredAsync(req, ct);
         }
 
-        /// <summary>
-        /// Executes the Unified Attendance Recalculation Scheduler once.
-        /// </summary>
-        public async Task RunUnifiedAttendanceRecalculationAsync(CancellationToken ct)
+        public async Task RunAttendanceRecalculationFilteredAsync(
+            RegularizationReminderFilterDto req,
+            CancellationToken ct)
         {
-            AppLogger.Info("[SchedulerService] Manual trigger: Unified Attendance Recalculation");
+            AppLogger.Info("[SchedulerService] Manual trigger: Attendance Recalculation (Filtered)");
 
             using var scope = _scopeFactory.CreateScope();
+            var invoker = scope.ServiceProvider.GetRequiredService<AttendanceRecalculationFilteredInvoker>();
 
-            var unified = scope.ServiceProvider.GetRequiredService<AttendanceUnifiedSchedulerInvoker>();
-            await unified.ExecuteNowAsync(ct);
+            await invoker.ExecuteFilteredAsync(req, ct);
         }
+
     }
 
     /// <summary>
@@ -61,23 +62,45 @@ namespace HRMS_Application.Services.Scheduler
             _service = svc;
         }
 
-        public Task ExecuteNowAsync(CancellationToken ct)
-            => _service.RunOnceForApiInvocation(ct);
+        public Task ExecuteFilteredAsync(RegularizationReminderFilterDto req, CancellationToken ct)
+            => _service.RunFilteredForApiInvocation(req, ct);
     }
-
-    /// <summary>
-    /// Invoker for day & night unified attendance scheduler.
-    /// </summary>
-    public sealed class AttendanceUnifiedSchedulerInvoker
+    public sealed class AttendanceRecalculationFilteredInvoker
     {
-        private readonly AttendanceUnifiedScheduler _service;
+        private readonly IAttendancePunchService _service;
+        private readonly IUserManagement _filterRepo;
+        private readonly CurrentUserAccessor _me;
 
-        public AttendanceUnifiedSchedulerInvoker(AttendanceUnifiedScheduler svc)
+        public AttendanceRecalculationFilteredInvoker(
+            IAttendancePunchService punchService,
+            IUserManagement filterRepo,
+            CurrentUserAccessor me)
         {
-            _service = svc;
+            _service = punchService;
+            _filterRepo = filterRepo;
+            _me = me;
         }
 
-        public Task ExecuteNowAsync(CancellationToken ct)
-            => _service.RunOnceForApiInvocation(ct);
+        public async Task ExecuteFilteredAsync(RegularizationReminderFilterDto req, CancellationToken ct)
+        {
+            // Fetch users based on filters
+            var userIds = await _filterRepo.GetUserListAsync(_me.CompanyId(),_me.BranchId(), req.UserId, null,
+                req.DepartmentId, req.TeamId, null ,true, ct);
+
+            if (!userIds.Any())
+            {
+                AppLogger.Warn("[FilteredRecalc] No users matched the filter.");
+                return;
+            }
+
+            var from = req.FromDate;
+            var to = req.ToDate;
+
+            foreach (var uid in userIds)
+            {
+                await _service.RecalculateAttendanceAsync(uid.UserId, from, to, ct);
+            }
+        }
     }
+
 }
