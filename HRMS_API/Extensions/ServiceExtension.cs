@@ -181,6 +181,7 @@ using HRMS_Infrastructure.Services.Biometric;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using System.ComponentModel;
+using static HRMS_Application.Services.Scheduler.AttendanceRecalculationFilteredInvoker;
 
 namespace HRMS_API.Extensions
 {
@@ -487,6 +488,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<AttendanceRecalculationFilteredInvoker>();
             services.AddSingleton<DailyRegularizationReminderService>();
             services.AddSingleton<AttendanceUnifiedScheduler>();
+            services.AddScoped<RegularizationPeriodReminderInvoker>();
 
             return services;
         }

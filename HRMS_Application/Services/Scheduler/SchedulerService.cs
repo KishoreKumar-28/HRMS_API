@@ -1,16 +1,23 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.Scheduler;
 using HRMS_Application.Services.BackgroundService;
+using HRMS_Domain.Constants;
+using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.Scheduler;
+using HRMS_Domain.Utilities.Attendance;
+using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using static HRMS_Application.Services.Scheduler.AttendanceRecalculationFilteredInvoker;
 
 namespace HRMS_Application.Services.Scheduler
 {
@@ -47,6 +54,17 @@ namespace HRMS_Application.Services.Scheduler
 
             await invoker.ExecuteFilteredAsync(req, ct);
         }
+        public async Task RunRegularizationPeriodReminderAsync(
+            RegularizationReminderFilterDto req, CancellationToken ct)
+        {
+            AppLogger.Info("[SchedulerService] Manual trigger: Regularization Period Reminder");
+
+            using var scope = _scopeFactory.CreateScope();
+            var invoker = scope.ServiceProvider.GetRequiredService<RegularizationPeriodReminderInvoker>();
+
+            await invoker.ExecuteAsync(req, ct);
+        }
+
 
     }
 
@@ -84,8 +102,8 @@ namespace HRMS_Application.Services.Scheduler
         public async Task ExecuteFilteredAsync(RegularizationReminderFilterDto req, CancellationToken ct)
         {
             // Fetch users based on filters
-            var userIds = await _filterRepo.GetUserListAsync(_me.CompanyId(),_me.BranchId(), req.UserId, null,
-                req.DepartmentId, req.TeamId, null ,true, ct);
+            var userIds = await _filterRepo.GetUserListAsync(_me.CompanyId(), _me.BranchId(), req.UserId, null,
+                req.DepartmentId, req.TeamId, null, true, ct);
 
             if (!userIds.Any())
             {
@@ -101,6 +119,232 @@ namespace HRMS_Application.Services.Scheduler
                 await _service.RecalculateAttendanceAsync(uid.UserId, from, to, ct);
             }
         }
+        public sealed class RegularizationPeriodReminderInvoker
+        {
+            private readonly IAttendanceRegularizationRepository _repo;
+            private readonly IUserManagement _userRepo;
+            private readonly IEmailSender _mailer;
+            private readonly CurrentUserAccessor _me;
+            private readonly string _portalBaseUrl;
+
+            public RegularizationPeriodReminderInvoker(
+                IAttendanceRegularizationRepository repo,
+                IUserManagement userRepo,
+                IEmailSender mailer,
+                CurrentUserAccessor me,
+                IConfiguration config)
+            {
+                _repo = repo;
+                _userRepo = userRepo;
+                _mailer = mailer;
+                _me = me;
+                _portalBaseUrl = config.GetValue<string>("Portal:BaseUrl")
+                           ?? config.GetValue<string>("PasswordReset:BaseUrl");
+            }
+
+            public async Task ExecuteAsync(RegularizationReminderFilterDto req, CancellationToken ct)
+            {
+                // Load attendance for whole range
+                var raw = await _repo.LoadAttendanceInputsForRangeAsync(req.FromDate, req.ToDate, ct);
+
+                // Convert raw → pending list (existing logic reused)
+                var pending = RegularizationRangeProcessor.BuildRangePendingList(raw, req);
+
+                if (!pending.Any())
+                {
+                    AppLogger.Info("[PeriodReminder] No pending found.");
+                    return;
+                }
+
+                // Load user list from existing repo method
+                var users = await _userRepo.GetUserListAsync(
+                    _me.CompanyId(),
+                    _me.BranchId(),
+                    req.UserId, null,
+                    req.DepartmentId, req.TeamId,
+                    null,
+                    true,
+                    ct
+                );
+
+                var grouped =
+                    (from p in pending
+                     join u in users on p.UserId equals u.UserId
+                     group p by new
+                     {
+                         u.ReportingTo,
+                         ManagerEmail = u.ReportingToNavigation != null
+                                        ? u.ReportingToNavigation.Email
+                                        : ""
+                     }
+                     into g
+                     select g).ToList();
+
+                // Fetch template
+                var cfg = await _me.GetEmailConfigurationAsync(
+                _me.CompanyId(),
+                (short)_me.BranchId(),
+                ModuleConstants.Attendance,
+                ModuleConstants.RegularizationPeriodReminder,
+                ct);
+
+                foreach (var g in grouped)
+                {
+                    // SAFETY: Resolve Manager Email
+
+                    string managerEmail = g.Key.ManagerEmail?.Trim() ?? "";
+
+                    if (string.IsNullOrWhiteSpace(managerEmail))
+                    {
+                        AppLogger.Warn($"[PeriodReminder] Skipped: Manager has no email. ManagerId={g.Key.ReportingTo}");
+                        continue;
+                    }
+
+                    // SAFETY: Collect ALL employee emails
+
+                    var toEmails = g.Select(x => x.Email)
+                                    .Where(e => !string.IsNullOrWhiteSpace(e))
+                                    .Select(e => e.Trim())
+                                    .Distinct()
+                                    .ToList();
+
+                    if (!toEmails.Any())
+                    {
+                        AppLogger.Warn($"[PeriodReminder] Skipped: No valid employee emails for Manager={managerEmail}");
+                        continue;
+                    }
+
+                    // SUBJECT (dynamic month and year)
+
+                    string subject = cfg.Subject
+                        .Replace("{{FromMonth}}", req.FromDate.ToString("MMMM"))
+                        .Replace("{{FromYear}}", req.FromDate.Year.ToString());
+
+                    if (string.IsNullOrWhiteSpace(subject))
+                        subject = "Attendance Regularization Reminder";
+
+                    // EMAIL BODY
+
+                    string html = cfg.Body
+                        .Replace("{{FromDate}}", req.FromDate.ToString("dd-MMM-yyyy"))
+                        .Replace("{{ToDate}}", req.ToDate.ToString("dd-MMM-yyyy"))
+                        .Replace("{{PortalUrl}}", _portalBaseUrl ?? "");
+
+                    // TRY/CATCH for safe email sending
+
+                    try
+                    {
+                        await _mailer.SendEmail(
+                            primaryToEmail: string.Join(",", toEmails),   // ⭐ all employees
+                            subject: subject,
+                            bodyHtml: html,
+                            toFromConfig: cfg.ToAddress,
+                            ccFromConfig: managerEmail,                  // ⭐ manager in CC
+                            bccFromConfig: cfg.BccAddress,
+                            fromAddress: cfg.FromAddress,
+                            fromName: cfg.FromName,
+                            ct: ct
+                        );
+
+                        AppLogger.Info(
+                            $"[PeriodReminder] Email sent → Manager CC={managerEmail} | Employees TO={toEmails.Count} | ManagerId={g.Key.ReportingTo}"
+                        );
+                    }
+                    catch (Exception ex)
+                    {
+                        // DO NOT STOP PROCESS — Just log and continue
+                        AppLogger.Error(
+                            $"[PeriodReminder] FAILED sending email → Manager={managerEmail} | Employees={toEmails.Count} | Error={ex.Message}",
+                            ex
+                        );
+
+                        // Continue to next manager group
+                        continue;
+                    }
+                }
+            }
+        }
+        public static class RegularizationRangeProcessor
+        {
+            public static List<PendingRegularizationRowDto> BuildRangePendingList(
+                List<RawAttendanceBundle> raw,
+                RegularizationReminderFilterDto req)
+            {
+                var result = new List<PendingRegularizationRowDto>();
+
+                foreach (var r in raw)
+                {
+                    // Apply filters
+                    if (req.UserId.HasValue && r.User.UserId != req.UserId) continue;
+                    if (req.DepartmentId.HasValue && r.User.DepartmentId != req.DepartmentId) continue;
+                    if (req.TeamId.HasValue && r.User.TeamId != req.TeamId) continue;
+
+                    // Reuse EXACT logic of date method
+                    PendingRegularizationRowDto? row = RegularizationRulesEvaluator.Evaluate(r);
+                    if (row != null) result.Add(row);
+                }
+
+                return result;
+            }
+        }
+        public static class RegularizationRulesEvaluator
+        {
+            public static PendingRegularizationRowDto? Evaluate(RawAttendanceBundle r)
+            {
+                // *** IDENTICAL CHECKS AS YOUR EXISTING PER-DAY LOGIC ***
+                if (r.IsHoliday || r.IsWeekOff || r.ExistingRegularization != null)
+                    return null;
+
+                string? status = r.Attendance?.AttendanceStatus?.StatusCode;
+
+                // Status-driven
+                if (status == AttendanceConstants.Absent ||
+                    status == AttendanceConstants.FirstHalf ||
+                    status == AttendanceConstants.SecondHalf)
+                {
+                    return Build(r, $"Attendance marked as {status}");
+                }
+
+                // Punch-driven
+                var events = AttendanceMergeHelper.MergePunchEvents(r.WebPunches, r.BioPunches);
+
+                if (!events.Any())
+                    return Build(r, "No attendance captured");
+
+                var firstIn = events.FirstOrDefault(e => e.Type == AttendanceConstants.PTCheckIn)?.Timestamp;
+                var lastOut = events.LastOrDefault(e => e.Type == AttendanceConstants.PTCheckOut)?.Timestamp;
+
+                if (firstIn == null || lastOut == null)
+                    return Build(r, "Incomplete punches");
+
+                if (lastOut < firstIn)
+                    lastOut = lastOut.Value.AddDays(1);
+
+                decimal workHours = (decimal)(lastOut.Value - firstIn.Value).TotalMinutes / 60;
+
+                return Build(r, $"Working hours {Math.Round(workHours, 2)} insufficient");
+            }
+
+            private static PendingRegularizationRowDto Build(RawAttendanceBundle r, string reason)
+            {
+                // When no attendance record exists, use the date from the bundle
+                var attDate = r.Attendance?.AttendanceDate ?? r.AttendanceDate;
+
+                return new PendingRegularizationRowDto
+                {
+                    UserId = r.User.UserId,
+                    CompanyId = r.User.CompanyId,
+                    BranchId = r.User.BranchId,
+                    UserName = r.User.UserName,
+                    Email = r.User.Email,
+                    AttendanceDate = attDate,
+                    CheckIn = r.Attendance?.CheckInTime?.ToString("HH:mm") ?? "",
+                    CheckOut = r.Attendance?.CheckOutTime?.ToString("HH:mm") ?? "",
+                    Reason = reason
+                };
+            }
+        }
+
     }
 
 }

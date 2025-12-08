@@ -41,6 +41,7 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
     int userId, DateOnly date, CancellationToken ct);
         Task<List<DailyAttendance>> GetAttendancesForUserRangeAsync(
     int userId, DateOnly from, DateOnly to, CancellationToken ct);
-
+        Task<List<RawAttendanceBundle>> LoadAttendanceInputsForRangeAsync(
+    DateOnly from, DateOnly to, CancellationToken ct);
     }
 }

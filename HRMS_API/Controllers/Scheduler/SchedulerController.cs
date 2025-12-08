@@ -147,6 +147,41 @@ namespace HRMS_API.Controllers.Scheduler
             });
         }
 
+        /// <summary>
+        /// Sends consolidated Regularization Reminder for a date range,
+        /// grouped by Reporting Manager.
+        /// </summary>
+        [HttpPost("run-regularization-period-reminder")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> RunRegularizationPeriodReminder(
+            [FromBody] RegularizationReminderFilterDto req,
+            CancellationToken ct)
+        {
+            var uid = RequireUserId();
+
+            var canManage = await _me.HasPermissionAsync(
+                uid,
+                _permissions.Attendance.ManualScheduler,
+                ct);
+
+            if (!canManage)
+                throw new SecurityException("You do not have permission to execute scheduler tasks.");
+
+            AppLogger.Info($"[SchedulerAPI] Regularization Period Reminder triggered manually by User={uid}");
+
+            await _svc.RunRegularizationPeriodReminderAsync(req, ct);
+
+            return Ok(new
+            {
+                Message = "Regularization Period Reminder executed successfully.",
+                TriggeredBy = uid,
+                Filters = req,
+                TimestampUtc = DateTime.UtcNow
+            });
+        }
+
         // ----------------- Helper -----------------
         /// <summary>
         /// Validates the current user's token and returns the user ID.

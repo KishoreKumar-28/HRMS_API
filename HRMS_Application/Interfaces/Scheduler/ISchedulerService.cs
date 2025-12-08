@@ -18,6 +18,7 @@ namespace HRMS_Application.Interfaces.Scheduler
     {
         Task RunRegularizationReminderFilteredAsync(RegularizationReminderFilterDto req, CancellationToken ct);
         Task RunAttendanceRecalculationFilteredAsync(RegularizationReminderFilterDto req, CancellationToken ct);
+        Task RunRegularizationPeriodReminderAsync(RegularizationReminderFilterDto req, CancellationToken ct);
 
 
     }

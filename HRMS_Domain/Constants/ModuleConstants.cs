@@ -13,6 +13,7 @@
         public const string RegularizationReview = "RegularizationReview";
         public const string CompOffReview = "CompOffReview";
         public const string CompOffRequest = "CompOffRequest";
+        public const string RegularizationPeriodReminder = "RegularizationPeriodReminder";
 
 
         // Events Modules
