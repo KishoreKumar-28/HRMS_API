@@ -1127,7 +1127,7 @@ pool:
 variables:
   buildConfiguration: 'Release'
   dotnetVersion: '9.0.x'
-  deployPath: 'C:\inetpub\wwwroot\HRMS\API'   # IIS deployment path
+  deployPath: 'C:\inetpub\wwwroot\HRMS\API_Dev'   # IIS deployment path
 
 stages:
 - stage: Build
