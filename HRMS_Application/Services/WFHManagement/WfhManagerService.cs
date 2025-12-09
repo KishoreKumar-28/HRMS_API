@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.HolidayService;
+using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.WFHManagement;
@@ -29,6 +30,8 @@ namespace HRMS_Application.Services.WFHManagement
         private readonly IWfhNotificationService _wfhNotificationService;
         private readonly IWfhPolicyService _wfhPolicyService;
         private readonly IWfhBalanceService _wfhBalanceService;
+        private readonly ILeaveTransactionService _leaveTransactionService;
+        private readonly ILeaveManagerService _leaveManagerService;
 
         public WfhManagerService(
             IUserManagementService userManagementService,
@@ -41,7 +44,9 @@ namespace HRMS_Application.Services.WFHManagement
             INotificationService notificationService,
             IWfhNotificationService wfhNotificationService,
             IWfhPolicyService wfhPolicyService,
-            IWfhBalanceService wfhBalanceService)
+            IWfhBalanceService wfhBalanceService,
+            ILeaveTransactionService leaveTransactionService,
+            ILeaveManagerService leaveManagerService)
         {
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(wfhTransactionService));
@@ -54,6 +59,8 @@ namespace HRMS_Application.Services.WFHManagement
             _wfhNotificationService = wfhNotificationService ?? throw new ArgumentNullException(nameof(wfhNotificationService));
             _wfhPolicyService = wfhPolicyService ?? throw new ArgumentNullException(nameof(wfhPolicyService));
             _wfhBalanceService = wfhBalanceService;
+            _leaveTransactionService = leaveTransactionService ?? throw new ArgumentNullException(nameof(leaveTransactionService));
+            _leaveManagerService = leaveManagerService ?? throw new ArgumentNullException(nameof(leaveManagerService));
         }
 
         public async Task<LeaveValidationResult> ApplyWfh(ApplyWfhRequest applyWfhRequest, int userId)
@@ -241,6 +248,43 @@ namespace HRMS_Application.Services.WFHManagement
                 if (wfhTransaction.FromDate > forwardLimitDate)
                 {
                     throw new ArgumentException("Work from home request cannot be approved for dates beyond 180 days from today.");
+                }
+
+                // Check for overlapping approved Leave requests and revoke them with override notifications
+                AppLogger.Info($"Checking for overlapping Leave requests for EmpId: {wfhTransaction.EmpId}, WFH period: {wfhTransaction.FromDate} to {wfhTransaction.ToDate}");
+                var existingLeaveRequests = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(wfhTransaction.EmpId);
+                var overlappingApprovedLeaves = existingLeaveRequests.Where(leave =>
+                    leave.LeaveStatus == LeaveStatusConstants.Approved &&
+                    wfhTransaction.FromDate <= leave.ToDate &&
+                    wfhTransaction.ToDate >= leave.FromDate
+                ).ToList();
+
+                if (overlappingApprovedLeaves.Any())
+                {
+                    AppLogger.Info($"Found {overlappingApprovedLeaves.Count} overlapping Leave request(s) that will be automatically revoked");
+                    foreach (var leaveRequest in overlappingApprovedLeaves)
+                    {
+                        AppLogger.Info($"Overriding Leave request {leaveRequest.LeaveTransactionId} (Period: {leaveRequest.FromDate} to {leaveRequest.ToDate}, Days: {leaveRequest.NumberOfDays}) due to approved WFH {wfhTransactionId}");
+                        
+                        // Use the RevokeLeave method to revoke conflicting leave
+                        var revokeSuccess = await _leaveManagerService.RevokeLeave(
+                            leaveRequest.LeaveTransactionId, 
+                            loggedInUserId
+                        );
+                        
+                        if (revokeSuccess)
+                        {
+                            AppLogger.Info($"Successfully revoked Leave request {leaveRequest.LeaveTransactionId}. Employee will be notified of the conflict resolution.");
+                        }
+                        else
+                        {
+                            AppLogger.Error($"Failed to revoke Leave request {leaveRequest.LeaveTransactionId}. Manual intervention may be required.");
+                            // Throw exception to prevent WFH approval if leave revocation fails
+                            throw new InvalidOperationException($"Cannot approve WFH request. Employee has conflicting leave request  during the work from home range.");
+                        }
+                    }
+                    
+                    AppLogger.Info($"Leave override processing completed. Total overridden: {overlappingApprovedLeaves.Count}");
                 }
 
                 // Get Policy Info
