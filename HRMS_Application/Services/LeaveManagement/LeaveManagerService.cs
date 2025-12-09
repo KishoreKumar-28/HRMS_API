@@ -2,8 +2,8 @@
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Masters;
+using HRMS_Application.Interfaces.Shared;
 using HRMS_Application.Interfaces.UserManagement;
-using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
@@ -39,16 +39,14 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IMaritalStatusMasterService _maritalStatusService;
         private readonly ICompOffRepository _compOffRepository;
         private readonly ILeaveNotificationService _leaveNotificationService;
-        private readonly IWfhTransactionService _wfhTransactionService;
-        private readonly IWfhManagerService _wfhManagerService;
+        private readonly IConflictResolutionService _conflictResolutionService;
 
         public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService,
             ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
             ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService,
             IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions,
             IMaritalStatusMasterService maritalStatusMasterService, ICompOffRepository compOffRepository,
-            ILeaveNotificationService leaveNotificationService, IWfhTransactionService wfhTransactionService,
-            IWfhManagerService wfhManagerService)
+            ILeaveNotificationService leaveNotificationService, IConflictResolutionService conflictResolutionService)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -65,8 +63,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _maritalStatusService = maritalStatusMasterService;
             _compOffRepository = compOffRepository;
             _leaveNotificationService = leaveNotificationService;
-            _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(wfhTransactionService));
-            _wfhManagerService = wfhManagerService ?? throw new ArgumentNullException(nameof(wfhManagerService));
+            _conflictResolutionService = conflictResolutionService ?? throw new ArgumentNullException(nameof(conflictResolutionService));
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -583,24 +580,20 @@ namespace HRMS_Application.Services.LeaveManagement
                     throw new ArgumentException("Leave cannot be approved for dates beyond 180 days from today.");
                 }
 
-                // Check for overlapping approved WFH requests and revoke them
-                AppLogger.Info($"Checking for overlapping WFH requests for EmpId: {leaveTransaction.EmpId}");
-                var existingWfhRequests = await _wfhTransactionService.GetWFHTransactionsByEmployeeIdAsync(leaveTransaction.EmpId);
-                var overlappingApprovedWfh = existingWfhRequests.Where(wfh =>
-                    wfh.Status == LeaveStatusConstants.Approved &&
-                    leaveTransaction.FromDate <= wfh.ToDate &&
-                    leaveTransaction.ToDate >= wfh.FromDate
-                ).ToList();
+                // Check for overlapping approved WFH requests and revoke them using ConflictResolutionService
+                AppLogger.Info($"Checking for overlapping WFH requests for EmpId: {leaveTransaction.EmpId}, Leave period: {leaveTransaction.FromDate} to {leaveTransaction.ToDate}");
+                
+                var revokedWfhCount = await _conflictResolutionService.RevokeConflictingWfhAsync(
+                    LeaveTransactionId,
+                    leaveTransaction.EmpId,
+                    leaveTransaction.FromDate,
+                    leaveTransaction.ToDate,
+                    loggedInUserId
+                );
 
-                if (overlappingApprovedWfh.Any())
+                if (revokedWfhCount > 0)
                 {
-                    AppLogger.Info($"Found {overlappingApprovedWfh.Count} overlapping WFH request(s) for EmpId: {leaveTransaction.EmpId}");
-                    foreach (var wfhRequest in overlappingApprovedWfh)
-                    {
-                        AppLogger.Info($"Revoking WFH request {wfhRequest.WfhTransactionId} from {wfhRequest.FromDate} to {wfhRequest.ToDate}");
-                        await _wfhManagerService.RevokeWfh(wfhRequest.WfhTransactionId, loggedInUserId);
-                        AppLogger.Info($"Successfully revoked WFH request {wfhRequest.WfhTransactionId}");
-                    }
+                    AppLogger.Info($"Successfully revoked {revokedWfhCount} conflicting WFH request(s)");
                 }
 
                 // Get LOP Leave Type Id
