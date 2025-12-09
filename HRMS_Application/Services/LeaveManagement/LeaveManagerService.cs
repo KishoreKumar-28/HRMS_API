@@ -3,6 +3,7 @@ using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
@@ -38,13 +39,16 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IMaritalStatusMasterService _maritalStatusService;
         private readonly ICompOffRepository _compOffRepository;
         private readonly ILeaveNotificationService _leaveNotificationService;
+        private readonly IWfhTransactionService _wfhTransactionService;
+        private readonly IWfhManagerService _wfhManagerService;
 
         public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService,
             ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
             ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService,
             IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions,
             IMaritalStatusMasterService maritalStatusMasterService, ICompOffRepository compOffRepository,
-            ILeaveNotificationService leaveNotificationService)
+            ILeaveNotificationService leaveNotificationService, IWfhTransactionService wfhTransactionService,
+            IWfhManagerService wfhManagerService)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -61,6 +65,8 @@ namespace HRMS_Application.Services.LeaveManagement
             _maritalStatusService = maritalStatusMasterService;
             _compOffRepository = compOffRepository;
             _leaveNotificationService = leaveNotificationService;
+            _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(wfhTransactionService));
+            _wfhManagerService = wfhManagerService ?? throw new ArgumentNullException(nameof(wfhManagerService));
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -577,6 +583,26 @@ namespace HRMS_Application.Services.LeaveManagement
                     throw new ArgumentException("Leave cannot be approved for dates beyond 180 days from today.");
                 }
 
+                // Check for overlapping approved WFH requests and revoke them
+                AppLogger.Info($"Checking for overlapping WFH requests for EmpId: {leaveTransaction.EmpId}");
+                var existingWfhRequests = await _wfhTransactionService.GetWFHTransactionsByEmployeeIdAsync(leaveTransaction.EmpId);
+                var overlappingApprovedWfh = existingWfhRequests.Where(wfh =>
+                    wfh.Status == LeaveStatusConstants.Approved &&
+                    leaveTransaction.FromDate <= wfh.ToDate &&
+                    leaveTransaction.ToDate >= wfh.FromDate
+                ).ToList();
+
+                if (overlappingApprovedWfh.Any())
+                {
+                    AppLogger.Info($"Found {overlappingApprovedWfh.Count} overlapping WFH request(s) for EmpId: {leaveTransaction.EmpId}");
+                    foreach (var wfhRequest in overlappingApprovedWfh)
+                    {
+                        AppLogger.Info($"Revoking WFH request {wfhRequest.WfhTransactionId} from {wfhRequest.FromDate} to {wfhRequest.ToDate}");
+                        await _wfhManagerService.RevokeWfh(wfhRequest.WfhTransactionId, loggedInUserId);
+                        AppLogger.Info($"Successfully revoked WFH request {wfhRequest.WfhTransactionId}");
+                    }
+                }
+
                 // Get LOP Leave Type Id
                 var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
                 var lopLeaveTypeId = leaveTypes.FirstOrDefault(lt => lt.ShortCode == LeaveConstants.LeaveTypeCodeLossOfPay)?.LeaveTypeId ?? 0;
@@ -699,7 +725,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         leaveTransaction.IsRead = true;
 
                         var updatedLeaveTransactionReqLeave = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
-                        
+
                         // Notify the employee on the leave application approval.( Requested Leave )
                         await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransactionReqLeave);
                         await _leaveEmailService.SendLeaveResponse(updatedLeaveTransactionReqLeave);
@@ -766,7 +792,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.StatusChangedBy = loggedInUserId;
                     leaveTransaction.UpdatedAt = DateTime.UtcNow;
                     leaveTransaction.EditedBy = loggedInUserId;
-                    leaveTransaction.IsRead = true; 
+                    leaveTransaction.IsRead = true;
                     var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                     // Notify the employee on the leave application approval. ( Requested Leave )
@@ -862,7 +888,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Revoked;
                     leaveTransaction.StatusChangedBy = cancelledBy;
                     leaveTransaction.IsRead = true;
-                   var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                    var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                     // RevokeLeave should restore used leave
                     var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);
@@ -917,7 +943,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Withdrawn;
                     leaveTransaction.StatusChangedBy = withdrawnBy;
                     leaveTransaction.IsRead = true;
-                   var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                    var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
                     AppLogger.Info($"WithdrawLeave completed for LeaveTransactionId: {LeaveTransactionId}");
                     return true;
                 }
@@ -968,15 +994,15 @@ namespace HRMS_Application.Services.LeaveManagement
                 var shiftWO = (listOfShifts?.FirstOrDefault(s => s.ShiftCode == "WO") ?? null)
                     ?? throw new KeyNotFoundException("WeekOff shift not defined in the system.");
 
-              //  Get AssignShifts for the Employee to determine weekly off days
+                //  Get AssignShifts for the Employee to determine weekly off days
 
-               var empShifts = await _assignShiftService.GetAssignShiftsAsync(null, null,
-                   allowedEmployeeIds: new List<int> { employeeId },
-                   fromDate: fromDate,
-                   toDate: toDate,
-                   pageNumber: 1,
-                   pageSize: int.MaxValue
-               );
+                var empShifts = await _assignShiftService.GetAssignShiftsAsync(null, null,
+                    allowedEmployeeIds: new List<int> { employeeId },
+                    fromDate: fromDate,
+                    toDate: toDate,
+                    pageNumber: 1,
+                    pageSize: int.MaxValue
+                );
 
                 // Get Holidays for the Company and Branch to determine holidays
                 var holidays = await _holidayService.GetHolidays(
@@ -1187,11 +1213,32 @@ namespace HRMS_Application.Services.LeaveManagement
                 IEnumerable<UserDto>? employeeList = await _userManagementService.GetUserListAsync(userId: compOff.UserId);
                 UserDto? employee = employeeList.FirstOrDefault() ?? throw new Exception("Employee not found.");
 
-                // Check if employee has comp off leave policy
-                IEnumerable<LeavePolicyDto>? leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId, branchId: employee.BranchId, empTypeId: employee.EmpTypeId ?? 0);
-                LeavePolicyDto? leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.LeaveShortCode == LeaveConstants.LeaveTypeCodeCompOff);
-                if (leavePolicy == null)
-                    throw new ArgumentException("Compensatory Off leave policy not defined for the employee.");
+                // Fetch leave policies including grade filter
+                var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(companyId: employee.CompanyId,
+                                                                                      branchId: employee.BranchId,
+                                                                                      empTypeId: employee.EmpTypeId.Value,
+                                                                                      leaveTypeId: null,
+                                                                                      gradeId: employee.GradeId);
+
+                if (leavePolicies == null || !leavePolicies.Any())
+                {
+                    throw new Exception("No leave policy defined for this employee type/grade");
+                }
+
+                // Only consider active Comp Off policies whose effective period includes today
+                var today = DateOnly.FromDateTime(DateTime.UtcNow);
+                var applicablePolicies = leavePolicies.Where(p => p.IsActive
+                                                                    && p.LeaveShortCode == LeaveConstants.LeaveTypeCodeCompOff
+                                                                    && (p.EffectiveFrom) <= today
+                                                                    && (p.EffectiveTo ?? DateOnly.MaxValue) >= today)
+                                                                    .ToList();
+                if (!applicablePolicies.Any())
+                {
+                    throw new Exception("No active leave policies found for this employee at this time.");
+                }
+
+                // Assuming only one Comp Off policy applies
+                var compOffLeavePolicy = applicablePolicies.First() ?? throw new Exception("No Compensatory Off leave policy defined for this employee type/grade");
 
                 // Fetch the full comp off entity
                 var compOffEntity = await _compOffRepository.GetByIdWithUserAsync(compOff.CompOffId, ct) ?? throw new InvalidOperationException("Comp-Off record not found.");
@@ -1204,7 +1251,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Get current year's entitlement for comp off
                 var currentEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
                     empId: employee.UserId,
-                    leaveTypeId: leavePolicy.LeaveTypeId,
+                    leaveTypeId: compOffLeavePolicy.LeaveTypeId,
                     year: (short)DateTime.UtcNow.Year);
 
                 var currentEntitlement = currentEntitlements.FirstOrDefault();
@@ -1226,7 +1273,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     {
                         EmpId = employee.UserId,
                         EmpTypeId = employee.EmpTypeId ?? 0,
-                        LeaveTypeId = leavePolicy.LeaveTypeId,
+                        LeaveTypeId = compOffLeavePolicy.LeaveTypeId,
                         Year = (short)DateTime.UtcNow.Year,
                         TotalAllocated = 1,
                         TotalUsed = 0.0m,

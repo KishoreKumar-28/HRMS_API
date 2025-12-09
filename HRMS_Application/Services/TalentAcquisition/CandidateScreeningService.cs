@@ -1,6 +1,7 @@
 ﻿using Azure.Core;
 using DocumentFormat.OpenXml.Bibliography;
 using DocumentFormat.OpenXml.Wordprocessing;
+using FirebaseAdmin.Messaging;
 using HRMS_Application.Interfaces.FileUploadService;
 using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.TalentAcquisition;
@@ -24,6 +25,7 @@ using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.Masters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.Engineering;
 using OpenXmlPowerTools;
 using System.ComponentModel.Design;
 using System.Text;
@@ -51,10 +53,11 @@ namespace HRMS_Application.Services.TalentAcquisition
         private readonly IPreofferApprovalService _preofferApprovalService;
         private readonly IUserManagement _userRepo;
         private readonly string? _portalBaseUrl;
+        private readonly INotificationConfigurationService _notificationConfigurationService;
 
 
 
-        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IConfiguration config,IPreofferApprovalService preofferApprovalService, IUserManagement userRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender, IEmployeePrefix employeePrefix, INotificationService notificationService, IPreOfferMasterRepo preofferrepo, IMRFRepo mrfrepo, IFileUploadService fileUploadService, IHttpClientFactory httpClientFactory,IConfiguration configuration)
+        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IConfiguration config,IPreofferApprovalService preofferApprovalService, IUserManagement userRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender, IEmployeePrefix employeePrefix, INotificationService notificationService, IPreOfferMasterRepo preofferrepo, IMRFRepo mrfrepo, IFileUploadService fileUploadService, IHttpClientFactory httpClientFactory,IConfiguration configuration,INotificationConfigurationService notificationConfigurationService)
         {
             _candidateRepo = candidateRepo;
             _auditRepo = auditRepo;
@@ -71,6 +74,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             _preofferApprovalService = preofferApprovalService;
             _userRepo = userRepo;
             _portalBaseUrl = config.GetValue<string>("Portal:BaseUrl");
+            _notificationConfigurationService= notificationConfigurationService;
         }
 
         public async Task<PagedResult<CandidateScreeningDto>> GetCandidateListAsync(
@@ -423,6 +427,41 @@ namespace HRMS_Application.Services.TalentAcquisition
                 ct
             );
 
+            if (dto.Mrfid > 0)
+            {
+                var Mrf = await _mrfrepo.GetByIdAsync(dto.Mrfid, ct);
+                if (Mrf != null)
+                {
+                    if (Mrf.CreatedBy > 0)
+                    {
+                        var createdByUser = await _userManagementService.GetUserByIdAsync(Mrf.CreatedBy, ct)
+     ?? throw new KeyNotFoundException("Creator of MRF not found.");
+                                var configs = await _notificationConfigurationService.GetByCompanyModuleAsync(
+            (Guid)createdByUser.CompanyId,
+            null,
+            ModuleConstants.CandidateScreening,
+            ModuleConstants.CandidateCreate,
+            ct
+        );
+                        var config = configs.FirstOrDefault();
+
+                        string notifTitle = config?.Title;
+                        string notifMessage = config?.Description;
+                        string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
+
+                        await _notificationService.SendNotificationAsync(
+                            createdByUser.UserId,
+                            notifTitle,
+                            notifMessage,
+                            notifAction,
+                            entity.CandidateId.ToString(),
+                            ct
+                        );
+
+
+                    }
+                }
+            }
             
             return entity.CandidateId;
         }
@@ -748,27 +787,49 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             var createdByUser = await _userManagementService.GetUserByIdAsync(candidate.CreatedBy, ct)
                 ?? throw new KeyNotFoundException("Creator of candidate not found.");
-            var updatedByUser = await _userManagementService.GetUserByIdAsync(loggedInUserId, ct)
-                ?? throw new KeyNotFoundException("Approving user not found.");
-            var companyId = createdByUser.CompanyId;
-            var branchId = createdByUser.BranchId;
-            var statusText = $"StatusId {request.StatusId}";
-            string title = $"Candidate {statusText}";
-            string message = $"{updatedByUser.UserName} has updated the candidate (MRF: '{candidate.Mrfid}') status to {statusText}.";
-            var recipientIds = new List<int> { createdByUser.UserId };
+            //var updatedByUser = await _userManagementService.GetUserByIdAsync(loggedInUserId, ct)
+            //    ?? throw new KeyNotFoundException("Approving user not found.");
+            //var companyId = createdByUser.CompanyId;
+            //var branchId = createdByUser.BranchId;
+            //var statusText = $"StatusId {request.StatusId}";
+            //string title = $"Candidate {statusText}";
+            //string message = $"{updatedByUser.UserName} has updated the candidate (MRF: '{candidate.Mrfid}') status to {statusText}.";
+            //var recipientIds = new List<int> { createdByUser.UserId };
 
-            await _notificationService.SendNotificationsAsync(
-                companyId,
-                branchId,
-                ModuleConstants.CanidateScreening,
-                ModuleConstants.CanidateApprove,
-                recipientIds,
-                title,
-                message,
-                NotificationActions.VIEW_PROFILE,
+            //await _notificationService.SendNotificationsAsync(
+            //    companyId,
+            //    branchId,
+            //    ModuleConstants.CandidateScreening,
+            //    ModuleConstants.CandidateApprove,
+            //    recipientIds,
+            //    title,
+            //    message,
+            //    NotificationActions.VIEW_PROFILE,
+            //    candidate.CandidateId.ToString(),
+            //    ct
+            //);
+            var configs = await _notificationConfigurationService.GetByCompanyModuleAsync(
+            (Guid)createdByUser.CompanyId,
+            null,
+            ModuleConstants.CandidateScreening,
+            ModuleConstants.CandidateApprove,
+            ct
+        );
+            var config = configs.FirstOrDefault();
+
+            string notifTitle = config?.Title;
+            string notifMessage = config?.Description;
+            string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
+
+            await _notificationService.SendNotificationAsync(
+                createdByUser.UserId,
+                notifTitle,
+                notifMessage,
+                notifAction,
                 candidate.CandidateId.ToString(),
                 ct
             );
+
 
             AppLogger.Info($"[ApproveCandidateAsync] Notification sent to UserId={createdByUser.UserId} for CandidateId={candidate.CandidateId}");
 

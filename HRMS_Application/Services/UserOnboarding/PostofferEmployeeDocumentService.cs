@@ -104,10 +104,10 @@ namespace HRMS_Application.Services.UserOnboarding
 
             if (id <= 0)
                 throw new Exception("Failed to create Postoffer Employee Document.");
-            var tempUsers = await _userManagement.GetTempUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
+            var tempUsers = await _userManagement.GetUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
             var tempUser = tempUsers.FirstOrDefault();
             if (tempUser == null)
-                throw new Exception("Temporary user not found for sending notification email.");
+                throw new Exception("User not found for sending notification email.");
 
             var approvalEntity = new PostofferApproval
             {
@@ -121,21 +121,27 @@ namespace HRMS_Application.Services.UserOnboarding
                 IsActive = true,
                 Comments = "Candidate" + tempUser.UserName + "-" + tempUser.EmployeeCode + " uploaded document."
             };
-            var approverId = await _postofferApproval.AddAsync(approvalEntity, ct);
 
-            var auditapproverId = await _auditRepository.AddAsync(
-                nameof(PostofferApproval),
-                approverId.ToString(),
-                null,
-                JsonSerializer.Serialize(ToAuditApprovalObject(approvalEntity)),
-                "Created new Postoffer Approval Document",
-                _currentUser.UserIdInt(),
-                ct);
+            var checkExists = await _postofferApproval.CheckIfExistsAsync(id);
 
-            approvalEntity.ReasonId = auditId;
-            await _postofferApproval.UpdateAsync(approvalEntity, ct);
+            if (!checkExists)
+            {
+                var approverId = await _postofferApproval.AddAsync(approvalEntity, ct);
 
 
+                var auditapproverId = await _auditRepository.AddAsync(
+                    nameof(PostofferApproval),
+                    approverId.ToString(),
+                    null,
+                    JsonSerializer.Serialize(ToAuditApprovalObject(approvalEntity)),
+                    "Created new Postoffer Approval Document",
+                    _currentUser.UserIdInt(),
+                    ct);
+
+                approvalEntity.ReasonId = auditId;
+                await _postofferApproval.UpdateAsync(approvalEntity, ct);
+
+            }
             return true;
         }
 
@@ -218,10 +224,10 @@ namespace HRMS_Application.Services.UserOnboarding
             existing.ReasonId = auditId;
             await _repo.UpdateAsync(existing, ct);
 
-            var tempUsers = await _userManagement.GetTempUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
+            var tempUsers = await _userManagement.GetUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
             var tempUser = tempUsers.FirstOrDefault();
             if (tempUser == null)
-                throw new Exception("Temporary user not found for sending notification email.");
+                throw new Exception("User not found for sending notification email.");
             var approvalEntity = new PostofferApproval
             {
                 PostofferEmpDocId = existing.PostofferEmpDocId,
@@ -234,20 +240,25 @@ namespace HRMS_Application.Services.UserOnboarding
                 IsActive = true,
                 Comments = "Candidate" + tempUser.UserName + "-" + tempUser.EmployeeCode + " uploaded document."
             };
-            var approverId = await _postofferApproval.AddAsync(approvalEntity, ct);
 
-            var auditapproverId = await _auditRepository.AddAsync(
-                nameof(PostofferApproval),
-                approverId.ToString(),
-                null,
-                JsonSerializer.Serialize(ToAuditApprovalObject(approvalEntity)),
-                "Updated new Postoffer Approval Document",
-                _currentUser.UserIdInt(),
-                ct);
+            var checkExists = await _postofferApproval.CheckIfExistsAsync(existing.PostofferEmpDocId);
 
-            approvalEntity.ReasonId = auditId;
-            await _postofferApproval.UpdateAsync(approvalEntity, ct);
+            if (!checkExists)
+            {
+                var approverId = await _postofferApproval.AddAsync(approvalEntity, ct);
 
+                var auditapproverId = await _auditRepository.AddAsync(
+                    nameof(PostofferApproval),
+                    approverId.ToString(),
+                    null,
+                    JsonSerializer.Serialize(ToAuditApprovalObject(approvalEntity)),
+                    "Updated new Postoffer Approval Document",
+                    _currentUser.UserIdInt(),
+                    ct);
+
+                approvalEntity.ReasonId = auditId;
+                await _postofferApproval.UpdateAsync(approvalEntity, ct);
+            }
             return true;
         }
 

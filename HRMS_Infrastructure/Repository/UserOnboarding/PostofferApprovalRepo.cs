@@ -414,8 +414,16 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 d.Status != null &&
                 d.Status.StatusAction.ToLower() == StatusConstants.Rejected.ToLower());
         }
+        public async Task<bool> CheckIfExistsAsync(long empDocId, CancellationToken ct = default)
+        {
+            if (empDocId <= 0)
+                return false;
 
- 
+            return await _dbContext.PostofferApprovals
+                .AsNoTracking()
+                .AnyAsync(x => x.PostofferEmpDocId == empDocId && x.IsActive, ct);
+        }
+
         #endregion
     }
 }

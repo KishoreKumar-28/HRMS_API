@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
@@ -158,6 +159,14 @@ namespace HRMS_Infrastructure.Repository.MRF
         {
             return await _context.MrfstatusHistories
                 .AnyAsync(h => h.Mrfid == mrfId && h.ApprovedBy == approvedBy && h.IsActive, ct);
+        }
+
+        public async Task<bool> HasUserAlreadyApproveRejectAsync(int mrfId, int approvedBy, CancellationToken ct = default)
+        {
+            var approveStatus = await _context.Statuses.Where(x => x.StatusAction == StatusConstants.Approved && x.IsActive == true).FirstOrDefaultAsync();
+            var rejectStatus = await _context.Statuses.Where(x => x.StatusAction == StatusConstants.Rejected && x.IsActive == true).FirstOrDefaultAsync();
+            return await _context.MrfstatusHistories
+                .AnyAsync(h => h.Mrfid == mrfId && (h.StatusId == approveStatus.StatusId || h.StatusId== rejectStatus.StatusId) && h.IsActive, ct);
         }
 
         public async Task SaveAsync(Mrfmaster entity, CancellationToken ct)

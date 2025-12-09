@@ -54,8 +54,9 @@
         public const string CandidateInterviewRescheduled = "CandidateInterviewRescheduled";
         public const string CandidateInterviewSchedule = "CandidateInterviewSchedule";
         public const string HRAllocations = "HRAllocations";
-        public const string CanidateScreening = "CanidateScreening";
-        public const string CanidateApprove = "CanidateApprove";
+        public const string CandidateScreening = "CandidateScreening";
+        public const string CandidateApprove = "CandidateApprove";
+        public const string CandidateCreate = "CandidateCreate";
         public const string WFHManagement = "WFHManagement";
         public const string WFHResponse = "WFHResponse";
         public const string WFHRequestReview = "WFHRequestReview";
