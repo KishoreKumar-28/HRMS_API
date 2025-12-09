@@ -12,6 +12,7 @@ using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Biometric;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using HRMS_Infrastructure.Repository.Attendance;
 using HRMS_Infrastructure.Services.Biometric;
 using Microsoft.Extensions.Options;
 using System.Net;
@@ -24,7 +25,7 @@ namespace HRMS_Application.Services.Attendance
         private readonly IAttendancePunchRepository _repo;
         private readonly IAttendanceLocationRepository _locationRepository;
         private readonly AttendanceRulesOptions _rules;
-        private readonly ICompOffService _compOffService;
+        private readonly ICompOffRepository _compOffRepository;
         private readonly ILeavePolicyService _leavePolicyService;
         private readonly IUserManagement _userManagementService;
         private readonly IBiometricRepository _biometricRepository;
@@ -33,7 +34,7 @@ namespace HRMS_Application.Services.Attendance
             IAttendancePunchRepository repo,
             IOptions<AttendanceRulesOptions> rules,
             IAttendanceLocationRepository locationRepository,
-            ICompOffService compOffService,
+            ICompOffRepository compOffrepository,
             ILeavePolicyService leavePolicyService,
             IUserManagement userManagement,
             IBiometricRepository biometricRepository)
@@ -41,7 +42,7 @@ namespace HRMS_Application.Services.Attendance
             _repo = repo;
             _rules = rules.Value;
             _locationRepository = locationRepository;
-            _compOffService = compOffService;
+            _compOffRepository = compOffrepository;
             _leavePolicyService = leavePolicyService;
             _userManagementService = userManagement;
             _biometricRepository = biometricRepository;
@@ -103,6 +104,8 @@ namespace HRMS_Application.Services.Attendance
 
             DateTime windowStart;
             DateTime windowEnd;
+            DateTime WindowStartIST;
+            DateTime WindowEndIST;
 
             if (shift == null)
             {
@@ -116,12 +119,15 @@ namespace HRMS_Application.Services.Attendance
                 // Convert to UTC because PunchDateTime is stored in UTC
                 windowStart = ToUtc(startLocal);
                 windowEnd = ToUtc(endLocal);
+                WindowStartIST = startLocal;
+                WindowEndIST = endLocal;
             }
             else
             {
                 // Use shift-based calculation
                 bool crossMidnight = shift.CrossMidnight;
                 (windowStart, windowEnd) = GetShiftWindowUtc(d, crossMidnight);
+                (WindowStartIST, WindowEndIST) = GetShiftWindow(d, crossMidnight);
             }
 
             AppLogger.Info($"[TimelineWindow] User={userId} | Start={windowStart} | End={windowEnd}");
@@ -133,7 +139,7 @@ namespace HRMS_Application.Services.Attendance
                 .ToList();
 
             // biometric punches in window
-            var bioPunches = await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
+            var bioPunches = await _biometricRepository.GetLogsBetween(empCode, WindowStartIST, WindowEndIST, ct);
 
             // merge
             var unified = new List<PunchOutDto>();
@@ -359,22 +365,26 @@ namespace HRMS_Application.Services.Attendance
 
                                 if (workingHours >= minRequiredHours)
                                 {
-                                    // Prevent duplicate comp-off for same date
-                                    var existing = await _compOffService.GetByUserAndDateAsync(userId, d, ct);
+                                    var existing = await _compOffRepository.GetByUserAndDateAsync(userId, d, ct);
 
                                     if (existing == null)
                                     {
-                                        AppLogger.Info($"[Recalc][AUTO-COMPOFF] Creating Comp-Off for User={userId} Date={d}");
+                                        var entity = new CompOffMaster
+                                        {
+                                            UserId = userId,
+                                            WorkDate = d,
+                                            WorkedHours = workingHours ?? 0m,
+                                            RequiredHours = minRequiredHours,
+                                            CreatedBy = userId,
+                                            CreatedAt = DateTime.UtcNow,
+                                            StatusId = await _compOffRepository.GetStatusIdByCodeAsync(AttendanceConstants.Pending, ct),
+                                            IsActive = true
+                                        };
 
-                                        await _compOffService.CreateAsync(
+                                        await _compOffRepository.CreateAsync(entity,
+                                            "Auto-generated from attendance recalculation",
                                             userId,
-                                            d,
-                                            workingHours ?? 0m,
-                                            minRequiredHours,
-                                            ct
-                                        );
-
-                                        AppLogger.Info($"[Recalc][AUTO-COMPOFF] SUCCESS: Comp-Off Created");
+                                            ct);
                                     }
                                     else
                                     {
