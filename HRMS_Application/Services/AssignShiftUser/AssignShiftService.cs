@@ -153,7 +153,21 @@ namespace HRMS_Application.Services.AssignShiftUser
 
                 if (assignedDates.Any())
                 {
-                    var emailConfig = await _userAccessor.GetEmailConfigurationAsync(
+                    var today = DateOnly.FromDateTime(DateTime.UtcNow);
+                    var yesterday = today.AddDays(-1);
+
+                    var validRecalcDates = dto.ShiftDates
+                        .Where(d => d <= yesterday)
+                        .ToList();
+                    if (validRecalcDates.Any() && shiftCode != AttendanceConstants.WeekOffCode)
+                    {
+                        var attendanceService = _serviceProvider.GetRequiredService<IAttendancePunchService>();
+                        await attendanceService.RecalculateAttendanceForShiftAssignmentAsync(
+                            userId, validRecalcDates, cancellationToken);
+                    }
+
+                    // Send email notification
+                    /*var emailConfig = await _userAccessor.GetEmailConfigurationAsync(
                         _userAccessor.CompanyId(),
                         (short?)_userAccessor.BranchId(),
                         ModuleConstants.AssignShift,
@@ -193,18 +207,7 @@ namespace HRMS_Application.Services.AssignShiftUser
                         AppLogger.Error("Error sending shift assignment email", ex);
                     }
 
-                    var today = DateOnly.FromDateTime(DateTime.UtcNow);
-                    var yesterday = today.AddDays(-1);
-
-                    var validRecalcDates = dto.ShiftDates
-                        .Where(d => d <= yesterday)
-                        .ToList();
-                    if (validRecalcDates.Any() && shiftCode != AttendanceConstants.WeekOffCode)
-                    {
-                        var attendanceService = _serviceProvider.GetRequiredService<IAttendancePunchService>();
-                        await attendanceService.RecalculateAttendanceForShiftAssignmentAsync(
-                            userId, validRecalcDates, cancellationToken);
-                    }
+ */
                 }
             }
 
@@ -505,7 +508,7 @@ namespace HRMS_Application.Services.AssignShiftUser
 
                 if (assignedDates.Any())
                 {
-                    var emailConfig = await _userAccessor.GetEmailConfigurationAsync(
+                    /*var emailConfig = await _userAccessor.GetEmailConfigurationAsync(
                         currentCompanyId,
                         currentBranchId,
                         ModuleConstants.AssignShift,
@@ -544,7 +547,7 @@ namespace HRMS_Application.Services.AssignShiftUser
                     catch (Exception ex)
                     {
                         AppLogger.Error("Error sending shift assignment email (bulk upload)", ex);
-                    }
+                    }*/
 
                     var validRecalcDates = assignedDates
                         .Where(d => d <= yesterday)
