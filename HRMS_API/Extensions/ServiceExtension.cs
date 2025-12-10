@@ -27,6 +27,7 @@ using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Application.Interfaces.QuarterMasterService;
 using HRMS_Application.Interfaces.Reimbursement;
 using HRMS_Application.Interfaces.Scheduler;
+using HRMS_Application.Interfaces.Shared;
 using HRMS_Application.Interfaces.StatusService;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Interfaces.Template;
@@ -71,6 +72,7 @@ using HRMS_Application.Services.QuarterlyGoalsReview;
 using HRMS_Application.Services.QuarterMasterService;
 using HRMS_Application.Services.Reimbursement;
 using HRMS_Application.Services.Scheduler;
+using HRMS_Application.Services.Shared;
 using HRMS_Application.Services.StatusService;
 using HRMS_Application.Services.TalentAcquisition;
 using HRMS_Application.Services.Template;
@@ -181,6 +183,7 @@ using HRMS_Infrastructure.Services.Biometric;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using System.ComponentModel;
+using static HRMS_Application.Services.Scheduler.AttendanceRecalculationFilteredInvoker;
 
 namespace HRMS_API.Extensions
 {
@@ -487,6 +490,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<AttendanceRecalculationFilteredInvoker>();
             services.AddSingleton<DailyRegularizationReminderService>();
             services.AddSingleton<AttendanceUnifiedScheduler>();
+            services.AddScoped<RegularizationPeriodReminderInvoker>();
+            services.AddScoped<IConflictResolutionService, ConflictResolutionService>();
 
             return services;
         }

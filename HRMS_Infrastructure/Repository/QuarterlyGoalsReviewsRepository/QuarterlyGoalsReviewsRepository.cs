@@ -862,6 +862,7 @@ GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = nu
         public async Task<List<GoalKrareview>> GetGoalKraReviewsByQuarterAndUserAsync(int quarterlyReviewId, int employeeUserId, int managerUserId, CancellationToken ct)
         {
             return await _context.GoalKrareviews
+                .Include(r => r.Kra)
                 .Where(r => r.QuarterlyReviewId == quarterlyReviewId
                  && r.IsActive == true
                  && (r.ReviewerId == employeeUserId || r.ReviewerId == managerUserId))
@@ -902,6 +903,13 @@ GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = nu
                 .AnyAsync(x => x.QuarterlyReviewId == quarterlyReviewId
                             && x.UserId == userId
                             && x.IsActive == true, ct);
+        }
+
+        public async Task<bool> HasEmployeeSubmittedSignOffCommentForQuarterlyReview(int quarterlyReviewId, int userId, CancellationToken ct)
+        {
+            return await _context.WorkforceSignOffComments.AnyAsync(x => x.QuarterlyReviewId == quarterlyReviewId 
+                        && x.UserId == userId
+                        && x.IsActive == true && !string.IsNullOrEmpty(x.CommentText), ct);
         }
 
 

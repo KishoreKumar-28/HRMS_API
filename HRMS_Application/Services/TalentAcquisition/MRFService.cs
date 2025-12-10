@@ -458,7 +458,7 @@ namespace HRMS_Application.Services.MRF
                 throw new Exception($"MRF {dto.MrfId} not found.");
 
             // Check if user already acted
-            var hasActed = await _repo.HasUserAlreadyActedAsync(dto.MrfId, loggedInUserId, ct);
+            var hasActed = await _repo.HasUserAlreadyApproveRejectAsync(dto.MrfId, loggedInUserId, ct);
             if (hasActed)
                 throw new InvalidOperationException("You have already taken action on this MRF.");
 
@@ -469,7 +469,7 @@ namespace HRMS_Application.Services.MRF
                 mrf.EditedBy,
                 mrf.EditedAt
             };
-
+            
             mrf.EditedBy = loggedInUserId;
             mrf.EditedAt = DateTime.UtcNow;
             await _repo.UpdateAsync(mrf, ct);

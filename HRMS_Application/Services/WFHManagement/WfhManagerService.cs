@@ -1,6 +1,8 @@
 ﻿using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.HolidayService;
+using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Notifications;
+using HRMS_Application.Interfaces.Shared;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
@@ -29,6 +31,7 @@ namespace HRMS_Application.Services.WFHManagement
         private readonly IWfhNotificationService _wfhNotificationService;
         private readonly IWfhPolicyService _wfhPolicyService;
         private readonly IWfhBalanceService _wfhBalanceService;
+        private readonly IConflictResolutionService _conflictResolutionService;
 
         public WfhManagerService(
             IUserManagementService userManagementService,
@@ -41,7 +44,8 @@ namespace HRMS_Application.Services.WFHManagement
             INotificationService notificationService,
             IWfhNotificationService wfhNotificationService,
             IWfhPolicyService wfhPolicyService,
-            IWfhBalanceService wfhBalanceService)
+            IWfhBalanceService wfhBalanceService,
+            IConflictResolutionService conflictResolutionService)
         {
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(wfhTransactionService));
@@ -54,6 +58,7 @@ namespace HRMS_Application.Services.WFHManagement
             _wfhNotificationService = wfhNotificationService ?? throw new ArgumentNullException(nameof(wfhNotificationService));
             _wfhPolicyService = wfhPolicyService ?? throw new ArgumentNullException(nameof(wfhPolicyService));
             _wfhBalanceService = wfhBalanceService;
+            _conflictResolutionService = conflictResolutionService ?? throw new ArgumentNullException(nameof(conflictResolutionService));
         }
 
         public async Task<LeaveValidationResult> ApplyWfh(ApplyWfhRequest applyWfhRequest, int userId)
@@ -241,6 +246,22 @@ namespace HRMS_Application.Services.WFHManagement
                 if (wfhTransaction.FromDate > forwardLimitDate)
                 {
                     throw new ArgumentException("Work from home request cannot be approved for dates beyond 180 days from today.");
+                }
+
+                // Check for overlapping approved Leave requests and revoke them using ConflictResolutionService
+                AppLogger.Info($"Checking for overlapping Leave requests for EmpId: {wfhTransaction.EmpId}, WFH period: {wfhTransaction.FromDate} to {wfhTransaction.ToDate}");
+                
+                var revokedLeaveCount = await _conflictResolutionService.RevokeConflictingLeavesAsync(
+                    wfhTransactionId,
+                    wfhTransaction.EmpId,
+                    wfhTransaction.FromDate,
+                    wfhTransaction.ToDate,
+                    loggedInUserId
+                );
+
+                if (revokedLeaveCount > 0)
+                {
+                    AppLogger.Info($"Successfully revoked {revokedLeaveCount} conflicting leave request(s)");
                 }
 
                 // Get Policy Info

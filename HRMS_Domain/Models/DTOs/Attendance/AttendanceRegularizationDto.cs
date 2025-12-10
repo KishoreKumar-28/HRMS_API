@@ -170,6 +170,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public DailyAttendance? Attendance { get; set; }
         public List<LeaveTransaction> Leaves { get; set; } = new();
         public HRMS_Domain.Models.Entity.AssignShift? Shift { get; set; }
+        public DateOnly AttendanceDate { get; set; }
         public bool IsHoliday { get; set; }
         public bool IsWeekOff { get; set; }
         public AttendanceRegularization? ExistingRegularization { get; set; }

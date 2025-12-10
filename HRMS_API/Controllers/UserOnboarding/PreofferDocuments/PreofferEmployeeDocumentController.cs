@@ -297,5 +297,49 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             return Ok(result);
         }
 
+
+        [HttpGet("get-user/{userId:int}/{type?}")]
+        public async Task<IActionResult> GetByEmployeeUserAsync(int userId, string? type, CancellationToken ct)
+        {
+            var loggedUserId = _user.UserIdInt();
+            if (loggedUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+
+            var loggedCompanyId = _user.CompanyId();
+            var isSuperAdmin = await _permissionValidator.IsSuperAdmin(loggedUserId, ct);
+            if (isSuperAdmin)
+            {
+                var userInfo = await _userManagementService.GetUserByIdAsync(userId, ct);
+                if(userInfo==null)
+                      return NotFound($"User {userId} not found.");
+
+                return await GetByEmployeeAsyncInternal((int)userInfo.TempUserId, type, ct);
+            }                
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct) ||
+                await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsView, ct))
+            {
+                var userInfo = await _userManagementService.GetUserByIdAsync(userId, ct);
+                if (userInfo == null)
+                    return NotFound($"User {userId} not found.");
+                var targetUser = await _userManagementService.GetTempUserByIdAsync((int)userInfo.TempUserId, ct);
+                if (targetUser == null)
+                    return NotFound($"User {userId} not found.");
+                if (targetUser.CompanyId != loggedCompanyId)
+                    throw new ForbiddenException("You can only view Pre-offer documents for your assigned company.");
+                return await GetByEmployeeAsyncInternal((int)userInfo.TempUserId, type, ct);
+            }
+            else if (string.Equals(_user.EmpType, UserOnboardingConstants.TempUser, StringComparison.Ordinal))
+            {
+                if (userId != loggedUserId)
+                    throw new ForbiddenException("You can only update your own pre-offer employee documents.");
+                var userInfo = await _userManagementService.GetUserByIdAsync(userId, ct);
+                if (userInfo == null)
+                    return NotFound($"User {userId} not found.");
+
+                return await GetByEmployeeAsyncInternal((int)userInfo.TempUserId, type, ct);
+
+            }
+            throw new ForbiddenException("You do not have permission to view Pre-offer documents.");
+        }
     }
 }
