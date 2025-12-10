@@ -190,6 +190,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public DateTime? BioCheckOutTime { get; set; }
 
         public decimal WorkingHours { get; set; }
+        public decimal BreakHours { get; set; }
         public decimal ExtraHours { get; set; }
     }
 }

@@ -162,6 +162,76 @@ namespace HRMS_Application.Services.UserManagement
 
             return true;
         }
+
+        public async Task<bool> CreatePersonalDataAsync(PersonalDatumInDto dto, int createdBy, Guid companyId, CancellationToken ct)
+        {
+            ValidatePersonalInputDto(dto);
+            
+            if (createdBy <= 0)
+                throw new ArgumentException("CreatedBy must be greater than zero.", nameof(createdBy));
+
+            if (companyId == Guid.Empty)
+                throw new ArgumentException("CompanyId must be a valid GUID.", nameof(companyId));
+            
+            var exists = await _personalDataRepo.GetByUserIdAsync(dto.UserId, ct);
+            if (exists != null && exists.Count() > 0)
+                throw new ValidationException("Personal data for this user already exists.");
+
+            if (dto.Dob == null)
+                throw new ValidationException("Date of Birth is required.");
+            
+            if (dto.Dob.HasValue && !IsValidAge((DateTime)dto.Dob))
+                throw new ValidationException("Employee must be at least 18 years old.");
+            
+            if (!string.IsNullOrWhiteSpace(dto.ContactNumber))
+            {
+                if (await _personalDataRepo.ExistsContactNumberAsync(dto.ContactNumber, companyId))
+                {
+                    throw new ValidationException("Contact number already exists.");
+                }
+            }
+
+            var entity = new PersonalDatum
+            {
+                UserId = dto.UserId,
+                Name = dto.Name,
+                ShortName = dto.ShortName,
+                Dob = dto.Dob.HasValue
+                    ? DateTime.SpecifyKind(dto.Dob.Value, DateTimeKind.Utc)
+                    : (DateTime?)null,
+                OfficialEmail = dto.OfficialEmail,
+                PersonalEmail = dto.PersonalEmail,
+                CountryOfBirth = dto.CountryOfBirth,
+                DomicileState = dto.DomicileState,
+                PlaceOfBirth = dto.PlaceOfBirth,
+                HighQualification = dto.HighQualification,
+                IsSpeciallyAbled = dto.IsSpeciallyAbled,
+                ContactNumber = dto.ContactNumber,
+                AlternateContactNumber = dto.AlternateContactNumber,
+                EmergencyContactName = dto.EmergencyContactName,
+                EmergencyContactNumber = dto.EmergencyContactNumber,
+                Religion = dto.Religion,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = createdBy,
+                IsActive = true
+            };
+
+            var personalId = await _personalDataRepo.AddAsync(entity, ct);
+
+            var auditId = await _auditRepository.AddAsync(
+                nameof(PersonalDatum),
+                personalId.ToString(),
+                null,
+                ToAuditObject(entity),
+                dto.ReasonToEdit ?? "Created personal data from candidate onboarding",
+                createdBy,
+                ct);
+
+            entity.ReasonId = auditId;
+            await _personalDataRepo.UpdateAsync(entity, ct);
+
+            return true;
+        }
         public static bool IsValidAge(DateTime dob)
         {
             var today = DateTime.Today;

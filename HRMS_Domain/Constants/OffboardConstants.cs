@@ -20,5 +20,15 @@
         public const string DecisionPending = "Pending";
         public const string DecisionApproved = "Approved";
         public const string DecisionRejected = "Rejected";
+
+        // Resignation Reasons
+        public const string ResignationReasonBetterOpportunity = "Better Opportunity";
+        public const string ResignationReasonPersonalReasons = "Personal Reasons";
+        public const string ResignationReasonCareerChange = "Career Change";
+        public const string ResignationReasonRelocation = "Relocation";
+        public const string ResignationReasonHealthReasons = "Health Reasons";
+        public const string ResignationReasonFurtherStudies = "Further Studies";
+        public const string ResignationReasonOther = "Other";
+
     }
 }

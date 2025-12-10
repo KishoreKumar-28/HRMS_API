@@ -41,6 +41,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     LeaveDocument = leaveTransactionDto.LeaveDocument,
                     EmergencyContact = leaveTransactionDto.EmergencyContact,
                     EmployeeContactNumber = leaveTransactionDto.EmployeeContactNumber,
+                    IsRead = leaveTransactionDto.IsRead,
                     IsActive = leaveTransactionDto.IsActive,
                     CreatedBy = leaveTransactionDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow

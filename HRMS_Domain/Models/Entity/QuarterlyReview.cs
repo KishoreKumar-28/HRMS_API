@@ -33,5 +33,9 @@ public partial class QuarterlyReview
 
     public virtual QuarterMaster QidNavigation { get; set; } = null!;
 
+    public virtual ICollection<QuarterlyReviewOutcome> QuarterlyReviewOutcomes { get; set; } = new List<QuarterlyReviewOutcome>();
+
+    public virtual ICollection<QuarterlyReviewPotentialInput> QuarterlyReviewPotentialInputs { get; set; } = new List<QuarterlyReviewPotentialInput>();
+
     public virtual ICollection<WorkforceSignOffComment> WorkforceSignOffComments { get; set; } = new List<WorkforceSignOffComment>();
 }
