@@ -79,5 +79,12 @@ namespace HRMS_Infrastructure.Interfaces.OnboardingMangement
         /// <param name="searchText">Optional search text to filter candidates.</param>
         /// <returns>A paged result of appointment status DTOs.</returns>
         Task<PagedResult<AppointmentStatusDto>> GetAppointmentStatusAsync(Guid companyId, PaginationQuery query, string? searchText = null);
+
+        /// <summary>
+        /// Retrieves candidate personal data for workforce creation.
+        /// </summary>
+        /// <param name="candidateId">The candidate ID to fetch personal data for.</param>
+        /// <returns>PersonalDatumInDto populated with candidate personal data or null if not found.</returns>
+        Task<PersonalDatumInDto?> GetCandidatePersonalDataAsync(int candidateId);
     }
 }

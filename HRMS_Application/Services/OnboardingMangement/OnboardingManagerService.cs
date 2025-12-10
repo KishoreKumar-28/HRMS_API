@@ -24,19 +24,22 @@ namespace HRMS_Application.Services.OnboardingMangement
         private readonly IPreviousEmploymentService _previousEmploymentService;
         private readonly IPreofferApprovalService _preofferApprovalService;
         private readonly IOnboardingEmailService _onboardingEmailService;
+        private readonly IPersonalDataService _personalDataService;
 
         public OnboardingManagerService(
             IOnboardingManagerRepository onboardingManagerRepository,
             IUserManagementService userManagementService,
             IPreviousEmploymentService previousEmploymentService,
             IPreofferApprovalService preofferApprovalService,
-            IOnboardingEmailService onboardingEmailService)
+            IOnboardingEmailService onboardingEmailService,
+            IPersonalDataService personalDataService)
         {
             _onboardingManagerRepository = onboardingManagerRepository;
             _userManagementService = userManagementService;
             _previousEmploymentService = previousEmploymentService;
             _preofferApprovalService = preofferApprovalService ?? throw new ArgumentNullException(nameof(preofferApprovalService));
             _onboardingEmailService = onboardingEmailService ?? throw new ArgumentNullException(nameof(onboardingEmailService));
+            _personalDataService = personalDataService ?? throw new ArgumentNullException(nameof(personalDataService));
         }
 
         /// <inheritdoc />
@@ -124,10 +127,14 @@ namespace HRMS_Application.Services.OnboardingMangement
                 var experiencesSaved = await SaveCandidateExperienceAsPreviousEmploymentAsync(
                     request.CandidateId, newUserId, createdBy);
 
+                // Fetch and save candidate personal data
+                var personalDataSaved = await SaveCandidatePersonalDataAsync(
+                    request.CandidateId, newUserId, createdBy, creatorUser.CompanyId);
+
                 // Update the UserInDto with the new UserId for the response
                 candidateDetails.UserId = newUserId;
 
-                AppLogger.Info($"Successfully created workforce for CandidateId: {request.CandidateId}, New UserId: {newUserId}, TempUserId: {candidateDetails.TempUserId} , Experience records saved: {experiencesSaved}");
+                AppLogger.Info($"Successfully created workforce for CandidateId: {request.CandidateId}, New UserId: {newUserId}, TempUserId: {candidateDetails.TempUserId} , Experience records saved: {experiencesSaved}, Personal data saved: {personalDataSaved}");
 
                 return new CreateWorkforceResponse
                 {
@@ -135,6 +142,7 @@ namespace HRMS_Application.Services.OnboardingMangement
                     TempUserId = candidateDetails.TempUserId ?? 0,
                     Message = $"Workforce user created successfully with ID: {newUserId}",
                     ExperienceRecordsSaved = experiencesSaved,
+                    PersonalDataSaved = personalDataSaved,
                     UserDetails = new CreatedUserDetails
                     {
                         UserId = newUserId,
@@ -258,6 +266,53 @@ namespace HRMS_Application.Services.OnboardingMangement
             {
                 AppLogger.Error($"Error saving candidate experience as previous employment for CandidateId: {candidateId}. Error: {ex.Message}");
                 return 0;
+            }
+        }
+
+        /// <summary>
+        /// Fetches candidate personal data and saves it for the new user.
+        /// </summary>
+        /// <param name="candidateId">The candidate ID to fetch personal data for.</param>
+        /// <param name="newUserId">The newly created user ID.</param>
+        /// <param name="createdBy">The user ID who is creating the workforce.</param>
+        /// <param name="companyId">The company ID.</param>
+        /// <returns>True if personal data was successfully saved, false otherwise.</returns>
+        private async Task<bool> SaveCandidatePersonalDataAsync(int candidateId, int newUserId, int createdBy, Guid companyId)
+        {
+            try
+            {
+                // Fetch candidate personal data
+                var personalData = await _onboardingManagerRepository.GetCandidatePersonalDataAsync(candidateId);
+
+                if (personalData == null)
+                {
+                    AppLogger.Warn($"No personal data found for CandidateId: {candidateId}");
+                    return false;
+                }
+
+                // Set the new user ID
+                personalData.UserId = newUserId;
+
+                // Save personal data using the overload that accepts createdBy and companyId parameters
+                // This avoids dependency on CurrentUserAccessor which requires HTTP context
+                var result = await _personalDataService.CreatePersonalDataAsync(
+                    personalData, createdBy, companyId, CancellationToken.None);
+
+                if (result)
+                {
+                    AppLogger.Info($"Successfully saved personal data for CandidateId: {candidateId}, UserId: {newUserId}");
+                }
+                else
+                {
+                    AppLogger.Warn($"Failed to save personal data for CandidateId: {candidateId}, UserId: {newUserId}");
+                }
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error saving candidate personal data for CandidateId: {candidateId}. Error: {ex.Message}");
+                return false;
             }
         }
 

@@ -34,9 +34,17 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                 .Include(pa => pa.Status)
                 .Include(pa => pa.PreofferEmpDoc)
                     .ThenInclude(doc => doc.User)
+                        .ThenInclude(u => u.PreofferEmployeeDetails)
+                            .ThenInclude(ped => ped.Grade)
                 .Where(pa => pa.Status.StatusAction == StatusConstants.Approved
                     && pa.PreofferEmpDoc.User.CompanyId == companyId)
                 .ToListAsync();
+
+            // Get the "Accepted" status ID from the Status table
+            var acceptedStatus = await _context.Statuses
+                .Where(s => s.StatusAction == StatusConstants.Accepted)
+                .Select(s => s.StatusId)
+                .FirstOrDefaultAsync();
 
             var candidateMrfList = new List<CandidateMrfDto>();
 
@@ -44,6 +52,16 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
             {
                 var tempUser = approval.PreofferEmpDoc.User;
                 if (tempUser == null || tempUser.CompanyId != companyId) continue;
+
+                // Check if the candidate has accepted the post-offer (PreOfferUpdateStatus = Accepted)
+                var hasAcceptedPostOffer = tempUser.PreofferEmployeeDetails
+                    .Any(ped => ped.IsActive == true && ped.PostofferStatusId == acceptedStatus);
+
+                if (!hasAcceptedPostOffer)
+                {
+                    AppLogger.Info($"Skipping candidate {tempUser.CandidateId} - Post-offer not accepted yet");
+                    continue;
+                }
 
                 var candidateId = tempUser.CandidateId;
                 var candidateScreening = await _context.CandidateScreenings
@@ -109,7 +127,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                 .Include(tu => tu.EmpType)
                 .Include(tu => tu.Role)
                 .Where(tu => tu.CompanyId == companyId && tu.IsActive);
-
+                                                                                                                                                                                               
             // Apply search filter if provided
             if (!string.IsNullOrWhiteSpace(searchText))
             {
@@ -428,6 +446,60 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
             {
                 AppLogger.Error($"Error retrieving candidate experience for CandidateId: {candidateId}. Error: {ex.Message}");
                 return new List<CandidateExperience>();
+            }
+        }
+
+        /// <inheritdoc/>
+        public async Task<PersonalDatumInDto?> GetCandidatePersonalDataAsync(int candidateId)
+        {
+            try
+            {
+                var candidate = await _context.CandidateScreenings
+                    .Include(cs => cs.TempUsers)
+                    .Where(cs => cs.CandidateId == candidateId && cs.IsActive)
+                    .FirstOrDefaultAsync();
+
+                if (candidate == null)
+                {
+                    AppLogger.Warn($"Candidate not found for CandidateId: {candidateId}");
+                    return null;
+                }
+
+                var tempUser = candidate.TempUsers
+                    .Where(tu => tu.IsActive)
+                    .OrderByDescending(tu => tu.CreatedAt)
+                    .FirstOrDefault();
+
+                var personalData = new PersonalDatumInDto
+                {
+                    PersonalId = 0, // New record
+                    UserId = 0, // Will be set after user creation
+                    Name = candidate.CandidateName,
+                    ShortName = null, // Not available in candidate data
+                    Dob = candidate.Dob.ToDateTime(TimeOnly.MinValue),
+                    OfficialEmail = tempUser?.Email ?? string.Empty,
+                    PersonalEmail = candidate.EmailId,
+                    CountryOfBirth = candidate.Nationality,
+                    DomicileState = candidate.Domicile,
+                    PlaceOfBirth = candidate.PlaceOfBirth,
+                    HighQualification = candidate.HighestQualification,
+                    IsSpeciallyAbled = candidate.IsSpeciallyAbled,
+                    Religion = candidate.Religion,
+                    ContactNumber = candidate.ContactNumber,
+                    AlternateContactNumber = candidate.AlternateContactNumber,
+                    EmergencyContactName = candidate.EmergencyContactPersonName,
+                    EmergencyContactNumber = candidate.EmergencyContactNumber,
+                    ReasonToEdit = "Personal data migrated from candidate onboarding",
+                    IsActive = true
+                };
+
+                AppLogger.Info($"Successfully fetched candidate personal data for CandidateId: {candidateId}");
+                return personalData;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error fetching candidate personal data for CandidateId: {candidateId}. Error: {ex.Message}");
+                return null;
             }
         }
 
