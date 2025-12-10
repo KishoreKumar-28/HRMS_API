@@ -34,9 +34,17 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                 .Include(pa => pa.Status)
                 .Include(pa => pa.PreofferEmpDoc)
                     .ThenInclude(doc => doc.User)
+                        .ThenInclude(u => u.PreofferEmployeeDetails)
+                            .ThenInclude(ped => ped.Grade)
                 .Where(pa => pa.Status.StatusAction == StatusConstants.Approved
                     && pa.PreofferEmpDoc.User.CompanyId == companyId)
                 .ToListAsync();
+
+            // Get the "Accepted" status ID from the Status table
+            var acceptedStatus = await _context.Statuses
+                .Where(s => s.StatusAction == StatusConstants.Accepted)
+                .Select(s => s.StatusId)
+                .FirstOrDefaultAsync();
 
             var candidateMrfList = new List<CandidateMrfDto>();
 
@@ -44,6 +52,16 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
             {
                 var tempUser = approval.PreofferEmpDoc.User;
                 if (tempUser == null || tempUser.CompanyId != companyId) continue;
+
+                // Check if the candidate has accepted the post-offer (PreOfferUpdateStatus = Accepted)
+                var hasAcceptedPostOffer = tempUser.PreofferEmployeeDetails
+                    .Any(ped => ped.IsActive == true && ped.PostofferStatusId == acceptedStatus);
+
+                if (!hasAcceptedPostOffer)
+                {
+                    AppLogger.Info($"Skipping candidate {tempUser.CandidateId} - Post-offer not accepted yet");
+                    continue;
+                }
 
                 var candidateId = tempUser.CandidateId;
                 var candidateScreening = await _context.CandidateScreenings
@@ -109,7 +127,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                 .Include(tu => tu.EmpType)
                 .Include(tu => tu.Role)
                 .Where(tu => tu.CompanyId == companyId && tu.IsActive);
-
+                                                                                                                                                                                               
             // Apply search filter if provided
             if (!string.IsNullOrWhiteSpace(searchText))
             {
