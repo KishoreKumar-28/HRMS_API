@@ -6,6 +6,7 @@ using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -54,18 +55,32 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// Creates a new pre-offer employee document.
         /// </summary>
         /// <param name="dto">The data transfer object containing pre-offer employee document details.</param>
+        /// <param name="IsUser">The data to identify the User and Temp User</param>
         /// <param name="ct">The cancellation token.</param>
         /// <returns>An <see cref="IActionResult"/> indicating the result of the operation.</returns>
 
         [HttpPost("create")]
-        public async Task<IActionResult> CreateAsync([FromBody] List<PreofferEmployeeDocumentCreateDto> dto, CancellationToken ct)
+        public async Task<IActionResult> CreateAsync([FromBody] List<PreofferEmployeeDocumentCreateDto> dto,bool IsUser=false, CancellationToken ct=default)
         {
+            
             var userId = _user.UserIdInt();
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
             if (dto == null || dto.Count == 0)
                 return BadRequest("No employee documents provided.");
             int dtoUserId = dto[0].UserId;
+            if (IsUser)
+            {
+                var user = await _userManagementService.GetUserByIdAsync(dtoUserId,ct);
+                if (user == null)
+                    return BadRequest("User not found");
+                dtoUserId = (int)user.TempUserId;
+                foreach (var item in dto) 
+                {
+                    item.UserId = dtoUserId;
+                }
+            }
+
             var loggedCompanyId = _user.CompanyId();
             // Permission check
             var isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, ct);
@@ -82,10 +97,14 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                     throw new ForbiddenException("You can only configure your own company pre-offer employee documents.");
                 return await CreateEmployeeDocumentAsync(dto, ct);
             }
-            else if (string.Equals(_user.EmpType, UserOnboardingConstants.TempUser, StringComparison.Ordinal))
+            else if (string.Equals(_user.EmpType, UserOnboardingConstants.TempUser, StringComparison.Ordinal) && (!IsUser))
             {
                 if (dtoUserId != userId)
                     throw new ForbiddenException("You can only create your own pre-offer employee documents.");
+                return await CreateEmployeeDocumentAsync(dto, ct);
+            }
+            else if (IsUser)
+            {
                 return await CreateEmployeeDocumentAsync(dto, ct);
             }
 
@@ -114,7 +133,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// <returns>An <see cref="IActionResult"/> indicating the result of the update operation.</returns>
 
         [HttpPut("update")]
-        public async Task<IActionResult> UpdateAsync([FromBody]List<PreofferEmployeeDocumentUpdateDto> dto, CancellationToken ct)
+        public async Task<IActionResult> UpdateAsync([FromBody]List<PreofferEmployeeDocumentUpdateDto> dto, bool IsUser = false, CancellationToken ct = default)
         {
             var userId = _user.UserIdInt();
             if (userId <= 0)
@@ -122,6 +141,18 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             if (dto == null || dto.Count == 0)
                 return BadRequest("No employee documents provided.");
             int dtoUserId = dto[0].UserId;
+
+            if (IsUser)
+            {
+                var user = await _userManagementService.GetUserByIdAsync(dtoUserId, ct);
+                if (user == null)
+                    return BadRequest("User not found");
+                dtoUserId = (int)user.TempUserId;
+                foreach (var item in dto)
+                {
+                    item.UserId = dtoUserId;
+                }
+            }
             var loggedCompanyId = _user.CompanyId();
             var isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, ct);
             if (isSuperAdmin)
@@ -136,14 +167,18 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                     throw new ForbiddenException("You can only update and configure Pre-offer documents for your assigned company.");
                 return await UpdateEmployeeDocumentAsync(dto, ct);
             }
-            else if (string.Equals(_user.EmpType, UserOnboardingConstants.TempUser, StringComparison.Ordinal))
+            else if (string.Equals(_user.EmpType, UserOnboardingConstants.TempUser, StringComparison.Ordinal) && (!IsUser))
             {
                 if (dtoUserId != userId)
                     throw new ForbiddenException("You can only update your own pre-offer employee documents.");
                 return await UpdateEmployeeDocumentAsync(dto, ct);
 
             }
-
+            else if (IsUser)
+            {
+                return await UpdateEmployeeDocumentAsync(dto, ct);
+            }
+            
             throw new ForbiddenException("You do not have permission to update Pre-offer Company Documents.");
         }
 

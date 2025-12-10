@@ -31,16 +31,16 @@ namespace HRMS_Infrastructure.Repository.StatusRepo
 
         public async Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken)
         {
-            return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusId == statusId, cancellationToken);
+            return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusId == statusId && s.IsActive == true, cancellationToken);
         }
         public async Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken)
         {
-            return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action, cancellationToken);
+            return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action && s.IsActive==true, cancellationToken);
         }
         public async Task<bool> ExistsAsync(int statusId, CancellationToken ct = default)
         {
             return await _context.Statuses
-                .AnyAsync(s => s.StatusId == statusId, ct);
+                .AnyAsync(s => s.StatusId == statusId && s.IsActive == true, ct);
         }
 
        
