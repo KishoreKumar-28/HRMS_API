@@ -322,13 +322,6 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     return null;
                 }
 
-                // Validate that the candidate has offer released
-                if (tempUser.Candidate?.IsOfferReleased != true)
-                {
-                    AppLogger.Warn($"Candidate offer is not released for CandidateId: {candidateId}");
-                    return null;
-                }
-
                 // Get the latest preoffer employee detail
                 var preofferDetail = tempUser.PreofferEmployeeDetails
                     .Where(ped => ped.IsActive == true)
