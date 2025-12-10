@@ -164,6 +164,10 @@ namespace HRMS_Application.Services.Attendance
                 // Get biometric logs for this employee
                 bioLogsByEmp.TryGetValue(empCode, out var bioForEmp);
                 var userLeaves = await _repo.GetLeavesAsync((int)userId, from, to, ct);
+                var userDetails = await _repo.GetUserDetailsAsync((int)userId!, ct);
+                var policy = userDetails?.EmployeeAttendancePolicies
+                                         ?.FirstOrDefault(ep => ep.IsActive)
+                                         ?.Policy;
                 var leaveRanges = userLeaves
                                     .Select(l => new
                                     {
@@ -253,7 +257,15 @@ namespace HRMS_Application.Services.Attendance
                     captureByUserDate.TryGetValue((userId, day), out var capRow);
                     var isHoliday = holidayDates.Contains(day);
                     bool isLeave = leaveRanges.Any(lr => day >= lr.From && day <= lr.To);
+                    var totalMin = DecimalHHmm_ToMinutes(capRow?.TotalHours ?? 0);
+                    var workMin = DecimalHHmm_ToMinutes(capRow?.WorkingHours ?? 0);
+                    decimal policyStandardHours = policy?.StandardWorkingHours ?? 0m;
+                    int standardMin = DecimalHHmm_ToMinutes(policyStandardHours);
 
+                    var breakMin = totalMin - workMin;
+                    var extraMin = Math.Max(0, workMin - standardMin);
+                    var breakHours = MinutesToDecimalHHmm(breakMin);
+                    var extraHours = MinutesToDecimalHHmm(extraMin);
                     var status = capRow?.AttendanceStatus
                                         ?? AttendanceConstants.Absent;
                     if (isHoliday)
@@ -278,7 +290,8 @@ namespace HRMS_Application.Services.Attendance
                         BioCheckOutTime = bioOut != null ? TimeZoneInfo.ConvertTimeToUtc(bioOut.Value, ist) : null,
 
                         WorkingHours = capRow?.WorkingHours ?? 0,
-                        ExtraHours = (capRow?.TotalHours ?? 0) - (capRow?.WorkingHours ?? 0),
+                        BreakHours = breakHours,
+                        ExtraHours = extraHours,
                     });
                 }
 
@@ -832,6 +845,21 @@ namespace HRMS_Application.Services.Attendance
                 raw.DivisionName,
                 raw.Shift
             );
+        }
+        public static int DecimalHHmm_ToMinutes(decimal hhmm)
+        {
+            int hours = (int)Math.Floor(hhmm);
+            int minutes = (int)((hhmm - hours) * 100);
+            return (hours * 60) + minutes;
+        }
+        public static decimal MinutesToDecimalHHmm(decimal totalMinutes)
+        {
+            if (totalMinutes <= 0) return 0m;
+            var hours = (int)(totalMinutes / 60m);
+            var minutes = (int)(decimal.Remainder(totalMinutes, 60m));
+            if (minutes < 0) minutes = 0;
+            decimal formatted = hours + (minutes / 100m);
+            return Math.Round(formatted, 2, MidpointRounding.AwayFromZero);
         }
 
     }
