@@ -12,6 +12,7 @@ using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Biometric;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using HRMS_Infrastructure.Repository.Attendance;
 using HRMS_Infrastructure.Services.Biometric;
 using Microsoft.Extensions.Options;
 using System.Net;
@@ -24,7 +25,7 @@ namespace HRMS_Application.Services.Attendance
         private readonly IAttendancePunchRepository _repo;
         private readonly IAttendanceLocationRepository _locationRepository;
         private readonly AttendanceRulesOptions _rules;
-        private readonly ICompOffService _compOffService;
+        private readonly ICompOffRepository _compOffRepository;
         private readonly ILeavePolicyService _leavePolicyService;
         private readonly IUserManagement _userManagementService;
         private readonly IBiometricRepository _biometricRepository;
@@ -33,7 +34,7 @@ namespace HRMS_Application.Services.Attendance
             IAttendancePunchRepository repo,
             IOptions<AttendanceRulesOptions> rules,
             IAttendanceLocationRepository locationRepository,
-            ICompOffService compOffService,
+            ICompOffRepository compOffrepository,
             ILeavePolicyService leavePolicyService,
             IUserManagement userManagement,
             IBiometricRepository biometricRepository)
@@ -41,7 +42,7 @@ namespace HRMS_Application.Services.Attendance
             _repo = repo;
             _rules = rules.Value;
             _locationRepository = locationRepository;
-            _compOffService = compOffService;
+            _compOffRepository = compOffrepository;
             _leavePolicyService = leavePolicyService;
             _userManagementService = userManagement;
             _biometricRepository = biometricRepository;
@@ -99,10 +100,35 @@ namespace HRMS_Application.Services.Attendance
                 return Array.Empty<PunchOutDto>();
             }
 
-            // window
             var shift = await _repo.GetAssignedShiftAsync(userId, d, ct);
-            bool crossMidnight = shift?.CrossMidnight ?? false;
-            var (windowStart, windowEnd) = GetShiftWindowUtc(d, crossMidnight);
+
+            DateTime windowStart;
+            DateTime windowEnd;
+            DateTime WindowStartIST;
+            DateTime WindowEndIST;
+
+            if (shift == null)
+            {
+                // STRICT day-only window for users with NO SHIFT
+                AppLogger.Warn($"[Timeline] No shift found → Using strict date window | User={userId}");
+
+                // Local date boundaries
+                var startLocal = d.ToDateTime(new TimeOnly(0, 0));
+                var endLocal = d.ToDateTime(new TimeOnly(23, 59, 59));
+
+                // Convert to UTC because PunchDateTime is stored in UTC
+                windowStart = ToUtc(startLocal);
+                windowEnd = ToUtc(endLocal);
+                WindowStartIST = startLocal;
+                WindowEndIST = endLocal;
+            }
+            else
+            {
+                // Use shift-based calculation
+                bool crossMidnight = shift.CrossMidnight;
+                (windowStart, windowEnd) = GetShiftWindowUtc(d, crossMidnight);
+                (WindowStartIST, WindowEndIST) = GetShiftWindow(d, crossMidnight);
+            }
 
             AppLogger.Info($"[TimelineWindow] User={userId} | Start={windowStart} | End={windowEnd}");
 
@@ -113,7 +139,7 @@ namespace HRMS_Application.Services.Attendance
                 .ToList();
 
             // biometric punches in window
-            var bioPunches = await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
+            var bioPunches = await _biometricRepository.GetLogsBetween(empCode, WindowStartIST, WindowEndIST, ct);
 
             // merge
             var unified = new List<PunchOutDto>();
@@ -339,22 +365,26 @@ namespace HRMS_Application.Services.Attendance
 
                                 if (workingHours >= minRequiredHours)
                                 {
-                                    // Prevent duplicate comp-off for same date
-                                    var existing = await _compOffService.GetByUserAndDateAsync(userId, d, ct);
+                                    var existing = await _compOffRepository.GetByUserAndDateAsync(userId, d, ct);
 
                                     if (existing == null)
                                     {
-                                        AppLogger.Info($"[Recalc][AUTO-COMPOFF] Creating Comp-Off for User={userId} Date={d}");
+                                        var entity = new CompOffMaster
+                                        {
+                                            UserId = userId,
+                                            WorkDate = d,
+                                            WorkedHours = workingHours ?? 0m,
+                                            RequiredHours = minRequiredHours,
+                                            CreatedBy = userId,
+                                            CreatedAt = DateTime.UtcNow,
+                                            StatusId = await _compOffRepository.GetStatusIdByCodeAsync(AttendanceConstants.Pending, ct),
+                                            IsActive = true
+                                        };
 
-                                        await _compOffService.CreateAsync(
+                                        await _compOffRepository.CreateAsync(entity,
+                                            "Auto-generated from attendance recalculation",
                                             userId,
-                                            d,
-                                            workingHours ?? 0m,
-                                            minRequiredHours,
-                                            ct
-                                        );
-
-                                        AppLogger.Info($"[Recalc][AUTO-COMPOFF] SUCCESS: Comp-Off Created");
+                                            ct);
                                     }
                                     else
                                     {
@@ -819,12 +849,48 @@ namespace HRMS_Application.Services.Attendance
                         continue;
                     }
 
-                    // IN / OUT (LOCAL)
-                    DateTime? firstIn = events.Where(x => x.Type == AttendanceConstants.PTCheckIn).Select(x => x.Timestamp).FirstOrDefault();
-                    DateTime? lastOut = events.Where(x => x.Type == AttendanceConstants.PTCheckOut).Select(x => x.Timestamp).LastOrDefault();
+                    // Extract proper IN and OUT punch events
+                    var inEvents = events
+                        .Where(x => x.Type == AttendanceConstants.PTCheckIn)
+                        .OrderBy(x => x.Timestamp)
+                        .ToList();
 
-                    if (!firstIn.HasValue && events.Any())
-                        firstIn = events.First().Timestamp;
+                    var outEvents = events
+                        .Where(x => x.Type == AttendanceConstants.PTCheckOut)
+                        .OrderBy(x => x.Timestamp)
+                        .ToList();
+
+                    // VALIDATION: ensure a proper IN and OUT exist
+                    if (inEvents.Count == 0 || outEvents.Count == 0)
+                    {
+                        AppLogger.Info($"[RecalcShift] Missing IN/OUT | User={userId} | Date={d} → Marking Absent");
+
+                        var absent = await _repo.GetDailyAsync(userId, d, ct) ?? new DailyAttendance
+                        {
+                            UserId = userId,
+                            AttendanceDate = d,
+                            CreatedBy = userId,
+                            IsActive = true
+                        };
+
+                        var absentStatusId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Absent, ct);
+                        absent.AttendanceStatusId = absentStatusId;
+                        absent.TotalHours = 0;
+                        absent.WorkingHours = 0;
+                        absent.BreakHours = 0;
+
+                        await _repo.UpsertDailyAsync(absent, ct);
+                        continue;
+                    }
+
+                    // KEEP THEM AS NULLABLE TYPES
+                    DateTime? firstIn = inEvents.First().Timestamp;
+                    DateTime? lastOut = outEvents.Last().Timestamp;
+
+                    // Cross-midnight fix
+                    if (lastOut < firstIn)
+                        lastOut = lastOut.Value.AddDays(1);
+
 
                     // Breaks
                     var breakPairs = new List<(DateTime start, DateTime end)>();
