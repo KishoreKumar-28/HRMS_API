@@ -24,7 +24,12 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                                  {
                                      OffboardId = eo.OffboardId,
                                      EmpId = eo.EmpId,
+                                     CompanyId = eo.CompanyId,
                                      ResignationDate = eo.ResignationDate,
+                                     ReasonForResignation = eo.ReasonForResignation,
+                                     EmployeeRemarks = eo.EmployeeRemarks,
+                                     PersonalEmail = eo.PersonalEmail,
+                                     PersonalNumber = eo.PersonalNumber,
                                      RequestedEndDate = eo.RequestedEndDate,
                                      NoticeDays = eo.NoticeDays,
                                      EmploymentEndDate = eo.EmploymentEndDate,
@@ -59,7 +64,12 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 {
                     OffboardId = eo.OffboardId,
                     EmpId = eo.EmpId,
+                    CompanyId = eo.CompanyId,
                     ResignationDate = eo.ResignationDate,
+                    ReasonForResignation = eo.ReasonForResignation,
+                    EmployeeRemarks = eo.EmployeeRemarks,
+                    PersonalEmail = eo.PersonalEmail,
+                    PersonalNumber = eo.PersonalNumber,
                     RequestedEndDate = eo.RequestedEndDate,
                     NoticeDays = eo.NoticeDays,
                     EmploymentEndDate = eo.EmploymentEndDate,
@@ -86,7 +96,12 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 var employeeOffboard = new EmployeeOffboard
                 {
                     EmpId = employeeOffboardDto.EmpId,
+                    CompanyId = employeeOffboardDto.CompanyId,
                     ResignationDate = employeeOffboardDto.ResignationDate,
+                    ReasonForResignation = employeeOffboardDto.ReasonForResignation,
+                    EmployeeRemarks = employeeOffboardDto.EmployeeRemarks,
+                    PersonalEmail = employeeOffboardDto.PersonalEmail,
+                    PersonalNumber = employeeOffboardDto.PersonalNumber,
                     RequestedEndDate = employeeOffboardDto.RequestedEndDate,
                     NoticeDays = employeeOffboardDto.NoticeDays,
                     EmploymentEndDate = employeeOffboardDto.EmploymentEndDate,
@@ -163,7 +178,12 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 };
 
                 employeeOffboard.EmpId = employeeOffboardDto.EmpId;
+                employeeOffboard.CompanyId = employeeOffboardDto.CompanyId;
                 employeeOffboard.ResignationDate = employeeOffboardDto.ResignationDate;
+                employeeOffboard.ReasonForResignation = employeeOffboardDto.ReasonForResignation;
+                employeeOffboard.EmployeeRemarks = employeeOffboardDto.EmployeeRemarks;
+                employeeOffboard.PersonalEmail = employeeOffboardDto.PersonalEmail;
+                employeeOffboard.PersonalNumber = employeeOffboardDto.PersonalNumber;
                 employeeOffboard.RequestedEndDate = employeeOffboardDto.RequestedEndDate;
                 employeeOffboard.NoticeDays = employeeOffboardDto.NoticeDays;
                 employeeOffboard.EmploymentEndDate = employeeOffboardDto.EmploymentEndDate;
