@@ -103,6 +103,11 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public int ExperienceRecordsSaved { get; set; }
 
         /// <summary>
+        /// Indicates whether personal data was saved successfully.
+        /// </summary>
+        public bool PersonalDataSaved { get; set; }
+
+        /// <summary>
         /// Created user basic details.
         /// </summary>
         public CreatedUserDetails? UserDetails { get; set; }

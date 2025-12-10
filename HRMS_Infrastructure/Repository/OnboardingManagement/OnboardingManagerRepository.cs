@@ -432,6 +432,60 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
         }
 
         /// <inheritdoc/>
+        public async Task<PersonalDatumInDto?> GetCandidatePersonalDataAsync(int candidateId)
+        {
+            try
+            {
+                var candidate = await _context.CandidateScreenings
+                    .Include(cs => cs.TempUsers)
+                    .Where(cs => cs.CandidateId == candidateId && cs.IsActive)
+                    .FirstOrDefaultAsync();
+
+                if (candidate == null)
+                {
+                    AppLogger.Warn($"Candidate not found for CandidateId: {candidateId}");
+                    return null;
+                }
+
+                var tempUser = candidate.TempUsers
+                    .Where(tu => tu.IsActive)
+                    .OrderByDescending(tu => tu.CreatedAt)
+                    .FirstOrDefault();
+
+                var personalData = new PersonalDatumInDto
+                {
+                    PersonalId = 0, // New record
+                    UserId = 0, // Will be set after user creation
+                    Name = candidate.CandidateName,
+                    ShortName = null, // Not available in candidate data
+                    Dob = candidate.Dob.ToDateTime(TimeOnly.MinValue),
+                    OfficialEmail = tempUser?.Email ?? string.Empty,
+                    PersonalEmail = candidate.EmailId,
+                    CountryOfBirth = candidate.Nationality,
+                    DomicileState = candidate.Domicile,
+                    PlaceOfBirth = candidate.PlaceOfBirth,
+                    HighQualification = candidate.HighestQualification,
+                    IsSpeciallyAbled = candidate.IsSpeciallyAbled,
+                    Religion = candidate.Religion,
+                    ContactNumber = candidate.ContactNumber,
+                    AlternateContactNumber = candidate.AlternateContactNumber,
+                    EmergencyContactName = candidate.EmergencyContactPersonName,
+                    EmergencyContactNumber = candidate.EmergencyContactNumber,
+                    ReasonToEdit = "Personal data migrated from candidate onboarding",
+                    IsActive = true
+                };
+
+                AppLogger.Info($"Successfully fetched candidate personal data for CandidateId: {candidateId}");
+                return personalData;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error fetching candidate personal data for CandidateId: {candidateId}. Error: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <inheritdoc/>
         public async Task<PagedResult<AppointmentStatusDto>> GetAppointmentStatusAsync(Guid companyId, PaginationQuery query, string? searchText = null)
         {
             try
