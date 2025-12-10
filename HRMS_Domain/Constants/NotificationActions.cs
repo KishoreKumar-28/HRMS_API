@@ -13,7 +13,7 @@ namespace HRMS_Domain.Constants
     public static class NotificationActions
     {
         // Attendance Regularization
-        public const string REGULARIZATION_REVIEW = "REGULARIZATION_REVIEW";
+        public const string REGULARIZATION_REVIEW = "APPROVE_REGULARIZATION_REQUEST";
         public const string REGULARIZATION_VIEW = "REGULARIZATION_VIEW";
         public const string HOME_WHATS_NEW = "HOME_WHATS_NEW";
         public const string WORKFORCE_PENDING_APPROVALS = "WORKFORCE_PENDING_APPROVALS";

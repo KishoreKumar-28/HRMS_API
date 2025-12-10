@@ -163,7 +163,16 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     u.JoiningDate))
                 .FirstOrDefaultAsync(ct);
         }
-
+        public async Task<User?> GetUserDetailsAsync(int userId, CancellationToken ct)
+        {
+            return await _db.Users
+                .Include(u => u.Department)
+                .Include(u => u.Team)
+                .Include(u => u.EmployeeAttendancePolicies)
+                .ThenInclude(u => u.Policy)
+                .Where(u => u.UserId == userId)
+                .FirstOrDefaultAsync(ct);
+        }
         public async Task<List<UserBasicDto>> GetUsersByCompanyBranchAsync(
             Guid companyId,
             short branchId,
@@ -177,6 +186,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
             var qry = _db.Users
                 .Include(u => u.Department)
                 .Include(u => u.Team)
+                .Include(u => u.EmployeeAttendancePolicies)
+                .ThenInclude(u => u.Policy)
                 .AsNoTracking()
                 .Where(u => u.CompanyId == companyId && u.BranchId == branchId && u.IsActive == true);
 
