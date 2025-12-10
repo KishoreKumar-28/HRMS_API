@@ -425,6 +425,10 @@ public partial class User
 
     public virtual ICollection<MrfstatusHistory> MrfstatusHistoryEditedByNavigations { get; set; } = new List<MrfstatusHistory>();
 
+    public virtual ICollection<NineBoxMatrixMaster> NineBoxMatrixMasterCreatedByNavigations { get; set; } = new List<NineBoxMatrixMaster>();
+
+    public virtual ICollection<NineBoxMatrixMaster> NineBoxMatrixMasterUpdatedByNavigations { get; set; } = new List<NineBoxMatrixMaster>();
+
     public virtual ICollection<NotificationConfiguration> NotificationConfigurationCreatedByNavigations { get; set; } = new List<NotificationConfiguration>();
 
     public virtual ICollection<NotificationConfiguration> NotificationConfigurationEditedByNavigations { get; set; } = new List<NotificationConfiguration>();
@@ -490,6 +494,20 @@ public partial class User
     public virtual ICollection<QuarterlyReview> QuarterlyReviewCreatedByNavigations { get; set; } = new List<QuarterlyReview>();
 
     public virtual ICollection<QuarterlyReview> QuarterlyReviewEditedByNavigations { get; set; } = new List<QuarterlyReview>();
+
+    public virtual ICollection<QuarterlyReviewOutcome> QuarterlyReviewOutcomeCreatedByNavigations { get; set; } = new List<QuarterlyReviewOutcome>();
+
+    public virtual ICollection<QuarterlyReviewOutcome> QuarterlyReviewOutcomeUpdatedByNavigations { get; set; } = new List<QuarterlyReviewOutcome>();
+
+    public virtual ICollection<QuarterlyReviewOutcome> QuarterlyReviewOutcomeUsers { get; set; } = new List<QuarterlyReviewOutcome>();
+
+    public virtual ICollection<QuarterlyReviewPotentialInput> QuarterlyReviewPotentialInputCreatedByNavigations { get; set; } = new List<QuarterlyReviewPotentialInput>();
+
+    public virtual ICollection<QuarterlyReviewPotentialInput> QuarterlyReviewPotentialInputManagers { get; set; } = new List<QuarterlyReviewPotentialInput>();
+
+    public virtual ICollection<QuarterlyReviewPotentialInput> QuarterlyReviewPotentialInputUpdatedByNavigations { get; set; } = new List<QuarterlyReviewPotentialInput>();
+
+    public virtual ICollection<QuarterlyReviewPotentialInput> QuarterlyReviewPotentialInputUsers { get; set; } = new List<QuarterlyReviewPotentialInput>();
 
     public virtual ICollection<RatingDefinition> RatingDefinitionCreatedByNavigations { get; set; } = new List<RatingDefinition>();
 

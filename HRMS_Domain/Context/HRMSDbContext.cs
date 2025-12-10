@@ -186,6 +186,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<MrfstatusHistory> MrfstatusHistories { get; set; }
 
+    public virtual DbSet<NineBoxMatrixMaster> NineBoxMatrixMasters { get; set; }
+
     public virtual DbSet<Notification> Notifications { get; set; }
 
     public virtual DbSet<NotificationConfiguration> NotificationConfigurations { get; set; }
@@ -231,6 +233,10 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<QuarterlyGoal> QuarterlyGoals { get; set; }
 
     public virtual DbSet<QuarterlyReview> QuarterlyReviews { get; set; }
+
+    public virtual DbSet<QuarterlyReviewOutcome> QuarterlyReviewOutcomes { get; set; }
+
+    public virtual DbSet<QuarterlyReviewPotentialInput> QuarterlyReviewPotentialInputs { get; set; }
 
     public virtual DbSet<RatingDefinition> RatingDefinitions { get; set; }
 
@@ -292,10 +298,6 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
-
-        modelBuilder
-            .HasPostgresExtension("pgcrypto")
-            .HasPostgresExtension("uuid-ossp");
 
         modelBuilder.Entity<AchievementType>(entity =>
         {
@@ -1760,9 +1762,14 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.OffboardId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.EmployeeRemarks)
+                .HasMaxLength(500)
+                .HasDefaultValueSql("NULL::character varying");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsNoticeWaived).HasDefaultValue(false);
             entity.Property(e => e.OffboardingStatus).HasMaxLength(50);
+            entity.Property(e => e.PersonalEmail).HasMaxLength(50);
+            entity.Property(e => e.ReasonForResignation).HasMaxLength(50);
         });
 
         modelBuilder.Entity<EmployeeOtherCourse>(entity =>
@@ -3078,6 +3085,28 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("MRFStatusHistory_StatusId_fkey");
         });
 
+        modelBuilder.Entity<NineBoxMatrixMaster>(entity =>
+        {
+            entity.HasKey(e => e.NineBoxId).HasName("NineBoxMatrixMaster_pkey");
+
+            entity.ToTable("NineBoxMatrixMaster");
+
+            entity.HasIndex(e => new { e.PerformanceLevel, e.PotentialLevel }, "uq_perf_potential").IsUnique();
+
+            entity.Property(e => e.CategoryName).HasMaxLength(200);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.NineBoxMatrixMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_ninebox_createdby");
+
+            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.NineBoxMatrixMasterUpdatedByNavigations)
+                .HasForeignKey(d => d.UpdatedBy)
+                .HasConstraintName("fk_ninebox_updatedby");
+        });
+
         modelBuilder.Entity<Notification>(entity =>
         {
             entity.HasKey(e => e.NotificationId).HasName("Notifications_pkey");
@@ -3731,6 +3760,73 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.QidNavigation).WithMany(p => p.QuarterlyReviews)
                 .HasForeignKey(d => d.Qid)
                 .HasConstraintName("fk_quarterlyreviews_quartermaster");
+        });
+
+        modelBuilder.Entity<QuarterlyReviewOutcome>(entity =>
+        {
+            entity.HasKey(e => e.OutcomeId).HasName("QuarterlyReviewOutcome_pkey");
+
+            entity.ToTable("QuarterlyReviewOutcome");
+
+            entity.Property(e => e.CategoryName).HasMaxLength(200);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.PerformanceScore).HasPrecision(5, 2);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.QuarterlyReviewOutcomeCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_outcome_createdby");
+
+            entity.HasOne(d => d.NineBox).WithMany(p => p.QuarterlyReviewOutcomes)
+                .HasForeignKey(d => d.NineBoxId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_outcome_ninebox");
+
+            entity.HasOne(d => d.QuarterlyReview).WithMany(p => p.QuarterlyReviewOutcomes)
+                .HasForeignKey(d => d.QuarterlyReviewId)
+                .HasConstraintName("fk_outcome_review");
+
+            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.QuarterlyReviewOutcomeUpdatedByNavigations)
+                .HasForeignKey(d => d.UpdatedBy)
+                .HasConstraintName("fk_outcome_updatedby");
+
+            entity.HasOne(d => d.User).WithMany(p => p.QuarterlyReviewOutcomeUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_outcome_user");
+        });
+
+        modelBuilder.Entity<QuarterlyReviewPotentialInput>(entity =>
+        {
+            entity.HasKey(e => e.PotentialId).HasName("QuarterlyReviewPotentialInput_pkey");
+
+            entity.ToTable("QuarterlyReviewPotentialInput");
+
+            entity.HasIndex(e => new { e.QuarterlyReviewId, e.UserId }, "uq_review_employee").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.QuarterlyReviewPotentialInputCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_potential_createdby");
+
+            entity.HasOne(d => d.Manager).WithMany(p => p.QuarterlyReviewPotentialInputManagers)
+                .HasForeignKey(d => d.ManagerId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_potential_manager");
+
+            entity.HasOne(d => d.QuarterlyReview).WithMany(p => p.QuarterlyReviewPotentialInputs)
+                .HasForeignKey(d => d.QuarterlyReviewId)
+                .HasConstraintName("fk_potential_review");
+
+            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.QuarterlyReviewPotentialInputUpdatedByNavigations)
+                .HasForeignKey(d => d.UpdatedBy)
+                .HasConstraintName("fk_potential_updatedby");
+
+            entity.HasOne(d => d.User).WithMany(p => p.QuarterlyReviewPotentialInputUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_potential_user");
         });
 
         modelBuilder.Entity<RatingDefinition>(entity =>

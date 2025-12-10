@@ -9,7 +9,17 @@ public partial class EmployeeOffboard
 
     public int EmpId { get; set; }
 
+    public Guid? CompanyId { get; set; }
+
     public DateOnly ResignationDate { get; set; }
+
+    public string? ReasonForResignation { get; set; }
+
+    public string? EmployeeRemarks { get; set; }
+
+    public string PersonalEmail { get; set; } = null!;
+
+    public long PersonalNumber { get; set; }
 
     public DateOnly? RequestedEndDate { get; set; }
 
@@ -38,6 +48,4 @@ public partial class EmployeeOffboard
     public DateTime? UpdatedAt { get; set; }
 
     public long? AuditId { get; set; }
-
-    public Guid? CompanyId { get; set; }
 }
