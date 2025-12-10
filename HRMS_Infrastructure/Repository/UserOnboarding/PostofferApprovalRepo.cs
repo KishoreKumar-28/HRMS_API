@@ -101,7 +101,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
             // Base query with required includes and guard on company
             var query = _dbContext.PostofferApprovals
                 .AsNoTracking()
-                .Include(x => x.PostofferEmpDoc).ThenInclude(d => d.User)
+                .Include(x => x.PostofferEmpDoc).ThenInclude(d => d.User).ThenInclude(v=>v.TempUser).ThenInclude(w=>w.Candidate).ThenInclude(x=>x.Mrf)
                 .Include(p => p.PostofferEmpDoc).ThenInclude(d => d.PreofferCompanyDoc).ThenInclude(c => c.DocumentType)
                 .Include(p => p.Status)
                 .Include(p => p.PostofferEmpDoc).ThenInclude(f => f.DocStatus)

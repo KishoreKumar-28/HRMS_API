@@ -18,6 +18,7 @@ using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Masters;
+using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
@@ -54,10 +55,10 @@ namespace HRMS_Application.Services.TalentAcquisition
         private readonly IUserManagement _userRepo;
         private readonly string? _portalBaseUrl;
         private readonly INotificationConfigurationService _notificationConfigurationService;
+        private readonly IStatusRepository _statusRepository;
+        
 
-
-
-        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IConfiguration config,IPreofferApprovalService preofferApprovalService, IUserManagement userRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender, IEmployeePrefix employeePrefix, INotificationService notificationService, IPreOfferMasterRepo preofferrepo, IMRFRepo mrfrepo, IFileUploadService fileUploadService, IHttpClientFactory httpClientFactory,IConfiguration configuration,INotificationConfigurationService notificationConfigurationService)
+        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IConfiguration config,IPreofferApprovalService preofferApprovalService, IUserManagement userRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender, IEmployeePrefix employeePrefix, INotificationService notificationService, IPreOfferMasterRepo preofferrepo, IMRFRepo mrfrepo, IFileUploadService fileUploadService, IHttpClientFactory httpClientFactory,IConfiguration configuration,INotificationConfigurationService notificationConfigurationService,IStatusRepository statusRepository)
         {
             _candidateRepo = candidateRepo;
             _auditRepo = auditRepo;
@@ -75,6 +76,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             _userRepo = userRepo;
             _portalBaseUrl = config.GetValue<string>("Portal:BaseUrl");
             _notificationConfigurationService= notificationConfigurationService;
+            _statusRepository=statusRepository;
         }
 
         public async Task<PagedResult<CandidateScreeningDto>> GetCandidateListAsync(
@@ -1298,8 +1300,11 @@ namespace HRMS_Application.Services.TalentAcquisition
             var candidate = await _candidateRepo.GetByIdAsync(request.CandidateId, ct);
             if (candidate == null)
                 throw new KeyNotFoundException($"Candidate with ID {request.CandidateId} not found.");
-
-            const int APPROVED_STATUS_ID = 4;
+            var status = await _statusRepository.GetStatusByAction(StatusConstants.Approved, ct);
+            int approvedStatusId = status?.StatusId ?? throw new Exception("Approved status not found in the system.");
+            
+           
+            int APPROVED_STATUS_ID = approvedStatusId;
 
             if (candidate.OverallStatusId == APPROVED_STATUS_ID)
             {

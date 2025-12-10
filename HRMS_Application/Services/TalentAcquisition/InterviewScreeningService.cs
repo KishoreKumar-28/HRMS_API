@@ -12,6 +12,7 @@ using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using Microsoft.EntityFrameworkCore;
 using OpenXmlPowerTools;
@@ -29,7 +30,8 @@ namespace HRMS_Application.Services.TalentAcquisition
         private readonly IUserManagementService _userRepo;
         private readonly INotificationConfigurationService _notificationConfigurationService;
         private readonly INotificationService _notification;
-        public InterviewService(IInterviewRepository repo, IAuditRepository auditRepo, IEmailSender emailSender, CurrentUserAccessor currentUser, IUserManagementService user, INotificationConfigurationService notificationConfigurationService, IMRFRepo mRFRepo, INotificationService notification)
+        private readonly IStatusRepository _statusRepository;
+        public InterviewService(IInterviewRepository repo, IAuditRepository auditRepo, IEmailSender emailSender, CurrentUserAccessor currentUser, IUserManagementService user, INotificationConfigurationService notificationConfigurationService, IMRFRepo mRFRepo, INotificationService notification,IStatusRepository statusRepository)
         {
             _repo = repo;
             _auditRepo = auditRepo;
@@ -39,7 +41,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             _userRepo = user;
             _notification = notification;
             _notificationConfigurationService = notificationConfigurationService;
-
+            _statusRepository = statusRepository;
         }
 
         public async Task<PagedResult<CandidateScreeningDto>> GetCandidatesWithInterviewsAsync(
@@ -167,7 +169,9 @@ namespace HRMS_Application.Services.TalentAcquisition
             if (statusId == null)
                 throw new InvalidOperationException("Candidate not found or inactive.");
 
-            if (statusId != 4)
+            var status = await _statusRepository.GetStatusByAction(StatusConstants.Approved, ct);
+            int approvedStatusId = status?.StatusId ?? throw new Exception("Approved status not found in the system.");
+            if (statusId != approvedStatusId)
                 throw new InvalidOperationException("Interview can only be scheduled for Approved candidates.");
 
            
@@ -370,8 +374,9 @@ namespace HRMS_Application.Services.TalentAcquisition
             var statusId = await _repo.GetCandidateStatusIdAsync(dto.CandidateScreeningId, ct);
             if (statusId == null)
                 throw new InvalidOperationException("Candidate not found or inactive.");
-
-            if (statusId != 4)
+            var status = await _statusRepository.GetStatusByAction(StatusConstants.Approved, ct);
+            int approvedStatusId = status?.StatusId ?? throw new Exception("Approved status not found in the system.");
+            if (statusId != approvedStatusId)
                 throw new InvalidOperationException("Interview can only be scheduled for Approved candidates.");
 
             var hasRejectedInterview = await _repo.HasRejectedInterviewAsync(dto.CandidateScreeningId, ct);
