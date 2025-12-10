@@ -50,12 +50,16 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             var offboard = new EmployeeOffboardDto
             {
                 EmpId = request.EmpId,
+                CompanyId = request.CompanyId,
                 ResignationDate = currentDate,
+                ReasonForResignation = request.ReasonForResignation,
+                EmployeeRemarks = request.EmployeeRemarks,
+                PersonalEmail = request.PersonalEmail,
+                PersonalNumber = request.PersonalNumber,
                 RequestedEndDate = null,
                 NoticeDays = noticePeriod.NoticeDays,
                 EmploymentEndDate = EmploymentEndDate,
                 OffboardingStatus = OffboardConstants.StateInitiated,
-                Remarks = request.Remarks,
                 IsActive = true,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow

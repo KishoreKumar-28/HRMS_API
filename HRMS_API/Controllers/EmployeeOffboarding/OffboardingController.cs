@@ -46,6 +46,52 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         }
 
         /// <summary>
+        /// Retrieves offboarding constants including states, roles, decisions, and resignation reasons.
+        /// </summary>
+        /// <returns>An object containing all offboarding-related constants.</returns>
+        [HttpGet("constants")]
+        public IActionResult GetConstants()
+        {
+            var constants = new
+            {
+                States = new
+                {
+                    Initiated = HRMS_Domain.Constants.OffboardConstants.StateInitiated,
+                    Withdrawn = HRMS_Domain.Constants.OffboardConstants.StateWithdrawn,
+                    UnderApproval = HRMS_Domain.Constants.OffboardConstants.StateUnderApproval,
+                    Approved = HRMS_Domain.Constants.OffboardConstants.StateApproved,
+                    InProgress = HRMS_Domain.Constants.OffboardConstants.StateInProgress,
+                    ExitInterviewDone = HRMS_Domain.Constants.OffboardConstants.StateExitInterviewDone,
+                    Completed = HRMS_Domain.Constants.OffboardConstants.StateCompleted,
+                    Rejected = HRMS_Domain.Constants.OffboardConstants.StateRejected
+                },
+                Roles = new
+                {
+                    Manager = HRMS_Domain.Constants.OffboardConstants.RoleManager,
+                    HR = HRMS_Domain.Constants.OffboardConstants.RoleHR
+                },
+                Decisions = new
+                {
+                    Pending = HRMS_Domain.Constants.OffboardConstants.DecisionPending,
+                    Approved = HRMS_Domain.Constants.OffboardConstants.DecisionApproved,
+                    Rejected = HRMS_Domain.Constants.OffboardConstants.DecisionRejected
+                },
+                ResignationReasons = new[]
+                {
+                    HRMS_Domain.Constants.OffboardConstants.ResignationReasonBetterOpportunity,
+                    HRMS_Domain.Constants.OffboardConstants.ResignationReasonPersonalReasons,
+                    HRMS_Domain.Constants.OffboardConstants.ResignationReasonCareerChange,
+                    HRMS_Domain.Constants.OffboardConstants.ResignationReasonRelocation,
+                    HRMS_Domain.Constants.OffboardConstants.ResignationReasonHealthReasons,
+                    HRMS_Domain.Constants.OffboardConstants.ResignationReasonFurtherStudies,
+                    HRMS_Domain.Constants.OffboardConstants.ResignationReasonOther
+                }
+            };
+
+            return Ok(constants);
+        }
+
+        /// <summary>
         /// Retrieves all offboarding records, optionally filtered by employee ID and state.
         /// </summary>
         /// <param name="empId">Optional employee ID to filter results.</param>
