@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Services.Notifications;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
@@ -256,6 +257,36 @@ namespace HRMS_Application.Services.TalentAcquisition
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
 
+            var configs = await _notificationConfigurationService.GetByCompanyModuleAsync(
+            _currentUser.CompanyId(),
+            null,
+            ModuleConstants.Interview,
+            ModuleConstants.InterviewSchedule,
+            ct
+        );
+            if (configs != null)
+            {
+                var config = configs.FirstOrDefault();
+                if (config != null)
+                {
+                    string notifTitle = config?.Title;
+                    string notifMessage = config?.Description;
+                    string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
+
+                    if (dto.PrimaryInterviewer > 0)
+                    {
+                        await _notification.SendNotificationAsync(
+                            dto.PrimaryInterviewer, notifTitle, notifMessage, notifAction, entity.InterviewId.ToString(), ct);
+                    }
+
+                    if (dto.SecondaryInterviewer.HasValue && dto.SecondaryInterviewer.Value > 0)
+                    {
+                        await _notification.SendNotificationAsync(
+                            dto.SecondaryInterviewer.Value, notifTitle, notifMessage, notifAction, entity.InterviewId.ToString(), ct);
+                    }
+                }
+            }
+
             var candidateInfo = await _repo.GetCandidateEmailAsync(dto.CandidateScreeningId, ct);   
             var interviewerInfo = await _repo.GetUserEmailAsync(dto.PrimaryInterviewer, ct);        
             var interviewMode = await _repo.GetInterviewModeNameAsync(dto.InterviewModeId, ct);    
@@ -482,6 +513,36 @@ namespace HRMS_Application.Services.TalentAcquisition
             var oldSecondaryUser = (oldSecondaryId.HasValue && oldSecondaryId != dto.SecondaryInterviewer && oldSecondaryId.Value > 0)
                 ? await _userRepo.GetUserByIdAsync(oldSecondaryId.Value, ct)
                 : null;
+
+            var configs = await _notificationConfigurationService.GetByCompanyModuleAsync(
+           _currentUser.CompanyId(),
+           null,
+           ModuleConstants.Interview,
+           ModuleConstants.InterviewSchedule,
+           ct
+       );
+            if (configs != null)
+            {
+                var config = configs.FirstOrDefault();
+                if (config != null)
+                {
+                    string notifTitle = config?.Title;
+                    string notifMessage = config?.Description;
+                    string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
+
+                    if (dto.PrimaryInterviewer > 0)
+                    {
+                        await _notification.SendNotificationAsync(
+                            dto.PrimaryInterviewer, notifTitle, notifMessage, notifAction, entity.InterviewId.ToString(), ct);
+                    }
+
+                    if (dto.SecondaryInterviewer.HasValue && dto.SecondaryInterviewer.Value > 0)
+                    {
+                        await _notification.SendNotificationAsync(
+                            dto.SecondaryInterviewer.Value, notifTitle, notifMessage, notifAction, entity.InterviewId.ToString(), ct);
+                    }
+                }
+            }
 
             var candidateInfo = await _repo.GetCandidateEmailAsync(entity.CandidateScreeningId, ct);
             var companyName = _currentUser.CompanyName;

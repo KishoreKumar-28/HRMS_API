@@ -19,6 +19,7 @@ using HRMS_Infrastructure.Repository.TalentAcquistion;
 using Microsoft.Extensions.Options;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Engineering;
 using System.Buffers.Text;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using static iTextSharp.text.pdf.events.IndexEvents;
@@ -60,16 +61,28 @@ namespace HRMS_Application.Services.MRF
         {
             var (items, totalCount) = await _repo.GetMrfStatusSummaryAsync(
                 mrfId, isActive, pageNo, pageSize, loggedInUserId, searchText, ct);
-
+            var hrRoleIds = await _repo.GetHRRoleIdsAsync(_user.CompanyId(), ct);
+            var ceoRoleId=await _repo.GetCEORoleIdsAsync(_user.CompanyId(), ct);
             var result = items.Select(m =>
             {
+                //var hrManagerHistory = m.MrfstatusHistories
+                //    .Where(h => h.ApprovedByNavigation?.Role?.RoleName.ToLower() == RoleConstants.HRManager.ToLower())
+                //    .OrderByDescending(h => h.CreatedAt)
+                //    .FirstOrDefault();
+              
                 var hrManagerHistory = m.MrfstatusHistories
-                    .Where(h => h.ApprovedByNavigation?.Role?.RoleName == "HR Manager")
-                    .OrderByDescending(h => h.CreatedAt)
-                    .FirstOrDefault();
+    .Where(h => h.ApprovedByNavigation != null &&
+                hrRoleIds.Contains((short)(h.ApprovedByNavigation?.Role?.RoleId)))
+    .OrderByDescending(h => h.CreatedAt)
+    .FirstOrDefault();
 
+                //var ceoHistory = m.MrfstatusHistories
+                //    .Where(h => string.Equals(h.ApprovedByNavigation?.Role?.RoleName.ToLower(), ManagementRoleConstants.CEORole.ToLower(), StringComparison.OrdinalIgnoreCase))
+                //    .OrderByDescending(h => h.CreatedAt)
+                //    .FirstOrDefault();
                 var ceoHistory = m.MrfstatusHistories
-                    .Where(h => string.Equals(h.ApprovedByNavigation?.Role?.RoleName, "CEO", StringComparison.OrdinalIgnoreCase))
+                    .Where(h => h.ApprovedByNavigation != null &&
+                ceoRoleId.Contains((short)(h.ApprovedByNavigation?.Role?.RoleId)))
                     .OrderByDescending(h => h.CreatedAt)
                     .FirstOrDefault();
 
@@ -519,13 +532,14 @@ namespace HRMS_Application.Services.MRF
             mrf.ReasonId = auditId;
             await _repo.UpdateAsync(mrf, ct);
 
+            var ceoRoleId = await _repo.GetCEORoleIdsAsync(_user.CompanyId(), ct);
             // Approver role
-            var approverRole = await _repo.GetUserRoleNameAsync(loggedInUserId, ct);
+            var approverRole = await _repo.GetUserRoleIdAsync(loggedInUserId, ct);
             Console.WriteLine($"[MRF] Approver Role: {approverRole}");
             var status = await _statusRepository.GetStatusByAction(StatusConstants.Approved, ct);
             int statusId = status?.StatusId ?? throw new Exception("Approved status not found in the system.");
 
-            if (approverRole == "CEO" && dto.StatusId == statusId)
+            if (ceoRoleId.Contains((short)approverRole) && dto.StatusId == statusId)
             {
                 Console.WriteLine("[MRF] CEO approval detected. Fetching HR Manager email...");
 
@@ -762,15 +776,18 @@ namespace HRMS_Application.Services.MRF
                 companyId, branchId, mrfId, statusId, searchText, pageNo, pageSize, ct);
             var status = await _statusRepository.GetStatusByAction(StatusConstants.Pending, ct);
             int pendingstatusId = status?.StatusId ?? throw new Exception("Pending status not found in the system.");
+            var hrRoleIds = await _repo.GetHRRoleIdsAsync(_user.CompanyId(), ct);
+            var ceoRoleId = await _repo.GetCEORoleIdsAsync(_user.CompanyId(), ct);
+
 
             var dtoList = mrfs.Items.Select(mrf =>
             {
                 // 🔹 Get Latest HR Manager Status
                 var latestHrManagerStatus = mrf.MrfstatusHistories
-                    .Where(h => h.IsActive &&
-                                h.ApprovedByNavigation?.Role?.RoleName == "HR Manager")
-                    .OrderByDescending(h => h.ActionDate)
-                    .FirstOrDefault();
+.Where(h => h.ApprovedByNavigation != null &&
+            hrRoleIds.Contains((short)(h.ApprovedByNavigation?.Role?.RoleId)))
+.OrderByDescending(h => h.CreatedAt)
+.FirstOrDefault();
 
                 var currentStatusId = latestHrManagerStatus?.StatusId ?? pendingstatusId;
                 var currentStatusName = latestHrManagerStatus?.Status != null
@@ -884,10 +901,12 @@ namespace HRMS_Application.Services.MRF
             var status = await _statusRepository.GetStatusByAction(StatusConstants.Pending, ct);
             int pendingstatusId = status?.StatusId ?? throw new Exception("Pending status not found in the system.");
 
+            var ceoRoleId = await _repo.GetCEORoleIdsAsync(_user.CompanyId(), ct);
             var dtoList = items.Items.Select(m =>
             {
                 var latestCeoStatus = m.MrfstatusHistories
-                    .Where(h => h.IsActive && h.ApprovedByNavigation?.Role?.RoleName == "CEO")
+                        .Where(h => h.ApprovedByNavigation != null &&
+ceoRoleId.Contains((short)(h.ApprovedByNavigation?.Role?.RoleId)))
                     .OrderByDescending(h => h.CreatedAt)
                     .FirstOrDefault();
 

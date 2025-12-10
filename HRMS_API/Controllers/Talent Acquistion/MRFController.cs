@@ -178,10 +178,10 @@ namespace HRMS_API.Controllers.MRF
 
             PagedResult<MrfMasterDto> result;
 
-            if (roleClaim.Equals("HR Manager", StringComparison.OrdinalIgnoreCase))
+            if (await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFViewHR, ct))
             {
-                if (!await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFViewHR, ct))
-                    throw new SecurityException("You do not have permission.");
+                //if (!await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFViewHR, ct))
+                //    throw new SecurityException("You do not have permission.");
 
                 result = await _service.GetAllMrfsWithHrvpAndCeoStatusAsync(
                     _user.CompanyId(),
@@ -193,10 +193,10 @@ namespace HRMS_API.Controllers.MRF
                     pageSize,
                     ct);
             }
-            else if (roleClaim.Equals("CEO", StringComparison.OrdinalIgnoreCase))
+            else if (await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFView, ct))
             {
-                if (!await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFView, ct))
-                    throw new SecurityException("You do not have permission.");
+                //if (!await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFView, ct))
+                //    throw new SecurityException("You do not have permission.");
 
                 result = await _service.GetApprovedMrfByCeoAsync(
                     _user.CompanyId(),

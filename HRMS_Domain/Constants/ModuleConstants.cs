@@ -49,6 +49,7 @@
         public const string MRFHRApproval = "MRFHRApproval";
         public const string Interview = "Interview";
         public const string InterviewSchedule = "InterviewSchedule";
+        public const string RecruitmentCandidate = "RecruitmentCandidate";
         public const string InterviewReschedule = "InterviewReschedule";
         public const string InterviewScheduleReplaced = "InterviewScheduleReplaced";
         public const string CandidateInterviewRescheduled = "CandidateInterviewRescheduled";

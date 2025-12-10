@@ -271,6 +271,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 searchText,
                 ct
             );
+            var ceoRoleId = await _mrfrepo.GetCEORoleIdsAsync(_user.CompanyId(), ct);
 
             var result = items.Select(a =>
             {
@@ -279,7 +280,8 @@ namespace HRMS_Application.Services.TalentAcquisition
 
                 var remaining = a.Mrf.NoOfPositions - addedCandidates;
                 var latestCeoStatus = a.Mrf.MrfstatusHistories?
-                    .Where(h => h.IsActive && h.ApprovedByNavigation?.Role?.RoleName == "CEO")
+                    .Where(h => h.ApprovedByNavigation != null &&
+ceoRoleId.Contains((short)(h.ApprovedByNavigation?.Role?.RoleId)))
                     .OrderByDescending(h => h.CreatedAt)
                     .FirstOrDefault();
 

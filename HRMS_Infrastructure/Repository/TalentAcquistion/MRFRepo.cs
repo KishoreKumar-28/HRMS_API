@@ -6,6 +6,7 @@ using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using OpenXmlPowerTools;
 
 namespace HRMS_Infrastructure.Repository.MRF
 {
@@ -23,7 +24,7 @@ namespace HRMS_Infrastructure.Repository.MRF
             return await _context.Users
                 .Include(u => u.Role)
                 .Where(u => u.IsActive==true
-                            && u.Role.RoleName == "CEO"
+                            && u.Role.RoleName.ToLower() == ManagementRoleConstants.CEORole.ToLower()
                             && u.CompanyId == companyId) 
                 .FirstOrDefaultAsync(ct);
         }
@@ -50,7 +51,8 @@ namespace HRMS_Infrastructure.Repository.MRF
                 .Include(m => m.RequestedByNavigation)
                 .Include(m => m.MrfstatusHistories)
                     .ThenInclude(h => h.ApprovedByNavigation)
-                        .ThenInclude(u => u.Role)
+                        .ThenInclude(u => u.Role).ThenInclude(r => r.RolePermissions)
+                .ThenInclude(rp => rp.Permission)
                 .Include(m => m.MrfstatusHistories)
                     .ThenInclude(h => h.Status)
                 .Include(m => m.CandidateScreenings)
@@ -119,7 +121,14 @@ namespace HRMS_Infrastructure.Repository.MRF
                 .Select(u => u.Role.RoleName)
                 .FirstOrDefaultAsync(ct);
         }
-
+        public async Task<int?> GetUserRoleIdAsync(int userId, CancellationToken ct)
+        {
+            return await _context.Users
+                .Include(u => u.Role)
+                .Where(u => u.UserId == userId)
+                .Select(u => u.Role.RoleId)
+                .FirstOrDefaultAsync(ct);
+        }
         public async Task<string?> GetHrManagerEmailAsync(Guid companyId, CancellationToken ct)
         {
             var email = await _context.Users
@@ -182,13 +191,21 @@ namespace HRMS_Infrastructure.Repository.MRF
         }
         public async Task<bool> IsCeoApprovedAsync(int mrfId, CancellationToken ct)
         {
+            var userMrf=await  _context.Mrfmasters.Where(x=>x.Mrfid==mrfId).FirstOrDefaultAsync();
+            if (userMrf == null)
+                return false;
+            var ceoRoleId = await GetCEORoleIdsAsync((Guid)userMrf.CompanyId, ct);
+            if (ceoRoleId == null || !ceoRoleId.Any())
+                return false;
             return await _context.MrfstatusHistories
                 .Include(h => h.ApprovedByNavigation)
                     .ThenInclude(u => u.Role)
                 .AnyAsync(h =>
                     h.Mrfid == mrfId &&
                     h.IsActive &&  // check if the history record is active
-                    h.ApprovedByNavigation.Role.RoleName == "CEO" &&
+                    h.ApprovedByNavigation != null &&
+            h.ApprovedByNavigation.Role != null &&
+            ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&     
                     h.Status.StatusAction == "Approved",
                     ct);
         }
@@ -204,6 +221,10 @@ namespace HRMS_Infrastructure.Repository.MRF
      int pageSize,
      CancellationToken ct = default)
         {
+         
+            var ceoRoleId = await GetCEORoleIdsAsync(companyId, ct);
+           
+
             var query = _context.Mrfmasters
                 .Include(m => m.RequestedByNavigation)
                 .Include(m => m.CreatedByNavigation)
@@ -235,7 +256,9 @@ namespace HRMS_Infrastructure.Repository.MRF
                     m.IsActive &&
                     m.MrfstatusHistories.Any(h =>
                         h.Status.StatusAction == "Approved" &&
-                        h.ApprovedByNavigation.Role.RoleName == "CEO" &&
+                        h.ApprovedByNavigation != null &&
+                       h.ApprovedByNavigation.Role != null &&
+ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
                         h.IsActive)
                 );
 
@@ -286,6 +309,7 @@ namespace HRMS_Infrastructure.Repository.MRF
      int pageSize,
      CancellationToken ct = default)
         {
+            var ceoRoleId = await GetCEORoleIdsAsync(companyId, ct);
             var query = _context.Mrfmasters
                 .Include(m => m.RequestedByNavigation)
                 .Include(m => m.CreatedByNavigation)
@@ -325,7 +349,7 @@ namespace HRMS_Infrastructure.Repository.MRF
                         .Where(h =>
                             h.ApprovedByNavigation != null &&
                             h.ApprovedByNavigation.Role != null &&
-                            h.ApprovedByNavigation.Role.RoleName == "CEO" &&
+                            ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
                             h.IsActive)
                         .OrderByDescending(h => h.CreatedAt)
                         .Select(h => h.StatusId)
@@ -395,5 +419,35 @@ namespace HRMS_Infrastructure.Repository.MRF
         .ToListAsync(ct);
         }
 
+        public async Task<List<short>> GetHRRoleIdsAsync(Guid companyId, CancellationToken ct = default)
+        {
+            return await _context.RolePermissions
+                .AsNoTracking()
+                .Include(rp => rp.Role)
+                .Include(rp => rp.Permission)
+                .Where(rp =>
+                    rp.Role.CompanyId == companyId &&
+                    rp.Permission.PermissionName == _permissions.UserManagement.ManageHr &&
+                    rp.Role.IsActive &&
+                    rp.Permission.IsActive)
+                .Select(rp => rp.RoleId)
+                .Distinct()
+                .ToListAsync(ct);
+        }
+        public async Task<List<short>> GetCEORoleIdsAsync(Guid companyId, CancellationToken ct = default)
+        {
+            return await _context.RolePermissions
+                .AsNoTracking()
+                .Include(rp => rp.Role)
+                .Include(rp => rp.Permission)
+                .Where(rp =>
+                    rp.Role.CompanyId == companyId &&
+                    rp.Permission.PermissionName == _permissions.MRFPermissions.MRFApprove &&
+                    rp.Role.IsActive &&
+                    rp.Permission.IsActive)
+                .Select(rp => rp.RoleId)
+                .Distinct()
+                .ToListAsync(ct);
+        }
     }
 }
