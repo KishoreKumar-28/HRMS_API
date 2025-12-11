@@ -580,12 +580,11 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 throw new InvalidOperationException(
                     "You have already submitted your sign-off for this quarterly review.");
 
-            bool isCompleted = await _repo.IsQuarterlyReviewCompletedByManagerAsync(dto.QuarterlyReviewId, employeeUserId, ct);
-            if (isCompleted)
+            // Employee can sign-off ONLY AFTER MANAGER COMPLETES PERFORMANCE POTENTIAL REVIEW
+            bool isManagerCompleted = await _repo.IsManagerFinalReviewCompletedAsync(dto.QuarterlyReviewId, employeeUserId, ct);
+            if (!isManagerCompleted)
                 throw new InvalidOperationException(
-                    "The Quarterly Review has already been approved by your manager. "
-                    + "You cannot submit a sign-off comment now.");
-
+                    "You can submit sign-off only after the manager completes the quarterly review.");
 
             var signoff = new WorkforceSignOffComment
             {
@@ -598,32 +597,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             };
 
             await _repo.AddSignOffAsync(signoff, ct);
-
-            var hrPendingStatus = await _repo.GetStatusByActionAsync("Pending HR Manager", ct)
-                ?? throw new InvalidOperationException("Pending with HR Manager status missing.");
-
-            var disputedStatus = await _repo.GetStatusByActionAsync("Disputed by Employee", ct)
-                ?? throw new InvalidOperationException("Disputed by Employee status missing.");
-
-            var allReviews = await _repo.GetAllReviewsForQuarterAndEmployeeAsync(
-                dto.QuarterlyReviewId,
-                employeeUserId,
-                ct);
-
-            if (!allReviews.Any())
-                throw new InvalidOperationException("No reviews found for this quarterly review.");
-
-            foreach (var review in allReviews)
-            {
-                if (review.StatusId == disputedStatus.StatusId)
-                    continue;
-
-                review.StatusId = hrPendingStatus.StatusId;
-                review.EditedBy = employeeUserId;
-                review.EditedAt = DateTime.UtcNow;
-            }
-
-            await _repo.UpdateGoalKraReviewsBulkAsync(allReviews, ct);
+            
 
             await _audit.AddAsync(
                 TableConstants.WorkforceSignOffComment,
@@ -636,7 +610,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     signoff.UserId,
                     signoff.CommentText
                 },
-                "Employee submitted sign-off and moved to HR Manager",
+                "Employee submitted sign-off acknowledgment.",
                 employeeUserId,
                 ct
             );
