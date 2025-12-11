@@ -38,6 +38,7 @@ namespace HRMS_Application.Services.UserManagement
 
             if (dto.UserId <= 0)
                 throw new ArgumentException("UserId must be greater than zero.", nameof(dto.UserId));
+          
         }
         #endregion
 
@@ -103,6 +104,7 @@ namespace HRMS_Application.Services.UserManagement
         public async Task<bool> CreatePassportDataAsync(PassportDatumInDto dto, CancellationToken ct)
         {
             ValidatePassportInputDto(dto);
+            ValidatePassportDates(dto.IssuedOn, dto.ValidityExpired);
             var loggedUserId= _currentUser.UserIdInt();
 
             if (loggedUserId <= 0)
@@ -254,7 +256,7 @@ namespace HRMS_Application.Services.UserManagement
         public async Task<bool> UpdatePassportDataAsync(PassportDatumInDto dto, CancellationToken ct)
         {
             ValidatePassportInputDto(dto);
-
+            ValidatePassportDates(dto.IssuedOn, dto.ValidityExpired);
             if (dto.PassportId <= 0)
                 throw new ArgumentException("PassportId is required.", nameof(dto.PassportId));
 
@@ -524,6 +526,24 @@ namespace HRMS_Application.Services.UserManagement
                 throw new ArgumentException("Invalid Passport Number format. It must be 6–9 characters, letters and digits only.");
         }
 
+        private void ValidatePassportDates(DateTime? issuedOn, DateTime? validityExpired)
+        {
+            if (issuedOn.HasValue && issuedOn.Value.Date > DateTime.UtcNow.Date)
+                throw new ArgumentException("Issued date cannot be in the future.");
+
+            if (issuedOn.HasValue && validityExpired.HasValue &&
+                validityExpired.Value.Date <= issuedOn.Value.Date)
+                throw new ArgumentException("Passport validity expiry date must be after issued date.");
+
+            if (validityExpired.HasValue && validityExpired.Value.Date < DateTime.UtcNow.Date)
+                throw new ArgumentException("Passport validity has already expired.");
+
+            if (issuedOn.HasValue && !validityExpired.HasValue)
+                throw new ArgumentException("Validity expiry date is required when issued date is provided.");
+
+            if (!issuedOn.HasValue && validityExpired.HasValue)
+                throw new ArgumentException("Issued date is required when validity expiry date is provided.");
+        }
 
     }
 }

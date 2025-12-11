@@ -1,9 +1,12 @@
-﻿using HRMS_Domain.Constants;
+﻿using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using OpenXmlPowerTools;
 using SendGrid.Helpers.Mail;
 using System.Threading;
 
@@ -12,10 +15,11 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
     public class CandidateScreeningRepo : ICandidateScreeningRepo
     {
         private readonly HRMSDbContext _dbContext;
-
-        public CandidateScreeningRepo(HRMSDbContext dbContext)
+        private readonly PermissionSettings _permissions;
+        public CandidateScreeningRepo(HRMSDbContext dbContext, IOptions<PermissionSettings> permissionSettings)
         {
             _dbContext = dbContext;
+            _permissions = permissionSettings?.Value ?? throw new ArgumentNullException(nameof(permissionSettings));
         }
 
         public async Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsync(
@@ -132,17 +136,76 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             await _dbContext.SaveChangesAsync(ct);
         }
 
+        //public async Task<bool> IsApprovedByHrManagerAsync(int candidateId, CancellationToken ct = default)
+        //{
+        //    var candidate= await _dbContext.CandidateScreenings.Where(x=>x.CandidateId== candidateId && x.IsActive==true).FirstOrDefaultAsync();
+        //    if(candidate==null) return false;
+        //   var hrIds= await _dbContext.RolePermissions
+        //          .AsNoTracking()
+        //          .Include(rp => rp.Role)
+        //          .Include(rp => rp.Permission)
+        //          .Where(rp =>
+        //              rp.Role.CompanyId == candidate.CompanyId &&
+        //              rp.Permission.PermissionName == _permissions.UserManagement.ManageHr &&
+        //              rp.Role.IsActive &&
+        //              rp.Permission.IsActive)
+        //          .Select(rp => rp.RoleId)
+        //          .Distinct()
+        //          .ToListAsync(ct);
+        //    return await _dbContext.CandidateScreenings
+        //        .Include(a => a.ApprovedByNavigation)
+        //            .ThenInclude(u => u.Role)
+        //        .Include(a => a.Status)
+        //        .AnyAsync(a =>
+        //            a.CandidateId == candidateId &&
+        //            a.ApprovedByNavigation != null &&
+        //            a.ApprovedByNavigation.Role != null &&
+        //            hrIds.Contains((short)(a.ApprovedByNavigation?.Role?.RoleId)) &&
+        //            a.Status.StatusAction == "Approved" &&
+        //            a.IsActive,
+        //            ct);
+        //}
         public async Task<bool> IsApprovedByHrManagerAsync(int candidateId, CancellationToken ct = default)
         {
+            // 1. Get candidate and ensure it's active
+            var candidate = await _dbContext.CandidateScreenings
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.CandidateId == candidateId && x.IsActive, ct);
+
+            if (candidate == null)
+                return false;
+
+            // 2. Get all HR role IDs for this candidate's company
+            var hrRoleIds = await _dbContext.RolePermissions
+                .AsNoTracking()
+                .Include(rp => rp.Role)
+                .Include(rp => rp.Permission)
+                .Where(rp =>
+                    rp.Role.CompanyId == candidate.CompanyId &&
+                    rp.Permission.PermissionName == _permissions.UserManagement.ManageHr &&
+                    rp.Role.IsActive &&
+                    rp.Permission.IsActive)
+                .Select(rp => rp.RoleId)
+                .Distinct()
+                .ToListAsync(ct);
+
+            if (!hrRoleIds.Any())
+                return false;
+
+            // 3. Check if there exists an active screening for this candidate
+            //    approved by a user whose role is one of the HR roles and status is Approved
             return await _dbContext.CandidateScreenings
+                .AsNoTracking()
                 .Include(a => a.ApprovedByNavigation)
                     .ThenInclude(u => u.Role)
                 .Include(a => a.Status)
                 .AnyAsync(a =>
                     a.CandidateId == candidateId &&
-                    a.ApprovedByNavigation.Role.RoleName == "HR Manager" &&
-                    a.Status.StatusAction == "Approved" &&
-                    a.IsActive,
+                    a.IsActive &&
+                    a.ApprovedByNavigation != null &&
+                    a.ApprovedByNavigation.Role != null &&
+                    hrRoleIds.Contains(a.ApprovedByNavigation.Role.RoleId) &&
+                    a.Status.StatusAction == "Approved",   // or StatusConstants.Approved
                     ct);
         }
 

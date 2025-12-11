@@ -287,7 +287,9 @@ namespace HRMS_Application.Services.LeaveManagement
                     IsActive = true,
                     IsMedicalLeave = applyLeaveRequest.IsMedicalLeave,
                     LeaveDocument = leaveDocumentUrl,
-                    EmployeeContactNumber = applyLeaveRequest.EmployeeContactNumber
+                    EmployeeContactNumber = applyLeaveRequest.EmployeeContactNumber,
+                    IsRead = false,
+                    StatusChangedBy = null
                 };
 
                 var createdLeaveTransaction = await _leaveTransactionService.CreateLeaveTransactionAsync(leaveTransaction);

@@ -49,7 +49,6 @@ namespace HRMS_API.Controllers.OnboardingManagement
         /// Retrieves users with pending pre-joining checklist items (new joining checklist pending screen).
         /// </summary>
         /// <param name="paginationQuery">Pagination parameters.</param>
-        /// <param name="type">The preoffer type/category to filter by (e.g., "preoffer").</param>
         /// <param name="searchText">Optional search text.</param>
         /// <returns>Paged list of users with preoffer approval status.</returns>
         [HttpGet("/onboarding/checklist-pending")]

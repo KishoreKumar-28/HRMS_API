@@ -446,7 +446,6 @@ namespace HRMS_Application.Services.Attendance
                     var managerEmail = await _repo.GetUserEmailByIdAsync(reviewerId.Value, ct);
                     var emailConfig = await _me.GetEmailConfigurationAsync(
                         ModuleConstants.Attendance, ModuleConstants.ApplyRegularization, ct);
-
                     // build email body from DB template
                     var html = emailConfig?.Body?
                         .Replace("{{ManagerName}}", await _repo.GetUserNameByIdAsync(reviewerId.Value, ct))
@@ -456,13 +455,32 @@ namespace HRMS_Application.Services.Attendance
                         ?? $"A regularization request has been submitted by {employeeName} for {dto.AttendanceDate:dd-MMM-yyyy}.";
 
                     // in-app notification
+                    var notifiConfig = await _me.GetNotificationConfigurationAsync(
+                        ModuleConstants.Attendance,
+                        ModuleConstants.ApplyRegularization,
+                        ct
+                    );
+
+                    string notifTitle = notifiConfig?.Title
+                        ?? "Regularization Request Pending Review";
+
+                    string notifMessage = notifiConfig?.Description?
+                        .Replace("{{employeeName}}", employeeName)
+                        .Replace("{{AttendanceDate}}", dto.AttendanceDate.ToString("dd-MMM-yyyy"))
+                        ?? $"A regularization request has been submitted by {employeeName} for {dto.AttendanceDate:dd-MMM-yyyy}.";
+
+                    string notifAction = notifiConfig?.Action
+                        ?? NotificationActions.REGULARIZATION_REVIEW;
+
                     await _notification.SendNotificationAsync(
                         reviewerId.Value,
-                        "Regularization Request Pending Review",
-                        $"A regularization request has been submitted by {employeeName} for {dto.AttendanceDate:dd-MMM-yyyy}.",
-                        NotificationActions.REGULARIZATION_REVIEW,
+                        notifTitle,
+                        notifMessage,
+                        notifAction,
                         entity.RegularizationId.ToString(),
-                        ct);
+                        ct
+                    );
+
 
                     // email notification
                     await _emailSender.SendEmail(
@@ -535,13 +553,34 @@ namespace HRMS_Application.Services.Attendance
                     ?? $"Your regularization for {entity.AttendanceDate:dd-MMM-yyyy} has been {statusText.ToLower()}.";
                 var subject = emailConfig?.Subject? .Replace("{{Status}}", statusText)?? $"My Regularization {statusText}";
 
+                var notifiConfig = await _me.GetNotificationConfigurationAsync(
+                    ModuleConstants.Attendance,
+                    ModuleConstants.RegularizationReview,
+                    ct
+                );
+
+                string notifTitle = notifiConfig?.Title?
+                    .Replace("{{Status}}", statusText)
+                    ?? $"Regularization {statusText}";
+
+                string notifMessage = notifiConfig?.Description?
+                    .Replace("{{AttendanceDate}}", entity.AttendanceDate.ToString("dd-MMM-yyyy"))
+                    .Replace("{{Status}}", statusText.ToLower())
+                    .Replace("{{EmployeeName}}", employeeName)
+                    ?? $"Your regularization for {entity.AttendanceDate:dd-MMM-yyyy} has been {statusText.ToLower()}.";
+
+                string notifAction = notifiConfig?.Action
+                    ?? NotificationActions.REGULARIZATION_VIEW;
+
                 await _notification.SendNotificationAsync(
                     entity.UserId,
-                    $"Regularization {statusText}",
-                    $"Your regularization for {entity.AttendanceDate:dd-MMM-yyyy} has been {statusText.ToLower()}.",
-                    NotificationActions.REGULARIZATION_VIEW,
+                    notifTitle,
+                    notifMessage,
+                    notifAction,
                     entity.RegularizationId.ToString(),
-                    ct);
+                    ct
+                );
+
 
                 await _emailSender.SendEmail(
                     primaryToEmail: employeeEmail,

@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Interfaces.UserManagement;
+using HRMS_Application.Services.Notifications;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
@@ -12,6 +13,7 @@ using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using Microsoft.EntityFrameworkCore;
 using OpenXmlPowerTools;
@@ -29,7 +31,8 @@ namespace HRMS_Application.Services.TalentAcquisition
         private readonly IUserManagementService _userRepo;
         private readonly INotificationConfigurationService _notificationConfigurationService;
         private readonly INotificationService _notification;
-        public InterviewService(IInterviewRepository repo, IAuditRepository auditRepo, IEmailSender emailSender, CurrentUserAccessor currentUser, IUserManagementService user, INotificationConfigurationService notificationConfigurationService, IMRFRepo mRFRepo, INotificationService notification)
+        private readonly IStatusRepository _statusRepository;
+        public InterviewService(IInterviewRepository repo, IAuditRepository auditRepo, IEmailSender emailSender, CurrentUserAccessor currentUser, IUserManagementService user, INotificationConfigurationService notificationConfigurationService, IMRFRepo mRFRepo, INotificationService notification,IStatusRepository statusRepository)
         {
             _repo = repo;
             _auditRepo = auditRepo;
@@ -39,7 +42,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             _userRepo = user;
             _notification = notification;
             _notificationConfigurationService = notificationConfigurationService;
-
+            _statusRepository = statusRepository;
         }
 
         public async Task<PagedResult<CandidateScreeningDto>> GetCandidatesWithInterviewsAsync(
@@ -167,7 +170,9 @@ namespace HRMS_Application.Services.TalentAcquisition
             if (statusId == null)
                 throw new InvalidOperationException("Candidate not found or inactive.");
 
-            if (statusId != 4)
+            var status = await _statusRepository.GetStatusByAction(StatusConstants.Approved, ct);
+            int approvedStatusId = status?.StatusId ?? throw new Exception("Approved status not found in the system.");
+            if (statusId != approvedStatusId)
                 throw new InvalidOperationException("Interview can only be scheduled for Approved candidates.");
 
            
@@ -251,6 +256,36 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             entity.ReasonId = auditId;
             await _repo.UpdateAsync(entity, ct);
+
+            var configs = await _notificationConfigurationService.GetByCompanyModuleAsync(
+            _currentUser.CompanyId(),
+            null,
+            ModuleConstants.Interview,
+            ModuleConstants.InterviewSchedule,
+            ct
+        );
+            if (configs != null)
+            {
+                var config = configs.FirstOrDefault();
+                if (config != null)
+                {
+                    string notifTitle = config?.Title;
+                    string notifMessage = config?.Description;
+                    string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
+
+                    if (dto.PrimaryInterviewer > 0)
+                    {
+                        await _notification.SendNotificationAsync(
+                            dto.PrimaryInterviewer, notifTitle, notifMessage, notifAction, entity.InterviewId.ToString(), ct);
+                    }
+
+                    if (dto.SecondaryInterviewer.HasValue && dto.SecondaryInterviewer.Value > 0)
+                    {
+                        await _notification.SendNotificationAsync(
+                            dto.SecondaryInterviewer.Value, notifTitle, notifMessage, notifAction, entity.InterviewId.ToString(), ct);
+                    }
+                }
+            }
 
             var candidateInfo = await _repo.GetCandidateEmailAsync(dto.CandidateScreeningId, ct);   
             var interviewerInfo = await _repo.GetUserEmailAsync(dto.PrimaryInterviewer, ct);        
@@ -370,8 +405,9 @@ namespace HRMS_Application.Services.TalentAcquisition
             var statusId = await _repo.GetCandidateStatusIdAsync(dto.CandidateScreeningId, ct);
             if (statusId == null)
                 throw new InvalidOperationException("Candidate not found or inactive.");
-
-            if (statusId != 4)
+            var status = await _statusRepository.GetStatusByAction(StatusConstants.Approved, ct);
+            int approvedStatusId = status?.StatusId ?? throw new Exception("Approved status not found in the system.");
+            if (statusId != approvedStatusId)
                 throw new InvalidOperationException("Interview can only be scheduled for Approved candidates.");
 
             var hasRejectedInterview = await _repo.HasRejectedInterviewAsync(dto.CandidateScreeningId, ct);
@@ -477,6 +513,36 @@ namespace HRMS_Application.Services.TalentAcquisition
             var oldSecondaryUser = (oldSecondaryId.HasValue && oldSecondaryId != dto.SecondaryInterviewer && oldSecondaryId.Value > 0)
                 ? await _userRepo.GetUserByIdAsync(oldSecondaryId.Value, ct)
                 : null;
+
+            var configs = await _notificationConfigurationService.GetByCompanyModuleAsync(
+           _currentUser.CompanyId(),
+           null,
+           ModuleConstants.Interview,
+           ModuleConstants.InterviewSchedule,
+           ct
+       );
+            if (configs != null)
+            {
+                var config = configs.FirstOrDefault();
+                if (config != null)
+                {
+                    string notifTitle = config?.Title;
+                    string notifMessage = config?.Description;
+                    string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
+
+                    if (dto.PrimaryInterviewer > 0)
+                    {
+                        await _notification.SendNotificationAsync(
+                            dto.PrimaryInterviewer, notifTitle, notifMessage, notifAction, entity.InterviewId.ToString(), ct);
+                    }
+
+                    if (dto.SecondaryInterviewer.HasValue && dto.SecondaryInterviewer.Value > 0)
+                    {
+                        await _notification.SendNotificationAsync(
+                            dto.SecondaryInterviewer.Value, notifTitle, notifMessage, notifAction, entity.InterviewId.ToString(), ct);
+                    }
+                }
+            }
 
             var candidateInfo = await _repo.GetCandidateEmailAsync(entity.CandidateScreeningId, ct);
             var companyName = _currentUser.CompanyName;

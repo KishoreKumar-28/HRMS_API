@@ -93,6 +93,7 @@ namespace HRMS_Domain.Configuration
         public string MRFViewHR { get; set; } = string.Empty;
         public string MRFManage { get; set; } = string.Empty;
         public string MRFView { get; set; } = string.Empty;
+        public string MRFApprove { get; set; } = string.Empty;
 
     }
     public class HRAllocations

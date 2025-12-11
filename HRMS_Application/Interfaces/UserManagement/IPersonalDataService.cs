@@ -12,6 +12,7 @@ namespace HRMS_Application.Interfaces.UserManagement
     {
         Task<IEnumerable<PersonalDataDto>> GetPersonalDataListAsync(int? userId = null, int? personalId = null, bool? IsActive = null, CancellationToken ct = default);
         Task<bool> CreatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct = default);
+        Task<bool> CreatePersonalDataAsync(PersonalDatumInDto dto, int createdBy, Guid companyId, CancellationToken ct = default);
         Task<bool> UpdatePersonalDataAsync(PersonalDatumInDto dto, CancellationToken ct = default);
         Task<bool> DeletePersonalDataAsync(int personalId, int deletedBy, string reasonText, CancellationToken ct = default);
         Task<PagedResult<PersonalDataDto>> GetPersonalDataListPagedAsync(
