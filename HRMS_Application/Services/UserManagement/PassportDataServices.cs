@@ -162,7 +162,7 @@ namespace HRMS_Application.Services.UserManagement
                             activepassportData.PassportId.ToString(),
                             oldSnapshot,
                             newSnapshot,
-                            $"Membership license disabled by {loggedUserId}",
+                            $"Passport Data disabled by {loggedUserId}",
                             loggedUserId,
                             ct
                         );
@@ -201,7 +201,7 @@ namespace HRMS_Application.Services.UserManagement
                             activePassportData.PassportId.ToString(),
                             oldSnapshot,
                             newSnapshot,
-                            $"New membership license added by {loggedUserId}",
+                            $"New Passport Data added by {loggedUserId}",
                                 loggedUserId,
                             ct
                         );
@@ -530,6 +530,16 @@ namespace HRMS_Application.Services.UserManagement
         {
             if (issuedOn.HasValue && issuedOn.Value.Date > DateTime.UtcNow.Date)
                 throw new ArgumentException("Issued date cannot be in the future.");
+
+            // Issued date must be before validity expiry date
+            if( issuedOn.HasValue && validityExpired.HasValue &&
+                issuedOn.Value.Date >= validityExpired.Value.Date)
+                throw new ArgumentException("Passport issued date must be before validity expiry date.");
+
+            // Issued date and validity expiry date must be consistent
+            if(issuedOn.HasValue && validityExpired.HasValue &&
+                issuedOn.Value.Date == validityExpired.Value.Date)
+                throw new ArgumentException("Passport issued date and validity expiry date cannot be the same.");
 
             if (issuedOn.HasValue && validityExpired.HasValue &&
                 validityExpired.Value.Date <= issuedOn.Value.Date)

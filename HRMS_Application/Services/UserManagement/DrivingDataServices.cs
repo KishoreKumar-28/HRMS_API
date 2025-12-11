@@ -37,28 +37,23 @@ namespace HRMS_Application.Services.UserManagement
 
             var (data, totalCount) = await _drivingDataRepo.GetDrivingDataListAsync(userId, dlId, isActive, pageNo, pageSize, ct);
 
-         
-            if (userId.HasValue)
-            {
-                data = data.Where(d => d.UserId == userId.Value).ToList();
-                totalCount = data.Count();
-            }
-
+            // Convert to list once to preserve navigation properties
+            var dataList = data.ToList();
             
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 string lowerSearch = searchText.Trim().ToLower();
-                data = data.Where(d =>
+                dataList = dataList.Where(d =>
                     (d.LicenseNo != null && d.LicenseNo.ToLower().Contains(lowerSearch)) ||
                     (d.PlaceOfIssue != null && d.PlaceOfIssue.ToLower().Contains(lowerSearch)) ||
                     (d.CreatedByNavigation?.UserName != null && d.CreatedByNavigation.UserName.ToLower().Contains(lowerSearch)) ||
                     (d.EditedByNavigation?.UserName != null && d.EditedByNavigation.UserName.ToLower().Contains(lowerSearch))
                 ).ToList();
 
-                totalCount = data.Count();
+                totalCount = dataList.Count;
             }
 
-            var result = data.Select(d => new DrivingDataDto
+            var result = dataList.Select(d => new DrivingDataDto
             {
                 Dlid = d.Dlid,
                 UserId = d.UserId,
@@ -73,15 +68,15 @@ namespace HRMS_Application.Services.UserManagement
                 ValidYear = d.ValidYear,
                 IsActive = d.IsActive,
                 CreatedBy = d.CreatedBy,
-                CreatedByName = d.CreatedByNavigation != null ? d.CreatedByNavigation?.UserName ?? string.Empty : string.Empty,
+                CreatedByName = d.CreatedByNavigation?.UserName ?? string.Empty,
                 EditedBy = d.EditedBy,
-                EditedByName = d.EditedByNavigation != null ? d.EditedByNavigation?.UserName ?? string.Empty : string.Empty,
+                EditedByName = d.EditedByNavigation?.UserName ?? string.Empty,
                 CreatedAt = d.CreatedAt,
                 EditedAt = d.EditedAt,
                 ReasonId = d.ReasonId
-            });
+            }).ToList();
 
-            AppLogger.Debug($"[Service] Retrieved {result.Count()} driving records. TotalCount={totalCount}");
+            AppLogger.Debug($"[Service] Retrieved {result.Count} driving records. TotalCount={totalCount}");
 
             return new PagedResult<DrivingDataDto>
             {
@@ -461,10 +456,10 @@ namespace HRMS_Application.Services.UserManagement
                 IsActive = d.IsActive,
 
                 CreatedBy = d.CreatedBy,
-                CreatedByName = d.CreatedByNavigation != null ? d.CreatedByNavigation?.UserName ?? string.Empty : string.Empty,
+                CreatedByName = d.CreatedByNavigation?.UserName ?? string.Empty,
 
                 EditedBy = d.EditedBy,
-                EditedByName = d.EditedByNavigation != null ? d.EditedByNavigation?.UserName ?? string.Empty : string.Empty,
+                EditedByName = d.EditedByNavigation?.UserName ?? string.Empty,
 
                 CreatedAt = d.CreatedAt,
                 EditedAt = d.EditedAt,
