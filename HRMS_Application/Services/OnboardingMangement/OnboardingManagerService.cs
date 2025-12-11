@@ -105,6 +105,42 @@ namespace HRMS_Application.Services.OnboardingMangement
                     return null;
                 }
 
+                // Verify no duplicate user creation - check if workforce already exists for this candidate
+                if (candidateDetails.TempUserId.HasValue)
+                {
+                    var existingUser = await _userManagementService.GetUserByTempIdAsync(
+                        candidateDetails.TempUserId.Value, CancellationToken.None);
+
+                    if (existingUser != null)
+                    {
+                        AppLogger.Warn($"Workforce already exists for CandidateId: {request.CandidateId}, " +
+                                     $"TempUserId: {candidateDetails.TempUserId.Value}, " +
+                                     $"Existing UserId: {existingUser.UserId}");
+                        
+                        return new CreateWorkforceResponse
+                        {
+                            UserId = existingUser.UserId,
+                            TempUserId = candidateDetails.TempUserId.Value,
+                            Message = $"Workforce user already exists with ID: {existingUser.UserId}. Duplicate creation prevented.",
+                            ExperienceRecordsSaved = 0,
+                            PersonalDataSaved = false,
+                            UserDetails = new CreatedUserDetails
+                            {
+                                UserId = existingUser.UserId,
+                                UserName = existingUser.UserName,
+                                Email = existingUser.Email,
+                                CompanyId = existingUser.CompanyId,
+                                JoiningDate = existingUser.JoiningDate
+                            }
+                        };
+                    }
+                }
+                else
+                {
+                    AppLogger.Warn($"TempUserId is null for CandidateId: {request.CandidateId}. " +
+                                 "Cannot verify duplicate user creation.");
+                }
+
                 // Apply any overrides provided in the request
                 if (request.Overrides != null)
                 {
