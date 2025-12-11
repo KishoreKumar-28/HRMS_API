@@ -175,7 +175,8 @@ namespace HRMS_Infrastructure.Repository.MRF
             var approveStatus = await _context.Statuses.Where(x => x.StatusAction == StatusConstants.Approved && x.IsActive == true).FirstOrDefaultAsync();
             var rejectStatus = await _context.Statuses.Where(x => x.StatusAction == StatusConstants.Rejected && x.IsActive == true).FirstOrDefaultAsync();
             return await _context.MrfstatusHistories
-                .AnyAsync(h => h.Mrfid == mrfId && (h.StatusId == approveStatus.StatusId || h.StatusId== rejectStatus.StatusId) && h.IsActive, ct);
+                .AnyAsync(h => h.Mrfid == mrfId && (h.StatusId == approveStatus.StatusId || h.StatusId== rejectStatus.StatusId) &&
+                h.ApprovedBy == approvedBy && h.IsActive, ct);
         }
 
         public async Task SaveAsync(Mrfmaster entity, CancellationToken ct)

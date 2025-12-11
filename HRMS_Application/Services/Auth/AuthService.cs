@@ -140,7 +140,9 @@ namespace HRMS_Application.Services.Auth
                     BranchId = user.BranchId ?? 0,
                     BranchName = user.Branch?.BranchName ?? string.Empty,
                     Roles = roleName is null ? Array.Empty<string>() : new[] { roleName },
-                    ReportingToId=user.ReportingTo
+                    ReportingToId=user.ReportingTo,
+                    EmployeeType=user.EmpType?.EmpTypeName,
+                    EmpTypeId=user.EmpTypeId
                 };
 
                 var (access, accessExp) = _jwt.CreateAccessToken(identity);
