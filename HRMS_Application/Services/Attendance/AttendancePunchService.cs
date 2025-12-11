@@ -532,7 +532,7 @@ namespace HRMS_Application.Services.Attendance
                 {
                     bool hasWfh = await _repo.HasApprovedWfhAsync(uid, today, ct);
                     if (!hasWfh)
-                        throw new InvalidOperationException("You are outside the attendance location. WFH approval required for Check-In/Check-Out.");
+                        throw new InvalidOperationException("You are outside the office location. WFH approval required for Check-In/Check-Out.");
 
                     AppLogger.Info($"WFH approved — outside punch allowed for User={uid} on {today}");
                 }
