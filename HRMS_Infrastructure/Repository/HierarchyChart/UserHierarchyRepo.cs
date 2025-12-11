@@ -102,6 +102,15 @@ namespace HRMS_Infrastructure.Repository.HierarchyChart
                 .Where(u => u.CompanyId == companyId && u.BranchId==branchId)
                 .ToListAsync(ct);
         }
+        public async Task<List<User>> GetDirectReportsAllByUserAsync(Guid companyId, int branchId,int userId, CancellationToken ct = default)
+        {
+            return await _hRMSDbContext.Users
+                .Include(u => u.Department)
+                .Include(u => u.Team)
+                .Include(u => u.Designation)
+                .Where(u => u.CompanyId == companyId && u.BranchId == branchId && u.ReportingTo== userId)
+                .ToListAsync(ct);
+        }
 
 
         public async Task<List<UserCardDto>> GetAllUsersAsync(Guid? companyId = null,int? branchId=null, int? departmentId = null, CancellationToken ct = default)

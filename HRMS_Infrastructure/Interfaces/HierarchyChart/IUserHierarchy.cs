@@ -13,6 +13,7 @@ namespace HRMS_Infrastructure.Interfaces.HierarchyChart
         Task<List<UserCardDto>> GetAllUsersAsync(Guid? companyId=null, int? branchId = null, int? departmentId = null, CancellationToken ct = default);
         Task<User?> GetByIdAsync(int userId, CancellationToken ct = default);
         Task<List<User>> GetDirectReportsAllAsync(Guid companyId, int branchId, CancellationToken ct = default);
+        Task<List<User>> GetDirectReportsAllByUserAsync(Guid companyId, int branchId, int userId, CancellationToken ct = default);
         Task<List<User>> GetDirectReportsAsync(int managerId, CancellationToken ct = default);
     }
 }
