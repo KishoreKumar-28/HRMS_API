@@ -13,7 +13,9 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
+
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -3795,40 +3797,6 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_outcome_user");
         });
 
-        modelBuilder.Entity<QuarterlyReviewPotentialInput>(entity =>
-        {
-            entity.HasKey(e => e.PotentialId).HasName("QuarterlyReviewPotentialInput_pkey");
-
-            entity.ToTable("QuarterlyReviewPotentialInput");
-
-            entity.HasIndex(e => new { e.QuarterlyReviewId, e.UserId }, "uq_review_employee").IsUnique();
-
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.IsActive).HasDefaultValue(true);
-
-            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.QuarterlyReviewPotentialInputCreatedByNavigations)
-                .HasForeignKey(d => d.CreatedBy)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_potential_createdby");
-
-            entity.HasOne(d => d.Manager).WithMany(p => p.QuarterlyReviewPotentialInputManagers)
-                .HasForeignKey(d => d.ManagerId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_potential_manager");
-
-            entity.HasOne(d => d.QuarterlyReview).WithMany(p => p.QuarterlyReviewPotentialInputs)
-                .HasForeignKey(d => d.QuarterlyReviewId)
-                .HasConstraintName("fk_potential_review");
-
-            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.QuarterlyReviewPotentialInputUpdatedByNavigations)
-                .HasForeignKey(d => d.UpdatedBy)
-                .HasConstraintName("fk_potential_updatedby");
-
-            entity.HasOne(d => d.User).WithMany(p => p.QuarterlyReviewPotentialInputUsers)
-                .HasForeignKey(d => d.UserId)
-                .HasConstraintName("fk_potential_user");
-        });
-
         modelBuilder.Entity<RatingDefinition>(entity =>
         {
             entity.HasKey(e => e.RatingId).HasName("RatingDefinitions_pkey");
@@ -4574,6 +4542,8 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
 
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
             entity.HasKey(e => e.SignOffId).HasName("WorkforceSignOffComment_pkey");
@@ -4592,6 +4562,15 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.User).WithMany(p => p.WorkforceSignOffComments)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("fk_signoff_user");
+        });
+        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
+        {
+            entity.HasNoKey();
         });
         modelBuilder.HasSequence("Reason_ReasonId_seq");
         modelBuilder.HasSequence("reimbursement_approval_id_seq");
