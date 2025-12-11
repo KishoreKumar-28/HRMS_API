@@ -30,88 +30,104 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
         /// <inheritdoc/>
         public async Task<PagedResult<CandidateMrfDto>> GetAllCandidatesForOnboardingAsync(Guid companyId, PaginationQuery query)
         {
-            var approvedPreofferApprovals = await _context.PreofferApprovals
-                .Include(pa => pa.Status)
-                .Include(pa => pa.PreofferEmpDoc)
-                    .ThenInclude(doc => doc.User)
-                        .ThenInclude(u => u.PreofferEmployeeDetails)
-                            .ThenInclude(ped => ped.Grade)
-                .Where(pa => pa.Status.StatusAction == StatusConstants.Approved
-                    && pa.PreofferEmpDoc.User.CompanyId == companyId)
-                .ToListAsync();
-
-            // Get the "Accepted" status ID from the Status table
-            var acceptedStatus = await _context.Statuses
-                .Where(s => s.StatusAction == StatusConstants.Accepted)
-                .Select(s => s.StatusId)
-                .FirstOrDefaultAsync();
-
-            var candidateMrfList = new List<CandidateMrfDto>();
-
-            foreach (var approval in approvedPreofferApprovals)
+            try
             {
-                var tempUser = approval.PreofferEmpDoc.User;
-                if (tempUser == null || tempUser.CompanyId != companyId) continue;
+                // Get the "Accepted" status ID from the Status table
+                var acceptedStatus = await _context.Statuses
+                    .Where(s => s.StatusAction == StatusConstants.Accepted)
+                    .Select(s => s.StatusId)
+                    .FirstOrDefaultAsync();
 
-                // Check if the candidate has accepted the post-offer (PreOfferUpdateStatus = Accepted)
-                var hasAcceptedPostOffer = tempUser.PreofferEmployeeDetails
-                    .Any(ped => ped.IsActive == true && ped.PostofferStatusId == acceptedStatus);
-
-                if (!hasAcceptedPostOffer)
+                if (acceptedStatus == 0)
                 {
-                    AppLogger.Info($"Skipping candidate {tempUser.CandidateId} - Post-offer not accepted yet");
-                    continue;
+                    AppLogger.Warn("Accepted status not found in Status table");
+                    return new PagedResult<CandidateMrfDto>
+                    {
+                        Items = new List<CandidateMrfDto>(),
+                        TotalCount = 0,
+                        PageNo = query.PageNumber,
+                        PageSize = query.PageSize
+                    };
                 }
 
-                var candidateId = tempUser.CandidateId;
-                var candidateScreening = await _context.CandidateScreenings
-                    .Include(cs => cs.Mrf)
-                    .FirstOrDefaultAsync(cs => cs.CandidateId == candidateId && cs.CompanyId == companyId);
+                // Get all TempUsers with accepted post-offers for the company
+                var candidatesQuery = await _context.TempUsers
+                    .Include(tu => tu.Candidate)
+                        .ThenInclude(cs => cs.Mrf)
+                    .Include(tu => tu.PreofferEmployeeDetails)
+                    .Where(tu => tu.CompanyId == companyId 
+                              && tu.IsActive
+                              && tu.PreofferEmployeeDetails.Any(ped => ped.IsActive == true && ped.PostofferStatusId == acceptedStatus))
+                    .Select(tu => new
+                    {
+                        TempUser = tu,
+                        CandidateId = tu.CandidateId,
+                        CandidateName = tu.Candidate.CandidateName,
+                        MrfId = tu.Candidate.Mrfid,
+                        MrfNumber = tu.Candidate.Mrf != null ? tu.Candidate.Mrf.MrfNumber : "N/A",
+                        Position = tu.Candidate.Mrf != null ? tu.Candidate.Mrf.PositionName : "N/A",
+                        HubLocation = tu.Candidate.Mrf != null ? tu.Candidate.Mrf.Location : "N/A"
+                    })
+                    .ToListAsync();
 
-                if (candidateScreening == null) continue;
-
-                var mrf = candidateScreening.Mrf;
-                if (mrf == null || mrf.CompanyId != companyId) continue;
-
-                // Check if workforce (permanent User) has been created for this TempUser
-                var permanentUser = await _context.Users
-                    .Where(u => u.TempUserId == tempUser.TempUserId && u.IsActive == true)
+                // Get permanent user records for these temp users
+                var tempUserIds = candidatesQuery.Select(c => c.TempUser.TempUserId).ToList();
+                var permanentUsers = await _context.Users
+                    .Where(u => tempUserIds.Contains(u.TempUserId ?? 0) && u.IsActive == true)
                     .Select(u => new
                     {
+                        u.TempUserId,
                         u.UserId,
                         u.CreatedAt,
                         u.CreatedBy
                     })
-                    .FirstOrDefaultAsync();
+                    .ToListAsync();
 
-                candidateMrfList.Add(new CandidateMrfDto
+                var candidateMrfList = candidatesQuery.Select(c =>
                 {
-                    MrfId = mrf.Mrfid.ToString(),
-                    MrfNumber = mrf.MrfNumber,
-                    Position = mrf.PositionName,
-                    HubLocation = mrf.Location,
-                    CandidateId = candidateScreening.CandidateId.ToString(),
-                    CandidateName = candidateScreening.CandidateName,
-                    IsWorkforceCreated = permanentUser != null,
-                    WorkforceId = permanentUser?.UserId,
-                    WorkforceCreatedAt = permanentUser?.CreatedAt,
-                    WorkforceCreatedBy = permanentUser?.CreatedBy
-                });
+                    var permanentUser = permanentUsers.FirstOrDefault(pu => pu.TempUserId == c.TempUser.TempUserId);
+                    return new CandidateMrfDto
+                    {
+                        MrfId = c.MrfId.ToString(),
+                        MrfNumber = c.MrfNumber,
+                        Position = c.Position,
+                        HubLocation = c.HubLocation,
+                        CandidateId = c.CandidateId.ToString(),
+                        CandidateName = c.CandidateName,
+                        IsWorkforceCreated = permanentUser != null,
+                        WorkforceId = permanentUser?.UserId,
+                        WorkforceCreatedAt = permanentUser?.CreatedAt,
+                        WorkforceCreatedBy = permanentUser?.CreatedBy
+                    };
+                }).ToList();
+
+                var totalCount = candidateMrfList.Count;
+                var pagedList = candidateMrfList
+                    .Skip((query.PageNumber - 1) * query.PageSize)
+                    .Take(query.PageSize)
+                    .ToList();
+
+                AppLogger.Info($"Retrieved {totalCount} candidates for onboarding. Page {query.PageNumber} of {(totalCount + query.PageSize - 1) / query.PageSize}");
+
+                return new PagedResult<CandidateMrfDto>
+                {
+                    Items = pagedList,
+                    TotalCount = totalCount,
+                    PageNo = query.PageNumber,
+                    PageSize = query.PageSize
+                };
             }
-
-            var totalCount = candidateMrfList.Count;
-            var pagedList = candidateMrfList
-                .Skip((query.PageNumber - 1) * query.PageSize)
-                .Take(query.PageSize)
-                .ToList();
-
-            return new PagedResult<CandidateMrfDto>
+            catch (Exception ex)
             {
-                Items = pagedList,
-                TotalCount = totalCount,
-                PageNo = query.PageNumber,
-                PageSize = query.PageSize
-            };
+                AppLogger.Error($"Error retrieving candidates for onboarding for CompanyId: {companyId}. Error: {ex.Message}");
+                return new PagedResult<CandidateMrfDto>
+                {
+                    Items = new List<CandidateMrfDto>(),
+                    TotalCount = 0,
+                    PageNo = query.PageNumber,
+                    PageSize = query.PageSize
+                };
+            }
         }
 
         /// <inheritdoc/>
