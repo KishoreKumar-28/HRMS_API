@@ -336,9 +336,9 @@ ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
                         .ThenInclude(u => u.Role)
                 .Where(m => m.CompanyId == companyId && m.IsActive);
 
-            
-            if (branchId.HasValue)
-                query = query.Where(m => m.BranchId == branchId.Value);
+
+            //if (branchId.HasValue)
+            //    query = query.Where(m => m.BranchId == branchId.Value);
 
             if (mrfId.HasValue)
                 query = query.Where(m => m.Mrfid == mrfId.Value);
@@ -366,7 +366,7 @@ ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
                     m.Justification.ToLower().Contains(searchText));
             }
 
-            
+          
             var totalCount = await query.CountAsync(ct);
 
             var pagedData = await query
