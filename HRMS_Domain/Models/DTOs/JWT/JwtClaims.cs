@@ -25,5 +25,6 @@ namespace HRMS_Domain.Models.DTOs.JWT
         public const string ReportingToId = "reportingto";
         public const string Permission = "permission";
         public const string EmployeeType = "empType";
+        public const string EmpTypeId = "empTypeId";
     }
 }

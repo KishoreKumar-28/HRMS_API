@@ -67,6 +67,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
         Task AddSignOffAsync(WorkforceSignOffComment entity, CancellationToken ct);
         Task<bool> IsSignOffExistsAsync(int quarterlyReviewId, int userId, CancellationToken ct);
         Task<bool> IsQuarterlyReviewCompletedByManagerAsync(int quarterlyReviewId, int userId, CancellationToken ct);
+        Task<bool> IsManagerFinalReviewCompletedAsync(int quarterlyReviewId, int employeeId, CancellationToken ct);
 
 
         #region Goal Kra review methods interface

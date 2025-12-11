@@ -136,14 +136,83 @@ namespace HRMS_Application.Services.HierarchyChart
             };
         }
 
+        //   public async Task<PagedResult<UserHierarchyDto>> GetHierarchyAllAsync(
+        //int userId,
+        //Guid companyId,
+        //int branchId,
+        //string? searchText = null,
+        //int? pageNo = null,
+        //int? pageSize = null,
+        //CancellationToken ct = default)
+        //   {
+        //       // Get the main user
+        //       var user = await _userHierarchyRepo.GetByIdAsync(userId, ct);
+        //       if (user == null)
+        //           return new PagedResult<UserHierarchyDto>
+        //           {
+        //               Items = Enumerable.Empty<UserHierarchyDto>(),
+        //               TotalCount = 0,
+        //               PageNo = pageNo ?? 0,
+        //               PageSize = pageSize ?? 0
+        //           };
+
+        //       // Map current user
+        //       var userDto = MapToDto(user);
+
+        //       // Get direct reports
+        //       var directReports = await _userHierarchyRepo.GetDirectReportsAllAsync(companyId, branchId, ct);
+
+        //       // Apply search filter if provided
+        //       if (!string.IsNullOrWhiteSpace(searchText))
+        //       {
+        //           directReports = directReports.Where(dr =>
+        //               (!string.IsNullOrEmpty(dr.UserName) && dr.UserName.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+        //               (!string.IsNullOrEmpty(dr.Email) && dr.Email.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+        //           ).ToList();
+        //       }
+
+        //       // Convert to DTOs
+        //       var directReportDtos = directReports.Select(MapToDto).ToList();
+
+        //       // Fetch one more level down for each direct report
+        //       foreach (var report in directReportDtos)
+        //       {
+        //           var downReports = await _userHierarchyRepo.GetDirectReportsAsync(report.UserId, ct);
+        //           report.DirectReports = downReports.Select(MapToDto).ToList();
+        //       }
+
+        //       int totalCount = directReportDtos.Count;
+
+        //       // Apply pagination if provided
+        //       if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
+        //       {
+        //           directReportDtos = directReportDtos
+        //               .Skip((pageNo.Value - 1) * pageSize.Value)
+        //               .Take(pageSize.Value)
+        //               .ToList();
+        //       }
+
+        //       // Attach paginated results
+        //       userDto.DirectReports = directReportDtos;
+
+        //       // Return paginated hierarchy
+        //       return new PagedResult<UserHierarchyDto>
+        //       {
+        //           Items = new List<UserHierarchyDto> { userDto },
+        //           TotalCount = totalCount,
+        //           PageNo = pageNo ?? 0,
+        //           PageSize = pageSize ?? 0
+        //       };
+        //   }
+
         public async Task<PagedResult<UserHierarchyDto>> GetHierarchyAllAsync(
-     int userId,
-     Guid companyId,
-     int branchId,
-     string? searchText = null,
-     int? pageNo = null,
-     int? pageSize = null,
-     CancellationToken ct = default)
+    int userId,
+    Guid companyId,
+    int branchId,
+    string? searchText = null,
+    int? pageNo = null,
+    int? pageSize = null,
+    CancellationToken ct = default)
         {
             // Get the main user
             var user = await _userHierarchyRepo.GetByIdAsync(userId, ct);
@@ -159,7 +228,14 @@ namespace HRMS_Application.Services.HierarchyChart
             // Map current user
             var userDto = MapToDto(user);
 
-            // Get direct reports
+            // HashSet to track seen EmployeeCode values and avoid duplicates
+            var seenEmployeeCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            // Add root user's code (if any) to the seen set so root won't be duplicated in children
+            if (!string.IsNullOrWhiteSpace(userDto.EmployeeCode))
+                seenEmployeeCodes.Add(userDto.EmployeeCode);
+
+            // Get direct reports (raw list)
             var directReports = await _userHierarchyRepo.GetDirectReportsAllAsync(companyId, branchId, ct);
 
             // Apply search filter if provided
@@ -171,19 +247,58 @@ namespace HRMS_Application.Services.HierarchyChart
                 ).ToList();
             }
 
-            // Convert to DTOs
-            var directReportDtos = directReports.Select(MapToDto).ToList();
+            // Build unique direct report DTOs (skip any whose EmployeeCode is already seen)
+            var directReportDtos = new List<UserHierarchyDto>();
+            foreach (var dr in directReports)
+            {
+                var code = dr.EmployeeCode ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(code))
+                {
+                    // If you want to dedupe also when EmployeeCode is empty, handle accordingly.
+                    // Here we allow entries with empty code (they won't collide).
+                }
 
-            // Fetch one more level down for each direct report
+                // Only include if not seen yet
+                if (!string.IsNullOrWhiteSpace(code))
+                {
+                    if (!seenEmployeeCodes.Add(code))
+                    {
+                        // already seen - skip this duplicate
+                        continue;
+                    }
+                }
+
+                var dto = MapToDto(dr);
+                directReportDtos.Add(dto);
+            }
+
+            // Fetch one more level down for each direct report, skipping already-seen EmployeeCodes
             foreach (var report in directReportDtos)
             {
                 var downReports = await _userHierarchyRepo.GetDirectReportsAsync(report.UserId, ct);
-                report.DirectReports = downReports.Select(MapToDto).ToList();
+
+                var childDtos = new List<UserHierarchyDto>();
+                foreach (var child in downReports)
+                {
+                    var childCode = child.EmployeeCode ?? string.Empty;
+
+                    // If child has an employee code and it's already seen, skip it
+                    if (!string.IsNullOrWhiteSpace(childCode))
+                    {
+                        if (!seenEmployeeCodes.Add(childCode))
+                            continue; // duplicate, skip
+                    }
+
+                    childDtos.Add(MapToDto(child));
+                }
+
+                report.DirectReports = childDtos;
             }
 
+            // totalCount = number of unique direct report nodes returned (change if you want it to include children)
             int totalCount = directReportDtos.Count;
 
-            // Apply pagination if provided
+            // Apply pagination if provided (pagination on direct reports list)
             if (pageNo.HasValue && pageSize.HasValue && pageNo > 0 && pageSize > 0)
             {
                 directReportDtos = directReportDtos
@@ -204,7 +319,6 @@ namespace HRMS_Application.Services.HierarchyChart
                 PageSize = pageSize ?? 0
             };
         }
-
 
 
         //public async Task<ManagerTeamResponseDto?> GetManagerAndTeamsAsync(int userId, CancellationToken ct = default)

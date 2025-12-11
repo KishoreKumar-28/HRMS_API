@@ -19,6 +19,7 @@ namespace HRMS_Infrastructure.Repository.Auth
                 .Include(x => x.Company)
                 .Include(x => x.Branch)
                 .Include(x => x.ReportingToNavigation)
+                .Include(x=>x.EmpType)
                 .FirstOrDefaultAsync(u =>
                     u.IsActive == true &&
                     (u.Email == userOrEmail || u.EmployeeCode == userOrEmail),
