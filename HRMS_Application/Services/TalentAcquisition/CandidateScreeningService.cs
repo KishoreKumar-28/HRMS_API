@@ -1352,6 +1352,30 @@ namespace HRMS_Application.Services.TalentAcquisition
             if (request.OverallStatusId == APPROVED_STATUS_ID)
             {
                 await CreateTempUserAsync(candidate, loggedInUserId, ct);
+                
+                var configs = await _notificationConfigurationService.GetByCompanyModuleAsync(
+            _currentUser.CompanyId(),
+            null,
+            ModuleConstants.Interview,
+            ModuleConstants.RecruitmentCandidate,
+            ct
+        );
+                if (configs != null)
+                {
+                    var config = configs.FirstOrDefault();
+                    if (config != null)
+                    {
+                        string notifTitle = config?.Title;
+                        string notifMessage = config?.Description;
+                        string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
+                        var createdByUser = await _userManagementService.GetUserByIdAsync(candidate.CreatedBy, ct)
+               ?? throw new KeyNotFoundException("Creator of candidate not found.");
+                       
+                            await _notificationService.SendNotificationAsync(
+                                createdByUser.UserId, notifTitle, notifMessage, notifAction, candidate.CandidateId.ToString(), ct);
+                        
+                    }
+                }
             }
 
             return true;
