@@ -57,6 +57,10 @@ namespace HRMS_Application.Services
             if (dto.RequestedShiftId <= 0)
                 throw new ArgumentException("RequestedShiftId is required.");
 
+            // Validate that current and requested shifts are not the same
+            if (dto.CurrentShiftId == dto.RequestedShiftId)
+                throw new InvalidOperationException("Current shift and requested shift cannot be the same.");
+
             var exists = await _repo.ExistsAsync(dto.ShiftDate, cancellationToken);
             if (exists)
                 throw new InvalidOperationException("A shift change request already exists for this date.");

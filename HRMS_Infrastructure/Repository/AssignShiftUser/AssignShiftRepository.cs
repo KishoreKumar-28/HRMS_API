@@ -301,6 +301,7 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
                     {
                         ShiftDate = s.ShiftDate,
                         ShiftId = s.ShiftId,
+                        ShiftCode = s.Shift.ShiftCode,
                         ShiftName = s.Shift?.ShiftName ?? "",
                         ShiftStart = s.Shift != null ? ConvertDecimalToTime(s.Shift.StartTime) : null,
                         ShiftEnd = s.Shift != null ? ConvertDecimalToTime(s.Shift.EndTime) : null
@@ -315,6 +316,7 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
                         {
                             ShiftDate = d,
                             ShiftId = 0,
+                            ShiftCode = "",
                             ShiftName = "No Shift Assigned",
                             ShiftStart = null,
                             ShiftEnd = null
