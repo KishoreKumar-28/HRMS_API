@@ -3,10 +3,12 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
+using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using OpenXmlPowerTools;
+using System.Linq;
 
 namespace HRMS_Infrastructure.Repository.MRF
 {
@@ -14,10 +16,12 @@ namespace HRMS_Infrastructure.Repository.MRF
     {
         private readonly HRMSDbContext _context;
         private readonly PermissionSettings _permissions;
-        public MrfMasterRepository(HRMSDbContext context, IOptions<PermissionSettings> permissionSettings)
+        private readonly IStatusRepository _statusRepository;
+        public MrfMasterRepository(HRMSDbContext context, IOptions<PermissionSettings> permissionSettings,IStatusRepository statusRepository)
         {
             _context = context;
             _permissions = permissionSettings?.Value ?? throw new ArgumentNullException(nameof(permissionSettings));
+            _statusRepository= statusRepository;
         }
         public async Task<User?> GetCeoUserAsync(Guid companyId, CancellationToken ct = default)
         {
@@ -224,8 +228,8 @@ namespace HRMS_Infrastructure.Repository.MRF
         {
          
             var ceoRoleId = await GetCEORoleIdsAsync(companyId, ct);
-           
-
+            var hrRoleId = await GetHRRoleIdsAsync(companyId, ct);
+                
             var query = _context.Mrfmasters
                 .Include(m => m.RequestedByNavigation)
                 .Include(m => m.CreatedByNavigation)
@@ -270,6 +274,20 @@ ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
             if (mrfId.HasValue)
                 query = query.Where(m => m.Mrfid == mrfId.Value);
 
+            if (statusId.HasValue)
+            {
+                query = query.Where(m =>
+                        m.MrfstatusHistories
+                            .Where(h =>
+                                h.ApprovedByNavigation != null &&
+                                h.ApprovedByNavigation.Role != null &&
+                                hrRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
+                                h.IsActive)
+                            .OrderByDescending(h => h.CreatedAt)
+                            .Select(h => h.StatusId)
+                            .FirstOrDefault() == statusId.Value);
+            }
+
             // 🔍 Search by position, MRF number, or justification
             if (!string.IsNullOrWhiteSpace(searchText))
             {
@@ -310,6 +328,13 @@ ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
      int pageSize,
      CancellationToken ct = default)
         {
+            var approvedStatus = await _statusRepository.GetStatusByAction(StatusConstants.Approved, ct);
+            var rejectedStatus = await _statusRepository.GetStatusByAction(StatusConstants.Rejected, ct);
+            var pendingStatus = await _statusRepository.GetStatusByAction(StatusConstants.Pending, ct);
+
+            int? approvedStatusId = approvedStatus?.StatusId;
+            int? rejectedStatusId = rejectedStatus?.StatusId;
+            int? pendingStatusId = pendingStatus?.StatusId;
             var ceoRoleId = await GetCEORoleIdsAsync(companyId, ct);
             var query = _context.Mrfmasters
                 .Include(m => m.RequestedByNavigation)
@@ -336,7 +361,7 @@ ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
                         .ThenInclude(u => u.Role)
                 .Where(m => m.CompanyId == companyId && m.IsActive);
 
-
+          
             //if (branchId.HasValue)
             //    query = query.Where(m => m.BranchId == branchId.Value);
 
@@ -345,17 +370,52 @@ ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
 
             if (statusId.HasValue)
             {
-                query = query.Where(m =>
-                    m.MrfstatusHistories
-                        .Where(h =>
-                            h.ApprovedByNavigation != null &&
-                            h.ApprovedByNavigation.Role != null &&
-                            ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
-                            h.IsActive)
-                        .OrderByDescending(h => h.CreatedAt)
-                        .Select(h => h.StatusId)
-                        .FirstOrDefault() == statusId.Value);
+                query = query
+      .Include(m => m.MrfstatusHistories.Where(h => h.IsActive && h.StatusId == statusId.Value))
+          .ThenInclude(h => h.Status);
+
+               
+
+
+                if (statusId == approvedStatusId || statusId == rejectedStatusId)
+                {
+                    query = query.Where(m =>
+                        m.MrfstatusHistories
+                            .Where(h =>
+                                h.ApprovedByNavigation != null &&
+                                h.ApprovedByNavigation.Role != null &&
+                                ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
+                                h.IsActive)
+                            .OrderByDescending(h => h.CreatedAt)
+                            .Select(h => h.StatusId)
+                            .FirstOrDefault() == statusId.Value);
+                }
+                else
+                {
+                    query = query.Where(m =>
+     //// Latest CEO-approved status is NOT equal to the requested status
+     //m.MrfstatusHistories
+     //    .Where(h =>
+     //        h.IsActive &&
+     //        h.ApprovedByNavigation != null &&
+     //        h.ApprovedByNavigation.Role != null &&
+     //        ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId))
+     //    .OrderByDescending(h => h.CreatedAt)
+     //    .Select(h => h.StatusId)
+     //    .FirstOrDefault() != statusId.Value
+
+     //||
+
+     // OR there is no CEO-approved history at all
+     !m.MrfstatusHistories.Any(h =>
+         h.IsActive &&
+         h.ApprovedByNavigation != null &&
+         h.ApprovedByNavigation.Role != null &&
+         ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId))
+ );
+                }
             }
+
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
