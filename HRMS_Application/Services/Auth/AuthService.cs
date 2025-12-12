@@ -75,7 +75,7 @@ namespace HRMS_Application.Services.Auth
                     Email = tempUser.Email,
                     RoleId = tempUser.RoleId,
                     RoleName = roleName,
-                    Reportingmanager = null,                // Temp user doesn't have RM
+                    Reportingmanager = null,         // Temp user doesn't have RM
                     CompanyId = tempUser.CompanyId,
                     CompanyName = tempUser.Company?.Name ?? string.Empty,
                     BranchId = tempUser.BranchId ?? 0,
@@ -209,15 +209,20 @@ namespace HRMS_Application.Services.Auth
                 {
                     UserId = user.UserId.ToString(),
                     UserName = user.UserName,
+                    EmpCode = user.EmployeeCode ?? string.Empty,
                     UserProfileUrl = user.ProfileImage ?? string.Empty,
                     Email = user.Email,
                     RoleId = user.RoleId,
                     RoleName = roleName,
+                    Reportingmanager = user.ReportingToNavigation?.UserName,
                     CompanyId = user.CompanyId,
                     CompanyName = user.Company?.Name ?? string.Empty,
                     BranchId = user.BranchId ?? 0,
                     BranchName = user.Branch?.BranchName ?? string.Empty,
-                    Roles = roleName is null ? Array.Empty<string>() : new[] { roleName }
+                    Roles = roleName is null ? [] : [roleName],
+                    ReportingToId = user.ReportingTo,
+                    EmployeeType = user.EmpType?.EmpTypeName ?? string.Empty,
+                    EmpTypeId = user.EmpTypeId
                 };
             }
             else
@@ -225,20 +230,24 @@ namespace HRMS_Application.Services.Auth
                 // TEMP USER REFRESH
                 identity = new JwtIdentity
                 {
-                    UserId = tempUser.TempUserId.ToString(),
-                    UserName = tempUser.UserName,
+                    UserId = tempUser?.TempUserId.ToString() ?? string.Empty,
+                    UserName = tempUser?.UserName ?? string.Empty,
                     UserProfileUrl = string.Empty, // temp user no profile pic
-                    Email = tempUser.Email,
-                    RoleId = tempUser.RoleId,
-                    RoleName = tempUser.Role?.RoleName ?? "TempUser",
-                    CompanyId = tempUser.CompanyId,
-                    CompanyName = tempUser.Company?.Name ?? string.Empty,
-                    BranchId = tempUser.BranchId ?? 0,
-                    BranchName = tempUser.Branch?.BranchName ?? string.Empty,
-                    Roles = new[] { tempUser.Role?.RoleName ?? "TempUser" }
+                    Email = tempUser?.Email ?? string.Empty,
+                    RoleId = tempUser?.RoleId ?? 0,
+                    RoleName = tempUser?.Role?.RoleName ?? "TempUser",
+                    CompanyId = tempUser?.CompanyId ?? new Guid(),
+                    CompanyName = tempUser?.Company?.Name ?? string.Empty,
+                    BranchId = tempUser?.BranchId ?? 0,
+                    BranchName = tempUser?.Branch?.BranchName ?? string.Empty,
+                    Roles = [tempUser?.Role?.RoleName ?? "TempUser"],
+                    EmpCode = tempUser?.EmployeeCode ?? string.Empty,
+                    Reportingmanager = null,         // Temp user doesn't have RM
+                    EmployeeType = "TempUser"
                 };
             }
             var (newAccess, newAccessExp) = _jwt.CreateAccessToken(identity);
+
             var newRefresh = _jwt.CreateRefreshToken();
             var newRefreshExp = DateTimeOffset.UtcNow.AddDays(_opt.RefreshTokenDays);
 
