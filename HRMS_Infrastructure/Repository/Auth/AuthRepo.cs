@@ -29,6 +29,10 @@ namespace HRMS_Infrastructure.Repository.Auth
         public Task<User?> FindUserByIdAsync(int userId, CancellationToken ct = default)
         {
             return _db.Users.AsNoTracking()
+                .Include(x => x.Company)
+                .Include(x => x.Branch)
+                .Include(x => x.ReportingToNavigation)
+                .Include(x => x.EmpType)
                 .FirstOrDefaultAsync(u => u.UserId == userId && u.IsActive == true, ct);
         }
 
