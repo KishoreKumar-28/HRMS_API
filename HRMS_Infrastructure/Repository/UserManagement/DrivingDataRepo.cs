@@ -91,6 +91,8 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Where(m => m.HasLicense == true)     // Filter for HasLicense
                 .AsQueryable();
 
+            query = query
+      .Where(m => m.HasLicense == true);
             if (userId.HasValue)
                 query = query.Where(d => d.UserId == userId.Value);
 
