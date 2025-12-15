@@ -1,6 +1,8 @@
 using HRMS_API.Extensions;
 using HRMS_Application.Services.BackgroundService;
+using HRMS_Domain.Configuration;
 using HRMS_Domain.Context;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Configuration.Masters;
 using HRMS_Worker.HealthChecks;
 using HRMS_Worker.Workers;
@@ -24,6 +26,18 @@ if (string.IsNullOrEmpty(connectionString))
 
 builder.Services.AddDbContext<HRMSDbContext>(options =>
     options.UseNpgsql(connectionString));
+
+// Register JWT authentication services (required by AuthService and other services)
+builder.Services.AddJwtAuth(builder.Configuration);
+
+// Register HTTP Context Accessor (required by CurrentUserAccessor, returns null in worker context)
+builder.Services.AddHttpContextAccessor();
+
+// Configure PermissionSettings (required by CurrentUserAccessor)
+builder.Services.Configure<PermissionSettings>(builder.Configuration.GetSection("PermissionSettings"));
+
+// Register CurrentUserAccessor (required by UserManagementService and other services)
+builder.Services.AddScoped<CurrentUserAccessor>();
 
 // Register repositories (reuse from API)
 builder.Services.AddMasterRepository();
