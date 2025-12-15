@@ -88,8 +88,10 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Include(d => d.User)                 // user navigation property
                 .Include(d => d.CreatedByNavigation)  // created by
                 .Include(d => d.EditedByNavigation)   // edited by
+                .Where(m => m.HasLicense == true)     // Filter for HasLicense
                 .AsQueryable();
-            query = _dbContext.DrivingData
+
+            query = query
       .Where(m => m.HasLicense == true);
             if (userId.HasValue)
                 query = query.Where(d => d.UserId == userId.Value);
