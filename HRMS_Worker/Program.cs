@@ -1,4 +1,5 @@
 using HRMS_API.Extensions;
+using HRMS_Application.Services.BackgroundService;
 using HRMS_Domain.Context;
 using HRMS_Infrastructure.Configuration.Masters;
 using HRMS_Worker.HealthChecks;
@@ -30,6 +31,9 @@ builder.Services.AddMasterRepository();
 // Register application services (reuse from API)
 builder.Services.AddApplicationServices();
 
+// Register background service classes (for worker delegation)
+builder.Services.AddScoped<DailyRegularizationReminderService>();
+
 // Register background workers
 builder.Services.AddHostedService<AttendanceRecalculationWorker>();
 builder.Services.AddHostedService<LeaveManagementWorker>();
@@ -50,7 +54,10 @@ builder.Services.AddHealthChecks()
         tags: new[] { "worker", "leave" })
     .AddCheck<LogSyncWorkerHealthCheck>(
         "logsync_worker",
-        tags: new[] { "worker", "logsync" });
+        tags: new[] { "worker", "logsync" })
+    .AddCheck<RegularizationReminderWorkerHealthCheck>(
+        "regularization_reminder_worker",
+        tags: new[] { "worker", "regularization" });
 
 var host = builder.Build();
 
