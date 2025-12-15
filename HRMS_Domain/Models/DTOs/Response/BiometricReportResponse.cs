@@ -1,3 +1,5 @@
+using HRMS_Domain.Models.DTOs.Biometric;
+
 namespace HRMS_Domain.Models.DTOs.Response
 {
     /// <summary>
@@ -91,7 +93,7 @@ namespace HRMS_Domain.Models.DTOs.Response
                 Message = message,
                 Errors = errors,
                 TotalRecords = 0,
-                Data = new List<HRMS_Domain.Models.DTOs.Biometric.BiometricPunchDto>(),
+                Data = new List<BiometricPunchDto>(),
                 GeneratedAt = DateTime.UtcNow
             };
         }
