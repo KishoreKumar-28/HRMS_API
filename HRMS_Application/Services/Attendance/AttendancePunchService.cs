@@ -139,7 +139,7 @@ namespace HRMS_Application.Services.Attendance
                 .ToList();
 
             // biometric punches in window
-            var bioPunches = await _biometricRepository.GetLogsBetween(empCode, WindowStartIST, WindowEndIST, ct);
+            List<BiometricPunchDto>? bioPunches = await _biometricRepository.GetLogsBetween(empCode, WindowStartIST, WindowEndIST, ct);
 
             // merge
             var unified = new List<PunchOutDto>();
