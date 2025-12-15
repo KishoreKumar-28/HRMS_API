@@ -546,6 +546,10 @@ namespace HRMS_Application.Services.MRF
 
             var hrManagerEmail = await _repo.GetHrManagerEmailAsync((Guid)mrf.CompanyId, ct);
             var hrManagerId = await _repo.GetUserIdByEmailAsync(hrManagerEmail, ct);
+            var users = await _repo.GetHRUsersAsync((Guid)mrf.CompanyId, ct);
+            List<int> hrManagerIds = new List<int>();
+            foreach (var user in users)
+                hrManagerIds.Add(user.UserId);
             string manager = await _repo.GetUserNameByIdAsync(mrf.CreatedBy, ct);
             string managerEmail = await _repo.GetUserEmailByIdAsync(mrf.CreatedBy, ct);
             if (ceoRoleId.Contains((short)approverRole) && dto.StatusId == statusId)
@@ -635,7 +639,7 @@ namespace HRMS_Application.Services.MRF
                     try
                     {
                       
-                        if (hrManagerId.HasValue)
+                        if (hrManagerIds.Count()>0)
                         {
                             var configs = await _notificationConfigurationService.GetByCompanyModuleAsync(
                                 (Guid)mrf.CompanyId,
@@ -651,8 +655,8 @@ namespace HRMS_Application.Services.MRF
                             string notifMessage = config?.Description;
                             string notifAction = config?.Action ?? NotificationActions.MRF_APPROVAL;
 
-                            await _notification.SendNotificationAsync(
-                                hrManagerId.Value,
+                            await _notification.SendNotificationsAsync(
+                                hrManagerIds,
                                 notifTitle,
                                 notifMessage,
                                 notifAction,
@@ -660,7 +664,7 @@ namespace HRMS_Application.Services.MRF
                                 ct
                             );
 
-                            AppLogger.Info($"[MRF] Notification sent to HR Manager (UserId={hrManagerId.Value}) for MRF {mrf.Mrfid}.");
+                            AppLogger.Info($"[MRF] Notification sent to HR Managers (UserId={hrManagerIds.ToArray()}) for MRF {mrf.Mrfid}.");
                         }
                     }
                     catch (Exception ex)
