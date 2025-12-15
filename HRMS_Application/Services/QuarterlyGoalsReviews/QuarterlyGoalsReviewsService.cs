@@ -12,6 +12,7 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.Extensions.Configuration;
+using SkiaSharp;
 using System.Globalization;
 
 namespace HRMS_Application.Services.QuarterlyGoalsReview
@@ -160,7 +161,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             {
                 var annual = reviews
                     .Where(r =>
-                        (r.ReviewTitle ?? "").Contains("Annual Review", StringComparison.OrdinalIgnoreCase) &&
+                        (r.ReviewTitle ?? "").Contains(TableConstants.AnnualReview, StringComparison.OrdinalIgnoreCase) &&
                         r.CreatedAt >= fiscalStart && r.CreatedAt <= fiscalEnd)
                     .ToList();
 
@@ -171,24 +172,24 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             var goalDtos = fiscalGoals.Select(g =>
             {
                 var relatedKras = kras.Where(k => k.GoalId == g.GoalId).OrderBy(k => k.CreatedAt).ToList();
-                string status = "Pending with me";
+                string status = TableConstants.PendingWithMe;
 
                 if (relatedKras.Any())
                 {
                     // All KRA statuses
                     var kraStatuses = relatedKras.Select(k => k.Status?.StatusAction?.ToLower() ?? "").ToList();
 
-                    if (kraStatuses.All(s => s == "completed"))
+                    if (kraStatuses.All(s => s == TableConstants.Completed))
                     {
-                        status = "Completed";
+                        status = TableConstants.Completed;
                     }
-                    else if (kraStatuses.Any(s => s == "pending with manager"))
+                    else if (kraStatuses.Any(s => s == TableConstants.PendingWithManager))
                     {
-                        status = "Pending with Reporting Manager";
+                        status = TableConstants.PendingWithManager;
                     }
                     else
                     {
-                        status = "Pending with me";
+                        status = TableConstants.PendingWithMe;
                     }
                 }
 
@@ -237,7 +238,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 QuarterTitle = r.QidNavigation?.Title,
                 CompanyId = r.QidNavigation?.CompanyId.ToString(),
                 CompanyName = companyName,
-                StatusText = "Pending with me"
+                StatusText = TableConstants.PendingWithMe
             }).ToList();
 
             return (goalDtos, reviewDtos);
@@ -251,7 +252,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             if (goal == null)
                 return null;
 
-            string status = "Pending with me";
+            string status = TableConstants.PendingWithMe;
 
             if (kras.Any())
             {
@@ -259,17 +260,17 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     .Select(k => (k.Status?.StatusAction ?? "").Trim().ToLower())
                     .ToList();
 
-                if (kraStatuses.All(s => s == "completed"))
+                if (kraStatuses.All(s => s == TableConstants.Completed))
                 {
-                    status = "Completed";
+                    status = TableConstants.Completed;
                 }
-                else if (kraStatuses.Any(s => s.Contains("manager")))
+                else if (kraStatuses.Any(s => s.Contains(TableConstants.Manager)))
                 {
-                    status = "Pending with Reporting Manager";
+                    status = TableConstants.PendingWithManager;
                 }
                 else
                 {
-                    status = "Pending with me";
+                    status = TableConstants.PendingWithMe;
                 }
             }
 
@@ -431,7 +432,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             {
                 var annual = reviews
                     .Where(r =>
-                        (r.ReviewTitle ?? "").Contains("Annual Review", StringComparison.OrdinalIgnoreCase) &&
+                        (r.ReviewTitle ?? "").Contains(TableConstants.AnnualReview, StringComparison.OrdinalIgnoreCase) &&
                         r.CreatedAt >= fiscalStart && r.CreatedAt <= fiscalEnd)
                     .ToList();
 
@@ -1383,14 +1384,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     "The employee must submit an overall comment before the manager can approve or reject the Quarterly Review.");
 
             bool hasWorkforceSignOff = await _repo.HasEmployeeSubmittedSignOffCommentForQuarterlyReview(
-                quarterlyReviewId, userId, ct);
-
-            if (hasWorkforceSignOff)
-            {
-                throw new InvalidOperationException(
-                    "The employee has already completed the Quarterly Review. Manager approval is not allowed.");
-            }
-
+                quarterlyReviewId, userId, ct);           
 
             var reviews = await _repo.GetGoalKraReviewsByQuarterAndUserAsync(
                 quarterlyReviewId, userId, managerUserId, ct);
@@ -1523,6 +1517,9 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             if (dto.Reviews == null || dto.Reviews.Count == 0)
                 throw new ArgumentException("At least one KRA review must be included.");
 
+            if(dto.PotentialLevel < 1 || dto.PotentialLevel > 3)
+                throw new ArgumentException("Potential level must be between 1 and 3.");
+
             var managerKraReviews = new List<GoalKrareview>();
             var managerKraComments = new List<GoalKrareviewComment>();
 
@@ -1555,7 +1552,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             }
 
             // Save manager reviews first (so we get ReviewIds)
-            await _repo.AddManagerKraAndOverallReplyAsync(managerKraReviews, new List<GoalKrareviewComment>(), null, ct);
+            await _repo.AddManagerKraAndOverallReplyAsync(managerKraReviews, new List<GoalKrareviewComment>(), null, null, null, ct);
 
             foreach (var item in dto.Reviews)
             {
@@ -1578,6 +1575,50 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 });
             }
 
+            // calculat performance score based on the ratings provides by the manager
+            var totalRating = managerKraReviews.Sum(r => r.RatingId);
+            var averageRating = (decimal)totalRating / managerKraReviews.Count;
+
+            // Determine performance level (1-3) based on the score
+            short performanceLevel;
+
+            if (averageRating >= 4.5m)
+                performanceLevel = 3; // High performance
+            else if (averageRating >= 3.0m)
+                performanceLevel = 2; // Medium performance
+            else
+                performanceLevel = 1; // low performance
+
+            // Nine-box category 
+            var nineBoxCategory = await _repo.GetNineBoxCategoryAsync(performanceLevel, dto.PotentialLevel, ct)
+                ?? throw new InvalidOperationException($"Nine-box category not found for Performance Level {performanceLevel} and Potential Level {dto.PotentialLevel}.");
+
+            // Create the potential input record
+            var potentialInput = new QuarterlyReviewPotentialInput
+            {
+                QuarterlyReviewId = dto.QuarterlyReviewId,
+                UserId = dto.EmployeeId,
+                ManagerId = managerId,
+                PotentialLevel = dto.PotentialLevel,
+                IsActive = true,
+                CreatedBy = managerId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            // create the outcome record
+            var outCome = new QuarterlyReviewOutcome
+            {
+                QuarterlyReviewId = dto.QuarterlyReviewId,
+                UserId = dto.EmployeeId,
+                PerformanceScore = averageRating,
+                PerformanceLevel = performanceLevel,
+                PotentialLevel = dto.PotentialLevel,
+                NineBoxId = nineBoxCategory.NineBoxId,
+                CategoryName = nineBoxCategory.CategoryName,
+                CreatedBy = managerId,
+                CreatedAt = DateTime.UtcNow
+            };
+
             // Add manager’s overall comment if provided
             GoalKraoverallComment? managerOverallReply = null;
 
@@ -1598,7 +1639,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 };
             }
 
-            await _repo.AddManagerKraAndOverallReplyAsync(new List<GoalKrareview>(), managerKraComments, managerOverallReply, ct);
+            await _repo.AddManagerKraAndOverallReplyAsync(new List<GoalKrareview>(), managerKraComments, managerOverallReply, potentialInput, outCome, ct);
 
         }
 

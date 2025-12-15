@@ -961,6 +961,8 @@ GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = nu
             List<GoalKrareview> managerKraReviews,
             List<GoalKrareviewComment> managerKraComments,
             GoalKraoverallComment? managerOverallReply,
+            QuarterlyReviewPotentialInput? potentialInput,
+            QuarterlyReviewOutcome? outcome,
             CancellationToken ct = default)
         {
             Guard.NotNull(managerKraReviews, nameof(managerKraReviews));
@@ -975,13 +977,27 @@ GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = nu
 
             if (managerOverallReply != null)
                 await _context.GoalKraoverallComments.AddAsync(managerOverallReply, ct);
-            
+
+            if(potentialInput != null)
+                await _context.QuarterlyReviewPotentialInputs.AddAsync(potentialInput, ct);
+
+            if (outcome != null)
+                await _context.QuarterlyReviewOutcomes.AddAsync(outcome, ct);
+
             await _context.SaveChangesAsync(ct);
         }
 
         #endregion
 
         #endregion
+
+        #region nineboxGet
+        public async Task<NineBoxMatrixMaster?> GetNineBoxCategoryAsync(short performanceLevel, short potentialLevel, CancellationToken ct = default)
+        {
+            return await _context.NineBoxMatrixMasters.Where(n => n.PerformanceLevel == performanceLevel &&
+            n.PotentialLevel == potentialLevel && n.IsActive == true).FirstOrDefaultAsync(ct);
+        }
+        #endregion    
 
     }
 }
