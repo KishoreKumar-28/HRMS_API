@@ -341,7 +341,7 @@ namespace HRMS_Application.Services.Attendance
                         bool isWeekOff = await _repo.IsWeeklyOffAsync(userId, d, ct);
                         bool isHoliday = await _repo.IsHolidayAsync(userId, d, ct);
 
-                        if (isHoliday || isWeekOff)
+                        if (isHoliday || isWeekOff)     
                         {
                             AppLogger.Info($"[Recalc][AUTO-COMPOFF] {d}: {(isHoliday ? "HOLIDAY" : "WEEKOFF")}");
 
@@ -354,11 +354,27 @@ namespace HRMS_Application.Services.Attendance
                             }
                             else
                             {
-                                decimal minRequiredHours = policy.MinWorkingHours;
+                                decimal minHoursDecimal = policy.MinWorkingHours;              // HH.mm
+                                decimal graceMinutes = policy.GracePeriodMinutes;             // minutes
 
-                                AppLogger.Info($"[Recalc][AUTO-COMPOFF] Required={minRequiredHours} | Worked={workingHours}");
+                                // Convert hours → minutes
+                                decimal minRequiredMinutes =
+                                    TimeConversionHelper.DecimalHHmmToMinutes(minHoursDecimal);
 
-                                if (workingHours >= minRequiredHours)
+                                // Reduce grace minutes
+                                decimal effectiveRequiredMinutes =
+                                    Math.Max(0, minRequiredMinutes - graceMinutes);
+
+                                // Convert worked hours → minutes
+                                decimal workedMinutes =
+                                    TimeConversionHelper.DecimalHHmmToMinutes(workingHours ?? 0m);
+                                decimal requiredHours = TimeConversionHelper.MinutesToDecimalHHmm(effectiveRequiredMinutes);
+
+                                AppLogger.Info(
+                                    $"[Recalc][AUTO-COMPOFF] RequiredMin={effectiveRequiredMinutes} | WorkedMin={workedMinutes}"
+                                );
+
+                                if (workedMinutes >= effectiveRequiredMinutes)
                                 {
                                     var existing = await _compOffRepository.GetByUserAndDateAsync(userId, d, ct);
 
@@ -368,8 +384,10 @@ namespace HRMS_Application.Services.Attendance
                                         {
                                             UserId = userId,
                                             WorkDate = d,
+                                            CompanyId = emp.CompanyId,
+                                            BranchId = emp.BranchId ?? 0,
                                             WorkedHours = workingHours ?? 0m,
-                                            RequiredHours = minRequiredHours,
+                                            RequiredHours = requiredHours,
                                             CreatedBy = userId,
                                             CreatedAt = DateTime.UtcNow,
                                             StatusId = await _compOffRepository.GetStatusIdByCodeAsync(AttendanceConstants.Pending, ct),
@@ -380,6 +398,7 @@ namespace HRMS_Application.Services.Attendance
                                             "Auto-generated from attendance recalculation",
                                             userId,
                                             ct);
+                                        AppLogger.Info($"[Recalc][AUTO-COMPOFF] Created CompOff Record for userId {userId}");
                                     }
                                     else
                                     {
