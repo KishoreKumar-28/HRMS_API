@@ -86,6 +86,8 @@
         public const string TempUserCreationSubModule = "TempUserCreation";
 
 
-
+        public const string MRFApproved = "MRFApproved";
+        public const string MRFRejected = "MRFRejected";
+        public const string MRFInitiateInterview = "MRFInitiateInterview";
     }
 }
