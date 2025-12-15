@@ -190,6 +190,13 @@ namespace HRMS_Application.Services.LeaveManagement
                         }
                     }
 
+                    // Calculate Pro-Rata Leave Allocationz
+                    var proRataResult = CalculateProRataLeaveAllocation(
+                        policy,
+                        employeeDetails.JoiningDate,
+                        DateTime.UtcNow.Year
+                    );
+
                     // Set Monthly Allocation if applicable
                     decimal? monthlyAllocation = null;
                     if (policy.IsMonthlyCredit)
@@ -204,7 +211,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         EmpTypeId = employeeDetails.EmpTypeId ?? 0,
                         LeaveTypeId = policy.LeaveTypeId,
                         Year = (short)DateTime.UtcNow.Year,
-                        TotalAllocated = policy.YearlyLeaveLimit,
+                        TotalAllocated = proRataResult.TotalAllocated,
                         MonthAllocation = monthlyAllocation,
                         LastCreditedMonth = (short)DateTime.UtcNow.Month,
                         TotalUsed = 0.0m,
@@ -223,6 +230,11 @@ namespace HRMS_Application.Services.LeaveManagement
                     newEntitlementDto.Balance = await _leaveEntitlementService.GetLeaveBalance(newEntitlementDto);
 
                     await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlementDto);
+
+                    AppLogger.Info($"Pro-rata leave credited for EmpId: {employeeDetails.UserId}, LeaveType: {policy.LeaveTypeId}, " +
+                                   $"Full Yearly: {policy.YearlyLeaveLimit}, Pro-rated: {proRataResult.TotalAllocated}, " +
+                                   $"Calculation Period: {proRataResult.CalculationStartDate:yyyy-MM-dd} to {proRataResult.CalculationEndDate:yyyy-MM-dd}, " +
+                                   $"Months: {proRataResult.MonthsConsidered}");
                 }
 
                 // 4. Return the leave entitlement details
@@ -1333,6 +1345,128 @@ namespace HRMS_Application.Services.LeaveManagement
             }
             AppLogger.Info($"BulkLeaveAction completed for status: {status}, approvedBy: {approvedBy}");
             return response;
+        }
+
+        /// <summary>
+        /// Calculates pro-rata leave allocation based on employee's joining date and policy effective dates.
+        /// </summary>
+        /// <param name="policy">Leave policy containing yearly limit and monthly credit settings</param>
+        /// <param name="joiningDate">Employee's joining date (if available)</param>
+        /// <param name="year">Year for which leave is being credited</param>
+        /// <returns>Pro-rata calculation result with allocated leave amount and calculation details</returns>
+        private ProRataLeaveResult CalculateProRataLeaveAllocation(LeavePolicyDto policy, DateOnly? joiningDate, int year)
+        {
+            AppLogger.Info($"CalculateProRataLeaveAllocation started for LeaveType: {policy.LeaveTypeId}, Year: {year}");
+
+            try
+            {
+                var currentDate = DateTime.UtcNow;
+                var currentDateOnly = DateOnly.FromDateTime(currentDate);
+                var yearStart = new DateOnly(year, 1, 1);
+                var yearEnd = new DateOnly(year, 12, 31);
+
+                // Determine the calculation start date (whichever is later)
+                DateOnly calculationStartDate = yearStart;
+
+                // Consider policy effective from date
+                if (policy.EffectiveFrom > calculationStartDate)
+                {
+                    calculationStartDate = policy.EffectiveFrom;
+                }
+
+                // Consider employee joining date (only if in the current year)
+                if (joiningDate.HasValue && joiningDate.Value.Year == year && joiningDate.Value > calculationStartDate)
+                {
+                    calculationStartDate = joiningDate.Value;
+                }
+
+                // Ensure calculation start date is not in the future
+                if (calculationStartDate > currentDateOnly)
+                {
+                    calculationStartDate = currentDateOnly;
+                }
+
+                // Determine the calculation end date (whichever is earlier)
+                DateOnly calculationEndDate = yearEnd;
+
+                // Consider policy effective to date
+                if (policy.EffectiveTo.HasValue && policy.EffectiveTo.Value < calculationEndDate)
+                {
+                    calculationEndDate = policy.EffectiveTo.Value;
+                }
+
+                // Calculate the number of months for pro-rata
+                int startMonth = calculationStartDate.Month;
+                int startYear = calculationStartDate.Year;
+                int endMonth = calculationEndDate.Month;
+                int endYear = calculationEndDate.Year;
+
+                // Calculate total months considering the year difference
+                int totalMonths = ((endYear - startYear) * 12) + (endMonth - startMonth) + 1;
+
+                // Ensure at least 1 month
+                if (totalMonths < 1)
+                {
+                    totalMonths = 1;
+                }
+
+                // Ensure not more than 12 months
+                if (totalMonths > 12)
+                {
+                    totalMonths = 12;
+                }
+
+                decimal totalAllocated;
+
+                if (policy.IsMonthlyCredit && policy.MonthlyCredit.HasValue)
+                {
+                    // For monthly credit policies, multiply monthly credit by the number of months
+                    totalAllocated = policy.MonthlyCredit.Value * totalMonths;
+
+                    // Ensure it doesn't exceed yearly limit
+                    if (totalAllocated > policy.YearlyLeaveLimit)
+                    {
+                        totalAllocated = policy.YearlyLeaveLimit;
+                    }
+                }
+                else
+                {
+                    // For non-monthly credit policies, calculate pro-rata based on months
+                    totalAllocated = (policy.YearlyLeaveLimit / 12m) * totalMonths;
+                }
+
+                // Round to 1 decimal place (to handle 0.5 day leaves)
+                totalAllocated = Math.Round(totalAllocated, 1);
+
+                AppLogger.Info($"CalculateProRataLeaveAllocation completed: StartDate={calculationStartDate:yyyy-MM-dd}, " +
+                              $"EndDate={calculationEndDate:yyyy-MM-dd}, Months={totalMonths}, Allocated={totalAllocated}");
+
+                return new ProRataLeaveResult
+                {
+                    TotalAllocated = totalAllocated,
+                    CalculationStartDate = calculationStartDate,
+                    CalculationEndDate = calculationEndDate,
+                    MonthsConsidered = totalMonths,
+                    IsProRated = totalMonths < 12 || calculationStartDate != yearStart
+                };
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error in CalculateProRataLeaveAllocation: {ex.Message}", ex);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Internal class to hold pro-rata leave calculation results
+        /// </summary>
+        private class ProRataLeaveResult
+        {
+            public decimal TotalAllocated { get; set; }
+            public DateOnly CalculationStartDate { get; set; }
+            public DateOnly CalculationEndDate { get; set; }
+            public int MonthsConsidered { get; set; }
+            public bool IsProRated { get; set; }
         }
     }
 }

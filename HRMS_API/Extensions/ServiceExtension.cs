@@ -26,6 +26,7 @@ using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Application.Interfaces.QuarterMasterService;
 using HRMS_Application.Interfaces.Reimbursement;
+using HRMS_Application.Interfaces.Reports;
 using HRMS_Application.Interfaces.Scheduler;
 using HRMS_Application.Interfaces.Shared;
 using HRMS_Application.Interfaces.StatusService;
@@ -71,6 +72,7 @@ using HRMS_Application.Services.Permissions;
 using HRMS_Application.Services.QuarterlyGoalsReview;
 using HRMS_Application.Services.QuarterMasterService;
 using HRMS_Application.Services.Reimbursement;
+using HRMS_Application.Services.Reports;
 using HRMS_Application.Services.Scheduler;
 using HRMS_Application.Services.Shared;
 using HRMS_Application.Services.StatusService;
@@ -492,6 +494,7 @@ namespace HRMS_API.Extensions
             services.AddSingleton<AttendanceUnifiedScheduler>();
             services.AddScoped<RegularizationPeriodReminderInvoker>();
             services.AddScoped<IConflictResolutionService, ConflictResolutionService>();
+            services.AddScoped<IReportService, ReportsService>();
 
             return services;
         }

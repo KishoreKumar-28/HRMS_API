@@ -114,8 +114,14 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
             List<GoalKrareview> managerKraReviews,
             List<GoalKrareviewComment> managerKraComments,
             GoalKraoverallComment? managerOverallReply,
+            QuarterlyReviewPotentialInput? potentialInput,
+            QuarterlyReviewOutcome? outcome,
             CancellationToken ct = default);
 
+        #endregion
+
+        #region nineboxGet
+        Task<NineBoxMatrixMaster?> GetNineBoxCategoryAsync(short performanceLevel, short potentialLevel, CancellationToken ct = default);
         #endregion
     }
 }

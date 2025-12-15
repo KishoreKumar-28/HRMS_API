@@ -12,6 +12,7 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public int EmployeeId { get; set; }        
         public List<ManagerKraReviewItemDto> Reviews { get; set; } = new();
         public string? OverallReplyComment { get; set; }
+        public short PotentialLevel { get; set; }
     }
 
     public class ManagerKraReviewItemDto
