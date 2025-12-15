@@ -225,11 +225,6 @@ namespace HRMS_Application.Services.Attendance
                         AppLogger.Warn("[Recalc] No shift assigned → Skipping recalculation for this date.");
                         continue;
                     }
-                    else if (shift != null && shift.ShiftCode == AttendanceConstants.WeekOffCode)
-                    {
-                        AppLogger.Info("[Recalc] Shift is WEEK OFF → Skipping recalculation for this date.");
-                        continue;
-                    }
                     bool crossMidnight = shift?.CrossMidnight ?? false;
                     AppLogger.Info($"[Recalc] ShiftId={shift?.ShiftId} | Start={shift?.StartTime} | End={shift?.EndTime} | CrossMidnight={crossMidnight}");
 
