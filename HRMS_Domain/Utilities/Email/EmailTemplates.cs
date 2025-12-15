@@ -901,9 +901,23 @@ namespace HRMS_Domain.Utilities.Email
       text-align: center;
     }}
     .accept-btn {{
+      display: inline-block;
+      margin: 15px 10px 0 0;
+      padding: 12px 24px;
+      color: #ffffff !important;
+      text-decoration: none;
+      border-radius: 5px;
+      font-weight: bold;
       background-color: #28a745;
     }}
     .reject-btn {{
+      display: inline-block;
+      margin: 15px 10px 0 0;
+      padding: 12px 24px;
+      color: #ffffff !important;
+      text-decoration: none;
+      border-radius: 5px;
+      font-weight: bold;
       background-color: #d32f2f;
     }}
   </style>
@@ -928,7 +942,7 @@ namespace HRMS_Domain.Utilities.Email
     <a href='{portalUrl}offer-approval?uid={tempUserId}&status=approve&doj={doj}&positionName={jobTitle}&candidateName={candidateName}' class='accept-btn'>Accept Offer</a>
     <a href='{portalUrl}offer-approval?uid={tempUserId}&status=reject&doj={doj}&positionName={jobTitle}&candidateName={candidateName}' class='reject-btn'>Reject Offer</a>
     
-<a href='{portalUrl}' class='btn'>Open HRMS Portal</a>
+    <a href='{portalUrl}' class='btn'>Open HRMS Portal</a>
 
     <div class='footer'>
       &copy; {DateTime.UtcNow.Year} Kryptos HRMS. All rights reserved.

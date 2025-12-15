@@ -465,7 +465,7 @@ namespace HRMS_Application.Services.Attendance
                         ?? "Regularization Request Pending Review";
 
                     string notifMessage = notifiConfig?.Description?
-                        .Replace("{{employeeName}}", employeeName)
+                        .Replace("{{EmployeeName}}", employeeName)
                         .Replace("{{AttendanceDate}}", dto.AttendanceDate.ToString("dd-MMM-yyyy"))
                         ?? $"A regularization request has been submitted by {employeeName} for {dto.AttendanceDate:dd-MMM-yyyy}.";
 
@@ -667,14 +667,33 @@ namespace HRMS_Application.Services.Attendance
                         .Replace("{{Status}}", statusText)
                         ?? $"My Regularization {statusText}";
 
-                    // Send notification
+                    var notifiConfig = await _me.GetNotificationConfigurationAsync(
+                   ModuleConstants.Attendance,
+                   ModuleConstants.RegularizationReview,
+                   ct
+               );
+
+                    string notifTitle = notifiConfig?.Title?
+                        .Replace("{{Status}}", statusText)
+                        ?? $"Regularization {statusText}";
+
+                    string notifMessage = notifiConfig?.Description?
+                        .Replace("{{AttendanceDate}}", e.AttendanceDate.ToString("dd-MMM-yyyy"))
+                        .Replace("{{Status}}", statusText.ToLower())
+                        .Replace("{{EmployeeName}}", employeeName)
+                        ?? $"Your regularization for {e.AttendanceDate:dd-MMM-yyyy} has been {statusText.ToLower()}.";
+
+                    string notifAction = notifiConfig?.Action
+                        ?? NotificationActions.REGULARIZATION_VIEW;
+
                     await _notification.SendNotificationAsync(
                         e.UserId,
-                        $"Regularization {statusText}",
-                        $"Your regularization for {e.AttendanceDate:dd-MMM-yyyy} has been {statusText.ToLower()}.",
-                        NotificationActions.REGULARIZATION_VIEW,
+                        notifTitle,
+                        notifMessage,
+                        notifAction,
                         e.RegularizationId.ToString(),
-                        ct);
+                        ct
+                    );
 
                     // Send email
                     await _emailSender.SendEmail(

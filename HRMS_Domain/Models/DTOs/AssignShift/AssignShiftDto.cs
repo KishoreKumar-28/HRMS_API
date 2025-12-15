@@ -67,6 +67,7 @@ public class AssignShiftDetailsDto
     public DateOnly ShiftDate { get; set; }
     public string Day => ShiftDate.DayOfWeek.ToString();
     public short ShiftId { get; set; }
+    public string ShiftCode { get; set;  } = string.Empty;
     public string ShiftName { get; set; } = string.Empty;
     public TimeOnly? ShiftStart { get; set; }
     public TimeOnly? ShiftEnd { get; set; }

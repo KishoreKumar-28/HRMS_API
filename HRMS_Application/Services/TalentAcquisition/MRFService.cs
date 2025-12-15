@@ -399,10 +399,13 @@ namespace HRMS_Application.Services.MRF
                 AppLogger.Warn("[MRF] Email configuration for MRF Approval not found.");
                 return true;
             }
+            string requestedByName = await _repo.GetUserNameByIdAsync(loggedInUserId, ct);
             string htmlBody = emailConfig.Body
                 .Replace("{{MrfNumber}}", entity.MrfNumber ?? string.Empty)
                 .Replace("{{PositionName}}", entity.PositionName ?? string.Empty)
-                .Replace("{{NoOfPositions}}", entity.NoOfPositions.ToString());
+                .Replace("{{NoOfPositions}}", entity.NoOfPositions.ToString())
+                .Replace("{{RequestedBy}}", requestedByName.ToString())
+                .Replace("{{RequestedOn}}", entity.CreatedAt.ToString("dd-MM-yyyy"));
 
             // Send Email
             await _emailSender.SendEmail(
@@ -428,7 +431,7 @@ namespace HRMS_Application.Services.MRF
             var config = configs.FirstOrDefault();
 
             string notifTitle = config?.Title ;
-            string requestedByName = await _repo.GetUserNameByIdAsync(loggedInUserId, ct);
+           
             string notifMessage = config?.Description;
             string notifAction = config?.Action ?? NotificationActions.MRF_APPROVAL;
 
