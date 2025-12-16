@@ -320,7 +320,7 @@ namespace HRMS_API.Controllers.OnboardingManagement
 
                 if (result == null)
                 {
-                    return NotFound($"Candidate with ID {request.CandidateId} not found or not eligible for workforce creation.");
+                    return BadRequest($"Candidate not found or not eligible for workforce creation.");
                 }
 
                 return StatusCode(StatusCodes.Status201Created, result);
