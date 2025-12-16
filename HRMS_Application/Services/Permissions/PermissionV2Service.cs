@@ -24,7 +24,7 @@ namespace HRMS_Application.Services.Permissions
         public async Task<IEnumerable<ModulePermissionListDto>> GetModulePermissionListAsync(int userId, CancellationToken ct)
         {
             var modules = await _repo.GetPermissionModulesAsync(ct);
-            var (permissions, _) = await _repo.GetPermissionsPagedAsync(null, null, true, 1, int.MaxValue, ct);
+            var (permissions, _) = await _repo.GetPermissionsPagedAsync(null, null, null, true, 1, int.MaxValue, ct);
 
             return modules.Select(m => new ModulePermissionListDto
             {
@@ -41,9 +41,9 @@ namespace HRMS_Application.Services.Permissions
         }
         /// <inheritdoc />
         public async Task<(IEnumerable<PermissionV2Dto> items, int total)> GetPermissionsPagedAsync(
-            string? search, short? moduleId, bool? isActive, int page, int pageSize, int userId, CancellationToken ct)
+            string? search, short? moduleId, short? roleId, bool? isActive, int page, int pageSize, int userId, CancellationToken ct)
         {
-            var (list, total) = await _repo.GetPermissionsPagedAsync(search, moduleId, isActive, page, pageSize, ct);
+            var (list, total) = await _repo.GetPermissionsPagedAsync(search, moduleId, roleId, isActive, page, pageSize, ct);
             return (list.Select(p => new PermissionV2Dto
             {
                 PermissionId = p.PermissionId,
@@ -122,7 +122,7 @@ namespace HRMS_Application.Services.Permissions
             var modules = await _repo.GetPermissionModulesAsync(ct);
             var roles = await _repo.GetRolesByCompanyAsync(companyId, ct);
             var rolePerms = await _repo.GetAllRolePermissionsAsync(ct);
-            var (permissions, _) = await _repo.GetPermissionsPagedAsync(null, null, true, 1, int.MaxValue, ct);
+            var (permissions, _) = await _repo.GetPermissionsPagedAsync(null, null, null, true, 1, int.MaxValue, ct);
 
             return modules.Select(module => new ModuleRolePermissionDto
             {

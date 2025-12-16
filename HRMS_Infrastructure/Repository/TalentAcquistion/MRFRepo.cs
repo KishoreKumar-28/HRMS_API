@@ -156,6 +156,17 @@ namespace HRMS_Infrastructure.Repository.MRF
                 .FirstOrDefaultAsync(ct);
         }
 
+        public async Task<string> GetUserEmailByIdAsync(int userId, CancellationToken ct)
+        {
+            if (userId<=0)
+                return "";
+
+            return await _context.Users
+                .Where(u => u.UserId == userId && u.IsActive == true)
+                .Select(u => u.Email)
+                .FirstOrDefaultAsync(ct);
+        }
+
         public async Task<Mrfmaster?> GetByIdAsync(int mrfId, CancellationToken ct)
         {
             return await _context.Mrfmasters

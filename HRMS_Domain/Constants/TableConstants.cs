@@ -29,6 +29,10 @@ namespace HRMS_Domain.Constants
         public const string IdentificationDetails = "IdentificationDetails";
         public const string EventsOption = "EventsOption";
         public const string GoalKrareview = "GoalKrareview";
+        public const string AnnualReview = "Annual Review";
+        public const string Manager = "Manager";
+        public const string PendingWithMe = "Pending with me";
+        public const string PendingWithManager = "Pending with Manager";
         public const string Completed = "Completed";
         public const string GoalKraoverallComment = "GoalKraoverallComment";
         public const string Workforce = "Workforce";

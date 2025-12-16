@@ -49,13 +49,14 @@ namespace HRMS_Infrastructure.Repository.Permissions
 
         /// <inheritdoc />
         public async Task<(List<Permission> items, int totalCount)> GetPermissionsPagedAsync(
-            string? search, short? moduleId, bool? isActive, int page, int pageSize, CancellationToken ct)
+            string? search, short? moduleId, short? roleId, bool? isActive, int page, int pageSize, CancellationToken ct)
         {
             AppLogger.Info("[PermissionV2Repo] Fetching paginated permission list");
 
             var query = _db.Permissions
                 .AsNoTracking()
                 .Include(p => p.Module)
+                .Include(p => p.RolePermissions)
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(search))
@@ -63,6 +64,10 @@ namespace HRMS_Infrastructure.Repository.Permissions
 
             if (moduleId.HasValue)
                 query = query.Where(p => p.ModuleId == moduleId);
+
+            if (roleId.HasValue)
+                query = query.Where(p =>
+                    p.RolePermissions.Any(rp => rp.RoleId == roleId.Value));
 
             if (isActive.HasValue)
                 query = query.Where(p => p.IsActive == isActive);

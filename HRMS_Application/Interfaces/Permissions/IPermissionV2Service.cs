@@ -31,6 +31,7 @@ namespace HRMS_Application.Interfaces.Permissions
         Task<(IEnumerable<PermissionV2Dto> items, int total)> GetPermissionsPagedAsync(
             string? search,
             short? moduleId,
+            short? roleId,
             bool? isActive,
             int page,
             int pageSize,

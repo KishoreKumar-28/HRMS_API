@@ -541,12 +541,62 @@ namespace HRMS_Application.Services.MRF
             Console.WriteLine($"[MRF] Approver Role: {approverRole}");
             var status = await _statusRepository.GetStatusByAction(StatusConstants.Approved, ct);
             int statusId = status?.StatusId ?? throw new Exception("Approved status not found in the system.");
+            var rejectstatus = await _statusRepository.GetStatusByAction(StatusConstants.Rejected, ct);
+            int rejectstatusId = rejectstatus?.StatusId ?? throw new Exception("Rejected status not found in the system.");
 
+            var hrManagerEmail = await _repo.GetHrManagerEmailAsync((Guid)mrf.CompanyId, ct);
+            var hrManagerId = await _repo.GetUserIdByEmailAsync(hrManagerEmail, ct);
+            var users = await _repo.GetHRUsersAsync((Guid)mrf.CompanyId, ct);
+            List<int> hrManagerIds = new List<int>();
+            foreach (var user in users)
+                hrManagerIds.Add(user.UserId);
+            string manager = await _repo.GetUserNameByIdAsync(mrf.CreatedBy, ct);
+            string managerEmail = await _repo.GetUserEmailByIdAsync(mrf.CreatedBy, ct);
             if (ceoRoleId.Contains((short)approverRole) && dto.StatusId == statusId)
             {
-                Console.WriteLine("[MRF] CEO approval detected. Fetching HR Manager email...");
+                if (!string.IsNullOrEmpty(manager))
+                {
+                    Console.WriteLine($"[MRF] Manager Email: {manager}");
+                    var emailConfig = await _user.GetEmailConfigurationAsync(
+                        (Guid)mrf.CompanyId,
+                        null,
+                        ModuleConstants.MRF,
+                        ModuleConstants.MRFApproved,
+                        ct
+                    );
 
-                var hrManagerEmail = await _repo.GetHrManagerEmailAsync((Guid)mrf.CompanyId, ct);
+                    if (emailConfig == null)
+                    {
+                        AppLogger.Warn("[MRF] Manager Approved Email Configuration not found.");
+                    }
+                    else
+                    {
+                        string htmlBody = emailConfig.Body
+                 .Replace("{{ManagerName}}", manager ?? string.Empty)
+                 .Replace("{{MrfNumber}}", mrf.MrfNumber ?? string.Empty)
+                 .Replace("{{PositionName}}", mrf.PositionName ?? string.Empty)
+                 .Replace("{{NoOfPositions}}", mrf.NoOfPositions.ToString())
+                 .Replace("{{RequestedBy}}", manager.ToString())
+                 .Replace("{{ApprovedOn}}", history.CreatedAt.ToString("dd-MM-yyyy"));
+                        await _emailSender.SendEmail(
+                                managerEmail,
+                                emailConfig.Subject,
+                                htmlBody,
+                                emailConfig.ToAddress,
+                                emailConfig.CcAddress,
+                                emailConfig.BccAddress,
+                                emailConfig.FromAddress,
+                                emailConfig.FromName,
+                                ct
+                            );
+
+                        AppLogger.Info("[MRF] Manager Approved Email sent using template.");
+                    }
+
+
+                }
+
+                Console.WriteLine("[MRF] CEO approval detected. Fetching HR Manager email...");
                 if (!string.IsNullOrEmpty(hrManagerEmail))
                 {
                     Console.WriteLine($"[MRF] HR Manager Email: {hrManagerEmail}");
@@ -554,7 +604,7 @@ namespace HRMS_Application.Services.MRF
                         (Guid)mrf.CompanyId,
                         null,
                         ModuleConstants.MRF,
-                        ModuleConstants.MRFApproval,
+                        ModuleConstants.MRFInitiateInterview,
                         ct
                     );
 
@@ -567,10 +617,9 @@ namespace HRMS_Application.Services.MRF
                         string htmlBody = emailConfig.Body
                  .Replace("{{MrfNumber}}", mrf.MrfNumber ?? string.Empty)
                  .Replace("{{PositionName}}", mrf.PositionName ?? string.Empty)
-                 .Replace("{{NoOfPositions}}", mrf.NoOfPositions.ToString());
-
-
-
+                 .Replace("{{NoOfPositions}}", mrf.NoOfPositions.ToString())
+                 .Replace("{{RequestedBy}}", manager.ToString())
+                 .Replace("{{ApprovedOn}}", history.CreatedAt.ToString("dd-MM-yyyy"));
                         await _emailSender.SendEmail(
                             hrManagerEmail,
                             emailConfig.Subject,
@@ -589,8 +638,8 @@ namespace HRMS_Application.Services.MRF
                    
                     try
                     {
-                        var hrManagerId = await _repo.GetUserIdByEmailAsync(hrManagerEmail, ct);
-                        if (hrManagerId.HasValue)
+                      
+                        if (hrManagerIds.Count()>0)
                         {
                             var configs = await _notificationConfigurationService.GetByCompanyModuleAsync(
                                 (Guid)mrf.CompanyId,
@@ -606,8 +655,8 @@ namespace HRMS_Application.Services.MRF
                             string notifMessage = config?.Description;
                             string notifAction = config?.Action ?? NotificationActions.MRF_APPROVAL;
 
-                            await _notification.SendNotificationAsync(
-                                hrManagerId.Value,
+                            await _notification.SendNotificationsAsync(
+                                hrManagerIds,
                                 notifTitle,
                                 notifMessage,
                                 notifAction,
@@ -615,7 +664,7 @@ namespace HRMS_Application.Services.MRF
                                 ct
                             );
 
-                            AppLogger.Info($"[MRF] Notification sent to HR Manager (UserId={hrManagerId.Value}) for MRF {mrf.Mrfid}.");
+                            AppLogger.Info($"[MRF] Notification sent to HR Managers (UserId={hrManagerIds.ToArray()}) for MRF {mrf.Mrfid}.");
                         }
                     }
                     catch (Exception ex)
@@ -627,6 +676,52 @@ namespace HRMS_Application.Services.MRF
                 {
                     Console.WriteLine("[MRF] No HR Manager email found for company.");
                 }
+            }
+            else if(ceoRoleId.Contains((short)approverRole) && dto.StatusId == rejectstatusId)
+            {
+                if (!string.IsNullOrEmpty(manager))
+                {
+                    Console.WriteLine($"[MRF] Manager Email: {manager}");
+                    var emailConfig = await _user.GetEmailConfigurationAsync(
+                        (Guid)mrf.CompanyId,
+                        null,
+                        ModuleConstants.MRF,
+                        ModuleConstants.MRFRejected,
+                        ct
+                    );
+
+                    if (emailConfig == null)
+                    {
+                        AppLogger.Warn("[MRF] Manager Approved Email Configuration not found.");
+                    }
+                    else
+                    {
+                        string htmlBody = emailConfig.Body
+                 .Replace("{{ManagerName}}", manager ?? string.Empty)
+                 .Replace("{{MrfNumber}}", mrf.MrfNumber ?? string.Empty)
+                 .Replace("{{PositionName}}", mrf.PositionName ?? string.Empty)
+                 .Replace("{{NoOfPositions}}", mrf.NoOfPositions.ToString())
+                 .Replace("{{RequestedBy}}", manager.ToString())
+                 .Replace("{{RejectedOn}}", history.CreatedAt.ToString("dd-MM-yyyy"))
+                 .Replace("{{RejectionReason}}", dto.Reason.ToString()??string.Empty);
+                        await _emailSender.SendEmail(
+                                managerEmail,
+                                emailConfig.Subject,
+                                htmlBody,
+                                emailConfig.ToAddress,
+                                emailConfig.CcAddress,
+                                emailConfig.BccAddress,
+                                emailConfig.FromAddress,
+                                emailConfig.FromName,
+                                ct
+                            );
+
+                        AppLogger.Info("[MRF] Manager Approved Email sent using template.");
+                    }
+
+
+                }
+
             }
         }
         public async Task<bool> UpdateMrfMasterAsync(UpdateMrfMasterInDto dto, int loggedInUserId, CancellationToken ct)
