@@ -57,5 +57,6 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         Task<List<short>> GetHRRoleIdsAsync(Guid companyId, CancellationToken ct = default);
         Task<List<short>> GetCEORoleIdsAsync(Guid companyId, CancellationToken ct = default);
         Task<int?> GetUserRoleIdAsync(int userId, CancellationToken ct);
+        Task<string> GetUserEmailByIdAsync(int userId, CancellationToken ct);
     }
 }

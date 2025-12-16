@@ -810,10 +810,6 @@ namespace HRMS_Domain.Utilities.Email
       <p><strong>Reviewed By:</strong> {hrName}</p>
     </div>
 
-    <p>You may log in to the portal to view or re-upload the document if required.</p>
-
-    <a href='{portalUrl}' class='btn'>Open HRMS Portal</a>
-
     <div class='footer'>
       &copy; {DateTime.UtcNow.Year} Kryptos HRMS. All rights reserved.
     </div>
