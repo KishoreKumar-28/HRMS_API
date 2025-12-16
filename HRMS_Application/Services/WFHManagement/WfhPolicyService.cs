@@ -44,6 +44,10 @@ namespace HRMS_Application.Services.WFHManagement
             if (existingGrade == null)
                 throw new KeyNotFoundException("The specified employee grade does not exist.");
 
+            // Validate employee grade is active
+            if (!existingGrade.IsActive)
+                throw new ArgumentException("Employee Grade is inactive and cannot be assigned to a policy.");
+
             // Validate effective dates
             var nowDate = DateOnly.FromDateTime(DateTime.UtcNow);
             var effectiveFrom = wfhPolicyDto.EffectiveFrom;
@@ -179,6 +183,10 @@ namespace HRMS_Application.Services.WFHManagement
             var existingGrade = await _employeeGradeService.GetEmployeeGradeAsync(gradeId);
             if (existingGrade == null)
                 throw new KeyNotFoundException("The specified employee grade does not exist.");
+
+            // Validate employee grade is active
+            if (!existingGrade.IsActive)
+                throw new ArgumentException("Employee Grade is inactive and cannot be assigned to a policy.");
 
             // Validate effective dates
             var nowDate = DateOnly.FromDateTime(DateTime.UtcNow);
