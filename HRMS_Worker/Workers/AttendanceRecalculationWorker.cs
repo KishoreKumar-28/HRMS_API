@@ -1,3 +1,7 @@
+using HRMS_Worker.Core.Abstractions;
+using HRMS_Worker.Core.Configuration;
+using HRMS_Worker.Core.Logging;
+using Microsoft.Extensions.Options;
 using System.Text;
 using System.Text.Json;
 
@@ -9,49 +13,41 @@ namespace HRMS_Worker.Workers;
 /// </summary>
 public sealed class AttendanceRecalculationWorker : BackgroundService
 {
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IConfiguration _configuration;
-    private readonly ILogger<AttendanceRecalculationWorker> _logger;
+    private const string WorkerName = "AttendanceRecalculation";
+    
+    private readonly IHrmsApiClient _apiClient;
+    private readonly WorkerScheduleConfiguration _schedule;
     private readonly TimeSpan _runAtLocalTime;
-    private readonly string? _timeZoneId;
+    private readonly string _timeZoneId;
 
     public AttendanceRecalculationWorker(
-        IHttpClientFactory httpClientFactory,
-        IConfiguration configuration,
-        ILogger<AttendanceRecalculationWorker> logger)
+        IHrmsApiClient apiClient,
+        IOptions<WorkerSchedulesConfiguration> schedulesConfig)
     {
-        _httpClientFactory = httpClientFactory;
-        _configuration = configuration;
-        _logger = logger;
-
-        var enabled = _configuration.GetValue<bool>("WorkerSchedules:AttendanceRecalculation:Enabled", true);
-        if (!enabled)
+        _apiClient = apiClient;
+        _schedule = schedulesConfig.Value.AttendanceRecalculation;
+        
+        if (!_schedule.Enabled)
         {
-            _logger.LogWarning("Attendance Recalculation Worker is DISABLED in configuration");
+            AppLogger.WarnWithContext(WorkerName, "INITIALIZATION", "Worker is DISABLED in configuration");
         }
 
-        var schedule = _configuration.GetValue<string>("WorkerSchedules:AttendanceRecalculation:Schedule") ?? "08:00";
-        var parts = schedule.Split(':');
-        var hour = int.Parse(parts[0]);
-        var minute = parts.Length > 1 ? int.Parse(parts[1]) : 0;
+        _runAtLocalTime = _schedule.GetScheduleTimeSpan();
+        _timeZoneId = _schedule.Timezone;
 
-        _runAtLocalTime = new TimeSpan(hour, minute, 0);
-        _timeZoneId = _configuration.GetValue<string>("WorkerSchedules:AttendanceRecalculation:Timezone") ?? "Asia/Kolkata";
-
-        _logger.LogInformation("Attendance worker configured: Schedule={Schedule}, Timezone={Timezone}", 
-            schedule, _timeZoneId);
+        AppLogger.InfoWithContext(WorkerName, "INITIALIZATION", 
+            $"Configured - Schedule: {_schedule.Schedule}, Timezone: {_timeZoneId}, Enabled: {_schedule.Enabled}");
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var enabled = _configuration.GetValue<bool>("WorkerSchedules:AttendanceRecalculation:Enabled", true);
-        if (!enabled)
+        if (!_schedule.Enabled)
         {
-            _logger.LogWarning("Attendance Recalculation Worker is disabled. Exiting.");
+            AppLogger.WarnWithContext(WorkerName, "EXECUTE", "Worker is disabled. Exiting.");
             return;
         }
 
-        _logger.LogInformation("Attendance Recalculation Worker is starting...");
+        AppLogger.Lifecycle(WorkerName, "STARTING", "Beginning execution loop");
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -60,7 +56,7 @@ public sealed class AttendanceRecalculationWorker : BackgroundService
                 var now = NowLocal();
                 var next = NextRun(now, _runAtLocalTime);
 
-                _logger.LogInformation("Next attendance recalculation at: {NextRun}", next);
+                AppLogger.Schedule(WorkerName, next, _timeZoneId);
 
                 var delay = next - now;
                 if (delay > TimeSpan.Zero)
@@ -72,27 +68,27 @@ public sealed class AttendanceRecalculationWorker : BackgroundService
             }
             catch (OperationCanceledException)
             {
-                _logger.LogInformation("Attendance worker is stopping gracefully");
+                AppLogger.Lifecycle(WorkerName, "STOPPING", "Graceful shutdown requested");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Unexpected error in attendance worker loop");
+                AppLogger.ErrorWithContext(WorkerName, "EXECUTE_LOOP", "Unexpected error in worker loop", ex);
                 
                 // Wait before retrying to avoid tight loop on persistent errors
                 await Task.Delay(TimeSpan.FromMinutes(5), stoppingToken);
             }
         }
 
-        _logger.LogInformation("Attendance Recalculation Worker has stopped");
+        AppLogger.Lifecycle(WorkerName, "STOPPED", "Worker has exited");
     }
 
     private async Task CallAttendanceRecalculationApiAsync(CancellationToken ct)
     {
-        var httpClient = _httpClientFactory.CreateClient("HrmsApi");
         var localNow = NowLocal();
         var yesterday = DateOnly.FromDateTime(localNow.AddDays(-1));
 
-        _logger.LogInformation("Calling API to recalculate attendance for date: {Date}", yesterday);
+        AppLogger.ApiCall(WorkerName, "/api/schedulers/run-attendance-recalc", "POST", 
+            $"Recalculating attendance for date: {yesterday}");
 
         try
         {
@@ -101,7 +97,6 @@ public sealed class AttendanceRecalculationWorker : BackgroundService
             {
                 fromDate = yesterday,
                 toDate = yesterday,
-                // Add any other filters as needed
                 companyId = (Guid?)null,
                 branchId = (short?)null,
                 departmentId = (int?)null,
@@ -114,24 +109,25 @@ public sealed class AttendanceRecalculationWorker : BackgroundService
             var httpContent = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
             // Call the attendance recalculation API endpoint
-            var response = await httpClient.PostAsync("/api/schedulers/run-attendance-recalc", httpContent, ct);
+            var response = await _apiClient.PostAsync("/api/schedulers/run-attendance-recalc", httpContent, ct);
 
             if (response.IsSuccessStatusCode)
             {
                 var responseBody = await response.Content.ReadAsStringAsync(ct);
-                _logger.LogInformation("Attendance recalculation API call succeeded for {Date}. Response: {Response}", 
-                    yesterday, responseBody);
+                AppLogger.ApiResult(WorkerName, "/api/schedulers/run-attendance-recalc", 
+                    true, (int)response.StatusCode, $"Date: {yesterday}");
+                AppLogger.DebugWithContext(WorkerName, "API_RESPONSE", responseBody);
             }
             else
             {
                 var errorBody = await response.Content.ReadAsStringAsync(ct);
-                _logger.LogError("Attendance recalculation API call failed. Status: {Status}, Error: {Error}", 
-                    response.StatusCode, errorBody);
+                AppLogger.ApiResult(WorkerName, "/api/schedulers/run-attendance-recalc", 
+                    false, (int)response.StatusCode, errorBody);
             }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Fatal error calling attendance recalculation API");
+            AppLogger.ErrorWithContext(WorkerName, "API_CALL", "Fatal error calling attendance recalculation API", ex);
             throw;
         }
     }
@@ -148,7 +144,8 @@ public sealed class AttendanceRecalculationWorker : BackgroundService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to convert to timezone {TimeZone}, using local time", _timeZoneId);
+            AppLogger.WarnWithContext(WorkerName, "TIMEZONE", 
+                $"Failed to convert to timezone {_timeZoneId}, using local time", ex);
             return DateTime.Now;
         }
     }
@@ -159,3 +156,4 @@ public sealed class AttendanceRecalculationWorker : BackgroundService
         return now <= target ? target : target.AddDays(1);
     }
 }
+

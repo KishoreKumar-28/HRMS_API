@@ -1,8 +1,14 @@
+using HRMS_Worker.Core.Abstractions;
+using HRMS_Worker.Core.Configuration;
+using HRMS_Worker.Core.Logging;
+using HRMS_Worker.Infrastructure.Http;
+
 namespace HRMS_Worker.Extensions;
 
 /// <summary>
 /// Extension methods for registering HTTP client services required by HRMS Worker.
 /// Workers act as schedulers that call API endpoints rather than duplicating business logic.
+/// Follows clean architecture principles with proper abstractions and configuration.
 /// </summary>
 public static class WorkerServiceExtensions
 {
@@ -12,17 +18,33 @@ public static class WorkerServiceExtensions
     /// </summary>
     public static IServiceCollection AddWorkerHttpClient(this IServiceCollection services, IConfiguration configuration)
     {
-        var apiConfig = configuration.GetSection("HrmsApi");
-        var baseUrl = apiConfig["BaseUrl"] ?? throw new InvalidOperationException("HrmsApi:BaseUrl is not configured");
-        var serviceAccountToken = apiConfig["ServiceAccountToken"] ?? throw new InvalidOperationException("HrmsApi:ServiceAccountToken is not configured");
+        // Bind and register configuration
+        var apiConfig = configuration.GetSection(HrmsApiConfiguration.SectionName).Get<HrmsApiConfiguration>()
+            ?? throw new InvalidOperationException($"{HrmsApiConfiguration.SectionName} configuration is missing");
 
+        if (string.IsNullOrWhiteSpace(apiConfig.BaseUrl))
+            throw new InvalidOperationException($"{HrmsApiConfiguration.SectionName}:BaseUrl is not configured");
+
+        if (string.IsNullOrWhiteSpace(apiConfig.ServiceAccountToken))
+            throw new InvalidOperationException($"{HrmsApiConfiguration.SectionName}:ServiceAccountToken is not configured");
+
+        services.Configure<HrmsApiConfiguration>(configuration.GetSection(HrmsApiConfiguration.SectionName));
+        services.Configure<WorkerSchedulesConfiguration>(configuration.GetSection(WorkerSchedulesConfiguration.SectionName));
+
+        // Register HTTP client with configuration
         services.AddHttpClient("HrmsApi", client =>
         {
-            client.BaseAddress = new Uri(baseUrl);
-            client.DefaultRequestHeaders.Add("Authorization", $"Bearer {serviceAccountToken}");
-            client.Timeout = TimeSpan.FromMinutes(10); // Long timeout for background jobs
+            client.BaseAddress = new Uri(apiConfig.BaseUrl);
+            client.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiConfig.ServiceAccountToken}");
+            client.Timeout = TimeSpan.FromSeconds(apiConfig.TimeoutSeconds);
         });
+
+        // Register API client abstraction
+        services.AddSingleton<IHrmsApiClient, HrmsApiClient>();
+
+        AppLogger.Info($"HRMS API Client configured: BaseUrl={apiConfig.BaseUrl}, Timeout={apiConfig.TimeoutSeconds}s");
 
         return services;
     }
 }
+

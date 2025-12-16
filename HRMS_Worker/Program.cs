@@ -1,25 +1,44 @@
+using HRMS_Worker.Core.Logging;
 using HRMS_Worker.Extensions;
 using HRMS_Worker.Workers;
 
-var builder = Host.CreateApplicationBuilder(args);
+// Initialize AppLogger early
+AppLogger.Lifecycle("Application", "STARTING", "HRMS Worker Service initializing...");
 
-// Add Windows Service and Systemd support
-builder.Services.AddWindowsService(options =>
+try
 {
-    options.ServiceName = "HRMS Worker Service";
-});
-builder.Services.AddSystemd();
+    var builder = Host.CreateApplicationBuilder(args);
 
-// Register HTTP client for calling HRMS API endpoints
-// Workers act as lightweight schedulers that trigger API endpoints
-builder.Services.AddWorkerHttpClient(builder.Configuration);
+    // Add Windows Service and Systemd support
+    builder.Services.AddWindowsService(options =>
+    {
+        options.ServiceName = "HRMS Worker Service";
+    });
+    builder.Services.AddSystemd();
 
-// Register background workers
-builder.Services.AddHostedService<AttendanceRecalculationWorker>();
-builder.Services.AddHostedService<LeaveManagementWorker>();
-builder.Services.AddHostedService<LogSyncWorker>();
-builder.Services.AddHostedService<RegularizationReminderWorker>();
+    // Register HTTP client for calling HRMS API endpoints
+    builder.Services.AddWorkerHttpClient(builder.Configuration);
 
-var host = builder.Build();
+    // Register background workers
+    builder.Services.AddHostedService<AttendanceRecalculationWorker>();
+    builder.Services.AddHostedService<LeaveManagementWorker>();
+    builder.Services.AddHostedService<RegularizationReminderWorker>();
 
-host.Run();
+    AppLogger.Info("All services registered successfully");
+
+    var host = builder.Build();
+
+    AppLogger.Lifecycle("Application", "STARTED", "HRMS Worker Service running");
+
+    host.Run();
+}
+catch (Exception ex)
+{
+    AppLogger.Error("Fatal error during application startup", ex);
+    throw;
+}
+finally
+{
+    AppLogger.Lifecycle("Application", "STOPPED", "HRMS Worker Service shutting down");
+}
+

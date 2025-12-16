@@ -1,3 +1,8 @@
+using HRMS_Worker.Core.Abstractions;
+using HRMS_Worker.Core.Configuration;
+using HRMS_Worker.Core.Logging;
+using Microsoft.Extensions.Options;
+
 namespace HRMS_Worker.Workers;
 
 /// <summary>
@@ -8,50 +13,41 @@ namespace HRMS_Worker.Workers;
 /// </summary>
 public sealed class LeaveManagementWorker : BackgroundService
 {
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IConfiguration _configuration;
-    private readonly ILogger<LeaveManagementWorker> _logger;
+    private const string WorkerName = "LeaveManagement";
+    
+    private readonly IHrmsApiClient _apiClient;
+    private readonly WorkerScheduleConfiguration _schedule;
     private readonly TimeSpan _runAtLocalTime;
-    private readonly string? _timeZoneId;
+    private readonly string _timeZoneId;
 
     public LeaveManagementWorker(
-        IHttpClientFactory httpClientFactory,
-        IConfiguration configuration,
-        ILogger<LeaveManagementWorker> logger)
+        IHrmsApiClient apiClient,
+        IOptions<WorkerSchedulesConfiguration> schedulesConfig)
     {
-        _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
-        _configuration = configuration;
-        _logger = logger;
-
-        var enabled = _configuration.GetValue<bool>("WorkerSchedules:LeaveManagement:Enabled", true);
-        if (!enabled)
+        _apiClient = apiClient ?? throw new ArgumentNullException(nameof(apiClient));
+        _schedule = schedulesConfig.Value.LeaveManagement;
+        
+        if (!_schedule.Enabled)
         {
-            _logger.LogWarning("Leave Management Worker is DISABLED in configuration");
+            AppLogger.WarnWithContext(WorkerName, "INITIALIZATION", "Worker is DISABLED in configuration");
         }
 
-        // Parse schedule configuration
-        var schedule = _configuration.GetValue<string>("WorkerSchedules:LeaveManagement:Schedule") ?? "00:00";
-        var parts = schedule.Split(':');
-        var hour = int.Parse(parts[0]);
-        var minute = parts.Length > 1 ? int.Parse(parts[1]) : 0;
+        _runAtLocalTime = _schedule.GetScheduleTimeSpan();
+        _timeZoneId = _schedule.Timezone;
 
-        _runAtLocalTime = new TimeSpan(hour, minute, 0);
-        _timeZoneId = _configuration.GetValue<string>("WorkerSchedules:LeaveManagement:Timezone") ?? "Asia/Kolkata";
-
-        _logger.LogInformation("Leave Management Worker configured: Schedule={Schedule}, Timezone={Timezone}", 
-            schedule, _timeZoneId);
+        AppLogger.InfoWithContext(WorkerName, "INITIALIZATION", 
+            $"Configured - Schedule: {_schedule.Schedule}, Timezone: {_timeZoneId}, Enabled: {_schedule.Enabled}");
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var enabled = _configuration.GetValue<bool>("WorkerSchedules:LeaveManagement:Enabled", true);
-        if (!enabled)
+        if (!_schedule.Enabled)
         {
-            _logger.LogWarning("Leave Management Worker is disabled. Exiting.");
+            AppLogger.WarnWithContext(WorkerName, "EXECUTE", "Worker is disabled. Exiting.");
             return;
         }
 
-        _logger.LogInformation("Leave Management Worker is starting...");
+        AppLogger.Lifecycle(WorkerName, "STARTING", "Beginning execution loop");
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -60,7 +56,7 @@ public sealed class LeaveManagementWorker : BackgroundService
                 var now = NowLocal();
                 var next = NextRun(now, _runAtLocalTime);
 
-                _logger.LogInformation("Next leave management run at: {NextRun}", next);
+                AppLogger.Schedule(WorkerName, next, _timeZoneId);
 
                 var delay = next - now;
                 if (delay > TimeSpan.Zero)
@@ -72,34 +68,33 @@ public sealed class LeaveManagementWorker : BackgroundService
             }
             catch (OperationCanceledException)
             {
-                _logger.LogInformation("Leave worker is stopping gracefully");
+                AppLogger.Lifecycle(WorkerName, "STOPPING", "Graceful shutdown requested");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error running Leave Management Worker");
+                AppLogger.ErrorWithContext(WorkerName, "EXECUTE_LOOP", "Unexpected error in worker loop", ex);
                 
                 // Wait before retrying
                 await Task.Delay(TimeSpan.FromMinutes(5), stoppingToken);
             }
         }
 
-        _logger.LogInformation("Leave Management Worker has stopped");
+        AppLogger.Lifecycle(WorkerName, "STOPPED", "Worker has exited");
     }
 
     private async Task RunLeaveManagementTasksAsync(CancellationToken ct)
     {
         var now = NowLocal().Date;
-        var httpClient = _httpClientFactory.CreateClient("HrmsApi");
 
         // Run monthly accrual credits on the 1st of every month
         if (now.Day == 1)
         {
-            _logger.LogInformation("Calling API for monthly leave accrual credit: {Month}/{Year}", 
-                now.Month, now.Year);
+            AppLogger.ApiCall(WorkerName, "/api/leave/background-jobs/monthly-accrual-credits", "POST", 
+                $"Month: {now.Month}, Year: {now.Year}");
 
             try
             {
-                var response = await httpClient.PostAsync(
+                var response = await _apiClient.PostAsync(
                     $"/api/leave/background-jobs/monthly-accrual-credits?year={now.Year}&month={now.Month}", 
                     null, 
                     ct);
@@ -107,29 +102,32 @@ public sealed class LeaveManagementWorker : BackgroundService
                 if (response.IsSuccessStatusCode)
                 {
                     var responseBody = await response.Content.ReadAsStringAsync(ct);
-                    _logger.LogInformation("Monthly accrual credits completed. Response: {Response}", responseBody);
+                    AppLogger.ApiResult(WorkerName, "/api/leave/background-jobs/monthly-accrual-credits", 
+                        true, (int)response.StatusCode, $"Month: {now.Month}/{now.Year}");
+                    AppLogger.DebugWithContext(WorkerName, "API_RESPONSE", responseBody);
                 }
                 else
                 {
                     var errorBody = await response.Content.ReadAsStringAsync(ct);
-                    _logger.LogError("Monthly accrual credits failed. Status: {Status}, Error: {Error}", 
-                        response.StatusCode, errorBody);
+                    AppLogger.ApiResult(WorkerName, "/api/leave/background-jobs/monthly-accrual-credits", 
+                        false, (int)response.StatusCode, errorBody);
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error calling monthly accrual credits API");
+                AppLogger.ErrorWithContext(WorkerName, "MONTHLY_ACCRUAL", "Error calling monthly accrual credits API", ex);
             }
         }
 
         // Run yearly entitlement reset on January 1st
         if (now.Month == 1 && now.Day == 1)
         {
-            _logger.LogInformation("Calling API for yearly entitlement reset: {Year}", now.Year);
+            AppLogger.ApiCall(WorkerName, "/api/leave/background-jobs/yearly-entitlement-reset", "POST", 
+                $"Year: {now.Year}");
 
             try
             {
-                var response = await httpClient.PostAsync(
+                var response = await _apiClient.PostAsync(
                     $"/api/leave/background-jobs/yearly-entitlement-reset?year={now.Year}", 
                     null, 
                     ct);
@@ -137,29 +135,32 @@ public sealed class LeaveManagementWorker : BackgroundService
                 if (response.IsSuccessStatusCode)
                 {
                     var responseBody = await response.Content.ReadAsStringAsync(ct);
-                    _logger.LogInformation("Yearly entitlement reset completed. Response: {Response}", responseBody);
+                    AppLogger.ApiResult(WorkerName, "/api/leave/background-jobs/yearly-entitlement-reset", 
+                        true, (int)response.StatusCode, $"Year: {now.Year}");
+                    AppLogger.DebugWithContext(WorkerName, "API_RESPONSE", responseBody);
                 }
                 else
                 {
                     var errorBody = await response.Content.ReadAsStringAsync(ct);
-                    _logger.LogError("Yearly entitlement reset failed. Status: {Status}, Error: {Error}", 
-                        response.StatusCode, errorBody);
+                    AppLogger.ApiResult(WorkerName, "/api/leave/background-jobs/yearly-entitlement-reset", 
+                        false, (int)response.StatusCode, errorBody);
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error calling yearly entitlement reset API");
+                AppLogger.ErrorWithContext(WorkerName, "YEARLY_RESET", "Error calling yearly entitlement reset API", ex);
             }
         }
 
         // Run yearly carry forward on December 31st
         if (now.Month == 12 && now.Day == 31)
         {
-            _logger.LogInformation("Calling API for yearly leave carry forward: {Year}", now.Year);
+            AppLogger.ApiCall(WorkerName, "/api/leave/background-jobs/yearly-carry-forward", "POST", 
+                $"Year: {now.Year}");
 
             try
             {
-                var response = await httpClient.PostAsync(
+                var response = await _apiClient.PostAsync(
                     $"/api/leave/background-jobs/yearly-carry-forward?year={now.Year}", 
                     null, 
                     ct);
@@ -167,18 +168,20 @@ public sealed class LeaveManagementWorker : BackgroundService
                 if (response.IsSuccessStatusCode)
                 {
                     var responseBody = await response.Content.ReadAsStringAsync(ct);
-                    _logger.LogInformation("Yearly carry forward completed. Response: {Response}", responseBody);
+                    AppLogger.ApiResult(WorkerName, "/api/leave/background-jobs/yearly-carry-forward", 
+                        true, (int)response.StatusCode, $"Year: {now.Year}");
+                    AppLogger.DebugWithContext(WorkerName, "API_RESPONSE", responseBody);
                 }
                 else
                 {
                     var errorBody = await response.Content.ReadAsStringAsync(ct);
-                    _logger.LogError("Yearly carry forward failed. Status: {Status}, Error: {Error}", 
-                        response.StatusCode, errorBody);
+                    AppLogger.ApiResult(WorkerName, "/api/leave/background-jobs/yearly-carry-forward", 
+                        false, (int)response.StatusCode, errorBody);
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error calling yearly carry forward API");
+                AppLogger.ErrorWithContext(WorkerName, "YEARLY_CARRY_FORWARD", "Error calling yearly carry forward API", ex);
             }
         }
     }
@@ -195,7 +198,8 @@ public sealed class LeaveManagementWorker : BackgroundService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to convert to timezone {TimeZone}, using local time", _timeZoneId);
+            AppLogger.WarnWithContext(WorkerName, "TIMEZONE", 
+                $"Failed to convert to timezone {_timeZoneId}, using local time", ex);
             return DateTime.Now;
         }
     }
@@ -206,3 +210,4 @@ public sealed class LeaveManagementWorker : BackgroundService
         return now <= target ? target : target.AddDays(1);
     }
 }
+
