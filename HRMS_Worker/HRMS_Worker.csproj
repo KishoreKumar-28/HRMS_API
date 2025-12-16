@@ -8,20 +8,17 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Core hosting packages for worker service -->
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.11" />
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="9.0.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting.Systemd" Version="9.0.0" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.8" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.4" />
-    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="9.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="9.0.0" />
-    <PackageReference Include="AspNetCore.HealthChecks.NpgSql" Version="9.0.0" />
+    
+    <!-- HTTP client for calling API endpoints -->
+    <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\HRMS_API\HRMS_API.csproj" />
-    <ProjectReference Include="..\HRMS_Application\HRMS_Application.csproj" />
-    <ProjectReference Include="..\HRMS_Infrastructure\HRMS_Infrastructure.csproj" />
-    <ProjectReference Include="..\HRMS_Domain\HRMS_Domain.csproj" />
+    <Folder Include="Services\" />
+    <Folder Include="Utilities\" />
   </ItemGroup>
 </Project>

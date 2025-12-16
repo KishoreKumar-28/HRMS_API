@@ -1,27 +1,26 @@
-using HRMS_Domain.Utilities.Logging;
-using HRMS_Worker.HealthChecks;
-using HRMS_Worker.Services;
+using System.Text;
+using System.Text.Json;
 
 namespace HRMS_Worker.Workers;
 
 /// <summary>
 /// Background worker for daily attendance recalculation.
-/// Uses worker-specific business logic service.
+/// Calls HRMS API endpoints to trigger recalculation instead of duplicating business logic.
 /// </summary>
 public sealed class AttendanceRecalculationWorker : BackgroundService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuration;
     private readonly ILogger<AttendanceRecalculationWorker> _logger;
     private readonly TimeSpan _runAtLocalTime;
     private readonly string? _timeZoneId;
 
     public AttendanceRecalculationWorker(
-        IServiceScopeFactory scopeFactory,
+        IHttpClientFactory httpClientFactory,
         IConfiguration configuration,
         ILogger<AttendanceRecalculationWorker> logger)
     {
-        _scopeFactory = scopeFactory;
+        _httpClientFactory = httpClientFactory;
         _configuration = configuration;
         _logger = logger;
 
@@ -53,7 +52,6 @@ public sealed class AttendanceRecalculationWorker : BackgroundService
         }
 
         _logger.LogInformation("Attendance Recalculation Worker is starting...");
-        AppLogger.Info("[AttendanceWorker] Started");
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -63,7 +61,6 @@ public sealed class AttendanceRecalculationWorker : BackgroundService
                 var next = NextRun(now, _runAtLocalTime);
 
                 _logger.LogInformation("Next attendance recalculation at: {NextRun}", next);
-                AppLogger.Info($"[AttendanceWorker] Next run at {next:dd-MMM-yyyy HH:mm}");
 
                 var delay = next - now;
                 if (delay > TimeSpan.Zero)
@@ -71,7 +68,7 @@ public sealed class AttendanceRecalculationWorker : BackgroundService
                     await Task.Delay(delay, stoppingToken);
                 }
 
-                await RunRecalculationAsync(stoppingToken);
+                await CallAttendanceRecalculationApiAsync(stoppingToken);
             }
             catch (OperationCanceledException)
             {
@@ -80,9 +77,6 @@ public sealed class AttendanceRecalculationWorker : BackgroundService
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Unexpected error in attendance worker loop");
-                AppLogger.Error("[AttendanceWorker] Loop crashed", ex);
-                
-                AttendanceWorkerHealthCheck.RecordFailure();
                 
                 // Wait before retrying to avoid tight loop on persistent errors
                 await Task.Delay(TimeSpan.FromMinutes(5), stoppingToken);
@@ -90,35 +84,54 @@ public sealed class AttendanceRecalculationWorker : BackgroundService
         }
 
         _logger.LogInformation("Attendance Recalculation Worker has stopped");
-        AppLogger.Info("[AttendanceWorker] Stopped");
     }
 
-    private async Task RunRecalculationAsync(CancellationToken ct)
+    private async Task CallAttendanceRecalculationApiAsync(CancellationToken ct)
     {
-        using var scope = _scopeFactory.CreateScope();
-        var schedulerService = scope.ServiceProvider.GetRequiredService<AttendanceUnifiedSchedulerService>();
-
+        var httpClient = _httpClientFactory.CreateClient("HrmsApi");
         var localNow = NowLocal();
         var yesterday = DateOnly.FromDateTime(localNow.AddDays(-1));
 
-        _logger.LogInformation("Starting attendance recalculation for date: {Date}", yesterday);
-        AppLogger.Info($"[AttendanceWorker] Starting recalculation for {yesterday:dd-MMM-yyyy}");
+        _logger.LogInformation("Calling API to recalculate attendance for date: {Date}", yesterday);
 
         try
         {
-            await schedulerService.RunRecalculationAsync(yesterday, ct);
+            // Prepare request payload for API
+            var requestPayload = new
+            {
+                fromDate = yesterday,
+                toDate = yesterday,
+                // Add any other filters as needed
+                companyId = (Guid?)null,
+                branchId = (short?)null,
+                departmentId = (int?)null,
+                divisionId = (int?)null,
+                designationId = (int?)null,
+                employeeIds = (List<int>?)null
+            };
 
-            _logger.LogInformation("Attendance recalculation completed for {Date}", yesterday);
-            AppLogger.Info($"[AttendanceWorker] Recalculation completed for {yesterday:dd-MMM-yyyy}");
+            var jsonContent = JsonSerializer.Serialize(requestPayload);
+            var httpContent = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
-            AttendanceWorkerHealthCheck.RecordSuccess();
+            // Call the attendance recalculation API endpoint
+            var response = await httpClient.PostAsync("/api/schedulers/run-attendance-recalc", httpContent, ct);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var responseBody = await response.Content.ReadAsStringAsync(ct);
+                _logger.LogInformation("Attendance recalculation API call succeeded for {Date}. Response: {Response}", 
+                    yesterday, responseBody);
+            }
+            else
+            {
+                var errorBody = await response.Content.ReadAsStringAsync(ct);
+                _logger.LogError("Attendance recalculation API call failed. Status: {Status}, Error: {Error}", 
+                    response.StatusCode, errorBody);
+            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Fatal error during attendance recalculation");
-            AppLogger.Error("[AttendanceWorker] FATAL ERROR", ex);
-            
-            AttendanceWorkerHealthCheck.RecordFailure();
+            _logger.LogError(ex, "Fatal error calling attendance recalculation API");
             throw;
         }
     }

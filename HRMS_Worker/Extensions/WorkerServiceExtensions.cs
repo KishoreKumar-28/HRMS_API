@@ -1,78 +1,27 @@
-using HRMS_Application.Configuration.Options;
-using HRMS_Application.Interfaces.Attendance;
-using HRMS_Application.Interfaces.Email;
-using HRMS_Application.Interfaces.LeaveManagement;
-using HRMS_Application.Interfaces.Notifications;
-using HRMS_Application.Services.Attendance;
-using HRMS_Application.Services.Email;
-using HRMS_Application.Services.LeaveManagement;
-using HRMS_Application.Services.Notifications;
-using HRMS_Domain.Models.DTOs.Email;
-using HRMS_Domain.Utilities.Email;
-using HRMS_Infrastructure.Interfaces.Attendance;
-using HRMS_Infrastructure.Interfaces.Audit;
-using HRMS_Infrastructure.Interfaces.Email;
-using HRMS_Infrastructure.Interfaces.LeaveManagement;
-using HRMS_Infrastructure.Interfaces.Notifications;
-using HRMS_Infrastructure.Repository.Attendance;
-using HRMS_Infrastructure.Repository.Audit;
-using HRMS_Infrastructure.Repository.Email;
-using HRMS_Infrastructure.Repository.LeaveManagement;
-using HRMS_Infrastructure.Repository.Notifications;
-using Microsoft.Extensions.Options;
-
 namespace HRMS_Worker.Extensions;
 
 /// <summary>
-/// Extension methods for registering services required by HRMS Worker.
-/// This registers only the minimal set of application services needed for background jobs,
-/// without depending on HTTP context or authentication.
+/// Extension methods for registering HTTP client services required by HRMS Worker.
+/// Workers act as schedulers that call API endpoints rather than duplicating business logic.
 /// </summary>
 public static class WorkerServiceExtensions
 {
     /// <summary>
-    /// Registers application services required by the Worker Service.
-    /// Only includes services actually used by background workers.
+    /// Registers HTTP client for calling HRMS API endpoints from background workers.
+    /// This approach keeps workers lightweight and centralizes business logic in the API.
     /// </summary>
-    public static IServiceCollection AddApplicationServicesForWorker(this IServiceCollection services)
+    public static IServiceCollection AddWorkerHttpClient(this IServiceCollection services, IConfiguration configuration)
     {
-        // ===== AUDIT SERVICES =====
-        services.AddScoped<IAuditRepository, AuditRepository>();
+        var apiConfig = configuration.GetSection("HrmsApi");
+        var baseUrl = apiConfig["BaseUrl"] ?? throw new InvalidOperationException("HrmsApi:BaseUrl is not configured");
+        var serviceAccountToken = apiConfig["ServiceAccountToken"] ?? throw new InvalidOperationException("HrmsApi:ServiceAccountToken is not configured");
 
-        // ===== ATTENDANCE SERVICES =====
-        // Required by AttendanceRecalculationWorker and RegularizationReminderWorker
-        services.AddScoped<IAttendancePunchRepository, AttendancePunchRepository>();
-        services.AddScoped<IAttendancePunchService, AttendancePunchService>();
-        services.AddScoped<IAttendanceRegularizationRepository, AttendanceRegularizationRepository>();
-        services.AddScoped<IAttendanceRegularizationService, AttendanceRegularizationService>();
-        services.AddScoped<IAttendanceRepository, AttendanceRepository>();
-        services.AddScoped<IAttendanceService, AttendanceService>();
-
-        // ===== EMAIL SERVICES =====
-        // Required by all workers for sending notifications
-        services.AddScoped<IEmailConfigurationRepository, EmailConfigurationRepository>();
-        services.AddScoped<IEmailConfigurationService, EmailConfigurationService>();
-        services.AddScoped<IEmailSender>(sp =>
+        services.AddHttpClient("HrmsApi", client =>
         {
-            var opt = sp.GetRequiredService<IOptions<SendGridOptions>>().Value;
-            return new EmailSender(opt.ApiKey, opt.FromEmail, opt.FromName);
+            client.BaseAddress = new Uri(baseUrl);
+            client.DefaultRequestHeaders.Add("Authorization", $"Bearer {serviceAccountToken}");
+            client.Timeout = TimeSpan.FromMinutes(10); // Long timeout for background jobs
         });
-
-        // ===== NOTIFICATION SERVICES =====
-        // Required by RegularizationReminderWorker
-        services.AddScoped<INotificationRepository, NotificationRepository>();
-        services.AddScoped<IUserDeviceRepository, UserDeviceRepository>();
-        services.AddScoped<INotificationService, NotificationService>();
-        services.AddScoped<INotificationConfigurationRepository, NotificationConfigurationRepository>();
-        services.AddScoped<INotificationConfigurationService, NotificationConfigurationService>();
-
-        // ===== LEAVE SERVICES =====
-        // Required by LeaveManagementWorker
-        services.AddScoped<ILeaveBackgroundJobService, LeaveBackgroundJobService>();
-        services.AddScoped<ILeaveEntitlementRepository, LeaveEntitlementRepository>();
-        services.AddScoped<ILeaveEntitlementService, LeaveEntitlementService>();
-        services.AddScoped<ILeaveTransactionRepository, LeaveTransactionRepository>();
-        services.AddScoped<ILeaveTransactionService, LeaveTransactionService>();
 
         return services;
     }

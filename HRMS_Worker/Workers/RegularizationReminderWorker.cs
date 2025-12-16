@@ -1,28 +1,26 @@
-using HRMS_Domain.Utilities.Logging;
-using HRMS_Worker.HealthChecks;
-using HRMS_Worker.Services;
+using System.Text;
+using System.Text.Json;
 
 namespace HRMS_Worker.Workers;
 
 /// <summary>
 /// Background worker for sending attendance regularization reminders.
-/// Runs daily at configured time to notify employees with pending regularization requests.
-/// Uses worker-specific business logic service.
+/// Runs daily at configured time and calls the HRMS API to trigger reminder notifications.
 /// </summary>
 public sealed class RegularizationReminderWorker : BackgroundService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuration;
     private readonly ILogger<RegularizationReminderWorker> _logger;
     private readonly TimeSpan _runAtLocalTime;
     private readonly string? _timeZoneId;
 
     public RegularizationReminderWorker(
-        IServiceScopeFactory scopeFactory,
+        IHttpClientFactory httpClientFactory,
         IConfiguration configuration,
         ILogger<RegularizationReminderWorker> logger)
     {
-        _scopeFactory = scopeFactory;
+        _httpClientFactory = httpClientFactory;
         _configuration = configuration;
         _logger = logger;
 
@@ -54,7 +52,6 @@ public sealed class RegularizationReminderWorker : BackgroundService
         }
 
         _logger.LogInformation("Regularization Reminder Worker is starting...");
-        AppLogger.Info("[RegularizationReminderWorker] Started");
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -64,7 +61,6 @@ public sealed class RegularizationReminderWorker : BackgroundService
                 var next = NextRun(now, _runAtLocalTime);
 
                 _logger.LogInformation("Next regularization reminder at: {NextRun}", next);
-                AppLogger.Info($"[RegularizationReminderWorker] Next run at {next:dd-MMM-yyyy HH:mm}");
 
                 var delay = next - now;
                 if (delay > TimeSpan.Zero)
@@ -72,9 +68,7 @@ public sealed class RegularizationReminderWorker : BackgroundService
                     await Task.Delay(delay, stoppingToken);
                 }
 
-                await SendRemindersAsync(stoppingToken);
-                
-                RegularizationReminderWorkerHealthCheck.RecordSuccess();
+                await CallRegularizationReminderApiAsync(stoppingToken);
             }
             catch (OperationCanceledException)
             {
@@ -83,9 +77,6 @@ public sealed class RegularizationReminderWorker : BackgroundService
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Unexpected error in regularization reminder worker loop");
-                AppLogger.Error("[RegularizationReminderWorker] Loop crashed", ex);
-                
-                RegularizationReminderWorkerHealthCheck.RecordFailure();
                 
                 // Wait before retrying
                 await Task.Delay(TimeSpan.FromMinutes(5), stoppingToken);
@@ -93,35 +84,55 @@ public sealed class RegularizationReminderWorker : BackgroundService
         }
 
         _logger.LogInformation("Regularization Reminder Worker has stopped");
-        AppLogger.Info("[RegularizationReminderWorker] Stopped");
     }
 
-    private async Task SendRemindersAsync(CancellationToken ct)
+    private async Task CallRegularizationReminderApiAsync(CancellationToken ct)
     {
-        using var scope = _scopeFactory.CreateScope();
-        
-        // Get the worker-specific service that contains all business logic
-        var reminderService = scope.ServiceProvider
-            .GetRequiredService<AttendanceRegularizationReminderService>();
-
+        var httpClient = _httpClientFactory.CreateClient("HrmsApi");
         var localNow = NowLocal();
         var yesterday = DateOnly.FromDateTime(localNow.AddDays(-1));
 
-        _logger.LogInformation("Starting regularization reminder process for {Date}", yesterday);
-        AppLogger.Info($"[RegularizationReminderWorker] Running daily reminder for {yesterday:dd-MMM-yyyy}");
+        _logger.LogInformation("Calling API to send regularization reminders for date: {Date}", yesterday);
 
         try
         {
-            // Delegate all business logic to the worker service
-            await reminderService.RunDailyReminderAsync(yesterday, ct);
+            // Prepare request payload for API
+            var requestPayload = new
+            {
+                fromDate = yesterday,
+                toDate = yesterday,
+                // Add any other filters as needed
+                companyId = (Guid?)null,
+                branchId = (short?)null,
+                departmentId = (int?)null,
+                divisionId = (int?)null,
+                designationId = (int?)null,
+                employeeIds = (List<int>?)null
+            };
 
-            _logger.LogInformation("Regularization reminder process completed successfully");
-            AppLogger.Info("[RegularizationReminderWorker] Reminder process completed");
+            var jsonContent = JsonSerializer.Serialize(requestPayload);
+            var httpContent = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+
+            // Call the regularization reminder API endpoint
+            var response = await httpClient.PostAsync("/api/schedulers/run-regularization-reminder", httpContent, ct);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var responseBody = await response.Content.ReadAsStringAsync(ct);
+                _logger.LogInformation("Regularization reminder API call succeeded for {Date}. Response: {Response}", 
+                    yesterday, responseBody);
+            }
+            else
+            {
+                var errorBody = await response.Content.ReadAsStringAsync(ct);
+                _logger.LogError("Regularization reminder API call failed. Status: {Status}, Error: {Error}", 
+                    response.StatusCode, errorBody);
+                throw new HttpRequestException($"API call failed with status {response.StatusCode}");
+            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error during regularization reminder process");
-            AppLogger.Error("[RegularizationReminderWorker] Error during reminder process", ex);
+            _logger.LogError(ex, "Fatal error calling regularization reminder API");
             throw;
         }
     }

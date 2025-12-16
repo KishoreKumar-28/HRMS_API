@@ -1,29 +1,25 @@
-using HRMS_Domain.Utilities.Logging;
-using HRMS_Worker.HealthChecks;
-using HRMS_Worker.Services;
-
 namespace HRMS_Worker.Workers;
 
 /// <summary>
 /// Background worker for scheduled leave management tasks.
-/// Handles monthly accrual credits, yearly entitlement reset, and carry forward processes.
-/// Uses worker-specific business logic service.
+/// Handles monthly accrual credits, yearly entitlement reset, and carry forward processes
+/// by calling the HRMS API endpoints.
 /// Runs daily at configured time in specified timezone (default: midnight IST).
 /// </summary>
 public sealed class LeaveManagementWorker : BackgroundService
 {
-    private readonly IServiceProvider _services;
+    private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuration;
     private readonly ILogger<LeaveManagementWorker> _logger;
     private readonly TimeSpan _runAtLocalTime;
     private readonly string? _timeZoneId;
 
     public LeaveManagementWorker(
-        IServiceProvider services,
+        IHttpClientFactory httpClientFactory,
         IConfiguration configuration,
         ILogger<LeaveManagementWorker> logger)
     {
-        _services = services ?? throw new ArgumentNullException(nameof(services));
+        _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
         _configuration = configuration;
         _logger = logger;
 
@@ -56,7 +52,6 @@ public sealed class LeaveManagementWorker : BackgroundService
         }
 
         _logger.LogInformation("Leave Management Worker is starting...");
-        AppLogger.Info("[LeaveWorker] Started");
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -66,7 +61,6 @@ public sealed class LeaveManagementWorker : BackgroundService
                 var next = NextRun(now, _runAtLocalTime);
 
                 _logger.LogInformation("Next leave management run at: {NextRun}", next);
-                AppLogger.Info($"[LeaveWorker] Next run at {next:dd-MMM-yyyy HH:mm}");
 
                 var delay = next - now;
                 if (delay > TimeSpan.Zero)
@@ -75,8 +69,6 @@ public sealed class LeaveManagementWorker : BackgroundService
                 }
 
                 await RunLeaveManagementTasksAsync(stoppingToken);
-                
-                LeaveWorkerHealthCheck.RecordSuccess();
             }
             catch (OperationCanceledException)
             {
@@ -85,9 +77,6 @@ public sealed class LeaveManagementWorker : BackgroundService
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error running Leave Management Worker");
-                AppLogger.Error("Error running Leave Background Service scheduler", ex);
-                
-                LeaveWorkerHealthCheck.RecordFailure();
                 
                 // Wait before retrying
                 await Task.Delay(TimeSpan.FromMinutes(5), stoppingToken);
@@ -95,56 +84,102 @@ public sealed class LeaveManagementWorker : BackgroundService
         }
 
         _logger.LogInformation("Leave Management Worker has stopped");
-        AppLogger.Info("[LeaveWorker] Stopped");
     }
 
-    private async Task RunLeaveManagementTasksAsync(CancellationToken stoppingToken)
+    private async Task RunLeaveManagementTasksAsync(CancellationToken ct)
     {
         var now = NowLocal().Date;
-        
-        using var scope = _services.CreateScope();
-        var leaveBackgroundService = scope.ServiceProvider
-            .GetRequiredService<LeaveBackgroundService>();
+        var httpClient = _httpClientFactory.CreateClient("HrmsApi");
 
         // Run monthly accrual credits on the 1st of every month
         if (now.Day == 1)
         {
-            _logger.LogInformation("Running monthly leave accrual credit for {Month}/{Year}", 
+            _logger.LogInformation("Calling API for monthly leave accrual credit: {Month}/{Year}", 
                 now.Month, now.Year);
-            AppLogger.Info($"Running monthly leave accrual credit for {now.Month}/{now.Year} (all companies)");
 
-            await leaveBackgroundService.ProcessMonthlyAccrualCreditsAsync(
-                now.Year, 
-                (short)now.Month, 
-                stoppingToken);
+            try
+            {
+                var response = await httpClient.PostAsync(
+                    $"/api/leave/background-jobs/monthly-accrual-credits?year={now.Year}&month={now.Month}", 
+                    null, 
+                    ct);
 
-            _logger.LogInformation("Monthly leave accrual credit completed");
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseBody = await response.Content.ReadAsStringAsync(ct);
+                    _logger.LogInformation("Monthly accrual credits completed. Response: {Response}", responseBody);
+                }
+                else
+                {
+                    var errorBody = await response.Content.ReadAsStringAsync(ct);
+                    _logger.LogError("Monthly accrual credits failed. Status: {Status}, Error: {Error}", 
+                        response.StatusCode, errorBody);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error calling monthly accrual credits API");
+            }
         }
 
         // Run yearly entitlement reset on January 1st
         if (now.Month == 1 && now.Day == 1)
         {
-            _logger.LogInformation("Running yearly entitlement reset for {Year}", now.Year);
-            AppLogger.Info($"Running yearly entitlement reset for {now.Year} (all companies)");
+            _logger.LogInformation("Calling API for yearly entitlement reset: {Year}", now.Year);
 
-            await leaveBackgroundService.ProcessYearlyEntitlementResetAsync(
-                now.Year, 
-                stoppingToken);
+            try
+            {
+                var response = await httpClient.PostAsync(
+                    $"/api/leave/background-jobs/yearly-entitlement-reset?year={now.Year}", 
+                    null, 
+                    ct);
 
-            _logger.LogInformation("Yearly entitlement reset completed");
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseBody = await response.Content.ReadAsStringAsync(ct);
+                    _logger.LogInformation("Yearly entitlement reset completed. Response: {Response}", responseBody);
+                }
+                else
+                {
+                    var errorBody = await response.Content.ReadAsStringAsync(ct);
+                    _logger.LogError("Yearly entitlement reset failed. Status: {Status}, Error: {Error}", 
+                        response.StatusCode, errorBody);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error calling yearly entitlement reset API");
+            }
         }
 
         // Run yearly carry forward on December 31st
         if (now.Month == 12 && now.Day == 31)
         {
-            _logger.LogInformation("Running yearly leave carry forward for {Year}", now.Year);
-            AppLogger.Info($"Running yearly leave carry forward for {now.Year} (all companies)");
+            _logger.LogInformation("Calling API for yearly leave carry forward: {Year}", now.Year);
 
-            await leaveBackgroundService.ProcessYearlyCarryForwardAsync(
-                now.Year, 
-                stoppingToken);
+            try
+            {
+                var response = await httpClient.PostAsync(
+                    $"/api/leave/background-jobs/yearly-carry-forward?year={now.Year}", 
+                    null, 
+                    ct);
 
-            _logger.LogInformation("Yearly carry forward completed");
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseBody = await response.Content.ReadAsStringAsync(ct);
+                    _logger.LogInformation("Yearly carry forward completed. Response: {Response}", responseBody);
+                }
+                else
+                {
+                    var errorBody = await response.Content.ReadAsStringAsync(ct);
+                    _logger.LogError("Yearly carry forward failed. Status: {Status}, Error: {Error}", 
+                        response.StatusCode, errorBody);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error calling yearly carry forward API");
+            }
         }
     }
 
