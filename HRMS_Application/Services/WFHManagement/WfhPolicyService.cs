@@ -2,7 +2,6 @@
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Models.DTOs.WFHManagement;
-using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.WFHManagement;
 
@@ -44,6 +43,10 @@ namespace HRMS_Application.Services.WFHManagement
             if (existingGrade == null)
                 throw new KeyNotFoundException("The specified employee grade does not exist.");
 
+            // Validate employee grade is active
+            if (!existingGrade.IsActive)
+                throw new ArgumentException("Employee Grade is inactive and cannot be assigned to a policy.");
+
             // Validate effective dates
             var nowDate = DateOnly.FromDateTime(DateTime.UtcNow);
             var effectiveFrom = wfhPolicyDto.EffectiveFrom;
@@ -61,7 +64,9 @@ namespace HRMS_Application.Services.WFHManagement
                 throw new ArgumentException("EffectiveTo cannot be in the past.", nameof(wfhPolicyDto.EffectiveTo));
 
             // Fetch existing policies for same company & grade to validate overlaps and duplicates
-            var existingPolicies = await _repository.GetWfhPolicyAsync(wfhPolicyDto.CompanyId, gradeId);
+            var existingPolicies = (await _repository.GetWfhPolicyAsync(wfhPolicyDto.CompanyId, gradeId))
+                                    .Where(p => p.IsActive)
+                                    .ToList();
 
             // Check duplicate policy name within same company
             if (existingPolicies.Any(p => string.Equals(p.WfhPolicyName, wfhPolicyDto.WfhPolicyName, StringComparison.OrdinalIgnoreCase)))
@@ -131,14 +136,14 @@ namespace HRMS_Application.Services.WFHManagement
         public async Task<IEnumerable<WfhPolicyDto>> GetAllWfhPolicyAsync()
         {
             var wfhPolicies = await _repository.GetAllWfhPolicyAsync();
-            return wfhPolicies;
+            return wfhPolicies.Where(p => p.IsActive);
         }
 
         /// <inheritdoc />
         public async Task<IEnumerable<WfhPolicyDto>> GetWfhPolicyAsync(Guid? companyId = null, long? employeeGradeId = null)
         {
             var wfhPolicies = await _repository.GetWfhPolicyAsync(companyId, employeeGradeId);
-            return wfhPolicies;
+            return wfhPolicies.Where(p => p.IsActive);
         }
 
         /// <inheritdoc />
@@ -180,6 +185,10 @@ namespace HRMS_Application.Services.WFHManagement
             if (existingGrade == null)
                 throw new KeyNotFoundException("The specified employee grade does not exist.");
 
+            // Validate employee grade is active
+            if (!existingGrade.IsActive)
+                throw new ArgumentException("Employee Grade is inactive and cannot be assigned to a policy.");
+
             // Validate effective dates
             var nowDate = DateOnly.FromDateTime(DateTime.UtcNow);
             var effectiveFrom = wfhPolicyDto.EffectiveFrom;
@@ -190,7 +199,7 @@ namespace HRMS_Application.Services.WFHManagement
 
             // Fetch existing policies for same company & grade to validate overlaps and duplicates. Exclude current policy.
             var existingPolicies = (await _repository.GetWfhPolicyAsync(wfhPolicyDto.CompanyId, gradeId))
-                                    .Where(p => p.WfhPolicyId != wfhPolicyDto.WfhPolicyId)
+                                    .Where(p => p.WfhPolicyId != wfhPolicyDto.WfhPolicyId && p.IsActive)
                                     .ToList();
 
             // Check duplicate policy name within same company (excluding current)
