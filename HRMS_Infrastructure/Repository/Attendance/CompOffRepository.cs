@@ -75,9 +75,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
             // Status filter
             if (!string.IsNullOrWhiteSpace(filter.Status))
             {
-                var code = filter.Status.ToLower();
                 var statusId = await _db.AttendanceStatusMasters
-                    .Where(s => s.StatusCode.ToLower() == code)
+                    .Where(s => EF.Functions.ILike(s.StatusCode, filter.Status))
                     .Select(s => s.StatusId)
                     .FirstOrDefaultAsync(ct);
 
@@ -88,10 +87,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
             // Search filter
             if (!string.IsNullOrWhiteSpace(filter.Search))
             {
-                var keyword = filter.Search.ToLower();
                 query = query.Where(c =>
-                    c.User.EmployeeCode.ToLower().Contains(keyword) ||
-                    c.User.UserName.ToLower().Contains(keyword));
+                    EF.Functions.ILike(c.User.EmployeeCode, $"%{filter.Search}%") ||
+                    EF.Functions.ILike(c.User.UserName, $"%{filter.Search}%"));
             }
 
             if (filter.FromDate.HasValue && filter.ToDate.HasValue)
@@ -166,9 +164,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
             // Status filter
             if (!string.IsNullOrWhiteSpace(filter.Status))
             {
-                var code = filter.Status.ToLower();
                 var statusId = await _db.AttendanceStatusMasters
-                    .Where(s => s.StatusCode.ToLower() == code)
+                    .Where(s => EF.Functions.ILike(s.StatusCode, filter.Status))
                     .Select(s => s.StatusId)
                     .FirstOrDefaultAsync(ct);
 
@@ -179,10 +176,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
             // Search filter
             if (!string.IsNullOrWhiteSpace(filter.Search))
             {
-                var keyword = filter.Search.ToLower();
                 query = query.Where(c =>
-                    c.User.EmployeeCode.ToLower().Contains(keyword) ||
-                    c.User.UserName.ToLower().Contains(keyword));
+                    EF.Functions.ILike(c.User.EmployeeCode, $"%{filter.Search}%") ||
+                    EF.Functions.ILike(c.User.UserName, $"%{filter.Search}%"));
             }
 
             if (filter.FromDate.HasValue && filter.ToDate.HasValue)
