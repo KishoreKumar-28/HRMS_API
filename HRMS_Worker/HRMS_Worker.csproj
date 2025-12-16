@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>dotnet-HRMS_Worker-3f16e6da-4523-421d-9ad1-084f7ffb6a19</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Core hosting packages for worker service -->
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Systemd" Version="9.0.0" />
+    
+    <!-- HTTP client for calling API endpoints -->
+    <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.0" />
+    
+    <!-- Logging -->
+    <PackageReference Include="NLog" Version="5.3.4" />
+  </ItemGroup>
+</Project>
