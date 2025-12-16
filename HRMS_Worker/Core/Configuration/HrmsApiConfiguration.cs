@@ -10,5 +10,4 @@ public sealed class HrmsApiConfiguration
     public string BaseUrl { get; set; } = string.Empty;
     public string ServiceAccountToken { get; set; } = string.Empty;
     public int TimeoutSeconds { get; set; } = 600;
-    public bool ValidateSslCertificate { get; set; } = true;
 }
