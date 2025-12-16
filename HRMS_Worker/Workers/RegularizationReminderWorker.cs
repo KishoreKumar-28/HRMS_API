@@ -1,13 +1,13 @@
-using HRMS_Application.Services.BackgroundService;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Worker.HealthChecks;
+using HRMS_Worker.Services;
 
 namespace HRMS_Worker.Workers;
 
 /// <summary>
 /// Background worker for sending attendance regularization reminders.
 /// Runs daily at configured time to notify employees with pending regularization requests.
-/// Migrated from DailyRegularizationReminderService to separate Worker Service.
+/// Uses worker-specific business logic service.
 /// </summary>
 public sealed class RegularizationReminderWorker : BackgroundService
 {
@@ -100,9 +100,9 @@ public sealed class RegularizationReminderWorker : BackgroundService
     {
         using var scope = _scopeFactory.CreateScope();
         
-        // Get the application service that contains all business logic
+        // Get the worker-specific service that contains all business logic
         var reminderService = scope.ServiceProvider
-            .GetRequiredService<DailyRegularizationReminderService>();
+            .GetRequiredService<AttendanceRegularizationReminderService>();
 
         var localNow = NowLocal();
         var yesterday = DateOnly.FromDateTime(localNow.AddDays(-1));
@@ -112,8 +112,8 @@ public sealed class RegularizationReminderWorker : BackgroundService
 
         try
         {
-            // Delegate all business logic to the application service
-            await reminderService.RunDailyReminderAsync(ct);
+            // Delegate all business logic to the worker service
+            await reminderService.RunDailyReminderAsync(yesterday, ct);
 
             _logger.LogInformation("Regularization reminder process completed successfully");
             AppLogger.Info("[RegularizationReminderWorker] Reminder process completed");

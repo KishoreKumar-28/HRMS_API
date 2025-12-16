@@ -1,10 +1,10 @@
-using HRMS_API.Extensions;
-using HRMS_Application.Services.BackgroundService;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Context;
-using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Configuration.Masters;
+using HRMS_Worker.Extensions;
 using HRMS_Worker.HealthChecks;
+using HRMS_Worker.Services;
+using HRMS_Worker.Utilities;
 using HRMS_Worker.Workers;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,26 +27,28 @@ if (string.IsNullOrEmpty(connectionString))
 builder.Services.AddDbContext<HRMSDbContext>(options =>
     options.UseNpgsql(connectionString));
 
-// Register JWT authentication services (required by AuthService and other services)
-builder.Services.AddJwtAuth(builder.Configuration);
-
-// Register HTTP Context Accessor (required by CurrentUserAccessor, returns null in worker context)
-builder.Services.AddHttpContextAccessor();
-
-// Configure PermissionSettings (required by CurrentUserAccessor)
+// Configure PermissionSettings (required by application services)
 builder.Services.Configure<PermissionSettings>(builder.Configuration.GetSection("PermissionSettings"));
 
-// Register CurrentUserAccessor (required by UserManagementService and other services)
-builder.Services.AddScoped<CurrentUserAccessor>();
+// Configure SendGrid options for email services
+builder.Services.Configure<HRMS_Domain.Models.DTOs.Email.SendGridOptions>(
+    builder.Configuration.GetSection("SendGrid"));
+
+// Register Worker-specific CurrentUserAccessor (does not depend on HTTP context)
+builder.Services.AddScoped<WorkerCurrentUserAccessor>();
 
 // Register repositories (reuse from API)
 builder.Services.AddMasterRepository();
 
-// Register application services (reuse from API)
-builder.Services.AddApplicationServices();
+// Register only the application services that workers actually need
+// These services are required by worker background jobs (attendance, leave, notifications)
+builder.Services.AddApplicationServicesForWorker();
 
-// Register background service classes (for worker delegation)
-builder.Services.AddScoped<DailyRegularizationReminderService>();
+// Register worker-specific background service classes
+builder.Services.AddScoped<AttendanceRegularizationReminderService>();
+builder.Services.AddScoped<AttendanceUnifiedSchedulerService>();
+builder.Services.AddScoped<LogSyncService>();
+builder.Services.AddScoped<LeaveBackgroundService>();
 
 // Register background workers
 builder.Services.AddHostedService<AttendanceRecalculationWorker>();

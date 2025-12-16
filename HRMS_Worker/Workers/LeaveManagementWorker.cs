@@ -1,13 +1,13 @@
-using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Worker.HealthChecks;
+using HRMS_Worker.Services;
 
 namespace HRMS_Worker.Workers;
 
 /// <summary>
 /// Background worker for scheduled leave management tasks.
 /// Handles monthly accrual credits, yearly entitlement reset, and carry forward processes.
-/// Migrated from LeaveBackgroundService to separate Worker Service.
+/// Uses worker-specific business logic service.
 /// Runs daily at configured time in specified timezone (default: midnight IST).
 /// </summary>
 public sealed class LeaveManagementWorker : BackgroundService
@@ -103,8 +103,8 @@ public sealed class LeaveManagementWorker : BackgroundService
         var now = NowLocal().Date;
         
         using var scope = _services.CreateScope();
-        var leaveBackgroundJobService = scope.ServiceProvider
-            .GetRequiredService<ILeaveBackgroundJobService>();
+        var leaveBackgroundService = scope.ServiceProvider
+            .GetRequiredService<LeaveBackgroundService>();
 
         // Run monthly accrual credits on the 1st of every month
         if (now.Day == 1)
@@ -113,10 +113,9 @@ public sealed class LeaveManagementWorker : BackgroundService
                 now.Month, now.Year);
             AppLogger.Info($"Running monthly leave accrual credit for {now.Month}/{now.Year} (all companies)");
 
-            await leaveBackgroundJobService.ProcessMonthlyAccrualCreditsAsync(
+            await leaveBackgroundService.ProcessMonthlyAccrualCreditsAsync(
                 now.Year, 
                 (short)now.Month, 
-                companyId: null, 
                 stoppingToken);
 
             _logger.LogInformation("Monthly leave accrual credit completed");
@@ -128,9 +127,8 @@ public sealed class LeaveManagementWorker : BackgroundService
             _logger.LogInformation("Running yearly entitlement reset for {Year}", now.Year);
             AppLogger.Info($"Running yearly entitlement reset for {now.Year} (all companies)");
 
-            await leaveBackgroundJobService.ProcessYearlyEntitlementResetAsync(
+            await leaveBackgroundService.ProcessYearlyEntitlementResetAsync(
                 now.Year, 
-                companyId: null, 
                 stoppingToken);
 
             _logger.LogInformation("Yearly entitlement reset completed");
@@ -142,9 +140,8 @@ public sealed class LeaveManagementWorker : BackgroundService
             _logger.LogInformation("Running yearly leave carry forward for {Year}", now.Year);
             AppLogger.Info($"Running yearly leave carry forward for {now.Year} (all companies)");
 
-            await leaveBackgroundJobService.ProcessYearlyCarryForwardAsync(
+            await leaveBackgroundService.ProcessYearlyCarryForwardAsync(
                 now.Year, 
-                companyId: null, 
                 stoppingToken);
 
             _logger.LogInformation("Yearly carry forward completed");

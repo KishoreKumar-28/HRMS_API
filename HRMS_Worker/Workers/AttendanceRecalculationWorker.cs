@@ -1,13 +1,12 @@
-using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Utilities.Logging;
-using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Worker.HealthChecks;
+using HRMS_Worker.Services;
 
 namespace HRMS_Worker.Workers;
 
 /// <summary>
 /// Background worker for daily attendance recalculation.
-/// Migrated from AttendanceUnifiedScheduler to separate Worker Service.
+/// Uses worker-specific business logic service.
 /// </summary>
 public sealed class AttendanceRecalculationWorker : BackgroundService
 {
@@ -97,103 +96,20 @@ public sealed class AttendanceRecalculationWorker : BackgroundService
     private async Task RunRecalculationAsync(CancellationToken ct)
     {
         using var scope = _scopeFactory.CreateScope();
-        var punchService = scope.ServiceProvider.GetRequiredService<IAttendancePunchService>();
-        var audit = scope.ServiceProvider.GetRequiredService<IAuditRepository>();
+        var schedulerService = scope.ServiceProvider.GetRequiredService<AttendanceUnifiedSchedulerService>();
 
         var localNow = NowLocal();
         var yesterday = DateOnly.FromDateTime(localNow.AddDays(-1));
-        var jobId = Guid.NewGuid();
-        var startedAt = DateTime.UtcNow;
 
         _logger.LogInformation("Starting attendance recalculation for date: {Date}", yesterday);
         AppLogger.Info($"[AttendanceWorker] Starting recalculation for {yesterday:dd-MMM-yyyy}");
 
         try
         {
-            // Audit: Job Start
-            await audit.AddAsync(
-                "AttendanceScheduler",
-                jobId.ToString(),
-                null,
-                new { Date = yesterday, WorkerType = "Dedicated" },
-                "[ATTENDANCE_SCHEDULER_START]",
-                1,
-                ct
-            );
+            await schedulerService.RunRecalculationAsync(yesterday, ct);
 
-            // 1. DAY SHIFT RECALCULATION
-            try
-            {
-                _logger.LogInformation("Running DAY SHIFT recalculation...");
-                AppLogger.Info("[AttendanceWorker] Running DAY SHIFT recalculation...");
-                
-                await audit.AddAsync("AttendanceScheduler", jobId.ToString(), null,
-                    new { Date = yesterday }, "[DAYSHIFT_START]", 1, ct);
-
-                await punchService.RecalculateAttendanceForDayShiftAsync(yesterday, ct);
-
-                await audit.AddAsync("AttendanceScheduler", jobId.ToString(), null,
-                    new { Date = yesterday }, "[DAYSHIFT_COMPLETE]", 1, ct);
-
-                _logger.LogInformation("DAY SHIFT recalculation completed");
-                AppLogger.Info("[AttendanceWorker] DAY SHIFT completed");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error during DAY SHIFT recalculation");
-                AppLogger.Error("[AttendanceWorker] DAY SHIFT ERROR", ex);
-                
-                await audit.AddAsync("AttendanceScheduler", jobId.ToString(), null,
-                    new { Date = yesterday, Error = ex.Message }, "[DAYSHIFT_ERROR]", 1, ct);
-            }
-
-            // 2. NIGHT SHIFT RECALCULATION
-            try
-            {
-                _logger.LogInformation("Running NIGHT SHIFT recalculation...");
-                AppLogger.Info("[AttendanceWorker] Running NIGHT SHIFT recalculation...");
-                
-                await audit.AddAsync("AttendanceScheduler", jobId.ToString(), null,
-                    new { Date = yesterday }, "[NIGHTSHIFT_START]", 1, ct);
-
-                await punchService.RecalculateAttendanceForNightShiftAsync(yesterday, ct);
-
-                await audit.AddAsync("AttendanceScheduler", jobId.ToString(), null,
-                    new { Date = yesterday }, "[NIGHTSHIFT_COMPLETE]", 1, ct);
-
-                _logger.LogInformation("NIGHT SHIFT recalculation completed");
-                AppLogger.Info("[AttendanceWorker] NIGHT SHIFT completed");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error during NIGHT SHIFT recalculation");
-                AppLogger.Error("[AttendanceWorker] NIGHT SHIFT ERROR", ex);
-                
-                await audit.AddAsync("AttendanceScheduler", jobId.ToString(), null,
-                    new { Date = yesterday, Error = ex.Message }, "[NIGHTSHIFT_ERROR]", 1, ct);
-            }
-
-            // Audit: Job Complete
-            var duration = (DateTime.UtcNow - startedAt).TotalSeconds;
-            await audit.AddAsync(
-                "AttendanceScheduler",
-                jobId.ToString(),
-                null,
-                new
-                {
-                    CompletedAt = DateTime.UtcNow,
-                    DurationSeconds = duration,
-                    Date = yesterday,
-                    WorkerType = "Dedicated"
-                },
-                "[ATTENDANCE_SCHEDULER_COMPLETE]",
-                1,
-                ct
-            );
-
-            _logger.LogInformation("Attendance recalculation completed for {Date} in {Duration:F2}s", 
-                yesterday, duration);
-            AppLogger.Info($"[AttendanceWorker] FINISHED for {yesterday:dd-MMM-yyyy} in {duration:F2}s");
+            _logger.LogInformation("Attendance recalculation completed for {Date}", yesterday);
+            AppLogger.Info($"[AttendanceWorker] Recalculation completed for {yesterday:dd-MMM-yyyy}");
 
             AttendanceWorkerHealthCheck.RecordSuccess();
         }
@@ -203,17 +119,6 @@ public sealed class AttendanceRecalculationWorker : BackgroundService
             AppLogger.Error("[AttendanceWorker] FATAL ERROR", ex);
             
             AttendanceWorkerHealthCheck.RecordFailure();
-            
-            await audit.AddAsync(
-                "AttendanceScheduler",
-                jobId.ToString(),
-                null,
-                new { Date = yesterday, Error = ex.Message, WorkerType = "Dedicated" },
-                "[ATTENDANCE_SCHEDULER_ERROR]",
-                1,
-                ct
-            );
-
             throw;
         }
     }

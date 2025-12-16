@@ -1,22 +1,26 @@
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Worker.HealthChecks;
+using HRMS_Worker.Services;
 
 namespace HRMS_Worker.Workers;
 
 /// <summary>
 /// Background worker for syncing logs to Azure Blob Storage.
-/// Migrated from LogSyncService to separate Worker Service.
+/// Uses worker-specific business logic service.
 /// </summary>
 public sealed class LogSyncWorker : BackgroundService
 {
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly IConfiguration _configuration;
     private readonly ILogger<LogSyncWorker> _logger;
     private readonly int _intervalMinutes;
 
     public LogSyncWorker(
+        IServiceScopeFactory scopeFactory,
         IConfiguration configuration,
         ILogger<LogSyncWorker> logger)
     {
+        _scopeFactory = scopeFactory;
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _logger = logger;
 
@@ -46,25 +50,20 @@ public sealed class LogSyncWorker : BackgroundService
         {
             try
             {
-                string? connectionString = _configuration["AzureBlobStorage:ConnectionString"];
-                string? containerName = _configuration["AzureBlobStorage:ContainerName"];
-                bool azureEnabled = _configuration.GetValue<bool>("AzureBlobStorage:Enabled", false);
+                using var scope = _scopeFactory.CreateScope();
+                var logSyncService = scope.ServiceProvider.GetRequiredService<LogSyncService>();
+
+                bool azureEnabled = _configuration.GetValue<bool>("AzureBlob:Enabled", false);
 
                 if (!azureEnabled)
                 {
                     _logger.LogDebug("Azure Blob Storage is disabled, skipping log sync");
                     LogSyncWorkerHealthCheck.RecordSuccess();
                 }
-                else if (string.IsNullOrEmpty(connectionString) || string.IsNullOrEmpty(containerName))
-                {
-                    _logger.LogWarning("Azure Blob configuration is missing or invalid");
-                    AppLogger.Error("Azure Blob configuration is missing or invalid.");
-                    LogSyncWorkerHealthCheck.RecordFailure();
-                }
                 else
                 {
                     _logger.LogDebug("Syncing logs to Azure Blob Storage...");
-                    await AppLogger.UploadLogsToBlobAsync(connectionString, containerName);
+                    await logSyncService.UploadLogsAsync(stoppingToken);
                     _logger.LogDebug("Log sync completed successfully");
                     LogSyncWorkerHealthCheck.RecordSuccess();
                 }
@@ -96,13 +95,13 @@ public sealed class LogSyncWorker : BackgroundService
         {
             _logger.LogInformation("Performing final log sync before shutdown...");
             
-            string? connectionString = _configuration["AzureBlobStorage:ConnectionString"];
-            string? containerName = _configuration["AzureBlobStorage:ContainerName"];
-            bool azureEnabled = _configuration.GetValue<bool>("AzureBlobStorage:Enabled", false);
+            using var scope = _scopeFactory.CreateScope();
+            var logSyncService = scope.ServiceProvider.GetRequiredService<LogSyncService>();
+            bool azureEnabled = _configuration.GetValue<bool>("AzureBlob:Enabled", false);
 
-            if (azureEnabled && !string.IsNullOrEmpty(connectionString) && !string.IsNullOrEmpty(containerName))
+            if (azureEnabled)
             {
-                await AppLogger.UploadLogsToBlobAsync(connectionString, containerName);
+                await logSyncService.UploadLogsAsync(CancellationToken.None);
                 _logger.LogInformation("Final log sync completed");
             }
         }
