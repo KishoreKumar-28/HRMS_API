@@ -3,7 +3,6 @@ using HRMS_Application.Interfaces.Masters;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
-using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Data;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
@@ -80,6 +79,7 @@ namespace HRMS_Application.Services.LeaveManagement
             // Validation: Check for overlapping leave policies with proper null handling for EffectiveTo
             var existingPoliciesForValidation = await GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId, leavePolicyDto.GradeId);
             var conflictingPolicies = existingPoliciesForValidation
+                .Where(p => p.IsActive) // Only check active policies
                 .Where(p => 
                 {
                     var existingFrom = p.EffectiveFrom;
@@ -325,6 +325,7 @@ namespace HRMS_Application.Services.LeaveManagement
             var existingPoliciesForValidation = await GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId, leavePolicyDto.GradeId);
             var conflictingPolicies = existingPoliciesForValidation
                 .Where(p => p.LeavePolicyId != leavePolicyDto.LeavePolicyId) // Exclude current policy
+                .Where(p => p.IsActive) // Only check active policies
                 .Where(p => 
                 {
                     var existingFrom = p.EffectiveFrom;
