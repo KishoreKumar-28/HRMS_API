@@ -318,9 +318,9 @@ namespace HRMS_API.Controllers.OnboardingManagement
                 var createdBy = _currentUserAccessor.UserIdInt();
                 var result = await _onboardingManagerService.CreateWorkforceFromCandidateAsync(request, createdBy);
 
-                if (result == null)
+               if (result is not null && result.UserId == 0)
                 {
-                    return BadRequest($"Candidate not found or not eligible for workforce creation.");
+                    return BadRequest(result);
                 }
 
                 return StatusCode(StatusCodes.Status201Created, result);
