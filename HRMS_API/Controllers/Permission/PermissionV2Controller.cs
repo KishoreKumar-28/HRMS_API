@@ -131,6 +131,7 @@ namespace HRMS_API.Controllers.Permission
         public async Task<ActionResult<object>> GetPermissions(
             [FromQuery] string? search,
             [FromQuery] short? moduleId,
+            [FromQuery] short? roleId,
             [FromQuery] bool? isActive,
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20,
@@ -141,7 +142,7 @@ namespace HRMS_API.Controllers.Permission
                 throw new SecurityException("You do not have permission to view permissions.");
 
             AppLogger.Info($"[PermissionsV2] GetPermissions | User={uid}, Search={search}");
-            var (items, total) = await _svc.GetPermissionsPagedAsync(search, moduleId, isActive, page, pageSize, uid, ct);
+            var (items, total) = await _svc.GetPermissionsPagedAsync(search, moduleId, roleId, isActive, page, pageSize, uid, ct);
             return Ok(new { total, items });
         }
 
