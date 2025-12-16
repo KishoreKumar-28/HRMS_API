@@ -259,8 +259,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                string s = searchText.Trim().ToLower();
-                qry = qry.Where(a => a.EmployeeCode.ToLower().Contains(s) || a.UserName.ToLower().Contains(s));
+                qry = qry.Where(a => EF.Functions.ILike(a.EmployeeCode, $"%{searchText.Trim()}%") || EF.Functions.ILike(a.UserName, $"%{searchText.Trim()}%"));
             }
 
             return await qry

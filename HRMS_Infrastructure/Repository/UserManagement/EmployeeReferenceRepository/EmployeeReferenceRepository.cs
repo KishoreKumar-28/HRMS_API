@@ -69,13 +69,12 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeReferenceReposit
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                var lowered = searchText.ToLower();
                 query = query.Where(r =>
-                    (r.ReferrerName ?? "").ToLower().Contains(lowered) ||
-                    (r.CompanyCollegeName ?? "").ToLower().Contains(lowered) ||
-                    (r.Designation ?? "").ToLower().Contains(lowered) ||
-                    (r.Address ?? "").ToLower().Contains(lowered) ||
-                    (r.PhoneNo ?? "").ToLower().Contains(lowered));
+                    EF.Functions.ILike(r.ReferrerName ?? "", $"%{searchText}%") ||
+                    EF.Functions.ILike(r.CompanyCollegeName ?? "", $"%{searchText}%") ||
+                    EF.Functions.ILike(r.Designation ?? "", $"%{searchText}%") ||
+                    EF.Functions.ILike(r.Address ?? "", $"%{searchText}%") ||
+                    EF.Functions.ILike(r.PhoneNo ?? "", $"%{searchText}%"));
             }
 
             var totalCount = await query.CountAsync(ct);
