@@ -3,8 +3,6 @@ using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using Microsoft.EntityFrameworkCore;
-using SendGrid.Helpers.Mail;
-using System.Text.Json;
 
 namespace HRMS_Infrastructure.Repository.UserManagement
 {
@@ -70,15 +68,13 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                searchText = searchText.ToLower();
-
                 query = query.Where(m =>
-                    (m.User != null && !string.IsNullOrEmpty(m.User.UserName) && m.User.UserName.ToLower().Contains(searchText)) ||
-                    (m.User != null && !string.IsNullOrEmpty(m.User.EmployeeCode) && m.User.EmployeeCode.ToLower().Contains(searchText)) ||
-                    (m.User != null && !string.IsNullOrEmpty(m.User.Email) && m.User.Email.ToLower().Contains(searchText)) ||
-                    (!string.IsNullOrEmpty(m.MembershipNo) && m.MembershipNo.ToLower().Contains(searchText)) ||
-                    (!string.IsNullOrEmpty(m.Category) && m.Category.ToLower().Contains(searchText)) ||
-                    (!string.IsNullOrEmpty(m.SubCategory) && m.SubCategory.ToLower().Contains(searchText))
+                    (m.User != null && !string.IsNullOrEmpty(m.User.UserName) && EF.Functions.ILike(m.User.UserName, $"%{searchText}%")) ||
+                    (m.User != null && !string.IsNullOrEmpty(m.User.EmployeeCode) && EF.Functions.ILike(m.User.EmployeeCode, $"%{searchText}%")) ||
+                    (m.User != null && !string.IsNullOrEmpty(m.User.Email) && EF.Functions.ILike(m.User.Email, $"%{searchText}%")) ||
+                    (!string.IsNullOrEmpty(m.MembershipNo) && EF.Functions.ILike(m.MembershipNo, $"%{searchText}%")) ||
+                    (!string.IsNullOrEmpty(m.Category) && EF.Functions.ILike(m.Category, $"%{searchText}%")) ||
+                    (!string.IsNullOrEmpty(m.SubCategory) && EF.Functions.ILike(m.SubCategory, $"%{searchText}%"))
                 );
             }
 
@@ -112,17 +108,28 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
         public async Task<bool> IsDuplicateMembershipAsync(MembershipInDto dto, CancellationToken ct = default)
         {
-            var membershipNo = dto.MembershipNo?.Trim().ToLower();
+            if (string.IsNullOrWhiteSpace(dto.MembershipNo))
+            {
+                // If the input is null/empty, check for null/empty in DB
+                return await _hRMSDbContext.Memberships
+                    .AsNoTracking()
+                    .AnyAsync(m =>
+                        m.IsActive == true &&
+                        m.UserId == dto.UserId &&
+                        (m.MembershipNo == null || m.MembershipNo == string.Empty),
+                        ct);
+            }
 
+            // For non-null values, use case-insensitive comparison without wildcards for exact match
+            var trimmedMembershipNo = dto.MembershipNo.Trim();
+            
             return await _hRMSDbContext.Memberships
                 .AsNoTracking()
                 .AnyAsync(m =>
                     m.IsActive == true &&
                     m.UserId == dto.UserId &&
-                    (
-                        (m.MembershipNo == null && membershipNo == null) ||
-                        (m.MembershipNo != null && m.MembershipNo.ToLower() == membershipNo)
-                    ),
+                    m.MembershipNo != null &&
+                    EF.Functions.ILike(m.MembershipNo, trimmedMembershipNo),
                     ct);
         }
     }

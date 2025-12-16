@@ -66,12 +66,10 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                var pattern = $"%{searchText}%";
-
                 query = query.Where(p =>
-                    (!string.IsNullOrWhiteSpace(p.PassportNumber) && EF.Functions.Like(p.PassportNumber.ToLower(), pattern)) ||
-                    (!string.IsNullOrWhiteSpace(p.Name) && EF.Functions.Like(p.Name.ToLower(), pattern)) ||
-                    (!string.IsNullOrWhiteSpace(p.PlaceOfIssue) && EF.Functions.Like(p.PlaceOfIssue.ToLower(), pattern))
+                    (!string.IsNullOrWhiteSpace(p.PassportNumber) && EF.Functions.ILike(p.PassportNumber, $"%{searchText}%")) ||
+                    (!string.IsNullOrWhiteSpace(p.Name) && EF.Functions.ILike(p.Name, $"%{searchText}%")) ||
+                    (!string.IsNullOrWhiteSpace(p.PlaceOfIssue) && EF.Functions.ILike(p.PlaceOfIssue, $"%{searchText}%"))
                 );
             }
 
