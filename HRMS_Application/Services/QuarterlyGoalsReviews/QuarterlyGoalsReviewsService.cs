@@ -179,11 +179,11 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     // All KRA statuses
                     var kraStatuses = relatedKras.Select(k => k.Status?.StatusAction?.ToLower() ?? "").ToList();
 
-                    if (kraStatuses.All(s => s == TableConstants.Completed))
+                    if (kraStatuses.All(s => s == TableConstants.Completed.ToLowerInvariant()))
                     {
                         status = TableConstants.Completed;
                     }
-                    else if (kraStatuses.Any(s => s == TableConstants.PendingWithManager))
+                    else if (kraStatuses.Any(s => s == TableConstants.PendingWithManager.ToLowerInvariant()))
                     {
                         status = TableConstants.PendingWithManager;
                     }
@@ -252,19 +252,19 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             if (goal == null)
                 return null;
 
-            string status = TableConstants.PendingWithMe;
+            string status = TableConstants.PendingWithMe;   
 
             if (kras.Any())
             {
                 var kraStatuses = kras
-                    .Select(k => (k.Status?.StatusAction ?? "").Trim().ToLower())
+                    .Select(k => (k.Status?.StatusAction ?? "").Trim().ToLowerInvariant())
                     .ToList();
 
-                if (kraStatuses.All(s => s == TableConstants.Completed))
+                if (kraStatuses.All(s => s == TableConstants.Completed.ToLowerInvariant()))
                 {
                     status = TableConstants.Completed;
                 }
-                else if (kraStatuses.Any(s => s.Contains(TableConstants.Manager)))
+                else if (kraStatuses.Any(s => s.Contains(TableConstants.Manager.ToLowerInvariant())))
                 {
                     status = TableConstants.PendingWithManager;
                 }
@@ -493,8 +493,13 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             var newWeightage = dto.Kras.Sum(x => x.WeightagePercent);
             var finalTotal = totalWeightage + newWeightage;
 
-            if (finalTotal > 100)
-                throw new InvalidOperationException($"Total weightage cannot exceed 100%. Current: {totalWeightage}%, adding: {newWeightage}%.");
+            if (finalTotal != 100)
+            {
+                throw new InvalidOperationException(
+                    $"Total KRA weightage must be exactly 100%. " +
+                    $"Current: {totalWeightage}%, Adding: {newWeightage}%, Final: {finalTotal}%."
+                );
+            }
 
             // Get status “Pending with Manager”
             var pendingStatus = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
@@ -1592,6 +1597,32 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             // Nine-box category 
             var nineBoxCategory = await _repo.GetNineBoxCategoryAsync(performanceLevel, dto.PotentialLevel, ct)
                 ?? throw new InvalidOperationException($"Nine-box category not found for Performance Level {performanceLevel} and Potential Level {dto.PotentialLevel}.");
+
+            var existingOutcome = await _repo.GetActiveOutcomeAsync(
+                dto.QuarterlyReviewId,
+                dto.EmployeeId,
+                ct);
+
+            if (existingOutcome != null)
+            {
+                //existingOutcome.IsActive = false;
+                existingOutcome.UpdatedBy = managerId;
+                existingOutcome.UpdatedAt = DateTime.UtcNow;
+            }
+
+            var existingPotential = await _repo.GetActivePotentialAsync(
+                dto.QuarterlyReviewId,
+                dto.EmployeeId,
+                ct);
+
+            if (existingPotential != null)
+            {
+                existingPotential.IsActive = false;
+                existingPotential.UpdatedBy = managerId;
+                existingPotential.UpdatedAt = DateTime.UtcNow;
+            }
+
+
 
             // Create the potential input record
             var potentialInput = new QuarterlyReviewPotentialInput

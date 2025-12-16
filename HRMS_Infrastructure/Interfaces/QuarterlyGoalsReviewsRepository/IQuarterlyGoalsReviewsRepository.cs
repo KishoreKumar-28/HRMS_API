@@ -123,5 +123,8 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
         #region nineboxGet
         Task<NineBoxMatrixMaster?> GetNineBoxCategoryAsync(short performanceLevel, short potentialLevel, CancellationToken ct = default);
         #endregion
+
+        Task<QuarterlyReviewOutcome?> GetActiveOutcomeAsync(int quarterlyReviewId, int userId, CancellationToken ct);
+        Task<QuarterlyReviewPotentialInput?> GetActivePotentialAsync(int quarterlyReviewId, int userId, CancellationToken ct);
     }
 }

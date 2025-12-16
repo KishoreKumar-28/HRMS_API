@@ -347,6 +347,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
         {
             var goal = await _context.QuarterlyGoals
                 .Include(g => g.QidNavigation)
+                .ThenInclude(q => q.Company)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(g => g.GoalId == goalId && g.IsActive == true, ct);
 
@@ -998,6 +999,25 @@ GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = nu
             n.PotentialLevel == potentialLevel && n.IsActive == true).FirstOrDefaultAsync(ct);
         }
         #endregion    
+
+        public async Task<QuarterlyReviewOutcome?> GetActiveOutcomeAsync(int quarterlyReviewId, int userId, CancellationToken ct)
+        {
+            return await _context.QuarterlyReviewOutcomes
+                .FirstOrDefaultAsync(x =>
+                x.QuarterlyReviewId == quarterlyReviewId &&
+                x.UserId == userId);
+                //x.IsActive == true, ct);
+        }
+
+        public async Task<QuarterlyReviewPotentialInput?> GetActivePotentialAsync(int quarterlyReviewId, int userId, CancellationToken ct)
+        {
+            return await _context.QuarterlyReviewPotentialInputs
+                .FirstOrDefaultAsync(x =>
+                x.QuarterlyReviewId == quarterlyReviewId &&
+                x.UserId == userId &&
+                x.IsActive == true, ct);
+        }
+
 
     }
 }
