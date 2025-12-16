@@ -16,9 +16,4 @@
     <!-- HTTP client for calling API endpoints -->
     <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.0" />
   </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Services\" />
-    <Folder Include="Utilities\" />
-  </ItemGroup>
 </Project>
