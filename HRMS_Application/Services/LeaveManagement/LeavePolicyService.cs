@@ -19,14 +19,18 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IMaritalStatusMasterService _maritalStatusMasterService;
         private readonly CurrentUserAccessor _user;
         private readonly IEmployeeGradeService _employeeGradeService;
+        private readonly ILeaveTypeService _leaveTypeService;
+        private readonly IEmployeeTypeService _employeeTypeService;
 
-        public LeavePolicyService(ILeavePolicyRepository repository, HRMSDbContext context, IMaritalStatusMasterService maritalStatusMasterService, CurrentUserAccessor user, IEmployeeGradeService employeeGradeService)
+        public LeavePolicyService(ILeavePolicyRepository repository, HRMSDbContext context, IMaritalStatusMasterService maritalStatusMasterService, CurrentUserAccessor user, IEmployeeGradeService employeeGradeService, ILeaveTypeService leaveTypeService, IEmployeeTypeService employeeTypeService)
         {
             _repository = repository;
             _context = context;
             _maritalStatusMasterService = maritalStatusMasterService;
             _user = user;
             _employeeGradeService = employeeGradeService ?? throw new ArgumentNullException(nameof(employeeGradeService));
+            _leaveTypeService = leaveTypeService ?? throw new ArgumentNullException(nameof(leaveTypeService));
+            _employeeTypeService = employeeTypeService ?? throw new ArgumentNullException(nameof(employeeTypeService));
         }
 
         /// <inheritdoc />
@@ -42,6 +46,20 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveTypeExists == null)
             {
                 throw new KeyNotFoundException("The specified leave type does not exist.");
+            }
+
+            // Validate Leave Type is active
+            var leaveType = await _leaveTypeService.GetLeaveTypeAsync(leavePolicyDto.LeaveTypeId);
+            if (leaveType == null || !leaveType.IsActive)
+            {
+                throw new ArgumentException("Selected Leave Type is inactive and cannot be used.");
+            }
+
+            // Validate Employee Type is active
+            var employeeType = await _employeeTypeService.GetEmployeeTypeAsync(leavePolicyDto.EmpTypeId);
+            if (employeeType == null || !employeeType.IsActive)
+            {
+                throw new ArgumentException("Employee Type is inactive. Please select an active Employee Type.");
             }
 
             // Validation: Validate Company exists in the system
@@ -130,6 +148,10 @@ namespace HRMS_Application.Services.LeaveManagement
             var existingGrade = await _employeeGradeService.GetEmployeeGradeAsync(gradeIdInt);
             if (existingGrade == null)
                 throw new KeyNotFoundException("The specified employee grade does not exist.");
+
+            // Validate employee grade is active
+            if (!existingGrade.IsActive)
+                throw new ArgumentException("Employee Grade is inactive and cannot be assigned to a policy.");
 
             // Validate effective dates
             var nowDate = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -270,6 +292,20 @@ namespace HRMS_Application.Services.LeaveManagement
             var empTypeExists = await _context.EmployeeTypes.FindAsync(leavePolicyDto.EmpTypeId) ?? throw new KeyNotFoundException("The specified employee type does not exist.");
             var leaveTypeExists = await _context.LeaveTypes.FindAsync(leavePolicyDto.LeaveTypeId) ?? throw new KeyNotFoundException("The specified leave type does not exist.");
 
+            // Validate Leave Type is active
+            var leaveTypeUpdate = await _leaveTypeService.GetLeaveTypeAsync(leavePolicyDto.LeaveTypeId);
+            if (leaveTypeUpdate == null || !leaveTypeUpdate.IsActive)
+            {
+                throw new ArgumentException("Selected Leave Type is inactive and cannot be used.");
+            }
+
+            // Validate Employee Type is active
+            var employeeTypeUpdate = await _employeeTypeService.GetEmployeeTypeAsync(leavePolicyDto.EmpTypeId);
+            if (employeeTypeUpdate == null || !employeeTypeUpdate.IsActive)
+            {
+                throw new ArgumentException("Employee Type is inactive. Please select an active Employee Type.");
+            }
+
             // Validation: Validate Company exists in the system
             var companyExists = await _context.Companies.FindAsync(leavePolicyDto.CompanyId) ?? throw new KeyNotFoundException("The specified company does not exist.");
 
@@ -357,6 +393,10 @@ namespace HRMS_Application.Services.LeaveManagement
             var existingGrade2 = await _employeeGradeService.GetEmployeeGradeAsync(gradeIdInt2);
             if (existingGrade2 == null)
                 throw new KeyNotFoundException("The specified employee grade does not exist.");
+
+            // Validate employee grade is active
+            if (!existingGrade2.IsActive)
+                throw new ArgumentException("Employee Grade is inactive and cannot be assigned to a policy.");
 
             // Validate effective dates
             var nowDate = DateOnly.FromDateTime(DateTime.UtcNow);
