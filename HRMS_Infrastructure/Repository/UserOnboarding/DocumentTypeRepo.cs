@@ -49,7 +49,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 query = query.Where(d => d.IsActive == isActive.Value);
 
             if (!string.IsNullOrWhiteSpace(searchText))
-                query = query.Where(d => d.DocumentTypeName.ToLower().Contains(searchText.ToLower()));
+                query = query.Where(d => EF.Functions.ILike(d.DocumentTypeName, $"%{searchText}%"));
 
             if (!string.IsNullOrWhiteSpace(type))
             {
@@ -168,7 +168,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x =>
                     x.DocumentTypeMasterId == masterId &&
-                    x.DocumentTypeName.ToLower() == name.ToLower(), ct);
+                    EF.Functions.ILike(x.DocumentTypeName, name), ct);
         }
     }
 }
