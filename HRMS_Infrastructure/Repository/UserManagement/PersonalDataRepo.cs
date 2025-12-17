@@ -93,13 +93,11 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                searchText = searchText.ToLower();
-
                 query = query.Where(p =>
-                    (!string.IsNullOrEmpty(p.Name) && p.Name.ToLower().Contains(searchText)) ||
-                    (!string.IsNullOrEmpty(p.ShortName) && p.ShortName.ToLower().Contains(searchText)) ||
-                    (!string.IsNullOrEmpty(p.OfficialEmail) && p.OfficialEmail.ToLower().Contains(searchText)) ||
-                    (!string.IsNullOrEmpty(p.PersonalEmail) && p.PersonalEmail.ToLower().Contains(searchText)) 
+                    (!string.IsNullOrEmpty(p.Name) && EF.Functions.ILike(p.Name, $"%{searchText}%")) ||
+                    (!string.IsNullOrEmpty(p.ShortName) && EF.Functions.ILike(p.ShortName, $"%{searchText}%")) ||
+                    (!string.IsNullOrEmpty(p.OfficialEmail) && EF.Functions.ILike(p.OfficialEmail, $"%{searchText}%")) ||
+                    (!string.IsNullOrEmpty(p.PersonalEmail) && EF.Functions.ILike(p.PersonalEmail, $"%{searchText}%")) 
                    
                 );
             }

@@ -45,11 +45,10 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                var term = search.Trim().ToLower();
                 query = query.Where(x =>
-                    (x.User.EmployeeCode != null && x.User.EmployeeCode.ToLower().Contains(term)) ||
-                    (x.User.UserName != null && x.User.UserName.ToLower().Contains(term)) ||
-                    (x.Policy.PolicyName != null && x.Policy.PolicyName.ToLower().Contains(term)));
+                    (x.User.EmployeeCode != null && EF.Functions.ILike(x.User.EmployeeCode, $"%{search.Trim()}%")) ||
+                    (x.User.UserName != null && EF.Functions.ILike(x.User.UserName, $"%{search.Trim()}%")) ||
+                    (x.Policy.PolicyName != null && EF.Functions.ILike(x.Policy.PolicyName, $"%{search.Trim()}%")));
             }
 
             var totalCount = await query.CountAsync(ct);

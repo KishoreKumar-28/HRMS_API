@@ -105,15 +105,13 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                searchText = searchText.ToLower();
-
                 query = query.Where(l =>
                    
                     // User fields
-                    (l.User != null && !string.IsNullOrEmpty(l.User.UserName) && l.User.UserName.ToLower().Contains(searchText)) ||
-                    (l.User != null && !string.IsNullOrEmpty(l.User.EmployeeCode) && l.User.EmployeeCode.ToLower().Contains(searchText)) ||
-                    (l.User != null && !string.IsNullOrEmpty(l.User.Email) && l.User.Email.ToLower().Contains(searchText)) ||
-                    (l.Language != null && !string.IsNullOrEmpty(l.Language.LanguageName) && l.Language.LanguageName.ToLower().Contains(searchText)) 
+                    (l.User != null && !string.IsNullOrEmpty(l.User.UserName) && EF.Functions.ILike(l.User.UserName, $"%{searchText}%")) ||
+                    (l.User != null && !string.IsNullOrEmpty(l.User.EmployeeCode) && EF.Functions.ILike(l.User.EmployeeCode, $"%{searchText}%")) ||
+                    (l.User != null && !string.IsNullOrEmpty(l.User.Email) && EF.Functions.ILike(l.User.Email, $"%{searchText}%")) ||
+                    (l.Language != null && !string.IsNullOrEmpty(l.Language.LanguageName) && EF.Functions.ILike(l.Language.LanguageName, $"%{searchText}%")) 
                 );
             }
 

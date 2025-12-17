@@ -99,7 +99,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeAchievementRepos
         public async Task<bool> EmployeeAchievementExistsAsync(int userId, string achievementName, CancellationToken ct)
         {
             var query = _context.EmployeeAchievements
-                .Where(x => x.UserId == userId && x.Achievement.ToLower() == achievementName.ToLower() && x.IsActive == true);
+                .Where(x => x.UserId == userId && EF.Functions.ILike(x.Achievement, achievementName) && x.IsActive == true);
           
             return await query.AnyAsync(ct);
         }
@@ -169,11 +169,10 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeAchievementRepos
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                var lowered = searchText.ToLower();
                 query = query.Where(a =>
-                    a.Achievement.ToLower().Contains(lowered) ||
-                    a.Notes.ToLower().Contains(lowered) ||
-                    a.AchievementType.TypeName.ToLower().Contains(lowered));
+                    EF.Functions.ILike(a.Achievement, $"%{searchText}%") ||
+                    EF.Functions.ILike(a.Notes, $"%{searchText}%") ||
+                    EF.Functions.ILike(a.AchievementType.TypeName, $"%{searchText}%"));
             }
 
             var totalCount = await query.CountAsync(cancellationToken);
