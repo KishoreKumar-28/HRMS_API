@@ -256,5 +256,12 @@ namespace HRMS_Infrastructure.Repository.Masters
                .AnyAsync(a => a.EmpTypeId == employeeTypeId && a.IsActive == true, ct);
           
         }
+
+        public Task<bool> IsEmployeeTypeInUseByLeavePoliciesAsync(int employeeTypeId, CancellationToken ct = default)
+        {
+            /// Check if any leave policies are associated with the given employee type ID
+            return _context.LeavePolicies
+               .AnyAsync(a => a.EmpTypeId == employeeTypeId && a.IsActive == true, ct);
+        }
     }
 }
