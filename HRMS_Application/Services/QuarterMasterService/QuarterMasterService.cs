@@ -109,5 +109,33 @@ namespace HRMS_Application.Services.QuarterMasterService
 
         }
 
+        public async Task<QuarterGoalReviewDropdownDto> GetGoalAndReviewDropdownAsync(
+    int qId,
+    Guid companyId,
+    CancellationToken ct = default)
+        {
+            var quarter = await _repository.GetQuarterById(qId, ct);
+
+            if (quarter == null || quarter.CompanyId != companyId || quarter.IsActive != true)
+                throw new KeyNotFoundException("Quarter not found.");
+
+            int year = DateTime.UtcNow.Year;
+            string yearRange = year.ToString();
+
+            string goalTitle =
+                $"{quarter.Title} Goal [{quarter.FromMonth} {yearRange} - {quarter.EndMonth} {yearRange}]";
+
+            string reviewTitle =
+                $"{quarter.Title} Review [{quarter.FromMonth} {yearRange} - {quarter.EndMonth} {yearRange}]";
+
+            return new QuarterGoalReviewDropdownDto
+            {
+                Qid = quarter.Qid,
+                GoalTitle = goalTitle,
+                ReviewTitle = reviewTitle,
+                YearRange = yearRange
+            };
+        }
+
     }
 }

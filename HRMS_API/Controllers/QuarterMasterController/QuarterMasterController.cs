@@ -149,5 +149,21 @@ namespace HRMS_API.Controllers.QuarterMasterController
             await _service.DeleteQuarter(qId, userId, companyId, cancellationToken);
             return NoContent();
         }
+
+        [HttpGet("goal-review-dropdown")]
+        public async Task<IActionResult> GetGoalReviewDropdown(
+    [FromQuery] int qId,
+    CancellationToken ct)
+        {
+            var companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+                return Unauthorized("Invalid company.");
+
+            var result = await _service
+                .GetGoalAndReviewDropdownAsync(qId, companyId, ct);
+
+            return Ok(result);
+        }
+
     }
 }
