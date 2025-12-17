@@ -1,7 +1,7 @@
-﻿using HRMS_Application.Interfaces.LeaveManagement;
-using HRMS_Application.Interfaces.Masters;
+﻿using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Models.DTOs.Masters;
+using HRMS_Domain.Utilities;
 using HRMS_Domain.Utilities.Data;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Infrastructure.Interfaces.Masters;
@@ -15,7 +15,6 @@ namespace HRMS_Application.Services.Masters
     {
         private readonly IEmployeeTypeRepository _repository;
         private readonly IUserManagementService _userManagementService;
-        private readonly ILeavePolicyService _leavePolicyService;
         private readonly CurrentUserAccessor _user;
 
         /// <summary>
@@ -23,14 +22,12 @@ namespace HRMS_Application.Services.Masters
         /// </summary>
         /// <param name="repository">Repository for employee type data access.</param>
         /// <param name="userManagementService">Service for managing user-related operations.</param>
-        /// <param name="leavePolicyService">Service for managing leave policy operations.</param>
         /// <param name="currentUserAccessor">Accessor for current user information.</param>
         /// <exception cref="ArgumentNullException">Thrown when any dependency is null.</exception>
-        public EmployeeTypeService(IEmployeeTypeRepository repository, IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, CurrentUserAccessor currentUserAccessor)
+        public EmployeeTypeService(IEmployeeTypeRepository repository, IUserManagementService userManagementService, CurrentUserAccessor currentUserAccessor)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
-            _leavePolicyService = leavePolicyService ?? throw new ArgumentNullException(nameof(leavePolicyService));
             _user = currentUserAccessor ?? throw new ArgumentNullException(nameof(currentUserAccessor));
         }
 
@@ -107,18 +104,13 @@ namespace HRMS_Application.Services.Masters
             bool IsInUseEmployeePrefix = await _repository.IsEmployeeTypeInUseAsync(employeeTypeId);
             if (IsInUseEmployeePrefix)
                 throw new InvalidOperationException("Cannot delete employee type that is currently in use.");
+            
             bool isInUseByUsers = usersWithEmpType.Any(u => u.EmpTypeId == employeeTypeId);
             if (isInUseByUsers)
                 throw new InvalidOperationException("Cannot delete employee type that is currently in use.");
-            // Check for leave policies using this employee type
-            var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(
-                companyId: null,
-                branchId: null,
-                empTypeId: employeeTypeId,
-                leaveTypeId: null);
-
-            bool isInUseByLeavePolicy = leavePolicies.Any();
-
+            
+            // Check for leave policies using this employee type - using repository method
+            bool isInUseByLeavePolicy = await _repository.IsEmployeeTypeInUseByLeavePoliciesAsync(employeeTypeId);
             if (isInUseByLeavePolicy)
                 throw new InvalidOperationException("Cannot delete employee type that is currently in use.");
 

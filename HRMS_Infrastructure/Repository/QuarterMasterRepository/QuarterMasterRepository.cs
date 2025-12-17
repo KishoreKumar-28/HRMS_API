@@ -89,6 +89,7 @@ namespace HRMS_Infrastructure.Repository.QuarterMasterRepository
         {
             return await _context.QuarterMasters
                 .AnyAsync(q => q.Title.ToLower() == title.ToLower() && q.CompanyId == companyId && q.IsActive == true, cancellationToken);
-        }
+        }      
+
     }
 }

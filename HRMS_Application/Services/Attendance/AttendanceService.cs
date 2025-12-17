@@ -257,14 +257,13 @@ namespace HRMS_Application.Services.Attendance
                     captureByUserDate.TryGetValue((userId, day), out var capRow);
                     var isHoliday = holidayDates.Contains(day);
                     bool isLeave = leaveRanges.Any(lr => day >= lr.From && day <= lr.To);
-                    var totalMin = DecimalHHmm_ToMinutes(capRow?.TotalHours ?? 0);
-                    var workMin = DecimalHHmm_ToMinutes(capRow?.WorkingHours ?? 0);
+                    var totalMin = HoursToMinutes(capRow?.TotalHours);
+                    var workMin = HoursToMinutes(capRow?.WorkingHours);
+                    
                     decimal policyStandardHours = policy?.StandardWorkingHours ?? 0m;
-                    int standardMin = DecimalHHmm_ToMinutes(policyStandardHours);
+                    var standardMin = HoursToMinutes(policyStandardHours);
 
-                    var breakMin = totalMin - workMin;
                     var extraMin = Math.Max(0, workMin - standardMin);
-                    var breakHours = MinutesToDecimalHHmm(breakMin);
                     var extraHours = MinutesToDecimalHHmm(extraMin);
                     var status = capRow?.AttendanceStatus
                                         ?? AttendanceConstants.Absent;
@@ -290,7 +289,7 @@ namespace HRMS_Application.Services.Attendance
                         BioCheckOutTime = bioOut != null ? TimeZoneInfo.ConvertTimeToUtc(bioOut.Value, ist) : null,
 
                         WorkingHours = capRow?.WorkingHours ?? 0,
-                        BreakHours = breakHours,
+                        BreakHours = capRow?.BreakHours ?? 0,
                         ExtraHours = extraHours,
                     });
                 }
@@ -860,6 +859,26 @@ namespace HRMS_Application.Services.Attendance
             if (minutes < 0) minutes = 0;
             decimal formatted = hours + (minutes / 100m);
             return Math.Round(formatted, 2, MidpointRounding.AwayFromZero);
+        }
+        private static int HoursToMinutes(decimal? hours)
+        {
+            if (hours == null || hours <= 0)
+                return 0;
+
+            // Whole hours
+            int h = (int)Math.Floor(hours.Value);
+
+            // Fractional part represents minutes
+            decimal fraction = hours.Value - h;
+
+            // Convert fraction → minutes (base 60, NOT base 100)
+            int minutes = (int)Math.Round(fraction * 60m, MidpointRounding.AwayFromZero);
+
+            // Safety clamp
+            if (minutes < 0) minutes = 0;
+            if (minutes >= 60) minutes = 59;
+
+            return (h * 60) + minutes;
         }
 
     }
