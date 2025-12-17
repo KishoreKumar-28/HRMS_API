@@ -29,6 +29,8 @@ public partial class QuarterlyReviewOutcome
 
     public int? UpdatedBy { get; set; }
 
+    public bool IsActive { get; set; }
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual NineBoxMatrixMaster NineBox { get; set; } = null!;

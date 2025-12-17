@@ -343,6 +343,18 @@ public partial class User
 
     public virtual ICollection<User> InverseReportingToNavigation { get; set; } = new List<User>();
 
+    public virtual ICollection<KnowledgeBaseConfig> KnowledgeBaseConfigCreatedByNavigations { get; set; } = new List<KnowledgeBaseConfig>();
+
+    public virtual ICollection<KnowledgeBaseConfig> KnowledgeBaseConfigEditedByNavigations { get; set; } = new List<KnowledgeBaseConfig>();
+
+    public virtual ICollection<KnowledgeBaseDatum> KnowledgeBaseDatumCreatedByNavigations { get; set; } = new List<KnowledgeBaseDatum>();
+
+    public virtual ICollection<KnowledgeBaseDatum> KnowledgeBaseDatumEditedByNavigations { get; set; } = new List<KnowledgeBaseDatum>();
+
+    public virtual ICollection<KnowledgeBaseMaster> KnowledgeBaseMasterCreatedByNavigations { get; set; } = new List<KnowledgeBaseMaster>();
+
+    public virtual ICollection<KnowledgeBaseMaster> KnowledgeBaseMasterEditedByNavigations { get; set; } = new List<KnowledgeBaseMaster>();
+
     public virtual ICollection<Language> LanguageCreatedByNavigations { get; set; } = new List<Language>();
 
     public virtual ICollection<LanguageDatum> LanguageDatumCreatedByNavigations { get; set; } = new List<LanguageDatum>();

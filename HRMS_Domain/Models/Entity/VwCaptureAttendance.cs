@@ -67,6 +67,8 @@ public partial class VwCaptureAttendance
 
     public decimal? TotalHours { get; set; }
 
+    public decimal? BreakHours { get; set; }
+
     public string? AttendanceStatus { get; set; }
 
     public string? RegularizationStatus { get; set; }
