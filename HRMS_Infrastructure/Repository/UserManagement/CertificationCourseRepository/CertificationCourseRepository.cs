@@ -142,7 +142,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
         {
             return await _context.CertificationCourses
                 .AnyAsync(x => x.UserId == userId
-                               && x.CertificationCourseName.ToLower() == certificationCourseName.ToLower()                               
+                               && EF.Functions.ILike(x.CertificationCourseName, certificationCourseName)
                                && x.IsActive == true, cancellationToken);
         }
 
@@ -194,10 +194,9 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CertificationCourseRepos
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                var lowered = searchText.ToLower();
                 query = query.Where(c =>
-                    c.CertificationCourseName.ToLower().Contains(lowered) ||
-                    c.InstituteName.ToLower().Contains(lowered));
+                    EF.Functions.ILike(c.CertificationCourseName, $"%{searchText}%") ||
+                    EF.Functions.ILike(c.InstituteName, $"%{searchText}%"));
             }
 
             var totalCount = await query.CountAsync(cancellationToken);

@@ -66,7 +66,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
                 query = query.Where(d => d.IsActive == isActive.Value);
 
             if (!string.IsNullOrWhiteSpace(searchText))
-                query = query.Where(d => d.DocumentTypeMasterName.ToLower().Contains(searchText.ToLower()));
+                query = query.Where(d => EF.Functions.ILike(d.DocumentTypeMasterName, $"%{searchText}%"));
             if (!string.IsNullOrWhiteSpace(type))
             {
                 var normalizedType = type.Trim().ToUpper();
@@ -163,7 +163,7 @@ namespace HRMS_Infrastructure.Repository.UserOnboarding
         {
             return await _context.DocumentTypeMasters
                 .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.DocumentTypeMasterName.ToLower() == name.ToLower(), ct);
+                .FirstOrDefaultAsync(x => EF.Functions.ILike(x.DocumentTypeMasterName, name), ct);
         }
 
 

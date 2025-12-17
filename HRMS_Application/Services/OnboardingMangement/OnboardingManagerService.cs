@@ -192,7 +192,15 @@ namespace HRMS_Application.Services.OnboardingMangement
             catch (Exception ex)
             {
                 AppLogger.Error($"Error creating workforce for CandidateId: {request.CandidateId}. Error: {ex.Message}");
-                return null;
+                return new CreateWorkforceResponse
+                {
+                    UserId = 0,
+                    TempUserId = 0,
+                    Message = $"Error creating workforce: {ex.Message}",
+                    ExperienceRecordsSaved = 0,
+                    PersonalDataSaved = false,
+                    UserDetails = null
+                };
             }
         }
 

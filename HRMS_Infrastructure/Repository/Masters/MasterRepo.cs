@@ -90,7 +90,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 query = query.Where(c => c.CountryId == id.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(c => c.CountryName.Contains(name));
+                query = query.Where(c => EF.Functions.ILike(c.CountryName, $"%{name}%"));
 
            
             query = sortOrder?.ToLower() == "desc"
@@ -151,7 +151,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 query = query.Where(s => s.StateId == id.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(s => s.StateName.Contains(name));
+                query = query.Where(s => EF.Functions.ILike(s.StateName, $"%{name}%"));
 
             if (countryId.HasValue && countryId > 0)
                 query = query.Where(s => s.CountryId == countryId.Value);
@@ -214,7 +214,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 query = query.Where(c => c.StateId == stateId.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(c => c.CityName != null && c.CityName.Contains(name));
+                query = query.Where(c => c.CityName != null && EF.Functions.ILike(c.CityName, $"%{name}%"));
 
             // Default to "asc" if null or invalid
             bool descending = string.Equals(sortOrder, "desc", StringComparison.OrdinalIgnoreCase);
@@ -273,7 +273,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             if (!string.IsNullOrWhiteSpace(name))
                 query = query.Where(d => d.DepartmentName != null &&
-                                         d.DepartmentName.Contains(name));
+                                         EF.Functions.ILike(d.DepartmentName, $"%{name}%"));
 
             sortOrder = string.IsNullOrWhiteSpace(sortOrder) ? "asc" : sortOrder.ToLower();
 
@@ -381,7 +381,7 @@ namespace HRMS_Infrastructure.Repository.Masters
 
             if (!string.IsNullOrWhiteSpace(name))
                 query = query.Where(l => l.LanguageName != null &&
-                                         l.LanguageName.Contains(name));
+                                         EF.Functions.ILike(l.LanguageName, $"%{name}%"));
 
             // Apply sorting by LanguageName
             query = sortOrder?.ToLower() == "desc"
@@ -441,7 +441,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 query = query.Where(t => t.DepartmentId == departmentId.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(t => t.TeamName != null && t.TeamName.Contains(name));
+                query = query.Where(t => t.TeamName != null && EF.Functions.ILike(t.TeamName, $"%{name}%"));
 
             // Apply sorting by TeamName
             query = sortOrder?.ToLower() == "desc"
@@ -558,7 +558,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 query = query.Where(a => a.AchievementTypeId == id.Value);
 
             if (!string.IsNullOrWhiteSpace(typeName))
-                query = query.Where(a => a.TypeName.ToLower().Contains(typeName.ToLower()));
+                query = query.Where(a => EF.Functions.ILike(a.TypeName, $"%{typeName}%"));
 
             query = query.Where(a => a.IsActive);
 
@@ -801,7 +801,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 query = query.Where(m => m.MasterId == id.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(m => m.MasterName.Contains(name));
+                query = query.Where(m => EF.Functions.ILike(m.MasterName, $"%{name}%"));
 
            
             query = sortOrder?.ToLower() == "desc"
@@ -822,7 +822,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 query = query.Where(s => s.ShiftTypeId == id.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(s => s.ShiftTypeName.Contains(name));
+                query = query.Where(s => EF.Functions.ILike(s.ShiftTypeName, $"%{name}%"));
 
             
             query = sortOrder?.ToLower() == "desc"
@@ -894,7 +894,7 @@ namespace HRMS_Infrastructure.Repository.Masters
                 query = query.Where(x => x.CheckListId == checkListId.Value);
 
             if (!string.IsNullOrWhiteSpace(name))
-                query = query.Where(x => x.CheckListName.Contains(name));
+                query = query.Where(x => EF.Functions.ILike(x.CheckListName, $"%{name}%"));
 
             return await query.ToListAsync(ct);
         }

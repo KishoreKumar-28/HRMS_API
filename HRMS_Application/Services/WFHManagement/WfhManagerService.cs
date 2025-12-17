@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.Shared;
 using HRMS_Application.Interfaces.UserManagement;
@@ -32,6 +33,8 @@ namespace HRMS_Application.Services.WFHManagement
         private readonly IWfhPolicyService _wfhPolicyService;
         private readonly IWfhBalanceService _wfhBalanceService;
         private readonly IConflictResolutionService _conflictResolutionService;
+        private readonly IEmployeeGradeService _employeeGradeService;
+        private readonly IEmployeeTypeService _employeeTypeService;
 
         public WfhManagerService(
             IUserManagementService userManagementService,
@@ -45,7 +48,9 @@ namespace HRMS_Application.Services.WFHManagement
             IWfhNotificationService wfhNotificationService,
             IWfhPolicyService wfhPolicyService,
             IWfhBalanceService wfhBalanceService,
-            IConflictResolutionService conflictResolutionService)
+            IConflictResolutionService conflictResolutionService,
+            IEmployeeGradeService employeeGradeService,
+            IEmployeeTypeService employeeTypeService)
         {
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(wfhTransactionService));
@@ -59,6 +64,8 @@ namespace HRMS_Application.Services.WFHManagement
             _wfhPolicyService = wfhPolicyService ?? throw new ArgumentNullException(nameof(wfhPolicyService));
             _wfhBalanceService = wfhBalanceService;
             _conflictResolutionService = conflictResolutionService ?? throw new ArgumentNullException(nameof(conflictResolutionService));
+            _employeeGradeService = employeeGradeService ?? throw new ArgumentNullException(nameof(employeeGradeService));
+            _employeeTypeService = employeeTypeService ?? throw new ArgumentNullException(nameof(employeeTypeService));
         }
 
         public async Task<LeaveValidationResult> ApplyWfh(ApplyWfhRequest applyWfhRequest, int userId)
@@ -100,6 +107,23 @@ namespace HRMS_Application.Services.WFHManagement
                 if (wfhPolicy == null || !wfhPolicy.IsActive)
                 {
                     return LeaveValidationResult.Invalid("No active work from home policy found");
+                }
+
+                // Validate Employee Grade is active
+                var employeeGrade = await _employeeGradeService.GetEmployeeGradeAsync(employeeDetails.GradeId);
+                if (employeeGrade == null || !employeeGrade.IsActive)
+                {
+                    return LeaveValidationResult.Invalid("Employee Grade is inactive and cannot be used for work from home application.");
+                }
+
+                // Validate Employee Type is active
+                if (employeeDetails.EmpTypeId.HasValue)
+                {
+                    var employeeType = await _employeeTypeService.GetEmployeeTypeAsync(employeeDetails.EmpTypeId.Value);
+                    if (employeeType == null || !employeeType.IsActive)
+                    {
+                        return LeaveValidationResult.Invalid("Employee Type is inactive. Work from home application cannot be processed.");
+                    }
                 }
 
                 if (!wfhPolicy.RequiresManagerApproval)
@@ -268,6 +292,23 @@ namespace HRMS_Application.Services.WFHManagement
                 var wfhPolicies = await _wfhPolicyService.GetWfhPolicyAsync(employeeDetails.CompanyId, employeeDetails.GradeId);
                 var wfhPolicy = wfhPolicies?.FirstOrDefault();
 
+                // Validate Employee Grade is active
+                var employeeGrade = await _employeeGradeService.GetEmployeeGradeAsync(employeeDetails.GradeId);
+                if (employeeGrade == null || !employeeGrade.IsActive)
+                {
+                    throw new ArgumentException("Employee Grade is inactive and cannot be assigned to a policy. Work from home request cannot be approved.");
+                }
+
+                // Validate Employee Type is active
+                if (employeeDetails.EmpTypeId.HasValue)
+                {
+                    var employeeType = await _employeeTypeService.GetEmployeeTypeAsync(employeeDetails.EmpTypeId.Value);
+                    if (employeeType == null || !employeeType.IsActive)
+                    {
+                        throw new ArgumentException("Employee Type is inactive. Please ensure employee has an active Employee Type before approving.");
+                    }
+                }
+
                 // Deduct balance on approval
                 var wfhBalances = await _wfhBalanceService.GetWfhBalanceAsync(empId: wfhTransaction.EmpId, year: currentYear);
                 var wfhBalance = wfhBalances.FirstOrDefault() ?? new();
@@ -359,6 +400,23 @@ namespace HRMS_Application.Services.WFHManagement
                 if (wfhPolicy == null || !wfhPolicy.IsActive)
                 {
                     return LeaveValidationResult.Invalid("No active work from home policy found");
+                }
+
+                // Validate Employee Grade is active
+                var employeeGrade = await _employeeGradeService.GetEmployeeGradeAsync(employee.GradeId);
+                if (employeeGrade == null || !employeeGrade.IsActive)
+                {
+                    return LeaveValidationResult.Invalid("Employee Grade is inactive and cannot be used for work from home application.");
+                }
+
+                // Validate Employee Type is active
+                if (employee.EmpTypeId.HasValue)
+                {
+                    var employeeType = await _employeeTypeService.GetEmployeeTypeAsync(employee.EmpTypeId.Value);
+                    if (employeeType == null || !employeeType.IsActive)
+                    {
+                        return LeaveValidationResult.Invalid("Employee Type is inactive. Please select an active Employee Type.");
+                    }
                 }
 
                 // Validate wfhpolicy max days per year

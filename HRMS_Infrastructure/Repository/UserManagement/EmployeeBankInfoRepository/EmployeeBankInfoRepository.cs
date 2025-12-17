@@ -72,13 +72,12 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeBankInfoReposito
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                var lowered = searchText.ToLower();
                 query = query.Where(b =>
-                    (b.BankAccountName ?? "").ToLower().Contains(lowered) ||
-                    (b.BankAccountNo ?? "").ToLower().Contains(lowered) ||
-                    (b.BranchName ?? "").ToLower().Contains(lowered) ||
-                    (b.Ifsccode ?? "").ToLower().Contains(lowered) ||
-                    (b.AccountName ?? "").ToLower().Contains(lowered));
+                    EF.Functions.ILike(b.BankAccountName ?? "", $"%{searchText}%") ||
+                    EF.Functions.ILike(b.BankAccountNo ?? "", $"%{searchText}%") ||
+                    EF.Functions.ILike(b.BranchName ?? "", $"%{searchText}%") ||
+                    EF.Functions.ILike(b.Ifsccode ?? "", $"%{searchText}%") ||
+                    EF.Functions.ILike(b.AccountName ?? "", $"%{searchText}%"));
             }
 
             var totalCount = await query.CountAsync(ct);
@@ -115,9 +114,9 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeBankInfoReposito
                 .AnyAsync(x =>
                     x.UserId == userId &&
                     x.IsActive == true &&
-                    x.BankAccountName.ToLower() == bankAccountName.ToLower() &&
+                    EF.Functions.ILike(x.BankAccountName, bankAccountName) &&
                     x.BankAccountNo == bankAccountNo &&
-                    x.Ifsccode.ToLower() == ifsccode.ToLower(),
+                    EF.Functions.ILike(x.Ifsccode, ifsccode),
                     ct);
         }
 
