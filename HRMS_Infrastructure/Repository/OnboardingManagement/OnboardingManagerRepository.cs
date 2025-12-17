@@ -356,16 +356,28 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     .Select(s => s.ShiftId)
                     .FirstOrDefaultAsync();
 
+
+                // With MRF Id by Candidate ID get MRF Reporting to, Designation, Team etc.
+                var candidateScreening = await _context.CandidateScreenings
+                    .Include(cs => cs.Mrf)
+                    .ThenInclude(mrf => mrf.Designation)
+                    .Include(cs => cs.Mrf)
+                    .ThenInclude(mrf => mrf.Team)
+                    .Include(cs => cs.Mrf)
+                    .ThenInclude(mrf => mrf.ReportingManager)
+                    .Where(cs => cs.CandidateId == candidateId && cs.CompanyId == companyId)
+                    .FirstOrDefaultAsync();
+
+
                 // Get Basic User Role ID
                 var defaultbasicUserRoleId = await _context.Roles.Where(r => r.RoleName == "Basic User" && Guid.Equals(r.CompanyId, companyId) && r.IsActive).Select(r => r.RoleId).FirstOrDefaultAsync();
-                var defaultBranchId = tempUser.BranchId ?? 1;
-                var defaultDepartmentId = tempUser.DepartmentId ?? 1;
-                var defaultEmpTypeId = tempUser.EmpTypeId ?? preofferDetail.EmpTypId;
-                var defaultDesignationId = tempUser.Candidate?.Mrf?.DesignationId ?? 1;
-                var defaultTeamId = (short)(tempUser.Candidate?.Mrf?.TeamId ?? 1);
-                var defaultReportingToId = tempUser.Candidate?.Mrf?.ReportingManagerId ?? 1;
+                var defaultBranchId = candidateScreening.BranchId ?? 0;
+                var defaultDepartmentId = candidateScreening.DepartmentId ?? 0;
+                var defaultEmpTypeId = candidateScreening.Mrf.EmploymentTypeId ?? 0;
+                var defaultDesignationId = candidateScreening.Mrf.DesignationId ?? 0;
+                var defaultTeamId = candidateScreening.Mrf.TeamId ?? 0;
+                var defaultReportingToId = candidateScreening.Mrf.ReportingManagerId ?? 0;
                 var defaultShiftId = defaultShift > 0 ? defaultShift : (short)1;
-
 
                 // Map to UserInDto
                 var userInDto = new UserInDto
