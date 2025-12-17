@@ -126,5 +126,10 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
 
         Task<QuarterlyReviewOutcome?> GetActiveOutcomeAsync(int quarterlyReviewId, int userId, CancellationToken ct);
         Task<QuarterlyReviewPotentialInput?> GetActivePotentialAsync(int quarterlyReviewId, int userId, CancellationToken ct);
+
+        Task<List<GoalKrareview>> GetLatestManagerReviewsAsync(
+    int quarterlyReviewId,
+    int managerId,
+    CancellationToken ct);
     }
 }

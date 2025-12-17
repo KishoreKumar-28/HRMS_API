@@ -966,26 +966,33 @@ GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = nu
             QuarterlyReviewOutcome? outcome,
             CancellationToken ct = default)
         {
-            Guard.NotNull(managerKraReviews, nameof(managerKraReviews));
+            using var tx = await _context.Database.BeginTransactionAsync(ct);
 
-            if (managerKraReviews.Any())
-                await _context.GoalKrareviews.AddRangeAsync(managerKraReviews, ct);
+            try
+            {
+                if (managerKraReviews.Any())
+                    await _context.GoalKrareviews.AddRangeAsync(managerKraReviews, ct);
 
-            await _context.SaveChangesAsync(ct);
+                if (managerKraComments.Any())
+                    await _context.GoalKrareviewComments.AddRangeAsync(managerKraComments, ct);
 
-            if (managerKraComments.Any())
-                await _context.GoalKrareviewComments.AddRangeAsync(managerKraComments, ct);
+                if (managerOverallReply != null)
+                    await _context.GoalKraoverallComments.AddAsync(managerOverallReply, ct);
 
-            if (managerOverallReply != null)
-                await _context.GoalKraoverallComments.AddAsync(managerOverallReply, ct);
+                if (potentialInput != null)
+                    await _context.QuarterlyReviewPotentialInputs.AddAsync(potentialInput, ct);
 
-            if(potentialInput != null)
-                await _context.QuarterlyReviewPotentialInputs.AddAsync(potentialInput, ct);
+                if (outcome != null)
+                    await _context.QuarterlyReviewOutcomes.AddAsync(outcome, ct);
 
-            if (outcome != null)
-                await _context.QuarterlyReviewOutcomes.AddAsync(outcome, ct);
-
-            await _context.SaveChangesAsync(ct);
+                await _context.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+            }
+            catch
+            {
+                await tx.RollbackAsync(ct);
+                throw;
+            }
         }
 
         #endregion
@@ -1005,8 +1012,8 @@ GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = nu
             return await _context.QuarterlyReviewOutcomes
                 .FirstOrDefaultAsync(x =>
                 x.QuarterlyReviewId == quarterlyReviewId &&
-                x.UserId == userId);
-                //x.IsActive == true, ct);
+                x.UserId == userId && 
+                x.IsActive == true, ct);
         }
 
         public async Task<QuarterlyReviewPotentialInput?> GetActivePotentialAsync(int quarterlyReviewId, int userId, CancellationToken ct)
@@ -1018,6 +1025,22 @@ GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = nu
                 x.IsActive == true, ct);
         }
 
-
+        public async Task<List<GoalKrareview>> GetLatestManagerReviewsAsync(
+    int quarterlyReviewId,
+    int managerId,
+    CancellationToken ct)
+        {
+            return await _context.GoalKrareviews
+                .Include(r => r.Status)
+                .Where(r =>
+                r.QuarterlyReviewId == quarterlyReviewId &&
+                r.EvaluationType == TableConstants.ReportingManager &&
+                r.ReviewerId == managerId)
+                .GroupBy(r => r.Kraid)
+                .Select(g => g
+                .OrderByDescending(r => r.ReviewId)
+                .First())
+                .ToListAsync(ct);
+        }
     }
 }

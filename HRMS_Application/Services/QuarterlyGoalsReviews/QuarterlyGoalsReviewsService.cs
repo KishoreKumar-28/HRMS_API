@@ -1100,34 +1100,59 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             if (review == null)
                 return null;
             
-            var statusText = "Pending with Me";
+            string statusText = "Pending with Me";
 
             bool employeeSignOff = signOff != null;
+
+            var activeManagerReviews = reviews
+        .Where(r =>
+            r.EvaluationType == TableConstants.ReportingManager &&
+            r.IsActive == true)
+        .ToList();
+
+            var managerStatuses = activeManagerReviews
+                .Select(r => r.Status?.StatusAction?.ToLower() ?? string.Empty)
+                .ToList();
+
+            bool hasPendingManager =
+                managerStatuses.Any(s => s.Contains("pending with manager"));
+
+            bool hasPendingHR =
+                managerStatuses.Any(s => s.Contains("hr manager"));
+
+            bool hasCompleted =
+                managerStatuses.Any(s => s.Contains("completed"));
+
+            bool hasDisputed =
+                managerStatuses.Any(s => s.Contains("disputed"));
+
+            bool hasAnyPendingInput =
+                activeManagerReviews.Any(r =>
+                    r.RatingId == 0 || r.SummaryComment == null);
 
             if (employeeSignOff)
             {
                 statusText = "Completed";
             }
-
-            else if (reviews.Any())
+            else if (hasPendingHR)
             {
-                var statusList = reviews
-                    .Select(r => r.Status?.StatusAction?.ToLower() ?? string.Empty)
-                    .ToList();
-                
-                bool allCompleted = statusList.All(s => s.Contains("completed"));
-                bool allPendingHR = statusList.All(s => s.Contains("hr manager"));
-                bool allPendingWithManager = statusList.All(s => s.Contains("manager"));
-                bool anyPending = reviews.Any(r => r.RatingId == 0 || r.SummaryComment == null);
-
-                if (allCompleted || allPendingHR) 
-                    statusText = "Completed";
-                else if (allPendingWithManager)
-                    statusText = "Pending with Manager";
-                else if (anyPending)
-                    statusText = "Pending with Me";
-                else
-                    statusText = "In Progress";
+                statusText = "Pending HR Manager";
+            }
+            else if (hasPendingManager)
+            {
+                statusText = "Pending with Manager";
+            }
+            else if (hasDisputed)
+            {
+                statusText = "Disputed – Pending with Manager";
+            }
+            else if (hasAnyPendingInput)
+            {
+                statusText = "Pending with Me";
+            }
+            else
+            {
+                statusText = "In Progress";
             }
 
             var dto = new GoalKraReviewSummaryDto
@@ -1405,12 +1430,28 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 throw new UnauthorizedAccessException(
                     "Only the reporting manager can review this quarterly review.");
 
-            var pendingStatus = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
+            var pendingWithManagerStatus = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
                 ?? throw new InvalidOperationException("Pending with Manager status missing.");
 
-            if (!reviews.All(r => r.StatusId == pendingStatus.StatusId))
+            var pendingHrStatus =
+                await _repo.GetStatusByActionAsync("Pending HR Manager", ct)
+                ?? throw new InvalidOperationException("Pending HR Manager status missing.");
+
+            var rejectedStatus =
+                await _repo.GetStatusByActionAsync("Rejected by Manager", ct)
+                ?? throw new InvalidOperationException("Rejected by Manager status missing.");
+
+            var disputedStatus =
+                await _repo.GetStatusByActionAsync("Disputed by Employee", ct)
+                ?? throw new InvalidOperationException("Disputed by Employee status missing.");
+
+            var reviewsToUpdate = reviews
+                .Where(r => r.StatusId != disputedStatus.StatusId)
+                .ToList();
+
+            if (!reviewsToUpdate.Any())
                 throw new InvalidOperationException(
-                    "Some reviews are not in 'Pending with Manager' state.");
+                    "No reviews are eligible to move forward (all are disputed).");
 
             Status newStatus;
             string auditMessage;
@@ -1419,16 +1460,14 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             if (action.Equals("Approve", StringComparison.OrdinalIgnoreCase))
             {
                 //newStatus = await _repo.GetStatusByActionAsync("Completed", ct)
-                newStatus = await _repo.GetStatusByActionAsync("Pending HR Manager", ct)
-                    ?? throw new InvalidOperationException("Pending with HR Manager status missing.");
-
+                newStatus = pendingHrStatus;
+                
                 auditMessage = $"Quarterly Review {quarterlyReviewId} approved.";
                 decisionText = "approved";
             }
             else if (action.Equals("Reject", StringComparison.OrdinalIgnoreCase))
             {
-                newStatus = await _repo.GetStatusByActionAsync("Rejected by Manager", ct)
-                    ?? throw new InvalidOperationException("Rejected status missing.");
+                newStatus = rejectedStatus;
 
                 auditMessage = $"Quarterly Review {quarterlyReviewId} rejected.";
                 decisionText = "rejected";
@@ -1436,7 +1475,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             else
                 throw new ArgumentException("Action must be Approve or Reject.");
 
-            foreach (var review in reviews)
+            foreach (var review in reviewsToUpdate)
             {
                 review.StatusId = newStatus.StatusId;
                 review.EditedBy = managerUserId;
@@ -1534,6 +1573,35 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             var hasOverallComment = await _repo.GetEmployeeOverallCommentAsync(dto.QuarterlyReviewId, dto.EmployeeId, ct)
                     ?? throw new InvalidOperationException("Employee overall comment not found for this review.");
 
+            var latestManagerReviews = await _repo.GetLatestManagerReviewsAsync(
+                dto.QuarterlyReviewId,
+                managerId,
+                ct);
+
+            bool canReReview = latestManagerReviews.Any(r =>
+            r.Status?.StatusAction != null &&
+            r.Status.StatusAction.Equals(
+                "Disputed by Employee",
+                StringComparison.OrdinalIgnoreCase));
+           
+            if (!canReReview && latestManagerReviews.Any())
+            {
+                throw new InvalidOperationException(
+                    "Manager cannot re-review. Re-review is allowed only when the employee has disputed the review.");
+            }
+
+            bool sentToHr = latestManagerReviews.Any(r =>
+                r.Status?.StatusAction != null &&
+                r.Status.StatusAction.Contains(
+                    "HR Manager",
+                    StringComparison.OrdinalIgnoreCase));
+
+            if (sentToHr)
+            {
+                throw new InvalidOperationException(
+                    "Manager cannot re-review. Review already submitted to HR Manager.");
+            }
+
             foreach (var item in dto.Reviews)
             {
                 var employeeReview = await _repo.GetEmployeeKraReviewAsync(item.KraId, dto.QuarterlyReviewId, dto.EmployeeId, ct)
@@ -1605,7 +1673,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             if (existingOutcome != null)
             {
-                //existingOutcome.IsActive = false;
+                existingOutcome.IsActive = false;
                 existingOutcome.UpdatedBy = managerId;
                 existingOutcome.UpdatedAt = DateTime.UtcNow;
             }

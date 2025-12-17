@@ -14,8 +14,8 @@ public partial class HRMSDbContext : DbContext
     {
     }
 
-
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -3761,8 +3761,13 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("QuarterlyReviewOutcome");
 
+            entity.HasIndex(e => new { e.QuarterlyReviewId, e.UserId }, "uq_active_outcome")
+                .IsUnique()
+                .HasFilter("(\"IsActive\" = true)");
+
             entity.Property(e => e.CategoryName).HasMaxLength(200);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.PerformanceScore).HasPrecision(5, 2);
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.QuarterlyReviewOutcomeCreatedByNavigations)
@@ -3794,7 +3799,9 @@ public partial class HRMSDbContext : DbContext
 
             entity.ToTable("QuarterlyReviewPotentialInput");
 
-            entity.HasIndex(e => new { e.QuarterlyReviewId, e.UserId }, "uq_review_employee").IsUnique();
+            entity.HasIndex(e => new { e.QuarterlyReviewId, e.UserId }, "uq_active_potential")
+                .IsUnique()
+                .HasFilter("(\"IsActive\" = true)");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
@@ -4576,7 +4583,6 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
-
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
