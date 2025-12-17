@@ -76,34 +76,45 @@ namespace HRMS_Infrastructure.Repository.Notifications
         #endregion
 
         #region Mark As Read
-        public async Task MarkAsReadAsync(int id, int userId, string reason, int editedBy, CancellationToken ct = default)
+        public async Task MarkAsReadAsync(
+            IReadOnlyCollection<int> ids,
+            int userId,
+            string reason,
+            int editedBy,
+            CancellationToken ct = default)
         {
             using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-            var entity = await _db.Notifications
-                .FirstOrDefaultAsync(n => n.NotificationId == id && n.UserId == userId && n.IsActive == true, ct);
+            var entities = await _db.Notifications
+                .Where(n =>
+                    ids.Contains(n.NotificationId) &&
+                    n.UserId == userId &&
+                    n.IsActive)
+                .ToListAsync(ct);
 
-            if (entity is null)
-                throw new InvalidOperationException("Notification not found.");
+            if (!entities.Any())
+                throw new InvalidOperationException("No matching notifications found.");
 
-            var old = new { entity.IsRead };
-            entity.IsRead = true;
-            //entity.EditedAt = DateTime.UtcNow;
+            foreach (var entity in entities)
+            {
+                var old = new { entity.IsRead };
+                entity.IsRead = true;
+
+                await _auditRepo.AddAsync(
+                    "Notification",
+                    entity.NotificationId.ToString(),
+                    old,
+                    entity,
+                    reason,
+                    editedBy,
+                    ct);
+            }
 
             await _db.SaveChangesAsync(ct);
-
-            await _auditRepo.AddAsync(
-                "Notification",
-                entity.NotificationId.ToString(),
-                old,
-                entity,
-                reason,
-                _me.UserIdInt(),  
-                ct);
-
             await tx.CommitAsync(ct);
         }
         #endregion
+
         #region Mark All As Read
         public async Task MarkAllAsReadAsync(int userId, string reason, int editedBy, CancellationToken ct = default)
         {
