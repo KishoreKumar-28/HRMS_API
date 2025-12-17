@@ -71,6 +71,8 @@ public partial class Company
 
     public virtual ICollection<Interview> Interviews { get; set; } = new List<Interview>();
 
+    public virtual ICollection<KnowledgeBaseConfig> KnowledgeBaseConfigs { get; set; } = new List<KnowledgeBaseConfig>();
+
     public virtual ICollection<LocalConveyance> LocalConveyances { get; set; } = new List<LocalConveyance>();
 
     public virtual ICollection<MobileBillReimbursement> MobileBillReimbursements { get; set; } = new List<MobileBillReimbursement>();

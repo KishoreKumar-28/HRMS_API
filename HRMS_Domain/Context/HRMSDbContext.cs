@@ -1,10 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
-using HRMS_Domain.Models.DTOs.Attendance;
-using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-
+using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.DTOs.Attendance;
 namespace HRMS_Domain.Context;
 
 public partial class HRMSDbContext : DbContext
@@ -152,6 +151,12 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<InterviewMode> InterviewModes { get; set; }
 
+    public virtual DbSet<KnowledgeBaseConfig> KnowledgeBaseConfigs { get; set; }
+
+    public virtual DbSet<KnowledgeBaseDatum> KnowledgeBaseData { get; set; }
+
+    public virtual DbSet<KnowledgeBaseMaster> KnowledgeBaseMasters { get; set; }
+
     public virtual DbSet<Language> Languages { get; set; }
 
     public virtual DbSet<LanguageDatum> LanguageData { get; set; }
@@ -288,6 +293,18 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -2436,6 +2453,110 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Isactive).HasDefaultValue(true);
         });
 
+        modelBuilder.Entity<KnowledgeBaseConfig>(entity =>
+        {
+            entity.HasKey(e => e.KbconfigId).HasName("KnowledgeBaseConfig_pkey");
+
+            entity.ToTable("KnowledgeBaseConfig");
+
+            entity.HasIndex(e => e.CompanyId, "fki_fk_kbconfig_company");
+
+            entity.HasIndex(e => e.CreatedBy, "fki_fk_kbconfig_createdby");
+
+            entity.HasIndex(e => e.EditedBy, "fki_fk_kbconfig_editedby");
+
+            entity.HasIndex(e => e.CompanyId, "idx_kbconfig_company");
+
+            entity.Property(e => e.KbconfigId)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("KBConfigId");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Kbid).HasColumnName("KBId");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.KnowledgeBaseConfigs)
+                .HasForeignKey(d => d.CompanyId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_kbconfig_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.KnowledgeBaseConfigCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_kbconfig_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.KnowledgeBaseConfigEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_kbconfig_editedby");
+
+            entity.HasOne(d => d.Kb).WithMany(p => p.KnowledgeBaseConfigs)
+                .HasForeignKey(d => d.Kbid)
+                .HasConstraintName("fk_kbconfig_kb");
+        });
+
+        modelBuilder.Entity<KnowledgeBaseDatum>(entity =>
+        {
+            entity.HasKey(e => e.KbdataId).HasName("KnowledgeBaseData_pkey");
+
+            entity.HasIndex(e => e.CreatedBy, "fki_fk_kbdata_createdby");
+
+            entity.HasIndex(e => e.EditedBy, "fki_fk_kbdata_editedby");
+
+            entity.HasIndex(e => e.KbconfigId, "idx_kbdata_kbconfig");
+
+            entity.Property(e => e.KbdataId)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("KBDataId");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.FileName).HasMaxLength(255);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.KbconfigId).HasColumnName("KBConfigId");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.KnowledgeBaseDatumCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_kbdata_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.KnowledgeBaseDatumEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_kbdata_editedby");
+
+            entity.HasOne(d => d.Kbconfig).WithMany(p => p.KnowledgeBaseData)
+                .HasForeignKey(d => d.KbconfigId)
+                .HasConstraintName("fk_kbdata_kbconfig");
+        });
+
+        modelBuilder.Entity<KnowledgeBaseMaster>(entity =>
+        {
+            entity.HasKey(e => e.Kbid).HasName("KnowledgeBaseMaster_pkey");
+
+            entity.ToTable("KnowledgeBaseMaster");
+
+            entity.HasIndex(e => e.CreatedBy, "fki_fk_kbmaster_createdby");
+
+            entity.HasIndex(e => e.EditedBy, "fki_fk_kbmaster_editedby");
+
+            entity.Property(e => e.Kbid)
+                .ValueGeneratedNever()
+                .HasColumnName("KBId");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.ModuleName).HasMaxLength(200);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.KnowledgeBaseMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_kbmaster_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.KnowledgeBaseMasterEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .HasConstraintName("fk_kbmaster_editedby");
+
+            entity.HasOne(d => d.Parent).WithMany(p => p.InverseParent)
+                .HasForeignKey(d => d.ParentId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_kbmaster_parent");
+        });
+
         modelBuilder.Entity<Language>(entity =>
         {
             entity.HasKey(e => e.LanguageId).HasName("Language_pkey");
@@ -4455,6 +4576,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.AssignedShiftName).HasMaxLength(100);
             entity.Property(e => e.AttendanceStatus).HasMaxLength(30);
             entity.Property(e => e.BranchName).HasMaxLength(50);
+            entity.Property(e => e.BreakHours).HasPrecision(5, 2);
             entity.Property(e => e.CompanyName).HasMaxLength(50);
             entity.Property(e => e.DefaultShiftName).HasMaxLength(100);
             entity.Property(e => e.DepartmentName).HasMaxLength(50);
@@ -4584,6 +4706,7 @@ public partial class HRMSDbContext : DbContext
             entity.HasNoKey();
         });
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
