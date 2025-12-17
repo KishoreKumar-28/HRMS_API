@@ -109,7 +109,7 @@ namespace HRMS_API.Controllers.Notifications
         public async Task<IActionResult> MarkAllAsRead(CancellationToken ct)
         {
             await _svc.MarkAllAsReadAsync(ct);
-            return NoContent();
+            return Ok();
         }
         /// <summary>
         /// Retrieves the count of pending notifications for a specific reporting manager.
@@ -134,7 +134,7 @@ namespace HRMS_API.Controllers.Notifications
         public async Task<IActionResult> SoftDelete(int id, CancellationToken ct)
         {
             await _svc.SoftDeleteAsync(id, ct);
-            return NoContent();
+            return Ok();
         }
     }
 }
