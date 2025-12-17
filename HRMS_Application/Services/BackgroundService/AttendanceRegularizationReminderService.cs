@@ -141,6 +141,16 @@ namespace HRMS_Application.Services.BackgroundService
 
             await SendReminderForPendingRows(pending, yesterday, scope, ct);
         }
+
+        /// <summary>
+        /// Public method to manually execute the daily reminder from Worker Service.
+        /// Processes reminders for yesterday's date.
+        /// </summary>
+        public async Task RunDailyReminderAsync(CancellationToken ct)
+        {
+            await RunOnceAsync(ct);
+        }
+
         private async Task SendReminderForPendingRows(
                 List<PendingRegularizationRowDto> pending,
                 DateOnly date,

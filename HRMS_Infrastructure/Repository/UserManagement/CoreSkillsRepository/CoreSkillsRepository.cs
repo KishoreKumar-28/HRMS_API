@@ -42,7 +42,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository
         public async Task<bool> CoreSkillExistsAsync(int userId, string skillName, CancellationToken ct)
         {
             var query = _db.CoreSkills
-                .Where(x => x.UserId == userId && x.SkillName.ToLower() == skillName.ToLower() && x.IsActive == true);
+                .Where(x => x.UserId == userId && EF.Functions.ILike(x.SkillName, skillName) && x.IsActive == true);
             
             return await query.AnyAsync(ct);
         }
@@ -80,10 +80,9 @@ namespace HRMS_Infrastructure.Repository.UserManagement.CoreSkillsRepository
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                var lowered = searchText.ToLower();
                 query = query.Where(c =>
-                    c.SkillName.ToLower().Contains(lowered) ||
-                    c.Notes.ToLower().Contains(lowered));
+                    EF.Functions.ILike(c.SkillName, $"%{searchText}%") ||
+                    EF.Functions.ILike(c.Notes, $"%{searchText}%"));
             }
 
             var totalCount = await query.CountAsync(cancellationToken);

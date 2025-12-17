@@ -40,13 +40,16 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly ICompOffRepository _compOffRepository;
         private readonly ILeaveNotificationService _leaveNotificationService;
         private readonly IConflictResolutionService _conflictResolutionService;
+        private readonly IEmployeeGradeService _employeeGradeService;
+        private readonly IEmployeeTypeService _employeeTypeService;
 
         public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService,
             ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
             ILeaveTypeService leaveTypeService, IAssignShiftService assignShiftService, IHolidayService holidayService,
             IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions,
             IMaritalStatusMasterService maritalStatusMasterService, ICompOffRepository compOffRepository,
-            ILeaveNotificationService leaveNotificationService, IConflictResolutionService conflictResolutionService)
+            ILeaveNotificationService leaveNotificationService, IConflictResolutionService conflictResolutionService,
+            IEmployeeGradeService employeeGradeService, IEmployeeTypeService employeeTypeService)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -64,6 +67,8 @@ namespace HRMS_Application.Services.LeaveManagement
             _compOffRepository = compOffRepository;
             _leaveNotificationService = leaveNotificationService;
             _conflictResolutionService = conflictResolutionService ?? throw new ArgumentNullException(nameof(conflictResolutionService));
+            _employeeGradeService = employeeGradeService ?? throw new ArgumentNullException(nameof(employeeGradeService));
+            _employeeTypeService = employeeTypeService ?? throw new ArgumentNullException(nameof(employeeTypeService));
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -383,6 +388,23 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (optedLeaveType == null || optedLeaveType.LeaveTypeId <= 0)
                     return LeaveValidationResult.Invalid("Invalid leave type.");
 
+                // Validate Leave Type is active
+                if (!optedLeaveType.IsActive)
+                    return LeaveValidationResult.Invalid("Selected Leave Type is inactive and cannot be used.");
+
+                // Validate Employee Type is active
+                if (employee.EmpTypeId.HasValue)
+                {
+                    var employeeType = await _employeeTypeService.GetEmployeeTypeAsync(employee.EmpTypeId.Value);
+                    if (employeeType == null || !employeeType.IsActive)
+                        return LeaveValidationResult.Invalid("Employee Type is inactive. Please select an active Employee Type.");
+                }
+
+                // Validate Employee Grade is active
+                var employeeGrade = await _employeeGradeService.GetEmployeeGradeAsync(employee.GradeId);
+                if (employeeGrade == null || !employeeGrade.IsActive)
+                    return LeaveValidationResult.Invalid("Employee Grade is inactive and cannot be used for leave application.");
+
                 // Check if employee type has associated leave policies
                 if (leavePolicies == null || !leavePolicies.Any())
                     return LeaveValidationResult.Invalid("Leave type not applicable for this employee.");
@@ -610,9 +632,38 @@ namespace HRMS_Application.Services.LeaveManagement
                     AppLogger.Info($"Successfully revoked {revokedWfhCount} conflicting WFH request(s)");
                 }
 
+                // Validate Employee Details
+                var employeeDetails = (await _userManagementService.GetUserListAsync(userId: leaveTransaction.EmpId)).FirstOrDefault();
+                if (employeeDetails == null)
+                    throw new ArgumentException("Employee not found.");
+
+                // Validate Employee Grade is active
+                var employeeGrade = await _employeeGradeService.GetEmployeeGradeAsync(employeeDetails.GradeId);
+                if (employeeGrade == null || !employeeGrade.IsActive)
+                {
+                    throw new ArgumentException("Employee Grade is inactive and cannot be assigned to a policy. Leave request cannot be approved.");
+                }
+
+                // Validate Employee Type is active
+                if (employeeDetails.EmpTypeId.HasValue)
+                {
+                    var employeeType = await _employeeTypeService.GetEmployeeTypeAsync(employeeDetails.EmpTypeId.Value);
+                    if (employeeType == null || !employeeType.IsActive)
+                    {
+                        throw new ArgumentException("Employee Type is inactive. Please ensure employee has an active Employee Type before approving.");
+                    }
+                }
+
                 // Get LOP Leave Type Id
                 var leaveTypes = await _leaveTypeService.GetAllLeaveTypesAsync();
                 var lopLeaveTypeId = leaveTypes.FirstOrDefault(lt => lt.ShortCode == LeaveConstants.LeaveTypeCodeLossOfPay)?.LeaveTypeId ?? 0;
+
+                // Validate Leave Type is active
+                var leaveTypeForApproval = leaveTypes.FirstOrDefault(lt => lt.LeaveTypeId == leaveTransaction.LeaveTypeId);
+                if (leaveTypeForApproval == null || !leaveTypeForApproval.IsActive)
+                {
+                    throw new ArgumentException("Selected Leave Type is inactive and cannot be used. Leave request cannot be approved.");
+                }
 
                 // Get Leave entitlement details
                 var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(leaveTransaction.EmpId, leaveTypeId: leaveTransaction.LeaveTypeId);

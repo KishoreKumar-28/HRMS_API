@@ -55,7 +55,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     .Include(tu => tu.Candidate)
                         .ThenInclude(cs => cs.Mrf)
                     .Include(tu => tu.PreofferEmployeeDetails)
-                    .Where(tu => tu.CompanyId == companyId 
+                    .Where(tu => tu.CompanyId == companyId
                               && tu.IsActive
                               && tu.PreofferEmployeeDetails.Any(ped => ped.IsActive == true && ped.PostofferStatusId == acceptedStatus))
                     .Select(tu => new
@@ -143,7 +143,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                 .Include(tu => tu.EmpType)
                 .Include(tu => tu.Role)
                 .Where(tu => tu.CompanyId == companyId && tu.IsActive);
-                                                                                                                                                                                               
+
             // Apply search filter if provided
             if (!string.IsNullOrWhiteSpace(searchText))
             {
@@ -267,7 +267,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
             try
             {
                 await _context.SaveChangesAsync();
-                
+
                 if (failedUpdates.Any())
                 {
                     AppLogger.Warn($"Updated DOJ for {totalUpdatedCount} records. Failed candidates: [{string.Join(", ", failedUpdates)}]");
@@ -276,7 +276,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                 {
                     AppLogger.Info($"Successfully updated DOJ for all {request.CandidateIds.Count} candidates. Total records updated: {totalUpdatedCount}");
                 }
-                
+
                 return true;
             }
             catch (Exception ex)
@@ -327,8 +327,8 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     .Include(tu => tu.Department)
                     .Include(tu => tu.EmpType)
                     .Include(tu => tu.Role)
-                    .Where(tu => tu.CandidateId == candidateId 
-                              && tu.CompanyId == companyId 
+                    .Where(tu => tu.CandidateId == candidateId
+                              && tu.CompanyId == companyId
                               && tu.IsActive)
                     .FirstOrDefaultAsync();
 
@@ -356,6 +356,17 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     .Select(s => s.ShiftId)
                     .FirstOrDefaultAsync();
 
+                // Get Basic User Role ID
+                var defaultbasicUserRoleId = await _context.Roles.Where(r => r.RoleName == "Basic User" && Guid.Equals(r.CompanyId, companyId) && r.IsActive).Select(r => r.RoleId).FirstOrDefaultAsync();
+                var defaultBranchId = tempUser.BranchId ?? 1;
+                var defaultDepartmentId = tempUser.DepartmentId ?? 1;
+                var defaultEmpTypeId = tempUser.EmpTypeId ?? preofferDetail.EmpTypId;
+                var defaultDesignationId = tempUser.Candidate?.Mrf?.DesignationId ?? 1;
+                var defaultTeamId = (short)(tempUser.Candidate?.Mrf?.TeamId ?? 1);
+                var defaultReportingToId = tempUser.Candidate?.Mrf?.ReportingManagerId ?? 1;
+                var defaultShiftId = defaultShift > 0 ? defaultShift : (short)1;
+
+
                 // Map to UserInDto
                 var userInDto = new UserInDto
                 {
@@ -364,13 +375,13 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     Email = tempUser.Email,
                     PersonalEmail = tempUser.Candidate?.EmailId ?? string.Empty,
                     CompanyId = tempUser.CompanyId,
-                    RoleId = tempUser.RoleId ?? 2, // Default to employee role if not specified
-                    BranchId = tempUser.BranchId ?? tempUser.Candidate?.BranchId ?? 1,
-                    DepartmentId = tempUser.DepartmentId ?? tempUser.Candidate?.DepartmentId ?? 1,
-                    TeamId = (short)(tempUser.Candidate?.Mrf?.TeamId ?? 1), // From MRF or default
-                    DesignationId = tempUser.Candidate?.Mrf?.DesignationId ?? 1, // From MRF
-                    ReportingTo = tempUser.Candidate?.Mrf?.ReportingManagerId ?? 1, // From MRF
-                    ShiftId = defaultShift > 0 ? defaultShift : (short)1, // First active shift or default
+                    RoleId = defaultbasicUserRoleId, // Default to employee role if not specified
+                    BranchId = defaultBranchId,
+                    DepartmentId = defaultDepartmentId,
+                    TeamId = defaultTeamId, // From MRF or default
+                    DesignationId = defaultDesignationId, // From MRF
+                    ReportingTo = defaultReportingToId, // From MRF
+                    ShiftId = defaultShiftId, // First active shift or default
                     IsActive = true,
                     ReasonToEdit = null,
                     IsProbation = tempUser.IsProbation,

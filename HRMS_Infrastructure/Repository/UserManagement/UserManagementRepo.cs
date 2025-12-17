@@ -274,7 +274,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 query = query.Where(u => u.UserId == userId.Value);
 
             if (!string.IsNullOrWhiteSpace(userName))
-                query = query.Where(u => u.UserName.ToLower().Contains(userName.ToLower()));
+                query = query.Where(u => EF.Functions.ILike(u.UserName, $"%{userName}%"));
 
             if (departmentId.HasValue)
                 query = query.Where(u => u.DepartmentId == departmentId.Value);
@@ -290,19 +290,17 @@ namespace HRMS_Infrastructure.Repository.UserManagement
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                searchText = searchText.ToLower();
-
                 query = query.Where(u =>
-                    (u.Company != null && u.Company.CompanyId.ToString().ToLower().Contains(searchText)) ||
-                    (u.Role != null && u.Role.RoleName.ToLower().Contains(searchText)) ||
-                    (u.Branch != null && u.Branch.BranchName.ToLower().Contains(searchText)) ||
-                    (u.Department != null && u.Department.DepartmentName.ToLower().Contains(searchText)) ||
-                    (u.Team != null && u.Team.TeamName.ToLower().Contains(searchText)) ||
-                    (u.Shift != null && u.Shift.ShiftName.ToLower().Contains(searchText)) ||
-                    u.UserName.ToLower().Contains(searchText) ||
-                    u.Email.ToLower().Contains(searchText) ||
-                    (u.PersonalEmail!=null && u.PersonalEmail.ToLower().Contains(searchText)) ||
-                    (u.EmployeeCode != null && u.EmployeeCode.ToLower().Contains(searchText)) 
+                    (u.Company != null && EF.Functions.ILike(u.Company.CompanyId.ToString(), $"%{searchText}%")) ||
+                    (u.Role != null && EF.Functions.ILike(u.Role.RoleName, $"%{searchText}%")) ||
+                    (u.Branch != null && EF.Functions.ILike(u.Branch.BranchName, $"%{searchText}%")) ||
+                    (u.Department != null && EF.Functions.ILike(u.Department.DepartmentName, $"%{searchText}%")) ||
+                    (u.Team != null && EF.Functions.ILike(u.Team.TeamName, $"%{searchText}%")) ||
+                    (u.Shift != null && EF.Functions.ILike(u.Shift.ShiftName, $"%{searchText}%")) ||
+                    EF.Functions.ILike(u.UserName, $"%{searchText}%") ||
+                    EF.Functions.ILike(u.Email, $"%{searchText}%") ||
+                    (u.PersonalEmail!=null && EF.Functions.ILike(u.PersonalEmail, $"%{searchText}%")) ||
+                    (u.EmployeeCode != null && EF.Functions.ILike(u.EmployeeCode, $"%{searchText}%")) 
                 );
             }
 
