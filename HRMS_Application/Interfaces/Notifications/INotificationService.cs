@@ -39,8 +39,7 @@ namespace HRMS_Application.Interfaces.Notifications
                     int page,
                     int pageSize,
                     CancellationToken ct);
-        Task MarkAsReadAsync(int id, CancellationToken ct);
-        Task MarkAllAsReadAsync(CancellationToken ct);
+        Task MarkAsReadAsync(IReadOnlyCollection<int> ids, CancellationToken ct); Task MarkAllAsReadAsync(CancellationToken ct);
 
         Task<List<int>> SendNotificationsAsync(
             Guid companyId,
