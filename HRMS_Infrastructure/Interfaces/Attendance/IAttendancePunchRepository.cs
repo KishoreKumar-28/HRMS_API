@@ -28,7 +28,13 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<PolicyConfigDto?> GetPolicyConfigForUserOnDateAsync(int userId, DateOnly date, CancellationToken ct);
         Task<decimal?> GetRequiredHoursFromPolicyOnDateAsync(int userId, DateOnly date, CancellationToken ct);
         Task<bool> HasApprovedWfhAsync(int userId, DateOnly date, CancellationToken ct = default);
-        Task<List<AttendancePunch>> ListAllPunchesForUserAsync(int userId, CancellationToken ct);
+        /*        Task<List<AttendancePunch>> ListAllPunchesForUserAsync(int userId, CancellationToken ct);
+        */
+        Task<List<AttendancePunch>> ListPunchesBetweenAsync(
+      int userId,
+      DateTime windowStartLocal,
+      DateTime windowEndLocal,
+      CancellationToken ct = default);
         Task<List<int>> GetUsersByShiftTypeAsync(bool crossMidnight, DateOnly date, CancellationToken ct);
     }
 }
