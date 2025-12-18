@@ -545,6 +545,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             }
 
             var candidateInfo = await _repo.GetCandidateEmailAsync(entity.CandidateScreeningId, ct);
+            var interviewerInfo = await _repo.GetUserEmailAsync(dto.PrimaryInterviewer, ct);
             var companyName = _currentUser.CompanyName;
             var interviewModeName = await _repo.GetInterviewModeNameAsync(entity.InterviewModeId, ct);
             var placeholders = new Dictionary<string, string?>
@@ -557,6 +558,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 ["{ToTime}"] = entity.ToTime.ToString() ?? string.Empty,
                 ["{MeetingLink}"] = entity.MeetingLink ?? string.Empty,
                 ["{CompanyName}"] = companyName ?? string.Empty,
+                ["{InterviewerName}"] = interviewerInfo.UserName ?? string.Empty,
                 ["{ReasonToEdit}"] = dto.ReasonToEdit ?? string.Empty
             };
 

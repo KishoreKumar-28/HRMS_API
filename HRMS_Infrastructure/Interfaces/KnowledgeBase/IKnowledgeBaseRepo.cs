@@ -1,4 +1,6 @@
-﻿using System;
+﻿using HRMS_Domain.Models.DTOs.KnowledgeBase;
+using HRMS_Domain.Models.Entity;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -8,10 +10,10 @@ namespace HRMS_Infrastructure.Interfaces.KnowledgeBase
 {
     public interface IKnowledgeBaseRepo
     {
-        Task<List<HRMS_Domain.Models.DTOs.KnowledgeBase.KnowledgeBaseMasterGridDto>> GetAllKnowledgeBaseMastersAsync();
-        Task<HRMS_Domain.Models.DTOs.KnowledgeBase.KnowledgeBaseMasterDto> GetKnowledgeBaseMasterByIdAsync(int kbId);
-        Task<int> CreateKnowledgeBaseMasterAsync(HRMS_Domain.Models.DTOs.KnowledgeBase.KnowledgeBaseMasterCreateDto kbMasterCreateDto, int createdBy);
-        Task<bool> UpdateKnowledgeBaseMasterAsync(HRMS_Domain.Models.DTOs.KnowledgeBase.KnowledgeBaseMasterUpdateDto kbMasterUpdateDto, int editedBy);
-        Task<bool> DeleteKnowledgeBaseMasterAsync(int kbId, int editedBy, long reasonId);
+        Task<List<KnowledgeBaseMasterGridDto>> GetAllKnowledgeBaseMastersAsync();
+        Task<KnowledgeBaseMasterDto> GetKnowledgeBaseMasterByIdAsync(int kbId);
+        Task<int> CreateKnowledgeBaseMasterAsync(KnowledgeBaseMaster entity, CancellationToken ct);
+        Task UpdateKnowledgeBaseMasterAsync(KnowledgeBaseMaster entity,CancellationToken ct);
+       
     }
 }
