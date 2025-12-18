@@ -2,9 +2,11 @@
 using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Application.Services.QuarterlyGoalsReview;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
 using HRMS_Domain.Models.DTOs.QuarterMaster;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Validation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -206,9 +208,31 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            await _service.AddGoalKrasBulkAsync(dto, userId, ct);
-
-            return StatusCode(StatusCodes.Status201Created, "Goal KRA created successfully (Pending with Manager).");
+            if (dto == null)
+                return BadRequest(new { message = "GoalKra request cannot be null." });
+            try
+            {
+                await _service.AddGoalKrasBulkAsync(dto, userId, ct);
+                return StatusCode(StatusCodes.Status201Created, new
+                {
+                    message = "Goal KRA created successfully",
+                    data = new
+                    {
+                        status = TableConstants.PendingWithManager
+                    }
+                });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, new
+                {
+                    message = "An error occurred while creating Goal KRA."
+                });
+            }
         }
 
         /// <summary>

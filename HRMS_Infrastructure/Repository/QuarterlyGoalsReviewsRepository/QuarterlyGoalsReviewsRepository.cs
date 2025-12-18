@@ -15,7 +15,7 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
 {
     public class QuarterlyGoalsReviewsRepository : IQuarterlyGoalsReviewsRepository
     {
-        private readonly HRMSDbContext _context;
+        private readonly HRMSDbContext _context;       
         
         public QuarterlyGoalsReviewsRepository(HRMSDbContext context)
         {
