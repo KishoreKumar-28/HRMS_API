@@ -592,6 +592,14 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 throw new InvalidOperationException(
                     "You can submit sign-off only after the manager completes the quarterly review.");
 
+            var employee = await _userRepo.GetByIdAsync(employeeUserId, ct)
+                ?? throw new KeyNotFoundException($"Employee with ID {employeeUserId} not found.");
+
+            if(!employee.ReportingTo.HasValue)
+                throw new InvalidOperationException("Employee does not have a reporting manager assigned.");
+
+            int managerUserId = employee.ReportingTo.Value;
+
             var signoff = new WorkforceSignOffComment
             {
                 QuarterlyReviewId = dto.QuarterlyReviewId,
@@ -603,7 +611,23 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             };
 
             await _repo.AddSignOffAsync(signoff, ct);
-            
+
+            var pendingHrStatus = await _repo.GetStatusByActionAsync(TableConstants.PendingHrManager, ct)
+                ?? throw new InvalidOperationException("Pending HR Manager status missing.");
+
+            var disputedStatus = await _repo.GetStatusByActionAsync(TableConstants.DisputedByEmployee, ct)
+                ?? throw new InvalidOperationException("Disputed by Employee status missing.");
+
+            var reviews = await _repo.GetGoalKraReviewsByQuarterAndUserAsync(dto.QuarterlyReviewId, employeeUserId, managerUserId, ct);
+
+            foreach (var review in reviews.Where(r => r.StatusId != disputedStatus.StatusId))
+            {
+                review.StatusId = pendingHrStatus.StatusId;
+                review.EditedBy = employeeUserId;
+                review.EditedAt = DateTime.UtcNow;
+            }
+
+            await _repo.UpdateGoalKraReviewsBulkAsync(reviews, ct);
 
             await _audit.AddAsync(
                 TableConstants.WorkforceSignOffComment,
