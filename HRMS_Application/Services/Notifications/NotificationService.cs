@@ -288,12 +288,21 @@ namespace HRMS_Application.Services.Notifications
         #endregion
 
         #region Mark As Read
-        public async Task MarkAsReadAsync(int id, CancellationToken ct)
+        public async Task MarkAsReadAsync(IReadOnlyCollection<int> ids, CancellationToken ct)
         {
-            Guard.Positive(id, nameof(id));
-            await _notifRepo.MarkAsReadAsync(id, _me.UserIdInt(), "Notification marked as read", _me.UserIdInt(), ct);
-            AppLogger.Info($"Notification {id} marked as read by user {_me.UserIdInt()}");
+            Guard.NotNull(ids, nameof(ids));
+            var userId = _me.UserIdInt();
+
+            await _notifRepo.MarkAsReadAsync(
+                ids,
+                userId,
+                "Notifications marked as read",
+                userId,
+                ct);
+
+            AppLogger.Info($"Notifications [{string.Join(",", ids)}] marked as read by user {userId}");
         }
+
         #endregion
         public async Task MarkAllAsReadAsync(CancellationToken ct)
         {

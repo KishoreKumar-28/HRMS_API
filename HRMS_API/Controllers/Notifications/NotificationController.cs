@@ -84,17 +84,20 @@ namespace HRMS_API.Controllers.Notifications
             return Ok(result);
         }
 
-        /// <summary>  
-        /// Marks a notification as read.  
-        /// </summary>  
-        /// <param name="id">The notification ID.</param>  
-        /// <param name="ct">The cancellation token.</param>  
-        /// <returns>An action result indicating the outcome of the operation.</returns>  
-        [HttpPost("{id:int}/read")]
-        public async Task<IActionResult> MarkRead(int id, CancellationToken ct)
+        /// <summary>
+        /// Marks multiple notifications as read.
+        /// </summary>
+        /// <param name="ids">List of notification IDs.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>No content.</returns>
+        [HttpPost("read")]
+        public async Task<IActionResult> MarkRead([FromBody] IReadOnlyCollection<int> ids, CancellationToken ct)
         {
-            await _svc.MarkAsReadAsync(id, ct);
-            return NoContent();
+            if (ids == null || ids.Count == 0)
+                return BadRequest("Notification IDs are required.");
+
+            await _svc.MarkAsReadAsync(ids, ct);
+            return Ok();
         }
 
         /// <summary>  
@@ -106,7 +109,7 @@ namespace HRMS_API.Controllers.Notifications
         public async Task<IActionResult> MarkAllAsRead(CancellationToken ct)
         {
             await _svc.MarkAllAsReadAsync(ct);
-            return NoContent();
+            return Ok();
         }
         /// <summary>
         /// Retrieves the count of pending notifications for a specific reporting manager.
@@ -131,7 +134,7 @@ namespace HRMS_API.Controllers.Notifications
         public async Task<IActionResult> SoftDelete(int id, CancellationToken ct)
         {
             await _svc.SoftDeleteAsync(id, ct);
-            return NoContent();
+            return Ok();
         }
     }
 }
