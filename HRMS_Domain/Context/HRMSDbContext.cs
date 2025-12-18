@@ -1,7 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.Attendance;
 namespace HRMS_Domain.Context;
@@ -12,8 +14,6 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
 
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
@@ -290,7 +290,7 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<WfhTransaction> WfhTransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
@@ -303,8 +303,6 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
-
-
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -2535,9 +2533,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.EditedBy, "fki_fk_kbmaster_editedby");
 
-            entity.Property(e => e.Kbid)
-                .ValueGeneratedNever()
-                .HasColumnName("KBId");
+            entity.Property(e => e.Kbid).HasColumnName("KBId");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.ModuleName).HasMaxLength(200);
@@ -4695,18 +4691,6 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
-
-        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
-        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
