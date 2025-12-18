@@ -2,6 +2,7 @@
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Helpers;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using Microsoft.EntityFrameworkCore;
@@ -370,12 +371,35 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     && w.FromDate <= date
                     && w.ToDate >= date, ct);
         }
-        public async Task<List<AttendancePunch>> ListAllPunchesForUserAsync(int userId, CancellationToken ct)
+/*        public async Task<List<AttendancePunch>> ListAllPunchesForUserAsync(int userId, CancellationToken ct)
         {
             return await _db.AttendancePunches
                 .Include(p => p.PunchType)
                 .Include(p => p.PunchMode)
                 .Where(p => p.UserId == userId)
+                .OrderBy(p => p.PunchDateTime)
+                .ToListAsync(ct);
+        }*/
+        public async Task<List<AttendancePunch>> ListPunchesBetweenAsync(
+        int userId,
+        DateTime windowStartLocal,
+        DateTime windowEndLocal,
+        CancellationToken ct = default)
+        {
+            var startUtc = TimeConversionHelper.ToUtcFromLocal(windowStartLocal);
+            var endUtc = TimeConversionHelper.ToUtcFromLocal(windowEndLocal);
+
+            AppLogger.Info(
+                $"[PunchRepo] Fetch punches | User={userId} | WindowUTC={startUtc} → {endUtc}");
+
+            return await _db.AttendancePunches
+                .AsNoTracking()
+                .Include(p => p.PunchType)
+                .Include(p => p.PunchMode)
+                .Where(p =>
+                    p.UserId == userId &&
+                    p.PunchDateTime >= startUtc &&
+                    p.PunchDateTime <= endUtc)
                 .OrderBy(p => p.PunchDateTime)
                 .ToListAsync(ct);
         }
