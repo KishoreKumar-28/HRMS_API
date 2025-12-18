@@ -610,11 +610,18 @@ namespace HRMS_Infrastructure.Repository.Attendance
             {
                 var att = attendance.FirstOrDefault(a => a.UserId == user.UserId);
                 var shift = shifts.FirstOrDefault(s => s.UserId == user.UserId);
+                if (shift == null)
+                {
+                    AppLogger.Info($"[WeekOff] No shift assigned → treating as week-off | User={user.UserId}, Date={date}");
+                }
+
                 var leaveForUser = leaves.Where(l => l.EmpId == user.UserId).ToList();
                 var reg = regularizations.FirstOrDefault(r => r.UserId == user.UserId);
 
                 bool isHoliday = holidays.Any(h => h.CompanyId == user.CompanyId && h.BranchId == user.BranchId);
-                bool isWeekOff = shift?.Shift?.ShiftCode == AttendanceConstants.WeekOffCode;
+                bool isWeekOff =
+                    shift == null ||  
+                    shift.Shift?.ShiftCode == AttendanceConstants.WeekOffCode;
 
                 // LOAD WEB PUNCHES
                 List<AttendancePunch> webPunches = await _db.AttendancePunches

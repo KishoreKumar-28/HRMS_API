@@ -670,9 +670,8 @@ namespace HRMS_Application.Services.Attendance
                     var (winStart, winEnd) = AttendanceMergeHelper.GetShiftWindowStatic(d, crossMidnight);
 
                     // 2. WEB punches (stored in UTC) – ensure Kind = Utc
-                    var allWeb = await _punchRepo.ListAllPunchesForUserAsync(userId, ct);
+                    var allWeb = await _punchRepo.ListPunchesBetweenAsync(userId, winStart, winEnd, ct);
                     var webInWindow = allWeb
-                        .Where(p => p.PunchDateTime >= winStart && p.PunchDateTime <= winEnd)
                         .Select(p =>
                         {
                             p.PunchDateTime = DateTime.SpecifyKind(p.PunchDateTime, DateTimeKind.Utc);
