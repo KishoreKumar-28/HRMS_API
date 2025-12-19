@@ -138,11 +138,35 @@ namespace HRMS_Infrastructure.Repository.KnowledgeBase
 
             return query;
         }
+
+        public async Task<bool> GetByCompanyKbIdExists(Guid companyId, int kbId, CancellationToken ct)
+        {
+            return await _context.KnowledgeBaseConfigs
+                .AsNoTracking()
+                .AnyAsync(c => c.CompanyId == companyId && c.Kbid == kbId);
+        }
         public async Task<KnowledgeBaseConfig?> GetByCompanyKbId(Guid companyId,int kbId, CancellationToken ct)
         {
             return await _context.KnowledgeBaseConfigs
                 .AsNoTracking()
                 .Where(c => c.CompanyId == companyId && c.Kbid==kbId && c.IsActive==true).FirstOrDefaultAsync(ct);
         }
+
+        public async Task<KnowledgeBaseConfig?> GetByCompanyKbIdInActive(Guid companyId, int kbId, CancellationToken ct)
+        {
+            return await _context.KnowledgeBaseConfigs
+                .AsNoTracking()
+                .Where(c => c.CompanyId == companyId && c.Kbid == kbId && c.IsActive == false).FirstOrDefaultAsync(ct);
+        }
+
+        public async Task<List<int>> GetActiveKbIdsByCompanyIdAsync(Guid companyId, CancellationToken ct)
+        {
+            return await _context.KnowledgeBaseConfigs
+                .AsNoTracking()
+                .Where(c => c.CompanyId == companyId)
+                .Select(c => c.Kbid)
+                .ToListAsync(ct);
+        }
+
     }
 }
