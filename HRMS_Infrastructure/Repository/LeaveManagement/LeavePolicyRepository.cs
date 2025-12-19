@@ -48,6 +48,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     ExpiryPeriod = leavePolicyDto.ExpiryPeriod,
                     AllowFutureDate = leavePolicyDto.AllowFutureDate,
                     IsSandwichCheck = leavePolicyDto.IsSandwichCheck,
+                    RequiresManagerApproval = leavePolicyDto.RequiresManagerApproval,
                     CreatedBy = leavePolicyDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
                     IsActive = leavePolicyDto.IsActive,
@@ -174,6 +175,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                            ExpiryPeriod = lt.ExpiryPeriod,
                            AllowFutureDate = lt.AllowFutureDate,
                            IsSandwichCheck = lt.IsSandwichCheck,
+                           RequiresManagerApproval = lt.RequiresManagerApproval,
                            IsActive = lt.IsActive,
                            CreatedBy = lt.CreatedBy,
                            EditedBy = lt.EditedBy,
@@ -223,6 +225,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                             ExpiryPeriod = lt.ExpiryPeriod,
                             AllowFutureDate = lt.AllowFutureDate,
                             IsSandwichCheck = lt.IsSandwichCheck,
+                            RequiresManagerApproval = lt.RequiresManagerApproval,
                             IsActive = lt.IsActive,
                             CreatedBy = lt.CreatedBy,
                             EditedBy = lt.EditedBy,
@@ -267,6 +270,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                                        ExpiryPeriod = lt.ExpiryPeriod,
                                        AllowFutureDate = lt.AllowFutureDate,
                                        IsSandwichCheck = lt.IsSandwichCheck,
+                                       RequiresManagerApproval = lt.RequiresManagerApproval,
                                        IsActive = lt.IsActive,
                                        CreatedBy = lt.CreatedBy,
                                        EditedBy = lt.EditedBy,
@@ -362,6 +366,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 existingLeavePolicy.ExpiryPeriod = leavePolicyDto.ExpiryPeriod;
                 existingLeavePolicy.AllowFutureDate = leavePolicyDto.AllowFutureDate;
                 existingLeavePolicy.IsSandwichCheck = leavePolicyDto.IsSandwichCheck;
+                existingLeavePolicy.RequiresManagerApproval = leavePolicyDto.RequiresManagerApproval;
                 existingLeavePolicy.EditedBy = leavePolicyDto.EditedBy;
                 existingLeavePolicy.UpdatedAt = DateTime.UtcNow;
                 existingLeavePolicy.GradeId = leavePolicyDto.GradeId ?? existingLeavePolicy.GradeId;
