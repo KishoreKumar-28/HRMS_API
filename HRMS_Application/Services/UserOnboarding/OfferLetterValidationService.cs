@@ -55,13 +55,14 @@ namespace HRMS_Application.Services.UserOnboarding
 
                 // Find all active offer letters where:
                 // 1. PreofferStatusId is Released (not yet accepted/rejected)
-                // 2. OfferDate + OfferValidity < today (offer has expired)
+                // 2. OfferDate + OfferValidity <= today (offer has expired on or before today)
                 // 3. IsActive = true
+                // This will catch all offers that expired today or any time in the past
                 var expiredOffers = await _context.PreofferEmployeeDetails
                     .Where(p => 
-                        p.IsActive == true &&
+                        p.IsActive == true &&       
                         (p.PreofferStatusId == releasedStatus.StatusId || p.PreofferStatusId == null) &&
-                        p.OfferDate.Date.AddDays(p.OfferValidity) < today)
+                        p.OfferDate.Date.AddDays(p.OfferValidity) <= today)
                     .ToListAsync(ct);
 
                 if (!expiredOffers.Any())
