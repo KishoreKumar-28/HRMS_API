@@ -24,5 +24,6 @@ namespace HRMS_Domain.Constants
         public const string Provided = "Provided";
         public const string Released = "Released";
         public const string Accepted = "Accepted";
+        public const string Expired = "Expired";
     }
 }

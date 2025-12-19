@@ -5,7 +5,7 @@
 [![.NET Version](https://img.shields.io/badge/.NET-9.0-512BD4)](https://dotnet.microsoft.com/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## ?? Table of Contents
+## Table of Contents
 
 - [Overview](#overview)
 - [Architecture](#architecture)
@@ -19,17 +19,17 @@
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
 
-## ?? Overview
+## Overview
 
 HRMS Worker is a standalone background service that acts as a **scheduler** for recurring tasks in the HRMS system. Instead of duplicating business logic, it makes authenticated HTTP calls to the HRMS API, ensuring:
 
-- ? **Single Source of Truth**: Business logic lives only in the API
-- ? **Lightweight Design**: Minimal dependencies and resource usage
-- ? **Easy Maintenance**: Changes to business logic don't require worker updates
-- ? **Better Security**: Token-based authentication with service accounts
-- ? **Scalability**: API and Worker can scale independently
+- **Single Source of Truth**: Business logic lives only in the API
+- **Lightweight Design**: Minimal dependencies and resource usage
+- **Easy Maintenance**: Changes to business logic don't require worker updates
+- **Better Security**: Token-based authentication with service accounts
+- **Scalability**: API and Worker can scale independently
 
-## ??? Architecture
+## Architecture
 
 ```
 ??????????????????????????????????????????????
@@ -78,7 +78,7 @@ HRMS Worker is a standalone background service that acts as a **scheduler** for 
 ??????????????????????????????????????????????
 ```
 
-## ? Features
+## Features
 
 ### Core Capabilities
 
@@ -95,13 +95,13 @@ HRMS Worker is a standalone background service that acts as a **scheduler** for 
 3. **Leave Management** - Monthly accruals and yearly entitlement processes
 4. **Log Sync** - (Optional) Sync application logs to external storage
 
-## ?? Prerequisites
+## Prerequisites
 
 - [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) or later
 - Access to HRMS API (running and accessible)
 - Service account credentials with appropriate permissions
 
-## ?? Getting Started
+## Getting Started
 
 ### 1. Clone the Repository
 
@@ -175,7 +175,7 @@ Or with hot reload during development:
 dotnet watch run
 ```
 
-## ?? Configuration
+## Configuration
 
 ### API Configuration
 
@@ -209,7 +209,7 @@ Each worker can be configured with:
 }
 ```
 
-## ?? Workers
+## Workers
 
 ### 1. AttendanceRecalculationWorker
 
@@ -291,7 +291,7 @@ Each worker can be configured with:
 **Status**: Currently disabled  
 **Note**: Can be implemented when log sync API endpoint is available
 
-## ?? Deployment
+## Deployment
 
 ### Option 1: Windows Service
 
@@ -420,7 +420,7 @@ spec:
             cpu: "500m"
 ```
 
-## ?? Monitoring
+## Monitoring
 
 ### View Logs
 
@@ -468,7 +468,7 @@ The application uses structured logging:
 - Failed API calls and retry attempts
 - Worker process uptime
 
-## ?? Troubleshooting
+## Troubleshooting
 
 ### Worker Not Starting
 
@@ -543,7 +543,7 @@ curl -H "Authorization: Bearer YOUR_TOKEN" \
 3. Adjust Docker/container memory limits
 4. Review API pagination settings
 
-## ??? Development
+## Development
 
 ### Project Structure
 
@@ -651,7 +651,7 @@ export ASPNETCORE_ENVIRONMENT=Development
 dotnet run
 ```
 
-## ?? Security Best Practices
+## Security Best Practices
 
 1. **Never commit tokens**: Use environment variables or secrets management
    ```bash
@@ -681,7 +681,7 @@ dotnet run
    sudo ufw allow from WORKER_IP to API_IP port 443
    ```
 
-## ?? Performance Optimization
+## Performance Optimization
 
 - **Lightweight by design**: No database connections, minimal memory footprint
 - **Efficient HTTP client**: Named clients with connection pooling
@@ -689,11 +689,11 @@ dotnet run
 - **Graceful shutdown**: Proper cancellation token handling
 - **Resource limits**: Configure memory/CPU limits in container environments
 
-## ?? License
+## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
 
-## ?? Contributing
+## Contributing
 
 This is an internal project. For changes:
 
@@ -702,7 +702,7 @@ This is an internal project. For changes:
 3. Submit a pull request to `main`
 4. Request review from team members
 
-## ?? Support
+## Support
 
 For issues or questions:
 - **Azure DevOps**: [Create a work item](https://dev.azure.com/KryptosPOC/Kryptos_HRMS/_workitems)
