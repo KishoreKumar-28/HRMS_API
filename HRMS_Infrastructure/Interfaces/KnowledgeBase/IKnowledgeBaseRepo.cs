@@ -10,10 +10,10 @@ namespace HRMS_Infrastructure.Interfaces.KnowledgeBase
 {
     public interface IKnowledgeBaseRepo
     {
-        Task<List<KnowledgeBaseMasterGridDto>> GetAllKnowledgeBaseMastersAsync();
-        Task<KnowledgeBaseMasterDto> GetKnowledgeBaseMasterByIdAsync(int kbId);
+        Task<List<KnowledgeBaseMasterGridDto>> GetAllKnowledgeBaseMastersAsync(string? searchText = null, int? parentId = null, bool? isActive = true, string? sortOrder = "asc", CancellationToken ct = default);
+        Task<KnowledgeBaseMaster?> GetKnowledgeBaseMasterByIdAsync(int kbId, CancellationToken ct);
         Task<int> CreateKnowledgeBaseMasterAsync(KnowledgeBaseMaster entity, CancellationToken ct);
         Task UpdateKnowledgeBaseMasterAsync(KnowledgeBaseMaster entity,CancellationToken ct);
-       
+        Task<KnowledgeBaseMaster?> GetByNameAsync(string name, CancellationToken ct);
     }
 }

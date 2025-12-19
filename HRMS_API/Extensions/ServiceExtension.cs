@@ -16,6 +16,7 @@ using HRMS_Application.Interfaces.HierarchyChart;
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.ICompanyService;
 using HRMS_Application.Interfaces.IIntervals;
+using HRMS_Application.Interfaces.KnowledgeBase;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Master;
 using HRMS_Application.Interfaces.Masters;
@@ -61,6 +62,7 @@ using HRMS_Application.Services.FileUploadService;
 using HRMS_Application.Services.HierarchyChart;
 using HRMS_Application.Services.HolidayService;
 using HRMS_Application.Services.Intervals;
+using HRMS_Application.Services.KnowledgeBase;
 using HRMS_Application.Services.LeaveManagement;
 using HRMS_Application.Services.Master;
 using HRMS_Application.Services.Masters;
@@ -113,6 +115,7 @@ using HRMS_Infrastructure.Interfaces.HolidayRepository;
 using HRMS_Infrastructure.Interfaces.HrMsAppMetadataRepository;
 using HRMS_Infrastructure.Interfaces.ICompanyrepository;
 using HRMS_Infrastructure.Interfaces.IIntervalsRepo;
+using HRMS_Infrastructure.Interfaces.KnowledgeBase;
 using HRMS_Infrastructure.Interfaces.LeaveManagement;
 using HRMS_Infrastructure.Interfaces.Master;
 using HRMS_Infrastructure.Interfaces.Masters;
@@ -158,6 +161,7 @@ using HRMS_Infrastructure.Repository.Event;
 using HRMS_Infrastructure.Repository.FileUploadRepository;
 using HRMS_Infrastructure.Repository.HierarchyChart;
 using HRMS_Infrastructure.Repository.HolidaysRepository;
+using HRMS_Infrastructure.Repository.KnowledgeBase;
 using HRMS_Infrastructure.Repository.LeaveManagement;
 using HRMS_Infrastructure.Repository.Masters;
 using HRMS_Infrastructure.Repository.MRF;
@@ -496,6 +500,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<IConflictResolutionService, ConflictResolutionService>();
             services.AddScoped<IReportService, ReportsService>();
 
+            services.AddScoped<IKnowledgeBaseRepo,KnowledgeBaseRepo>();
+            services.AddScoped<IKnowledgeBaseMasterService, KnowledgeBaseMasterService>();
+            services.AddScoped<IKnowledgeBaseConfigRepo, KnowledgeBaseConfigRepo>();
+            services.AddScoped<IKnowledgeBaseConfigService, KnowledgeBaseConfigService>();
             return services;
         }
 

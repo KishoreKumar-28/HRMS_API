@@ -39,6 +39,7 @@ namespace HRMS_Domain.Models.DTOs.KnowledgeBase
         public string ModuleName { get; set; } = null!;
         public string? Description { get; set; }
         public int? ParentId { get; set; }
+        public string? ReasonToEdit { get; set; }
     }
 
     public class KnowledgeBaseMasterGridDto

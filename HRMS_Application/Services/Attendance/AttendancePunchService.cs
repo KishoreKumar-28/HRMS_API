@@ -15,6 +15,7 @@ using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.Attendance;
 using HRMS_Infrastructure.Services.Biometric;
 using Microsoft.Extensions.Options;
+using SixLabors.ImageSharp.Drawing;
 using System.Net;
 
 namespace HRMS_Application.Services.Attendance
@@ -130,16 +131,31 @@ namespace HRMS_Application.Services.Attendance
                 (WindowStartIST, WindowEndIST) = GetShiftWindow(d, crossMidnight);
             }
 
-            AppLogger.Info($"[TimelineWindow] User={userId} | Start={windowStart} | End={windowEnd}");
+            AppLogger.Info(
+                $"[TimelineWindow] User={userId} | Local={WindowStartIST}->{WindowEndIST} | UTC={windowStart}->{windowEnd}");
 
             // web punches in window (uses repo helper that returns all user punches then filter)
-            var allWeb = await _repo.ListAllPunchesForUserAsync(userId, ct);
-            var webPunches = allWeb
-                .Where(p => p.PunchDateTime >= windowStart && p.PunchDateTime <= windowEnd)
-                .ToList();
-
+            var webPunches = await _repo.ListPunchesBetweenAsync(userId,WindowStartIST,WindowEndIST, ct);
             // biometric punches in window
             List<BiometricPunchDto>? bioPunches = await _biometricRepository.GetLogsBetween(empCode, WindowStartIST, WindowEndIST, ct);
+            // HARD SAFETY: enforce window again (defensive)
+            bioPunches = bioPunches
+                .Where(p => p.LogDate >= windowStart && p.LogDate <= windowEnd)
+                .OrderBy(p => p.LogDate)
+                .ToList();
+
+            // HARD SAFETY: reject absurd biometric spans
+            if (bioPunches.Count > 1)
+            {
+                var spanMinutes =
+                    (bioPunches.Last().LogDate - bioPunches.First().LogDate).TotalMinutes;
+
+                if (spanMinutes > 24 * 60)
+                {
+                    AppLogger.Error(
+                        $"[Recalc] Invalid biometric span {spanMinutes} mins | User={userId} Date={d} → skipping day");
+                }
+            }
 
             // merge
             var unified = new List<PunchOutDto>();
@@ -232,15 +248,32 @@ namespace HRMS_Application.Services.Attendance
                     AppLogger.Info($"[Recalc] Shift Window Start={windowStart} End={windowEnd}");
 
                     // WEB PUNCHES (all then filter)
-                    var allWeb = await _repo.ListAllPunchesForUserAsync(userId, ct);
-                    AppLogger.Info($"[Recalc] Total Web Punches Found={allWeb.Count}");
-                    var webPunches = allWeb.Where(p => TimeConversionHelper.ToLocal(p.PunchDateTime) >= windowStart && TimeConversionHelper.ToLocal(p.PunchDateTime) <= windowEnd).ToList();
+                    var webPunches = await _repo.ListPunchesBetweenAsync(userId, windowStart, windowEnd, ct);
                     AppLogger.Info($"[Recalc] Web Punches In Window={webPunches.Count}");
 
                     foreach (var p in webPunches) AppLogger.Info($"[Recalc][WebPunch] {p.PunchDateTime} | Type={p.PunchType}");
 
                     // BIOMETRIC PUNCHES
                     var bioPunches = await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
+                    // HARD SAFETY: enforce window again (defensive)
+                    bioPunches = bioPunches
+                        .Where(p => p.LogDate >= windowStart && p.LogDate <= windowEnd)
+                        .OrderBy(p => p.LogDate)
+                        .ToList();
+
+                    // HARD SAFETY: reject absurd biometric spans
+                    if (bioPunches.Count > 1)
+                    {
+                        var spanMinutes =
+                            (bioPunches.Last().LogDate - bioPunches.First().LogDate).TotalMinutes;
+
+                        if (spanMinutes > 24 * 60)
+                        {
+                            AppLogger.Error(
+                                $"[Recalc] Invalid biometric span {spanMinutes} mins | User={userId} Date={d} → skipping day");
+                            continue;
+                        }
+                    }
                     AppLogger.Info($"[Recalc] Biometric Punches In Window={bioPunches.Count}");
                     foreach (var p in bioPunches) AppLogger.Info($"[Recalc][BioPunch] {p.LogDate}");
 
@@ -248,10 +281,20 @@ namespace HRMS_Application.Services.Attendance
                     var events = MergePunchEvents(webPunches, bioPunches);
                     AppLogger.Info($"[Recalc] Total Unified Events={events.Count}");
                     foreach (var ev in events) AppLogger.Info($"[Recalc][Event] {ev.Timestamp} | Type={ev.Type}");
+                    bool isWeekOff = await _repo.IsWeeklyOffAsync(userId, d, ct);
+                    bool isHoliday = await _repo.IsHolidayAsync(userId, d, ct);
 
                     // ZERO punches => Absent
                     if (events.Count == 0)
                     {
+                        if (isHoliday || isWeekOff)
+                        {
+                            AppLogger.Info(
+                                $"[Recalc] {d} is {(isHoliday ? "HOLIDAY" : "WEEKOFF")} with no punches → skipping DailyAttendance");
+                            // No comp-off possible without punches
+                            continue;
+                        }
+
                         AppLogger.Info("[Recalc] ZERO punches → Marking ABSENT");
 
                         var absent = await _repo.GetDailyAsync(userId, d, ct) ?? new DailyAttendance
@@ -274,14 +317,49 @@ namespace HRMS_Application.Services.Attendance
                     }
 
                     // IN / OUT detection (LOCAL)
-                    DateTime? firstIn = events.Where(e => e.Type == AttendanceConstants.PTCheckIn).Select(e => e.Timestamp).FirstOrDefault();
-                    DateTime? lastOut = events.Where(e => e.Type == AttendanceConstants.PTCheckOut).Select(e => e.Timestamp).LastOrDefault();
+                    DateTime? firstIn = events
+                        .Where(e => e.Type == AttendanceConstants.PTCheckIn)
+                        .Select(e => (DateTime?)e.Timestamp)
+                        .FirstOrDefault();
+                    DateTime? lastOut = events
+                        .Where(e => e.Type == AttendanceConstants.PTCheckOut)
+                        .Select(e => (DateTime?)e.Timestamp)
+                        .LastOrDefault();
+
+                    if (firstIn == DateTime.MinValue)
+                        firstIn = null;
+
                     AppLogger.Info($"[Recalc] FirstIn={firstIn} | LastOut={lastOut}");
 
-                    if (!firstIn.HasValue && events.Any())
+                    if (!firstIn.HasValue)
                     {
-                        firstIn = events.First().Timestamp;
-                        AppLogger.Warn($"[Recalc] No CHECK-IN → Using FIRST EVENT: {firstIn}");
+                        if (isHoliday || isWeekOff)
+                        {
+                            AppLogger.Info(
+                                $"[Recalc] {d} is {(isHoliday ? "HOLIDAY" : "WEEKOFF")} with no CHECK-IN → skipping DailyAttendance");
+                            // No comp-off possible without punches
+                            continue;
+                        }
+
+                        AppLogger.Warn(
+                            $"[Recalc] No CHECK-IN found | User={userId} Date={d} → Marking ABSENT");
+
+                        var absent = await _repo.GetDailyAsync(userId, d, ct) ?? new DailyAttendance
+                        {
+                            UserId = userId,
+                            AttendanceDate = d,
+                            CreatedBy = userId,
+                            IsActive = true
+                        };
+
+                        absent.AttendanceStatusId =
+                            await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Absent, ct);
+                        absent.TotalHours = 0;
+                        absent.WorkingHours = 0;
+                        absent.BreakHours = 0;
+
+                        await _repo.UpsertDailyAsync(absent, ct);
+                        continue;
                     }
 
                     // BREAKS calculation
@@ -319,6 +397,9 @@ namespace HRMS_Application.Services.Attendance
 
                         workMinutes = totalMinutes - breakMinutes;
                         if (workMinutes < 0) workMinutes = 0m;
+                        // HARD CLAMP – never allow more than 24h
+                        workMinutes = Math.Min(workMinutes, 24 * 60);
+                        totalMinutes = Math.Min(totalMinutes, 24 * 60);
 
                         totalHours = TimeConversionHelper.MinutesToDecimalHHmm(totalMinutes);
                         workingHours = TimeConversionHelper.MinutesToDecimalHHmm(workMinutes);
@@ -335,16 +416,12 @@ namespace HRMS_Application.Services.Attendance
                     // ----------------------------------------------------------
                     // AUTO COMP-OFF CREATION (Using policy.MinWorkingHours)
                     // ----------------------------------------------------------
-                    try
+                    if (isHoliday || isWeekOff)
                     {
-                        // Check WeekOff or Holiday (from repository)
-                        bool isWeekOff = await _repo.IsWeeklyOffAsync(userId, d, ct);
-                        bool isHoliday = await _repo.IsHolidayAsync(userId, d, ct);
+                        AppLogger.Info($"[Recalc][AUTO-COMPOFF] {d}: {(isHoliday ? "HOLIDAY" : "WEEKOFF")}");
 
-                        if (isHoliday || isWeekOff)     
+                        try
                         {
-                            AppLogger.Info($"[Recalc][AUTO-COMPOFF] {d}: {(isHoliday ? "HOLIDAY" : "WEEKOFF")}");
-
                             // Get attendance policy for that date
                             var policy = await _repo.GetPolicyConfigForUserOnDateAsync(userId, d, ct);
 
@@ -373,6 +450,13 @@ namespace HRMS_Application.Services.Attendance
                                 AppLogger.Info(
                                     $"[Recalc][AUTO-COMPOFF] RequiredMin={effectiveRequiredMinutes} | WorkedMin={workedMinutes}"
                                 );
+
+                                if (workedMinutes <= 0 || workedMinutes > 24 * 60)
+                                {
+                                    AppLogger.Warn(
+                                        $"[AUTO-COMPOFF] Invalid workedMinutes={workedMinutes} → skipping comp-off");
+                                    continue;
+                                }
 
                                 if (workedMinutes >= effectiveRequiredMinutes)
                                 {
@@ -411,10 +495,11 @@ namespace HRMS_Application.Services.Attendance
                                 }
                             }
                         }
-                    }
-                    catch (Exception ex)
-                    {
-                        AppLogger.Error($"[Recalc][AUTO-COMPOFF-ERROR] {ex.Message}");
+                        catch (Exception ex)
+                        {
+                            AppLogger.Error($"[Recalc][AUTO-COMPOFF-ERROR] {ex.Message}");
+                        }
+                        continue;
                     }
 
                     // STATUS DECISION (minutes-based)
@@ -711,6 +796,10 @@ namespace HRMS_Application.Services.Attendance
         private List<PunchEvent> MergePunchEvents(List<AttendancePunch> webPunches, List<BiometricPunchDto> bioPunches)
         {
             var list = new List<PunchEvent>();
+            // Defensive: biometric must already be window-filtered
+            bioPunches = bioPunches
+                .Where(b => b.LogDate.Year >= 2000 && b.LogDate <= DateTime.Now.AddDays(1))
+                .ToList();
 
             // Convert web punches (stored UTC) to LOCAL for calculation
             foreach (var p in webPunches)
@@ -819,8 +908,6 @@ namespace HRMS_Application.Services.Attendance
             if (emp == null) throw new InvalidOperationException("Employee not found.");
 
             string empCode = emp.EmployeeCode ?? "";
-            var allWebPunches = await _repo.ListAllPunchesForUserAsync(userId, ct);
-
             foreach (var d in dates.OrderBy(x => x))
             {
                 try
@@ -833,11 +920,28 @@ namespace HRMS_Application.Services.Attendance
                     var (windowStart, windowEnd) = GetShiftWindow(d, crossMidnight);
 
                     // filter web punches by local timestamp in window
-                    var webPunches = allWebPunches
-                        .Where(p => TimeConversionHelper.ToLocal(p.PunchDateTime) >= windowStart && TimeConversionHelper.ToLocal(p.PunchDateTime) <= windowEnd)
-                        .ToList();
+                    var webPunches = await _repo.ListPunchesBetweenAsync(userId, windowStart, windowEnd, ct);
 
                     var bioPunches = await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
+                    // HARD SAFETY: enforce window again (defensive)
+                    bioPunches = bioPunches
+                        .Where(p => p.LogDate >= windowStart && p.LogDate <= windowEnd)
+                        .OrderBy(p => p.LogDate)
+                        .ToList();
+
+                    // HARD SAFETY: reject absurd biometric spans
+                    if (bioPunches.Count > 1)
+                    {
+                        var spanMinutes =
+                            (bioPunches.Last().LogDate - bioPunches.First().LogDate).TotalMinutes;
+
+                        if (spanMinutes > 24 * 60)
+                        {
+                            AppLogger.Error(
+                                $"[Recalc] Invalid biometric span {spanMinutes} mins | User={userId} Date={d} → skipping day");
+                            continue;
+                        }
+                    }
 
                     var events = MergePunchEvents(webPunches, bioPunches);
 
@@ -938,6 +1042,10 @@ namespace HRMS_Application.Services.Attendance
 
                         workMinutes = totalMinutes - breakMinutes;
                         if (workMinutes < 0) workMinutes = 0m;
+
+                        // HARD CLAMP – never allow more than 24h
+                        workMinutes = Math.Min(workMinutes, 24 * 60);
+                        totalMinutes = Math.Min(totalMinutes, 24 * 60);
 
                         totalHours = TimeConversionHelper.MinutesToDecimalHHmm(totalMinutes);
                         workingHours = TimeConversionHelper.MinutesToDecimalHHmm(workMinutes);
