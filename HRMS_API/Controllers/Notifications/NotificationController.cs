@@ -85,18 +85,20 @@ namespace HRMS_API.Controllers.Notifications
         }
 
         /// <summary>
-        /// Marks multiple notifications as read.
+        /// Marks the specified notifications as read for the current user.
         /// </summary>
-        /// <param name="ids">List of notification IDs.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>No content.</returns>
+        /// <param name="req">The request containing the notification IDs to mark as read.</param>
+        /// <param name="ct">The cancellation token.</param>
+        /// <returns>An action result indicating the outcome of the operation.</returns>
         [HttpPost("read")]
-        public async Task<IActionResult> MarkRead([FromBody] IReadOnlyCollection<int> ids, CancellationToken ct)
+        public async Task<IActionResult> MarkRead(
+            [FromBody] MarkNotificationReadRequest req,
+            CancellationToken ct)
         {
-            if (ids == null || ids.Count == 0)
+            if (req?.NotificationIds == null || !req.NotificationIds.Any())
                 return BadRequest("Notification IDs are required.");
 
-            await _svc.MarkAsReadAsync(ids, ct);
+            await _svc.MarkAsReadAsync(req.NotificationIds, ct);
             return Ok();
         }
 
