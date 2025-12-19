@@ -23,6 +23,7 @@ try
     builder.Services.AddHostedService<AttendanceRecalculationWorker>();
     builder.Services.AddHostedService<LeaveManagementWorker>();
     builder.Services.AddHostedService<RegularizationReminderWorker>();
+    builder.Services.AddHostedService<OfferLetterValidationWorker>();
 
     AppLogger.Info("All services registered successfully");
 
