@@ -667,7 +667,8 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
         public async Task<(QuarterlyReview? Review,
                            List<GoalKrareview> Reviews,
                            WorkforceSignOffComment? SignOff,
-                           List<GoalKraoverallComment> OverallComments)>
+                           List<GoalKraoverallComment> OverallComments,
+                           QuarterlyReviewOutcome? outCome)>
         GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default)
         {
             var goal = await _context.QuarterlyReviews
@@ -678,7 +679,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                     ct);
 
             if (goal == null)
-                return (null, new(), null, new());
+                return (null, new(), null, new(), null);
 
             // 🔹 Check if THIS user has self-review
             bool hasSelfReview = await _context.GoalKrareviews
@@ -694,7 +695,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
             // ✅ MANAGER WITHOUT SELF-REVIEW → SEE NOTHING
             if (!hasSelfReview)
             {
-                return (goal, new List<GoalKrareview>(), null, new List<GoalKraoverallComment>());
+                return (goal, new List<GoalKrareview>(), null, new List<GoalKraoverallComment>(), null);
             }
 
             // ✅ EMPLOYEE / SELF-REVIEW FLOW
@@ -738,7 +739,15 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                     && s.IsActive == true,
                     ct);
 
-            return (goal, reviews, signOff, overallComments);
+            var outcome = await _context.QuarterlyReviewOutcomes
+                .AsNoTracking()
+                .FirstOrDefaultAsync(o =>
+                o.QuarterlyReviewId == quarterlyReviewId &&
+                o.UserId == userId &&
+                o.IsActive == true,
+                ct);
+
+            return (goal, reviews, signOff, overallComments, outcome);
         }
 
 

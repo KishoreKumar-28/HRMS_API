@@ -15,6 +15,7 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public List<GoalKraReviewItemDto> Reviews { get; set; } = new();
         public WorkforceSignOffGetDto? SignOffComment { get; set; }
         public List<GoalKraOverallCommentGetDto> OverallComments { get; set; } = new();
+        public QuarterlyReviewOutcomeGetDto? QuarterlyReviewOutcome { get; set; }
     }
 
     public class GoalKraReviewItemDto

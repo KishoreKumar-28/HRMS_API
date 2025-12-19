@@ -1119,7 +1119,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         // get the quarterlyReviews for the login user
         public async Task<GoalKraReviewSummaryDto?> GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default)
         {
-            var (review, reviews, signOff, overallComments) = await _repo.GetGoalReviewSummaryAsync(quarterlyReviewId, userId, reviewId, ct);
+            var (review, reviews, signOff, overallComments, outcome) = await _repo.GetGoalReviewSummaryAsync(quarterlyReviewId, userId, reviewId, ct);
 
             if (review == null)
                 return null;
@@ -1224,7 +1224,16 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     CommentText = c.CommentText,
                     CommentedBy = c.User?.UserName ?? "N/A",
                     CreatedAt = c.CreatedAt
-                }).ToList()
+                }).ToList(),
+
+                QuarterlyReviewOutcome = outcome == null ? null : new QuarterlyReviewOutcomeGetDto
+                {
+                    PerformanceScore = outcome.PerformanceScore,
+                    PerformanceLevel = outcome.PerformanceLevel,
+                    PotentialLevel = outcome.PotentialLevel,
+                    NineBoxId = outcome.NineBoxId,
+                    CategoryName = outcome.CategoryName
+                }
             };
 
             return dto;
