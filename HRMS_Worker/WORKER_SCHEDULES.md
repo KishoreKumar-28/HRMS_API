@@ -373,7 +373,7 @@ Before deploying Worker Service:
 
 ## Summary
 
-? **All workers now run in IST (Asia/Kolkata timezone)**
+**All workers now run in IST (Asia/Kolkata timezone)**
 
 - **Attendance Recalculation**: 08:00 AM IST daily
 - **Leave Management**: 00:00 AM IST daily (midnight)
@@ -386,4 +386,3 @@ This ensures:
 - Simplified operations and monitoring
 - Compliance with business requirements
 
-?? **Your Worker Service is production-ready with IST scheduling!**
