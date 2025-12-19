@@ -88,6 +88,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                    IEnumerable<GoalKrareview> KraReviews,
                    IEnumerable<GoalKraoverallComment> OverallComments,
                    IEnumerable<WorkforceSignOffComment> SignOffComments,
+                   IEnumerable<QuarterlyReviewOutcome> Outcomes,
                    string CompanyName,
                    Guid CompanyId)>
             GetManagerGoalKraReviewsAsync(
