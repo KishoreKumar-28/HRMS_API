@@ -260,6 +260,7 @@ namespace HRMS_Application.Services.LeaveManagement
             try
             {
                 var leaveDocumentUrl = string.Empty;
+                var defaultTransactionStatus = LeaveStatusConstants.Pending;
 
                 LeaveValidationResult canApply = await CanApplyLeave(userId, applyLeaveRequest.FromDate, applyLeaveRequest.FromLeaveDayPart, applyLeaveRequest.ToDate, applyLeaveRequest.LeaveTypeId, applyLeaveRequest.NumberOfDays, applyLeaveRequest.ToLeaveDayPart);
 
@@ -286,6 +287,29 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveDocumentUrl = documentUrl;
                 }
 
+                // Fetch employee details and leave policy to check auto-approval
+                var employeeDetails = (await _userManagementService.GetUserListAsync(userId: userId)).FirstOrDefault();
+                if (employeeDetails == null) return LeaveValidationResult.Invalid("Employee not found.");
+
+                var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(
+                    employeeDetails.CompanyId,
+                    employeeDetails.BranchId,
+                    employeeDetails.EmpTypeId ?? 0,
+                    applyLeaveRequest.LeaveTypeId,
+                    employeeDetails.GradeId);
+                var leavePolicy = leavePolicies?.FirstOrDefault();
+
+                if (leavePolicy == null || !leavePolicy.IsActive)
+                {
+                    return LeaveValidationResult.Invalid("No active leave policy found");
+                }
+
+                // Check if manager approval is required
+                if (!leavePolicy.RequiresManagerApproval)
+                {
+                    defaultTransactionStatus = LeaveStatusConstants.Approved;
+                }
+
                 LeaveTransactionDto leaveTransaction = new()
                 {
                     EmpId = userId,
@@ -297,7 +321,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     NumberOfDays = leaveDaysResponse.TotalLeaveDays,
                     LeaveReason = applyLeaveRequest.LeaveReason,
                     Remarks = applyLeaveRequest.Remarks,
-                    LeaveStatus = LeaveStatusConstants.Pending,
+                    LeaveStatus = defaultTransactionStatus,
                     EmergencyContact = applyLeaveRequest.EmergencyContact,
                     CreatedBy = userId,
                     CreatedAt = DateTime.UtcNow,
@@ -311,6 +335,22 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 var createdLeaveTransaction = await _leaveTransactionService.CreateLeaveTransactionAsync(leaveTransaction);
 
+                // Only update entitlement if auto-approved
+                if (defaultTransactionStatus == LeaveStatusConstants.Approved)
+                {
+                    var leaveEntitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
+                        createdLeaveTransaction.EmpId,
+                        leaveTypeId: createdLeaveTransaction.LeaveTypeId);
+                    var entitlement = leaveEntitlements?.FirstOrDefault(le => le.Year == DateTime.UtcNow.Year && le.LeaveTypeId == createdLeaveTransaction.LeaveTypeId);
+
+                    if (entitlement != null)
+                    {
+                        entitlement.TotalUsed += createdLeaveTransaction.NumberOfDays;
+                        entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
+                        await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
+                    }
+                }
+
                 // 4. Return success or failure status.
                 var result = new LeaveValidationResult
                 {
@@ -319,8 +359,19 @@ namespace HRMS_Application.Services.LeaveManagement
                     Data = createdLeaveTransaction
                 };
 
-                await _leaveNotificationService.NotifyLeaveApplicationReview(createdLeaveTransaction);
-                await _leaveEmailService.SendForApproval(createdLeaveTransaction);
+                // Notify Reporting Manager if required
+                if (!leavePolicy.RequiresManagerApproval && createdLeaveTransaction.LeaveStatus == LeaveStatusConstants.Approved)
+                {
+                    await _leaveNotificationService.NotifyLeaveApplicationResponse(createdLeaveTransaction);
+                    await _leaveEmailService.SendLeaveResponse(createdLeaveTransaction);
+                    AppLogger.Info($"Notification sent to employee for auto-approved leave request {createdLeaveTransaction.LeaveTransactionId}");
+                }
+                else
+                {
+                    await _leaveNotificationService.NotifyLeaveApplicationReview(createdLeaveTransaction);
+                    await _leaveEmailService.SendForApproval(createdLeaveTransaction);
+                    AppLogger.Info($"Notification sent to manager for leave request {createdLeaveTransaction.LeaveTransactionId}");
+                }
 
                 AppLogger.Info($"ApplyLeave completed for EmpId: {userId}");
 
@@ -618,7 +669,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 // Check for overlapping approved WFH requests and revoke them using ConflictResolutionService
                 AppLogger.Info($"Checking for overlapping WFH requests for EmpId: {leaveTransaction.EmpId}, Leave period: {leaveTransaction.FromDate} to {leaveTransaction.ToDate}");
-                
+
                 var revokedWfhCount = await _conflictResolutionService.RevokeConflictingWfhAsync(
                     LeaveTransactionId,
                     leaveTransaction.EmpId,
@@ -1202,14 +1253,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 var shiftWO = listOfShifts.FirstOrDefault(s => s.ShiftCode == "WO")
                     ?? throw new KeyNotFoundException("WeekOff shift not defined in the system.");
 
-                // Step 3: Fetch assigned shifts for the employee in the date range
-                //var (empShiftData, _) = await _assignShiftService.GetAssignShifts(
-                //    employeeId: employeeId,
-                //    fromDate: fromDate,
-                //    toDate: toDate
-                //);
-
-                // Step 4: Fetch holidays for the company/branch in the date range
+                // Step 3: Fetch holidays for the company/branch in the date range
                 var holidays = await _holidayService.GetHolidays(
                     employeeDetails.CompanyId,
                     employeeDetails.BranchId ?? 0,
@@ -1218,7 +1262,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     toDate: toDate.ToString("yyyy-MM-dd")
                 );
 
-                // Step 5: Fetch leave policy for the leave type
+                // Step 4: Fetch leave policy for the leave type
                 var leavePolicies = await _leavePolicyService.GetLeavePolicyAsync(
                     companyId: employeeDetails.CompanyId,
                     branchId: employeeDetails.BranchId,
@@ -1228,10 +1272,10 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (leavePolicy == null || !leavePolicy.IsSandwichCheck)
                     return false;
 
-                // Step 6: Fetch all approved leaves for the employee
+                // Step 5: Fetch all approved leaves for the employee
                 var existingLeaves = await _leaveTransactionService.GetLeaveTransactionsByEmployeeIdAsync(employeeId);
 
-                // Step 7: Prepare sets for quick lookup
+                // Step 6: Prepare sets for quick lookup
                 var holidayDates = holidays.Select(h => h.Date).ToHashSet();
 
 
@@ -1239,7 +1283,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 var empShiftsData = new AssignShiftResponseDto();
                 var weekOffDates = empShiftsData?.Shifts.Where(s => s.ShiftId == shiftWO.ShiftId).Select(s => s.ShiftDate).ToHashSet() ?? [];
 
-                // Step 8: Iterate through the leave period and check for sandwich violation
+                // Step 7: Iterate through the leave period and check for sandwich violation
                 for (var date = fromDate; date <= toDate; date = date.AddDays(1))
                 {
                     // Check if this working day is covered by an approved leave (including the current leave period)

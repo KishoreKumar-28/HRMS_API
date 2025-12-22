@@ -680,8 +680,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
 
             if (goal == null)
                 return (null, new(), null, new(), null);
-
-            // 🔹 Check if THIS user has self-review
+            
             bool hasSelfReview = await _context.GoalKrareviews
                 .AsNoTracking()
                 .AnyAsync(r =>
@@ -692,13 +691,11 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                     && r.IsActive == true,
                     ct);
 
-            // ✅ MANAGER WITHOUT SELF-REVIEW → SEE NOTHING
             if (!hasSelfReview)
             {
                 return (goal, new List<GoalKrareview>(), null, new List<GoalKraoverallComment>(), null);
             }
 
-            // ✅ EMPLOYEE / SELF-REVIEW FLOW
             var reviews = await _context.GoalKrareviews
                 .AsNoTracking()
                 .Include(r => r.Kra)
@@ -868,8 +865,8 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                 .AsNoTracking()
                 .Where(o =>
                 o.QuarterlyReviewId == quarterlyReviewId &&
-                o.IsActive == true &&
-                (!userId.HasValue || o.UserId == userId.Value))
+                o.IsActive &&
+                employeeIds.Contains(o.UserId))
                 .ToListAsync(ct);
 
             return (reviews, employees, kraReviews, overallComments, signOffComments, outcomes, companyName, companyId);

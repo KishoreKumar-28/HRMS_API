@@ -172,6 +172,13 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         public DateOnly? EffectiveTo { get; set; }
 
         /// <summary>
+        /// Indicates if manager approval is required for WFH requests.
+        /// </summary>
+        [Display(Name = "Requires Manager Approval")]
+        [Required(ErrorMessage = "{0} field is required.")]
+        public bool RequiresManagerApproval { get; set; }
+
+        /// <summary>
         /// Indicates if this leave policy is currently active
         /// </summary>
         [Display(Name = "Is Active")]
