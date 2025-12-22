@@ -19,23 +19,27 @@ namespace HRMS_Application.Services.TalentAcquisition
 
         public async Task<MRFPendingCountDto> GetMRFPendingCountAsync(int userId, CancellationToken ct)
         {
-            return new MRFPendingCountDto() { MRFPendingCount = await _talentAcquisitionCountRepo.GetMRFPendingCountAsync(userId, ct) }; 
+            return new MRFPendingCountDto() { Count = await _talentAcquisitionCountRepo.GetMRFPendingCountAsync(userId, ct) }; 
         }
         public async Task<InterviewPendingCountDto> GetInterviewPendingCountAsync(int userId, CancellationToken ct)
         {
-            return new InterviewPendingCountDto() { InterviewPendingCount = await _talentAcquisitionCountRepo.GetInterviewPendingCountAsync(userId, ct) };
+            return new InterviewPendingCountDto() { Count = await _talentAcquisitionCountRepo.GetInterviewPendingCountAsync(userId, ct) };
         }
         public async Task<CEOPendingMRFCountDto> GetCEOPendingMRFCountAsync(Guid companyId, CancellationToken ct)
         {
-            return new CEOPendingMRFCountDto() { CEOPendingMRFCount = await _talentAcquisitionCountRepo.GetCEOPendingMRFCountAsync(companyId, ct) };
+            return new CEOPendingMRFCountDto() { Count = await _talentAcquisitionCountRepo.GetCEOPendingMRFCountAsync(companyId, ct) };
         }
         public async Task<HRAssignMRFCountDto> GetHRAssignMRFCountAsync(Guid companyId, CancellationToken ct)
         {
-            return new HRAssignMRFCountDto() { HRAssignMRFCount = await _talentAcquisitionCountRepo.GetHRAssignMRFCountAsync(companyId, ct) };
+            return new HRAssignMRFCountDto() { Count = await _talentAcquisitionCountRepo.GetHRAssignMRFCountAsync(companyId, ct) };
         }
         public async Task<HRAssignmentsCountDto> GetHRAssignmentsCountAsync(int userId, CancellationToken ct)
         {
-            return new HRAssignmentsCountDto() { HRAssignmentsCount = await _talentAcquisitionCountRepo.GetHRAssignmentsCountAsync(userId, ct) };
+            return new HRAssignmentsCountDto() { Count = await _talentAcquisitionCountRepo.GetHRAssignmentsCountAsync(userId, ct) };
+        }
+        public async Task<ManagerCandidatePendingCountDto> GetManagerCandidatePendingCountAsync(int userId, CancellationToken ct)
+        {
+            return new ManagerCandidatePendingCountDto() { Count = await _talentAcquisitionCountRepo.GetManagerCandidatePendingCountAsync(userId, ct) };
         }
     }
 }
