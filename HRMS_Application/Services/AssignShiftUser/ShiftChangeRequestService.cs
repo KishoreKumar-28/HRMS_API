@@ -194,17 +194,13 @@ namespace HRMS_Application.Services
             };
         }
 
-
-
-
         /// <summary>
         /// Approves a pending shift change request.
         /// </summary>
         public async Task ApproveShiftChangeAsync(
-        int requestId,
-        int currentUserId,
-        string remarks,
-        CancellationToken cancellationToken = default)
+            int requestId,
+            int currentUserId,
+            CancellationToken cancellationToken = default)
         {
             var request = await _repo.GetByIdAsync(requestId, cancellationToken)
                 ?? throw new KeyNotFoundException("Shift change request not found.");
@@ -213,17 +209,16 @@ namespace HRMS_Application.Services
                 throw new InvalidOperationException("Request is not pending.");
 
             request.Status = "Approved";
-            request.ResponseRemarks = remarks;
+            request.ResponseRemarks = "Approved";
             request.UpdatedBy = currentUserId;
             request.UpdatedAt = DateTime.UtcNow;
 
-            // Call UpdateAssignShiftAsync to update AssignShift table
+            // Update AssignShift first
             await _repo.UpdateAssignShiftAsync(requestId, currentUserId, cancellationToken);
 
-            // Update the request status after reflecting changes in the AssignShift table
+            // Update request status
             await _repo.UpdateAsync(request, cancellationToken);
         }
-
 
 
         /// <summary>
@@ -232,7 +227,6 @@ namespace HRMS_Application.Services
         public async Task RejectShiftChangeAsync(
             int requestId,
             int currentUserId,
-            string remarks,
             CancellationToken cancellationToken = default)
         {
             var request = await _repo.GetByIdAsync(requestId, cancellationToken)
@@ -242,7 +236,7 @@ namespace HRMS_Application.Services
                 throw new InvalidOperationException("Request is not pending.");
 
             request.Status = "Rejected";
-            request.ResponseRemarks = remarks;
+            request.ResponseRemarks = "Rejected"; 
             request.UpdatedBy = currentUserId;
             request.UpdatedAt = DateTime.UtcNow;
 
@@ -299,6 +293,12 @@ namespace HRMS_Application.Services
                 CreatedAt = (DateTime)r.CreatedAt,
                 UpdatedAt = r.UpdatedAt
             });
+        }
+        public async Task<ShiftChangeRequest?> GetShiftChangeRequestAsync(
+    int requestId,
+    CancellationToken cancellationToken)
+        {
+            return await _repo.GetByIdAsync(requestId, cancellationToken);
         }
     }
 }
