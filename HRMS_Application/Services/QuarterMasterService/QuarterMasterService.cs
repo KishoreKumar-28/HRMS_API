@@ -7,6 +7,7 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.QuarterMasterRepository;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -109,33 +110,84 @@ namespace HRMS_Application.Services.QuarterMasterService
 
         }
 
-        public async Task<QuarterGoalReviewDropdownDto> GetGoalAndReviewDropdownAsync(
-    int qId,
-    Guid companyId,
-    CancellationToken ct = default)
+        public async Task<IEnumerable<GoalDropdownDto>> GetGoalsDropdownAsync(
+            Guid companyId,
+            int? qId,
+            CancellationToken ct = default)
         {
-            var quarter = await _repository.GetQuarterById(qId, ct);
+            var (quarters, _) = await _repository.GetQuarters(
+             companyId: companyId,
+             qId: qId,
+             pageNo: 1,
+             pageSize: int.MaxValue,
+             cancellationToken: ct);
 
-            if (quarter == null || quarter.CompanyId != companyId || quarter.IsActive != true)
-                throw new KeyNotFoundException("Quarter not found.");
+            return quarters
+                .OrderBy(q => q.Qid)
+                .Select(q =>
+                {
+                    int fromMonthNo = GetMonthNumber(q.FromMonth);
+                    var (startYear, endYear) = ResolveQuarterYearByOrder(fromMonthNo);
+                    
+                    return new GoalDropdownDto
+                    {
+                        Qid = q.Qid,
+                        YearRange = startYear.ToString(),
+                        GoalTitle =
+                        $"{q.Title} Goal [{q.FromMonth} {startYear} - {q.EndMonth} {endYear}]"
+                    };
+                }).ToList();
+        }
+
+        public async Task<IEnumerable<ReviewDropdownDto>> GetReviewsDropdownAsync(
+        Guid companyId,
+        int? qId,
+        CancellationToken ct = default)
+        {
+            var (quarters, _) = await _repository.GetQuarters(
+            companyId: companyId,
+            qId: qId,
+            pageNo: 1,
+            pageSize: int.MaxValue,
+            cancellationToken: ct);
 
             int year = DateTime.UtcNow.Year;
             string yearRange = year.ToString();
 
-            string goalTitle =
-                $"{quarter.Title} Goal [{quarter.FromMonth} {yearRange} - {quarter.EndMonth} {yearRange}]";
-
-            string reviewTitle =
-                $"{quarter.Title} Review [{quarter.FromMonth} {yearRange} - {quarter.EndMonth} {yearRange}]";
-
-            return new QuarterGoalReviewDropdownDto
-            {
-                Qid = quarter.Qid,
-                GoalTitle = goalTitle,
-                ReviewTitle = reviewTitle,
-                YearRange = yearRange
-            };
+            return quarters
+                .OrderBy(q => q.Qid)
+                .Select(q =>
+                {
+                    int fromMonthNo = GetMonthNumber(q.FromMonth);
+                    var (startYear, endYear) = ResolveQuarterYearByOrder(fromMonthNo);
+                    
+                    return new ReviewDropdownDto
+                    {
+                        Qid = q.Qid,
+                        YearRange = startYear.ToString(),
+                        ReviewTitle =
+                        $"{q.Title} Review [{q.FromMonth} {startYear} - {q.EndMonth} {endYear}]"
+                    };
+                }).ToList();
         }
+
+        private static int GetMonthNumber(string month)
+        {
+            return DateTime.ParseExact(month, "MMM", CultureInfo.InvariantCulture).Month;
+        }
+
+        private static (int startYear, int endYear) ResolveQuarterYearByOrder(int fromMonth)
+        {
+            int currentYear = DateTime.UtcNow.Year;
+
+            // Jul–Dec = current year
+            if (fromMonth >= 7)
+                return (currentYear, currentYear);
+
+            // Jan–Jun = next year
+            return (currentYear + 1, currentYear + 1);
+        }
+
 
     }
 }
