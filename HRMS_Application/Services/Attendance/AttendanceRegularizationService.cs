@@ -85,8 +85,22 @@ namespace HRMS_Application.Services.Attendance
 
             IQueryable<AttendanceRegularization> qry = await _repo.QueryAsync(ct);
 
-            // Permission scope
-            if (canViewAll && !canViewTeam)
+            var loggedInUserCompanyId = me.CompanyId();
+
+            // Permission scope - Follow GetLeaveHistory pattern
+            if (req.UserId.HasValue && req.UserId.Value == uid && canViewOwn)
+            {
+                qry = qry.Where(r => r.UserId == uid);
+            }
+            else if (req.ReportingManagerId.HasValue && req.ReportingManagerId.Value == uid && canViewTeam)
+            {
+                qry = qry.Where(r => r.User.ReportingTo == uid);
+            }
+            else if (req.CompanyId.HasValue && req.CompanyId.Value == loggedInUserCompanyId && canViewAll)
+            {
+                qry = qry.Where(r => r.User.CompanyId == loggedInUserCompanyId);
+            }
+            else if (canViewAll)
             {
                 if (req.DepartmentId.HasValue)
                     qry = qry.Where(r => r.User.DepartmentId == req.DepartmentId);
@@ -103,13 +117,8 @@ namespace HRMS_Application.Services.Attendance
             }
 
             // Extra filters
-            if (req.UserId.HasValue)
-            {
-                if (canViewOwn && req.UserId.Value != uid && !canViewAll && !canViewTeam)
-                    throw new UnauthorizedAccessException("You can only view your own regularizations.");
-
-                qry = qry.Where(r => r.UserId == req.UserId.Value);
-            }
+            if (req.UserId.HasValue && !canViewAll && !canViewTeam && canViewOwn && req.UserId.Value != uid)
+                throw new UnauthorizedAccessException("You can only view your own regularizations.");
 
             if (req.RegularizationId.HasValue)
                 qry = qry.Where(r => r.RegularizationId == req.RegularizationId.Value);
@@ -750,6 +759,7 @@ namespace HRMS_Application.Services.Attendance
                 AttendanceDate = reg.AttendanceDate,
                 CheckInTime = reg.Attendance?.CheckInTime,
                 CheckOutTime = reg.Attendance?.CheckOutTime,
+                WorkingHours = reg.Attendance?.WorkingHours,
                 AttendanceStatus = reg.Attendance?.AttendanceStatus?.StatusCode ?? "-",
                 RegularizationId = reg.RegularizationId,
                 RegularizationStatus = reg.Status?.StatusCode ?? "-",

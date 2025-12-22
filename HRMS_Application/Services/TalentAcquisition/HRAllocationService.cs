@@ -9,6 +9,7 @@ using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
+using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using Microsoft.Extensions.Options;
 using System.Text.Json;
@@ -23,8 +24,10 @@ namespace HRMS_Application.Services.TalentAcquisition
         private readonly CurrentUserAccessor _user;
         private readonly INotificationService _notification;
         private readonly INotificationConfigurationService _notificationConfigurationService;
+        private readonly IStatusRepository _statusRepository;
 
-        public HRAllocationService(IHRAllocationRepo repo, IAuditRepository auditRepository, IOptions<PasswordResetOptions> resetOpt, CurrentUserAccessor user, INotificationService notification, INotificationConfigurationService notificationConfigurationService, IMRFRepo mRFRepo)
+
+        public HRAllocationService(IHRAllocationRepo repo, IAuditRepository auditRepository, IOptions<PasswordResetOptions> resetOpt, CurrentUserAccessor user, INotificationService notification, INotificationConfigurationService notificationConfigurationService, IMRFRepo mRFRepo,IStatusRepository statusRepository)
         {
             _repo = repo;
             _auditRepository = auditRepository;
@@ -32,6 +35,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             _notification = notification;
             _notificationConfigurationService = notificationConfigurationService;
             _mrfrepo = mRFRepo;
+            _statusRepository= statusRepository;
         }
 
         public async Task<PagedResult<HrallocationDto>> GetAllocationListAsync(
@@ -263,6 +267,8 @@ namespace HRMS_Application.Services.TalentAcquisition
     string? searchText = null,
     CancellationToken ct = default)
         {
+            var status = await _statusRepository.GetStatusByAction(StatusConstants.Rejected, ct);
+            int statusId = status?.StatusId ?? throw new Exception("Rejected status not found in the system.");
             var (items, totalCount) = await _repo.GetAllocationsForUserAsync(
                 loggedUserId,
                 allocationId,
@@ -276,7 +282,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             var result = items.Select(a =>
             {
                 var addedCandidates = a.Mrf.CandidateScreenings?
-                    .Count(c => c.IsActive && c.IsAddCandidate == true && c.StatusId != 5) ?? 0;
+                    .Count(c => c.IsActive && c.IsAddCandidate == true && c.StatusId != statusId) ?? 0;
 
                 var remaining = a.Mrf.NoOfPositions - addedCandidates;
                 var latestCeoStatus = a.Mrf.MrfstatusHistories?

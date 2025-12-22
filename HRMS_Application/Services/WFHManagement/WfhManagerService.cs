@@ -202,7 +202,14 @@ namespace HRMS_Application.Services.WFHManagement
                 }
 
                 // Notify Reporting Manager if required
-                if (wfhPolicy.RequiresManagerApproval)
+                if (!wfhPolicy.RequiresManagerApproval && createdWfhTransactionDto.Status == LeaveStatusConstants.Approved)
+                {
+                    // Notify the employee on auto-approval of the work from home application.
+                    await _wfhNotificationService.NotifyWfhApplicationResponse(createdWfhTransactionDto);
+                    await _wfhEmailService.SendResponse(createdWfhTransactionDto);
+                    AppLogger.Info($"Notification sent to employee {createdWfhTransactionDto.EmpId} for auto-approved work from home request {createdWfhTransactionDto.WfhTransactionId}");
+                }
+                else
                 {
                     var managerDetails = (await _userManagementService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
 
@@ -211,6 +218,7 @@ namespace HRMS_Application.Services.WFHManagement
                     await _wfhEmailService.SendForApproval(createdWfhTransactionDto);
                     AppLogger.Info($"Notification sent to manager {managerDetails.UserId} for work from home request {createdWfhTransactionDto.WfhTransactionId}");
                 }
+
                 AppLogger.Info($"ApplyWfh completed for EmpId: {userId}");
 
                 return new LeaveValidationResult
@@ -274,7 +282,7 @@ namespace HRMS_Application.Services.WFHManagement
 
                 // Check for overlapping approved Leave requests and revoke them using ConflictResolutionService
                 AppLogger.Info($"Checking for overlapping Leave requests for EmpId: {wfhTransaction.EmpId}, WFH period: {wfhTransaction.FromDate} to {wfhTransaction.ToDate}");
-                
+
                 var revokedLeaveCount = await _conflictResolutionService.RevokeConflictingLeavesAsync(
                     wfhTransactionId,
                     wfhTransaction.EmpId,
