@@ -97,6 +97,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 ApproverRole = OffboardConstants.RoleManager,
                 Decision = approvalRequestDto.Decision,
                 Remarks = approvalRequestDto.Remarks,
+                LastWorkingDay = approvalRequestDto.LastWorkingDay,
+                WaiverOfNotice = approvalRequestDto.WaiverOfNotice,
                 DecidedAt = DateTime.UtcNow,
                 IsActive = true,
                 EditedBy = updatedBy,

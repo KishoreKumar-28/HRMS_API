@@ -17,6 +17,10 @@ public partial class OffboardApproval
 
     public string? Remarks { get; set; }
 
+    public DateOnly? LastWorkingDay { get; set; }
+
+    public bool? WaiverOfNotice { get; set; }
+
     public DateTime? DecidedAt { get; set; }
 
     public bool IsActive { get; set; }

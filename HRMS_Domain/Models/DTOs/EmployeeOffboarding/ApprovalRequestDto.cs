@@ -9,5 +9,9 @@
         public string Decision { get; set; } = null!;
 
         public string Remarks { get; set; } = null!;
+
+        public DateOnly? LastWorkingDay { get; set; }
+
+        public bool? WaiverOfNotice { get; set; }
     }
 }
