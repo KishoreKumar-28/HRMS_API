@@ -17,4 +17,16 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     {
         public int InterviewPendingCount { get; set; }
     }
+    public class CEOPendingMRFCountDto
+    {
+        public int CEOPendingMRFCount { get; set; }
+    }
+    public class HRAssignMRFCountDto
+    {
+        public int HRAssignMRFCount { get; set; }
+    }
+    public class HRAssignmentsCountDto
+    {
+        public int HRAssignmentsCount { get; set; }
+    }
 }

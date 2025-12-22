@@ -8,6 +8,9 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
 {
     public interface ITalentAcquisitionCountRepo
     {
+        Task<int> GetCEOPendingMRFCountAsync(Guid companyId, CancellationToken ct);
+        Task<int> GetHRAssignmentsCountAsync(int userId, CancellationToken ct);
+        Task<int> GetHRAssignMRFCountAsync(Guid companyId, CancellationToken ct);
         Task<int> GetInterviewPendingCountAsync(int userId, CancellationToken ct);
         Task<int> GetMRFPendingCountAsync(int userId, CancellationToken ct);
     }
