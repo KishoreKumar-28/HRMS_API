@@ -846,6 +846,71 @@ namespace HRMS_Application.Services.TalentAcquisition
             var success = await _repo.UpdateFeedbackAndStatusAsync(
                 dto.InterviewId, dto.Feedback, dto.StatusId, loggedInUserId, ct);
 
+            if(loggedInUserId>0 && dto.InterviewId > 0)
+            {
+                var interview = await _repo.GetByIdAsync(dto.InterviewId, ct);
+                if (interview != null)
+                {
+
+                    var interviewFeedbackTemplate = await _currentUser.GetEmailConfigurationAsync(
+                   (Guid)interview.CompanyId,
+                   null,
+                   ModuleConstants.Interview,
+                   ModuleConstants.InterviewFeedback,
+                   ct);
+                    if (interviewFeedbackTemplate != null)
+                    {
+                        var candidateInfo = await _repo.GetCandidateEmailAsync(interview.CandidateScreeningId, ct);
+                        var hrInfo = await _userRepo.GetUserByIdAsync(interview.CreatedBy, ct);
+                        var interviewerInfo = await _userRepo.GetUserByIdAsync(loggedInUserId, ct);
+                        var interviewFeedbackBy = await _repo.GetUserEmailAsync(loggedInUserId, ct);
+                        var interviewCreatedBy = await _repo.GetUserEmailAsync(interview.CreatedBy, ct);
+                        var status = await _statusRepository.GetStatusById(dto.StatusId, ct);
+                        var companyName = _currentUser.CompanyName;
+                        var placeholders = new Dictionary<string, string?>
+                        {
+                            ["{CandidateName}"] = candidateInfo.CandidateName.ToString() ?? string.Empty,
+                            ["{InterviewRound}"] = interview.InterviewRound?.ToString() ?? string.Empty,
+                            ["{HRName}"] = hrInfo.UserName ?? string.Empty,
+                            ["{FeedbackDateTime}"] = DateTime.UtcNow.ToString("dd-MMM-yyyy HH:mm"),
+                            ["{Status}"] = status?.StatusAction ?? string.Empty,
+                            ["{Feedback}"] = dto.Feedback ?? string.Empty,
+                            ["{InterviewerName}"] = interviewerInfo.UserName ?? string.Empty,
+                            ["{CompanyName}"] = companyName ?? string.Empty
+                        };
+
+                        static string ApplyPlaceholders(string template, Dictionary<string, string?> map)
+                        {
+                            if (string.IsNullOrEmpty(template)) return string.Empty;
+                            foreach (var kvp in map)
+                                template = template.Replace(kvp.Key, kvp.Value ?? string.Empty);
+                            return template;
+                        }
+
+                        var subject = ApplyPlaceholders(interviewFeedbackTemplate.Subject ?? string.Empty, placeholders);
+                        var body = ApplyPlaceholders(interviewFeedbackTemplate.Body ?? string.Empty, placeholders);
+
+                        var toAddr = string.IsNullOrWhiteSpace(interviewFeedbackTemplate.ToAddress) ? interviewCreatedBy.Email : interviewFeedbackTemplate.ToAddress;
+                        var cc = interviewFeedbackTemplate.CcAddress;
+                        var bcc = interviewFeedbackTemplate.BccAddress;
+                        var from = interviewFeedbackTemplate.FromAddress;
+                        var fromName = interviewFeedbackTemplate.FromName;
+
+                        await _emailSender.SendEmail(
+                          toAddr,
+                          subject,
+                          body,
+                          toAddr,
+                          cc,
+                          bcc,
+                          from,
+                          fromName,
+                          ct);
+
+                    }
+                }
+            }
+
             if (success)
                 AppLogger.Info($"[Service] Interview feedback updated. InterviewId={dto.InterviewId}, StatusId={dto.StatusId}");
 
