@@ -4,6 +4,8 @@ using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 
 using HRMS_Domain.Models.DTOs.UserManagement;
+
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.Attendance;
 namespace HRMS_Domain.Context;
 
