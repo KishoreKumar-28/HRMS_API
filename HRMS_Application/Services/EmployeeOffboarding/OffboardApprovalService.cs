@@ -18,7 +18,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             _noticePeriodService = noticePeriodService;
         }
 
-        public async Task<bool> CreateApprovalWorkflowAsync(long offboardId, int reportingMangerId, int hrId, int createdBy)
+        public async Task<bool> CreateApprovalWorkflowAsync(long offboardId, int reportingManagerId, int hrId, int createdBy)
         {
             // Check if Offboarding exists
             var offboarding = await _offboardingRepository.GetByIdAsync(offboardId) ?? new();
@@ -39,7 +39,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             var offboardApprovalL1 = new OffboardApprovalDto
             {
                 OffboardId = offboardId,
-                ApproverId = reportingMangerId,
+                ApproverId = reportingManagerId,
                 ApproverRole = OffboardConstants.RoleManager,
                 Decision = OffboardConstants.DecisionPending,
                 IsActive = true,
@@ -60,6 +60,14 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
             await _repository.CreateOffboardApprovalAsync(offboardApprovalL1);
             await _repository.CreateOffboardApprovalAsync(offboardApprovalL2);
+
+            // Update Offboarding Status to Under Approval
+            offboarding.OffboardingStatus = OffboardConstants.StateUnderApproval;
+            await _offboardingRepository.UpdateEmployeeOffboardAsync(offboarding);
+
+
+            // TODO: Notify the first approver (Reporting Manager)
+
             return true;
         }
 
@@ -98,7 +106,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             await _repository.UpdateEmployeeApprovalAsync(offboardApproval);
 
             // 2 Levels of Approval
-            if (allApproved > 2)
+            if (allApproved > OffboardConstants.TotalApprovalLevels)
             {
                 // If All approvals are done, update the offboarding status
                 var employeeOffboard = new EmployeeOffboardDto

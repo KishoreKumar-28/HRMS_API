@@ -86,7 +86,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 hrId.Value, 
                 createdBy);
 
-            // TODO: Notify Reporting Manager, HR
             return createdRecord;
         }
 
