@@ -12,5 +12,8 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
         
         Task<MRFPendingCountDto> GetMRFPendingCountAsync(int userId, CancellationToken ct);
         Task<InterviewPendingCountDto> GetInterviewPendingCountAsync(int userId, CancellationToken ct);
+        Task<CEOPendingMRFCountDto> GetCEOPendingMRFCountAsync(Guid companyId, CancellationToken ct);
+        Task<HRAssignMRFCountDto> GetHRAssignMRFCountAsync(Guid companyId, CancellationToken ct);
+        Task<HRAssignmentsCountDto> GetHRAssignmentsCountAsync(int userId, CancellationToken ct);
     }
 }
