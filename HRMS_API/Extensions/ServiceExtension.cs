@@ -504,6 +504,11 @@ namespace HRMS_API.Extensions
             services.AddScoped<IKnowledgeBaseMasterService, KnowledgeBaseMasterService>();
             services.AddScoped<IKnowledgeBaseConfigRepo, KnowledgeBaseConfigRepo>();
             services.AddScoped<IKnowledgeBaseConfigService, KnowledgeBaseConfigService>();
+            services.AddScoped<IKnowledgeBaseDataRepo, KnowledgeBaseDataRepo>();
+            services.AddScoped<IKnowledgeBaseDataService, KnowledgeBaseDataService>();
+
+            services.AddScoped<ITalentAcquisitionCountRepo, TalentAcquisitionCountRepo>();
+            services.AddScoped<ITalentAcquisitionCountService, TalentAcquisitionCountService>();
             return services;
         }
 

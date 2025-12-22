@@ -234,7 +234,7 @@ namespace HRMS_Application.Services.KnowledgeBase
                 throw new ArgumentException("CompanyId is required.", nameof(dto.CompanyId));
 
             if (dto.KBId<=0)
-                throw new ArgumentException("Invalid knowlwdge base master information.", nameof(dto.KBId));
+                throw new ArgumentException("Invalid knowledge base master information.", nameof(dto.KBId));
         }
         private static void ValidateKnowledgeBaseConfigDto(KnowledgeConfigUpdateInDto dto)
         {
@@ -245,7 +245,7 @@ namespace HRMS_Application.Services.KnowledgeBase
                 throw new ArgumentException("CompanyId is required.", nameof(dto.CompanyId));
 
             if (dto.KBId <= 0)
-                throw new ArgumentException("Invalid knowlwdge base master information.", nameof(dto.KBId));
+                throw new ArgumentException("Invalid knowledge base master information.", nameof(dto.KBId));
         }
         private KnowledgeConfigInDto ToAuditObject(KnowledgeBaseConfig entity)
         {
