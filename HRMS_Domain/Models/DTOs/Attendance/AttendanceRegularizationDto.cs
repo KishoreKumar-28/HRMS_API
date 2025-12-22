@@ -87,6 +87,8 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         int? DesignationId = null,
         int? UserId = null,
         int? RegularizationId = null,
+        int? ReportingManagerId = null,
+        Guid? CompanyId = null,
         string? SortBy = "Date",
         string? SortDir = "asc"
     );
