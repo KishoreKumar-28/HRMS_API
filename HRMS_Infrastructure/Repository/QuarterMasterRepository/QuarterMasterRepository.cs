@@ -78,7 +78,7 @@ namespace HRMS_Infrastructure.Repository.QuarterMasterRepository
             }
             var totalCount = await query.CountAsync(cancellationToken);
             var quarters = await query
-                .OrderByDescending(q => q.Qid)
+                .OrderBy(q => q.CreatedAt)
                 .Skip((pageNo - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(cancellationToken);
@@ -90,6 +90,7 @@ namespace HRMS_Infrastructure.Repository.QuarterMasterRepository
             return await _context.QuarterMasters
                 .AnyAsync(q => q.Title.ToLower() == title.ToLower() && q.CompanyId == companyId && q.IsActive == true, cancellationToken);
         }      
+
 
     }
 }
