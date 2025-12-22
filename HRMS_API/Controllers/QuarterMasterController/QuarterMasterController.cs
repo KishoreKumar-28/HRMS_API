@@ -150,17 +150,32 @@ namespace HRMS_API.Controllers.QuarterMasterController
             return NoContent();
         }
 
-        [HttpGet("goal-review-dropdown")]
-        public async Task<IActionResult> GetGoalReviewDropdown(
-    [FromQuery] int qId,
-    CancellationToken ct)
+        [HttpGet("goals")]
+        public async Task<IActionResult> GetGoalsDropdown(
+            [FromQuery] int? qId,
+            CancellationToken ct)
         {
             var companyId = _user.CompanyId();
             if (companyId == Guid.Empty)
                 return Unauthorized("Invalid company.");
 
             var result = await _service
-                .GetGoalAndReviewDropdownAsync(qId, companyId, ct);
+                .GetGoalsDropdownAsync(companyId, qId, ct);
+
+            return Ok(result);
+        }
+        
+        [HttpGet("reviews")]
+        public async Task<IActionResult> GetReviewsDropdown(
+            [FromQuery] int? qId,
+            CancellationToken ct)
+        {
+            var companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+                return Unauthorized("Invalid company.");
+
+            var result = await _service
+                .GetReviewsDropdownAsync(companyId, qId, ct);
 
             return Ok(result);
         }
