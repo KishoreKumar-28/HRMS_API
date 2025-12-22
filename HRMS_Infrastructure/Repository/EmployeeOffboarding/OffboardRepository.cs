@@ -221,5 +221,36 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 throw;
             }
         }
+
+        public async Task<int?> GetEmployeeReportingManagerIdAsync(int empId)
+        {
+            var employee = await _context.Users
+                .Where(u => u.UserId == empId)
+                .Select(u => u.ReportingTo)
+                .FirstOrDefaultAsync();
+
+            return employee;
+        }
+
+        public async Task<int?> GetEmployeeHrIdAsync(int empId)
+        {
+            var employee = await _context.Users
+                .Where(u => u.UserId == empId)
+                .Select(u => new { u.CompanyId, u.BranchId })
+                .FirstOrDefaultAsync();
+
+            if (employee == null)
+                return null;
+
+            var hrAllocation = await _context.Hrallocations
+                .Where(h => h.CompanyId == employee.CompanyId 
+                    && (h.BranchId == employee.BranchId || h.BranchId == null)
+                    && h.IsActive)
+                .OrderByDescending(h => h.BranchId)
+                .Select(h => h.AllocatedTo)
+                .FirstOrDefaultAsync();
+
+            return hrAllocation != 0 ? hrAllocation : null;
+        }
     }
 }

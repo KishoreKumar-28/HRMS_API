@@ -67,6 +67,25 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
             var createdRecord = await _repository.CreateEmployeeOffboardAsync(offboard);
 
+            // Get Employee Reporting Manager Id
+            var reportingManagerId = await _repository.GetEmployeeReportingManagerIdAsync(request.EmpId);
+
+            // Get Employee HR ID
+            var hrId = await _repository.GetEmployeeHrIdAsync(request.EmpId);
+
+            // Validate that both reporting manager and HR are available
+            if (!reportingManagerId.HasValue || !hrId.HasValue)
+            {
+                throw new InvalidOperationException("Employee must have a reporting manager and HR allocated to proceed with resignation.");
+            }
+
+            // Trigger offboard approval process
+            await _offboardApprovalService.CreateApprovalWorkflowAsync(
+                createdRecord.OffboardId, 
+                reportingManagerId.Value, 
+                hrId.Value, 
+                createdBy);
+
             // TODO: Notify Reporting Manager, HR
             return createdRecord;
         }
