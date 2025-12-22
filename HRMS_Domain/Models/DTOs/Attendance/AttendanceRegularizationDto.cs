@@ -125,6 +125,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public DateOnly AttendanceDate { get; set; }
         public DateTime? CheckInTime { get; set; }
         public DateTime? CheckOutTime { get; set; }
+        public decimal? WorkingHours { get; set; }
         public string? AttendanceStatus { get; set; }
 
         public long RegularizationId { get; set; }

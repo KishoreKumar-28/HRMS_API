@@ -750,6 +750,7 @@ namespace HRMS_Application.Services.Attendance
                 AttendanceDate = reg.AttendanceDate,
                 CheckInTime = reg.Attendance?.CheckInTime,
                 CheckOutTime = reg.Attendance?.CheckOutTime,
+                WorkingHours = reg.Attendance?.WorkingHours,
                 AttendanceStatus = reg.Attendance?.AttendanceStatus?.StatusCode ?? "-",
                 RegularizationId = reg.RegularizationId,
                 RegularizationStatus = reg.Status?.StatusCode ?? "-",
