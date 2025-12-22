@@ -1,8 +1,7 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
+﻿using System;
+using System.Collections.Generic;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
 
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.Attendance;
@@ -2660,6 +2659,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsMonthlyCredit).HasDefaultValue(false);
             entity.Property(e => e.IsSandwichCheck).HasDefaultValue(false);
             entity.Property(e => e.MonthlyCredit).HasPrecision(4, 1);
+            entity.Property(e => e.RequiresManagerApproval).HasDefaultValue(true);
             entity.Property(e => e.YearlyLeaveLimit).HasPrecision(4, 1);
 
             entity.HasOne(d => d.Audit).WithMany(p => p.LeavePolicies)
