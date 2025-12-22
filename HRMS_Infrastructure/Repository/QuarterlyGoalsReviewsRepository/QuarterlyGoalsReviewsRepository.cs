@@ -664,104 +664,89 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                 .FirstOrDefaultAsync(g => g.GoalId == goalId && g.IsActive == true, ct);
         }
 
-        public async Task<(QuarterlyReview? Review, List<GoalKrareview> Reviews, WorkforceSignOffComment? SignOff, List<GoalKraoverallComment> OverallComments)>
-GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default)
+        public async Task<(QuarterlyReview? Review,
+                           List<GoalKrareview> Reviews,
+                           WorkforceSignOffComment? SignOff,
+                           List<GoalKraoverallComment> OverallComments,
+                           QuarterlyReviewOutcome? outCome)>
+        GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default)
         {
             var goal = await _context.QuarterlyReviews
-                .Include(g => g.QidNavigation)
                 .AsNoTracking()
-                .FirstOrDefaultAsync(g => g.ReviewId == quarterlyReviewId && g.IsActive == true, ct);
+                .FirstOrDefaultAsync(g =>
+                    g.ReviewId == quarterlyReviewId &&
+                    g.IsActive == true,
+                    ct);
 
             if (goal == null)
-                return (null, new(), new(), new());
+                return (null, new(), null, new(), null);
+            
+            bool hasSelfReview = await _context.GoalKrareviews
+                .AsNoTracking()
+                .AnyAsync(r =>
+                    r.QuarterlyReviewId == quarterlyReviewId
+                    && r.Kra.UserId == userId
+                    && r.ReviewerId == userId
+                    && r.EvaluationType == TableConstants.Workforce
+                    && r.IsActive == true,
+                    ct);
 
-            // Identify if this user has any self-review
-            bool isSelfReview = await _context.GoalKrareviews
+            if (!hasSelfReview)
+            {
+                return (goal, new List<GoalKrareview>(), null, new List<GoalKraoverallComment>(), null);
+            }
+
+            var reviews = await _context.GoalKrareviews
                 .AsNoTracking()
                 .Include(r => r.Kra)
-                .AnyAsync(r => r.QuarterlyReviewId == quarterlyReviewId
-                            && r.Kra.UserId == userId
-                            && r.ReviewerId == userId
-                            && r.EvaluationType == TableConstants.Workforce
-                            && r.IsActive == true, ct);
+                .Include(r => r.Status)
+                .Include(r => r.Rating)
+                .Include(r => r.GoalKrareviewComments).ThenInclude(c => c.User)
+                .Where(r =>
+                    r.QuarterlyReviewId == quarterlyReviewId
+                    && r.IsActive == true
+                    && (
+                        // self-review
+                        (r.Kra.UserId == userId &&
+                         r.ReviewerId == userId &&
+                         r.EvaluationType == TableConstants.Workforce)
 
-            IQueryable<GoalKrareview> query;
+                        // manager review ON THIS USER
+                        || (r.Kra.UserId == userId &&
+                            r.EvaluationType == TableConstants.ReportingManager)
+                    ))
+                .OrderBy(r => r.Kra.CreatedAt)
+                .ToListAsync(ct);
 
-            if (isSelfReview)
-            {
-                // Self-review user 
-                // Show his self + manager’s feedback
-                query = _context.GoalKrareviews
-                    .AsNoTracking()
-                    .Include(r => r.Kra).ThenInclude(k => k.Status)
-                    .Include(r => r.Status)
-                    .Include(r => r.Rating)
-                    .Include(r => r.GoalKrareviewComments).ThenInclude(c => c.User)
-                    .Where(r => r.QuarterlyReviewId == quarterlyReviewId
-                                && r.IsActive == true
-                                && (
-                                    // his own self review
-                                    (r.Kra.UserId == userId && r.ReviewerId == userId && r.EvaluationType == TableConstants.Workforce)
-                                    // his manager’s review on him
-                                    || (r.Kra.UserId == userId && r.EvaluationType == TableConstants.ReportingManager)
-                                ));
-            }
-            else
-            {
-                // Manager view 
-                // Show only reviews he gave to that employee
-                query = _context.GoalKrareviews
-                    .AsNoTracking()
-                    .Include(r => r.Kra).ThenInclude(k => k.Status)
-                    .Include(r => r.Status)
-                    .Include(r => r.Rating)
-                    .Include(r => r.GoalKrareviewComments).ThenInclude(c => c.User)
-                    .Where(r => r.QuarterlyReviewId == quarterlyReviewId
-                                && r.IsActive == true
-                                && r.ReviewerId == userId
-                                && r.EvaluationType == TableConstants.ReportingManager);
-            }
+            var overallComments = await _context.GoalKraoverallComments
+                .AsNoTracking()
+                .Include(c => c.User)
+                .Where(c =>
+                    c.QuarterlyReviewId == quarterlyReviewId
+                    && c.IsActive == true
+                    && c.RevieweeId == userId)
+                .OrderBy(c => c.CreatedAt)
+                .ToListAsync(ct);
 
-            var reviews = await query.OrderBy(r => r.Kra.CreatedAt).ToListAsync(ct);
+            var signOff = await _context.WorkforceSignOffComments
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s =>
+                    s.QuarterlyReviewId == quarterlyReviewId
+                    && s.UserId == userId
+                    && s.IsActive == true,
+                    ct);
 
-            // Overall comments
-            List<GoalKraoverallComment> overallComments;
+            var outcome = await _context.QuarterlyReviewOutcomes
+                .AsNoTracking()
+                .FirstOrDefaultAsync(o =>
+                o.QuarterlyReviewId == quarterlyReviewId &&
+                o.UserId == userId &&
+                o.IsActive == true,
+                ct);
 
-            if (isSelfReview)
-            {
-                var managerReviewerIds = reviews
-                    .Where(r => r.EvaluationType == TableConstants.ReportingManager)
-                    .Select(r => r.ReviewerId)
-                    .Distinct()
-                    .ToList();
-
-                overallComments = await _context.GoalKraoverallComments
-                    .AsNoTracking()
-                    .Include(c => c.User)
-                    .Where(c => c.QuarterlyReviewId == quarterlyReviewId
-                                && c.IsActive == true
-                                && c.RevieweeId == userId)
-                    .OrderBy(c => c.CreatedAt)
-                    .ToListAsync(ct);
-            }
-            else
-            {
-                // For managers, show only comments they wrote
-                overallComments = await _context.GoalKraoverallComments
-                    .AsNoTracking()
-                    .Include(c => c.User)
-                    .Where(c => c.QuarterlyReviewId == quarterlyReviewId
-                                && c.IsActive == true
-                                && c.UserId == userId)
-                    .OrderBy(c => c.CreatedAt)
-                    .ToListAsync(ct);
-            }
-            var workforceSignOff = await _context.WorkforceSignOffComments.AsNoTracking()
-                    .Where(s => s.QuarterlyReviewId == quarterlyReviewId && s.UserId == userId && s.IsActive == true)
-                    .OrderBy(s => s.CreatedAt).FirstOrDefaultAsync();
-            return (goal, reviews, workforceSignOff, overallComments);
+            return (goal, reviews, signOff, overallComments, outcome);
         }
-      
+
 
 
         public async Task<(IEnumerable<QuarterlyReview> Reviews,
@@ -769,6 +754,7 @@ GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = nu
                    IEnumerable<GoalKrareview> KraReviews,
                    IEnumerable<GoalKraoverallComment> OverallComments,
                    IEnumerable<WorkforceSignOffComment> SignOffComments,
+                   IEnumerable<QuarterlyReviewOutcome> Outcomes,
                    string CompanyName,
                    Guid CompanyId)>
             GetManagerGoalKraReviewsAsync(
@@ -790,6 +776,7 @@ GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = nu
                         Enumerable.Empty<GoalKrareview>(),
                         Enumerable.Empty<GoalKraoverallComment>(),
                         Enumerable.Empty<WorkforceSignOffComment>(),
+                        Enumerable.Empty<QuarterlyReviewOutcome>(),
                         string.Empty, Guid.Empty);
 
             var companyId = manager.CompanyId;
@@ -797,7 +784,7 @@ GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = nu
 
             // Get review (goal review cycle)
             var reviews = await _context.QuarterlyReviews
-                .AsNoTracking()                
+                .AsNoTracking()
                 .Include(g => g.QidNavigation)
                 .Where(r => r.ReviewId == quarterlyReviewId && r.IsActive == true)
                 .ToListAsync(ct);
@@ -874,7 +861,15 @@ GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = nu
                 .OrderBy(s => s.CreatedAt)
                 .ToListAsync(ct);
 
-            return (reviews, employees, kraReviews, overallComments, signOffComments, companyName, companyId);
+            var outcomes = await _context.QuarterlyReviewOutcomes
+                .AsNoTracking()
+                .Where(o =>
+                o.QuarterlyReviewId == quarterlyReviewId &&
+                o.IsActive &&
+                employeeIds.Contains(o.UserId))
+                .ToListAsync(ct);
+
+            return (reviews, employees, kraReviews, overallComments, signOffComments, outcomes, companyName, companyId);
         }
 
         public async Task<List<GoalKrareview>> GetGoalKraReviewsByQuarterAndUserAsync(int quarterlyReviewId, int employeeUserId, int managerUserId, CancellationToken ct)

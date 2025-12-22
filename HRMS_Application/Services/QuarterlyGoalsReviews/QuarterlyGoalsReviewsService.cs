@@ -1119,7 +1119,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         // get the quarterlyReviews for the login user
         public async Task<GoalKraReviewSummaryDto?> GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default)
         {
-            var (review, reviews, signOff, overallComments) = await _repo.GetGoalReviewSummaryAsync(quarterlyReviewId, userId, reviewId, ct);
+            var (review, reviews, signOff, overallComments, outcome) = await _repo.GetGoalReviewSummaryAsync(quarterlyReviewId, userId, reviewId, ct);
 
             if (review == null)
                 return null;
@@ -1153,8 +1153,12 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             bool hasAnyPendingInput =
                 activeManagerReviews.Any(r =>
                     r.RatingId == 0 || r.SummaryComment == null);
+            if(!reviews.Any() && !employeeSignOff)
+            {
+                statusText = "Pending with Me";
+            }
 
-            if (employeeSignOff)
+            else if (employeeSignOff)
             {
                 statusText = "Completed";
             }
@@ -1220,7 +1224,16 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     CommentText = c.CommentText,
                     CommentedBy = c.User?.UserName ?? "N/A",
                     CreatedAt = c.CreatedAt
-                }).ToList()
+                }).ToList(),
+
+                QuarterlyReviewOutcome = outcome == null ? null : new QuarterlyReviewOutcomeGetDto
+                {
+                    PerformanceScore = outcome.PerformanceScore,
+                    PerformanceLevel = outcome.PerformanceLevel,
+                    PotentialLevel = outcome.PotentialLevel,
+                    NineBoxId = outcome.NineBoxId,
+                    CategoryName = outcome.CategoryName
+                }
             };
 
             return dto;
@@ -1235,7 +1248,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             int pageSize,
             CancellationToken ct = default)
         {
-            var (reviews, employees, kraReviews, overallComments, SignOffComments, companyName, companyId) =
+            var (reviews, employees, kraReviews, overallComments, SignOffComments, Outcomes, companyName, companyId) =
                 await _repo.GetManagerGoalKraReviewsAsync(managerId, quarterlyReviewId, userId, search, pageNumber, pageSize, ct);
 
             var review = reviews.FirstOrDefault();
@@ -1280,6 +1293,12 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 string approveStatus;
                 if (!empReviews.Any())
                     approveStatus = "Not yet submitted";
+                else if(empReviews
+                    .Where(r => r.Status?.StatusAction != TableConstants.DisputedByEmployee)
+                    .All(r => r.Status?.StatusAction == TableConstants.PendingHrManager))
+                {
+                    approveStatus = TableConstants.PendingHrManager;
+                }
                 else if (empReviews.All(r => r.Status?.StatusAction == "Completed"))
                     approveStatus = "Approved";
                 else if (empReviews.Any(r => r.Status?.StatusAction == "Rejected by Manager"))
@@ -1287,7 +1306,10 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 else if (empReviews.Any(r => r.Status?.StatusAction == "Pending with Manager"))
                     approveStatus = "Pending with Manager";
                 else
-                    approveStatus = "In Progress";
+                    approveStatus = "In Progress";                
+
+                var outcome = Outcomes
+                    .FirstOrDefault(o => o.UserId == emp.UserId);
 
                 var dto = new ManagerGoalKraReviewGetDto
                 {
@@ -1331,7 +1353,16 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                         CommentText = c.CommentText,
                         CommentedBy = c.User?.UserName ?? "N/A",
                         CreatedAt = c.CreatedAt
-                    }).ToList()
+                    }).ToList(),
+
+                    NineBoxOutcome = outcome == null ? null : new QuarterlyReviewOutcomeGetDto
+                    {
+                        PerformanceScore = outcome.PerformanceScore,
+                        PerformanceLevel = outcome.PerformanceLevel,
+                        PotentialLevel = outcome.PotentialLevel,
+                        NineBoxId = outcome.NineBoxId,
+                        CategoryName = outcome.CategoryName,
+                    }
                 };
 
                 return new PagedResult<ManagerGoalKraReviewGetDto>
@@ -1357,9 +1388,16 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 .Where(c => c.RevieweeId == emp.UserId)
                 .ToList();
 
+                var outCome = Outcomes.FirstOrDefault(o => o.UserId == emp.UserId);
+
                 string approveStatus;
                 if (!empReviews.Any())
                     approveStatus = "Not yet submitted";
+                else if (empReviews
+                .Where(r => r.Status?.StatusAction != TableConstants.DisputedByEmployee).All(r => r.Status?.StatusAction == TableConstants.PendingHrManager))
+                {
+                    approveStatus = TableConstants.PendingHrManager;
+                }
                 else if (empReviews.All(r => r.Status?.StatusAction == "Completed"))
                     approveStatus = "Approved";
                 else if (empReviews.Any(r => r.Status?.StatusAction == "Rejected by Manager"))
@@ -1405,7 +1443,15 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                         CommentText = c.CommentText,
                         CommentedBy = c.User?.UserName ?? "N/A",
                         CreatedAt = c.CreatedAt
-                    }).ToList()
+                    }).ToList(),
+                    NineBoxOutcome = outCome == null ? null : new QuarterlyReviewOutcomeGetDto
+                    {
+                        PerformanceScore = outCome.PerformanceScore,
+                        PerformanceLevel = outCome.PerformanceLevel,
+                        PotentialLevel = outCome.PotentialLevel,
+                        NineBoxId = outCome.NineBoxId,
+                        CategoryName = outCome.CategoryName
+                    }
                 };
             }).ToList();
 
@@ -1438,7 +1484,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     "The employee must submit an overall comment before the manager can approve or reject the Quarterly Review.");
 
             bool hasWorkforceSignOff = await _repo.HasEmployeeSubmittedSignOffCommentForQuarterlyReview(
-                quarterlyReviewId, userId, ct);           
+                quarterlyReviewId, userId, ct);
 
             var reviews = await _repo.GetGoalKraReviewsByQuarterAndUserAsync(
                 quarterlyReviewId, userId, managerUserId, ct);

@@ -53,6 +53,8 @@ public partial class LeavePolicy
 
     public DateOnly? EffectiveTo { get; set; }
 
+    public bool RequiresManagerApproval { get; set; }
+
     public virtual AuditLog? Audit { get; set; }
 
     public virtual EmployeeType EmpType { get; set; } = null!;

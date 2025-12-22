@@ -10,6 +10,8 @@ namespace HRMS_Application.Interfaces.KnowledgeBase
     public interface IKnowledgeBaseConfigService
     {
         Task<bool> CreateAsync(KnowledgeConfigCreateDto dto, CancellationToken ct);
+        Task<bool> DeleteAsync(KnowledgeConfigUpdateDto dto, CancellationToken ct);
         Task<List<KnowledgeBaseConfigGridDto>> GetAllKnowledgeBaseConfigAsync(Guid? companyId, bool? isActive, string? sortOrder, CancellationToken ct);
+        Task<bool> UpdateAsync(KnowledgeConfigUpdateDto dto, CancellationToken ct);
     }
 }
