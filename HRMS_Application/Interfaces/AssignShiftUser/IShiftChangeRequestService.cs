@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.AssignShift;
+using HRMS_Domain.Models.Entity;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -27,7 +28,10 @@ namespace HRMS_Application.Interfaces
         /// <param name="remarks">Remarks provided by the manager for the approval.</param>
         /// <param name="cancellationToken">The cancellation token for the operation.</param>
         /// <returns>A task representing the asynchronous approval operation.</returns>
-        Task ApproveShiftChangeAsync(int requestId, int managerId, string remarks, CancellationToken cancellationToken = default);
+        Task ApproveShiftChangeAsync(
+            int requestId,
+            int currentUserId,
+            CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Rejects a shift change request.
@@ -37,7 +41,10 @@ namespace HRMS_Application.Interfaces
         /// <param name="remarks">Remarks provided by the manager for the rejection.</param>
         /// <param name="cancellationToken">The cancellation token for the operation.</param>
         /// <returns>A task representing the asynchronous rejection operation.</returns>
-        Task RejectShiftChangeAsync(int requestId, int managerId, string remarks, CancellationToken cancellationToken = default);
+        Task RejectShiftChangeAsync(
+            int requestId,
+            int currentUserId,
+            CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Retrieves all shift change requests made by a specific user.
@@ -54,5 +61,9 @@ namespace HRMS_Application.Interfaces
         /// <param name="cancellationToken">The cancellation token for the operation.</param>
         /// <returns>A collection of <see cref="ShiftChangeResponseDto"/> representing the manager's pending shift change requests.</returns>
         Task<IEnumerable<ShiftChangeResponseDto>> GetManagerPendingRequestsAsync(int currentUserId, CancellationToken cancellationToken = default);
+        Task<ShiftChangeRequest?> GetShiftChangeRequestAsync(
+    int requestId,
+    CancellationToken cancellationToken);
+
     }
 }
