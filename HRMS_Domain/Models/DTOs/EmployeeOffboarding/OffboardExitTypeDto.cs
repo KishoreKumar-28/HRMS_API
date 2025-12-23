@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace HRMS_Domain.Models.DTOs.EmployeeOffboarding
 {
     /// <summary>
@@ -13,11 +15,15 @@ namespace HRMS_Domain.Models.DTOs.EmployeeOffboarding
         /// <summary>
         /// Gets or sets the name of the exit type.
         /// </summary>
+        [Required(ErrorMessage = "Exit type name is required.")]
+        [StringLength(100, ErrorMessage = "Exit type name cannot exceed 100 characters.")]
         public string ExitTypeName { get; set; } = null!;
 
         /// <summary>
         /// Gets or sets the short code for the exit type.
         /// </summary>
+        [Required(ErrorMessage = "Short code is required.")]
+        [StringLength(10, ErrorMessage = "Short code cannot exceed 10 characters.")]
         public string ShortCode { get; set; } = null!;
 
         /// <summary>
