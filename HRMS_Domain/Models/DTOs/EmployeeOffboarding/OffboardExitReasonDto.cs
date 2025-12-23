@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace HRMS_Domain.Models.DTOs.EmployeeOffboarding
 {
     /// <summary>
@@ -13,11 +15,15 @@ namespace HRMS_Domain.Models.DTOs.EmployeeOffboarding
         /// <summary>
         /// Gets or sets the name of the exit reason.
         /// </summary>
+        [Required(ErrorMessage = "Exit reason name is required.")]
+        [StringLength(100, ErrorMessage = "Exit reason name cannot exceed 100 characters.")]
         public string ExitReasonName { get; set; } = null!;
 
         /// <summary>
         /// Gets or sets the exit type identifier that this reason belongs to.
         /// </summary>
+        [Required(ErrorMessage = "Exit type ID is required.")]
+        [Range(1, int.MaxValue, ErrorMessage = "Exit type ID must be a positive number.")]
         public int ExitTypeId { get; set; }
 
         /// <summary>
