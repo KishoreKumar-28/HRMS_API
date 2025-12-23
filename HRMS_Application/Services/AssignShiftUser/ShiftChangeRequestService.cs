@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.Notifications;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.AssignShift;
+using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
@@ -273,11 +274,18 @@ namespace HRMS_Application.Services
         /// <summary>
         /// Gets all pending shift change requests assigned to the logged-in manager.
         /// </summary>
-        public async Task<IEnumerable<ShiftChangeResponseDto>> GetManagerPendingRequestsAsync(int currentUserId, CancellationToken cancellationToken = default)
+        public async Task<PagedResult<ShiftChangeResponseDto>> GetManagerPendingRequestsPagedAsync(
+            int managerId,
+            ShiftChangePendingFilterDto req,
+            CancellationToken cancellationToken)
         {
-            var requests = await _repo.GetRequestsByManagerIdAsync(currentUserId, cancellationToken);
+            var (items, totalCount) =
+                await _repo.GetRequestsByManagerIdPagedAsync(
+                    managerId,
+                    req,
+                    cancellationToken);
 
-            return requests.Select(r => new ShiftChangeResponseDto
+            var mapped = items.Select(r => new ShiftChangeResponseDto
             {
                 RequestId = r.RequestId,
                 UserId = r.UserId,
@@ -292,8 +300,16 @@ namespace HRMS_Application.Services
                 ManagerId = r.ManagerId,
                 CreatedAt = (DateTime)r.CreatedAt,
                 UpdatedAt = r.UpdatedAt
-            });
+            }).ToList();
+
+            return new PagedResult<ShiftChangeResponseDto>(
+                Page: req.Page,
+                PageSize: req.PageSize,
+                TotalCount: totalCount,
+                Items: mapped
+            );
         }
+
         public async Task<ShiftChangeRequest?> GetShiftChangeRequestAsync(
     int requestId,
     CancellationToken cancellationToken)
