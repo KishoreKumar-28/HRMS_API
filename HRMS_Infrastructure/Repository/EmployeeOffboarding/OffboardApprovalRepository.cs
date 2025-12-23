@@ -28,7 +28,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     ApproverId = (int)offboardApprovalDto.ApproverId,
                     ApproverRole = offboardApprovalDto.ApproverRole,
                     Decision = offboardApprovalDto.Decision,
-                    Remarks = offboardApprovalDto.Remarks,
+                    Feedback = offboardApprovalDto.Feedback,
                     IsActive = offboardApprovalDto.IsActive,
                     CreatedBy = offboardApprovalDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
@@ -96,7 +96,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     ApproverId = oa.ApproverId,
                     ApproverRole = oa.ApproverRole,
                     Decision = oa.Decision,
-                    Remarks = oa.Remarks,
+                    Feedback = oa.Feedback,
                     DecidedAt = oa.DecidedAt,
                     IsActive = oa.IsActive,
                     CreatedBy = oa.CreatedBy,
@@ -119,7 +119,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                                      ApproverId = oa.ApproverId,
                                      ApproverRole = oa.ApproverRole,
                                      Decision = oa.Decision,
-                                     Remarks = oa.Remarks,
+                                     Feedback = oa.Feedback,
                                      DecidedAt = oa.DecidedAt,
                                      IsActive = oa.IsActive,
                                      CreatedBy = oa.CreatedBy,
@@ -159,7 +159,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 offboardApproval.ApproverId = (int)offboardApprovalDto.ApproverId;
                 offboardApproval.ApproverRole = offboardApprovalDto.ApproverRole;
                 offboardApproval.Decision = offboardApprovalDto.Decision;
-                offboardApproval.Remarks = offboardApprovalDto.Remarks;
+                offboardApproval.Feedback = offboardApprovalDto.Feedback;
                 offboardApproval.DecidedAt = offboardApprovalDto.DecidedAt;
                 offboardApproval.IsActive = offboardApprovalDto.IsActive;
                 offboardApproval.UpdatedAt = DateTime.UtcNow;

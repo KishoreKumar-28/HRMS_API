@@ -8,6 +8,6 @@
 
         public string Decision { get; set; } = null!;
 
-        public string Remarks { get; set; } = null!;
+        public string? Feedback { get; set; }
     }
 }

@@ -88,7 +88,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 ApproverId = approvalRequestDto.ApproverId,
                 ApproverRole = OffboardConstants.RoleManager,
                 Decision = approvalRequestDto.Decision,
-                Remarks = approvalRequestDto.Remarks,
+                Feedback = approvalRequestDto.Feedback,
                 DecidedAt = DateTime.UtcNow,
                 IsActive = true,
                 EditedBy = updatedBy,

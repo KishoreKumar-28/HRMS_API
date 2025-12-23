@@ -10,9 +10,9 @@
 
         public string ApproverRole { get; set; } = null!;
 
-        public string? Decision { get; set; }
+        public string Decision { get; set; } = null!;
 
-        public string? Remarks { get; set; }
+        public string? Feedback { get; set; }
 
         public DateTime? DecidedAt { get; set; }
 

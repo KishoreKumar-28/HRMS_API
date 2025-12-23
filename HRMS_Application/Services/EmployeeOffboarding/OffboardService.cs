@@ -52,7 +52,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 EmpId = request.EmpId,
                 CompanyId = request.CompanyId,
                 ResignationDate = currentDate,
-                ReasonForResignation = request.ReasonForResignation,
+                ExitTypeId = request.ExitTypeId,
+                ExitReasonId = request.ExitReasonId,
                 EmployeeRemarks = request.EmployeeRemarks,
                 PersonalEmail = request.PersonalEmail,
                 PersonalNumber = request.PersonalNumber,
@@ -120,7 +121,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             if (offboard.OffboardingStatus == OffboardConstants.StateInProgress)
             {
                 offboard.OffboardingStatus = OffboardConstants.StateCompleted;
-                offboard.ExitInterviewRemarks = remarks;
                 offboard.EditedBy = hrUserId;
                 offboard.UpdatedAt = DateTime.UtcNow;
 
