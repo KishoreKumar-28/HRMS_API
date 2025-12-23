@@ -186,15 +186,11 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     EditedAt = DateTime.UtcNow
                 };
 
-                employeeOffboard.EmpId = employeeOffboardDto.EmpId;
-                employeeOffboard.CompanyId = employeeOffboardDto.CompanyId;
                 employeeOffboard.ResignationDate = employeeOffboardDto.ResignationDate;
                 employeeOffboard.ExitTypeId = employeeOffboardDto.ExitTypeId;
                 employeeOffboard.ExitReasonId = employeeOffboardDto.ExitReasonId;
-                employeeOffboard.EmployeeRemarks = employeeOffboardDto.EmployeeRemarks;
                 employeeOffboard.PersonalEmail = employeeOffboardDto.PersonalEmail;
                 employeeOffboard.PersonalNumber = employeeOffboardDto.PersonalNumber;
-                employeeOffboard.RequestedEndDate = employeeOffboardDto.RequestedEndDate;
                 employeeOffboard.NoticeDays = employeeOffboardDto.NoticeDays;
                 employeeOffboard.EmploymentEndDate = employeeOffboardDto.EmploymentEndDate;
                 employeeOffboard.EmploymentEndDateChangedBy = employeeOffboardDto.EmploymentEndDateChangedBy;
