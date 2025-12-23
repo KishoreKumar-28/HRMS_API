@@ -52,14 +52,54 @@ namespace HRMS_Infrastructure.Repositories
                 .ToListAsync(cancellationToken);
         }
 
-        public async Task<IEnumerable<ShiftChangeRequest>> GetRequestsByManagerIdAsync(int managerId, CancellationToken cancellationToken = default)
+        public async Task<(IReadOnlyList<ShiftChangeRequest> Items, int TotalCount)>
+            GetRequestsByManagerIdPagedAsync(
+                int managerId,
+                ShiftChangePendingFilterDto req,
+                CancellationToken cancellationToken)
         {
-            return await _context.ShiftChangeRequests
-                .Where(r => r.ManagerId == managerId && r.Status == "Pending")
+            var query = _context.ShiftChangeRequests
+                .AsNoTracking()
                 .Include(r => r.User)
                 .Include(r => r.CurrentShift)
                 .Include(r => r.RequestedShift)
+                .Where(r => r.ManagerId == managerId && r.Status == "Pending");
+
+            if (!string.IsNullOrWhiteSpace(req.Search))
+            {
+                var search = req.Search.ToLower();
+                query = query.Where(r =>
+                    r.User != null &&
+                    (
+                        r.User.UserName.ToLower().Contains(search) ||
+                        r.User.EmployeeCode.ToLower().Contains(search)
+                    ));
+            }
+
+            if (req.FromDate.HasValue)
+                query = query.Where(r => r.ShiftDate >= req.FromDate.Value);
+
+            if (req.ToDate.HasValue)
+                query = query.Where(r => r.ShiftDate <= req.ToDate.Value);
+
+            if (req.UserId.HasValue)
+                query = query.Where(r => r.UserId == req.UserId.Value);
+
+            if (req.CurrentShiftId.HasValue)
+                query = query.Where(r => r.CurrentShiftId == req.CurrentShiftId.Value);
+
+            if (req.RequestedShiftId.HasValue)
+                query = query.Where(r => r.RequestedShiftId == req.RequestedShiftId.Value);
+
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var items = await query
+                .OrderByDescending(r => r.CreatedAt)   
+                .Skip((req.Page - 1) * req.PageSize)
+                .Take(req.PageSize)
                 .ToListAsync(cancellationToken);
+
+            return (items, totalCount);
         }
 
         public async Task<bool> ExistsAsync(DateOnly shiftDate, CancellationToken cancellationToken = default)
