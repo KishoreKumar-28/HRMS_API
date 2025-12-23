@@ -316,20 +316,20 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return await GetReportToListAsync(companyId, loggedUserId, ct);
             }
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewReportingHead, ct))
             {
                 if (companyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view users within your own company.");
 
                 return await GetReportToListAsync(companyId, loggedUserId, ct);
             }
-            else if(await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewOwn, ct))
-            {
-                if (companyId != loggedCompanyId)
-                    throw new ForbiddenException("You can only view users within your own company.");
+            //else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewOwn, ct))
+            //{
+            //    if (companyId != loggedCompanyId)
+            //        throw new ForbiddenException("You can only view users within your own company.");
 
-                return await GetReportToListAsync(companyId, loggedUserId, ct);
-            }
+            //    return await GetReportToListAsync(companyId, loggedUserId, ct);
+            //}
 
             throw new ForbiddenException("You do not have permission to view users.");
         }

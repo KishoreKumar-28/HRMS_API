@@ -76,7 +76,7 @@ namespace HRMS_API.Controllers.Attendance
             var uid = _me.UserIdInt();
 
             var canViewAll = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
-            var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ViewOwn, ct);
+            var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewOwnAttendance, ct);
 
             var result = await _svc.GetAttendanceListAsync(req, _me, ct, canViewAll, canViewOwn);
             return Ok(result);
@@ -142,6 +142,9 @@ namespace HRMS_API.Controllers.Attendance
         {
             var uid = _me.UserIdInt();
             if (uid <= 0) throw new UnauthorizedAccessException("Invalid user token.");
+
+            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewOwnAttendance, ct))
+                throw new SecurityException("You do not have permission to view attendance timeline.");
 
             var result = await _svc.GetCalendarAsync(uid, year, month, ct);
             return Ok(result);
