@@ -130,32 +130,29 @@ namespace HRMS_Application.Services.LeaveManagement
                 return false;
 
 
-            var subjectEmailConfig = leaveApprovalTemplate.Subject;
             var toEmail = managerDetails.Email;
             var managerName = $"{managerDetails.UserName}";
             var employeeName = $"{empData.Name}";
-            var leaveType = leaveTypeDetails.LeaveTypeName;
+            var leaveTypeName = leaveTypeDetails.LeaveTypeName;
+            var leaveTypeShortCode = leaveTypeDetails.ShortCode;
 
-            // Format leave dates
-            var leaveDates = FormatLeaveDates(
-                leaveTransactionDto.FromDate,
-                leaveTransactionDto.FromLeaveDayPart,
-                leaveTransactionDto.ToDate,
-                leaveTransactionDto.ToLeaveDayPart);
+            // Format dates separately for the new template
+            var fromDateFormatted = leaveTransactionDto.FromDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
+            var toDateFormatted = leaveTransactionDto.ToDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
 
-            // Encode LeaveTransactionId as Base64 to make it URL safe
-            var encodedId = Convert.ToBase64String(BitConverter.GetBytes(leaveTransactionDto.LeaveTransactionId));
-
-            // Generate approval URL
-            var approvalUrl = $"{_leavebaseUrl}?transactionId={encodedId}";
+            // Build Email subject
+            var subjectEmailConfig = leaveApprovalTemplate.Subject
+                                   .Replace("{{LeaveTypeShortCode}}", leaveTypeShortCode)
+                                   .Replace("{{EmployeeName}}", employeeName);
 
             // Build Email body
             var bodyHtmlEmailConfig = leaveApprovalTemplate.Body
                                    .Replace("{{ManagerName}}", managerName)
+                                   .Replace("{{LeaveTypeName}}", leaveTypeName)
                                    .Replace("{{EmployeeName}}", employeeName)
-                                   .Replace("{{LeaveType}}", leaveType)
-                                   .Replace("{{LeaveDates}}", leaveDates)
-                                   .Replace("{{ApprovalUrl}}", approvalUrl);
+                                   .Replace("{{FromDate}}", fromDateFormatted)
+                                   .Replace("{{ToDate}}", toDateFormatted)
+                                   .Replace("{{PortalUrl}}", _leavebaseUrl);
 
             // Send email notification
             if (string.IsNullOrWhiteSpace(toEmail))
