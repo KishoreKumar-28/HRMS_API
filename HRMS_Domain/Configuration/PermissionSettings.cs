@@ -302,6 +302,11 @@ namespace HRMS_Domain.Configuration
         /// Permission to manage offboard exit types master data.
         /// </summary>
         public string ManageExitType { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission to manage offboard exit reasons master data.
+        /// </summary>
+        public string ManageExitReason { get; set; } = string.Empty;
     }
 }
 
