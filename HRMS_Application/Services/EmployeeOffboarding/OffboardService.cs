@@ -57,7 +57,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 EmployeeRemarks = request.EmployeeRemarks,
                 PersonalEmail = request.PersonalEmail,
                 PersonalNumber = request.PersonalNumber,
-                RequestedEndDate = null,
+                RequestedEndDate = request.RequestedEndDate,
                 NoticeDays = noticePeriod.NoticeDays,
                 EmploymentEndDate = EmploymentEndDate,
                 OffboardingStatus = OffboardConstants.StateInitiated,
