@@ -18,17 +18,21 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
     {
         private readonly IOffboardService _service;
         private readonly IOffboardApprovalService _approvalService;
+        private readonly IOffboardExitTypeService _exitTypeService;
         private readonly CurrentUserAccessor _user;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="OffboardingController"/> class.
         /// </summary>
         /// <param name="service">Service for employee offboarding operations.</param>
+        /// <param name="approvalService">Service for offboarding approval operations.</param>
+        /// <param name="exitTypeService">Service for offboard exit type operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public OffboardingController(IOffboardService service, IOffboardApprovalService approvalService, CurrentUserAccessor user)
+        public OffboardingController(IOffboardService service, IOffboardApprovalService approvalService, IOffboardExitTypeService exitTypeService, CurrentUserAccessor user)
         {
             _service = service;
             _approvalService = approvalService;
+            _exitTypeService = exitTypeService;
             _user = user;
         }
 
@@ -46,12 +50,15 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         }
 
         /// <summary>
-        /// Retrieves offboarding constants including states, roles, decisions, and resignation reasons.
+        /// Retrieves offboarding constants including states, roles, decisions, resignation reasons, approval levels, and exit types with reasons.
         /// </summary>
-        /// <returns>An object containing all offboarding-related constants.</returns>
+        /// <param name="companyId">Optional company ID to filter exit types and reasons.</param>
+        /// <returns>An object containing all offboarding-related constants and master data.</returns>
         [HttpGet("constants")]
-        public IActionResult GetConstants()
+        public async Task<IActionResult> GetConstants([FromQuery] Guid? companyId = null)
         {
+            var exitTypesWithReasons = await _exitTypeService.GetExitTypesWithReasonsAsync(companyId);
+
             var constants = new
             {
                 States = new
@@ -85,7 +92,14 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
                     HRMS_Domain.Constants.OffboardConstants.ResignationReasonHealthReasons,
                     HRMS_Domain.Constants.OffboardConstants.ResignationReasonFurtherStudies,
                     HRMS_Domain.Constants.OffboardConstants.ResignationReasonOther
-                }
+                },
+                ApprovalLevels = new
+                {
+                    Total = HRMS_Domain.Constants.OffboardConstants.TotalApprovalLevels,
+                    Level1 = HRMS_Domain.Constants.OffboardConstants.ApprovalLevel1,
+                    Level2 = HRMS_Domain.Constants.OffboardConstants.ApprovalLevel2
+                },
+                ExitTypesWithReasons = exitTypesWithReasons
             };
 
             return Ok(constants);
@@ -117,20 +131,6 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         }
 
         /// <summary>
-        /// Creates Approval Workflow.
-        /// </summary>
-        /// <param name="offboardId">The offboarding record ID.</param>
-        /// <param name="workflowDto">The offboarding workflow DTO.</param>
-        /// <returns>Creates a Offboarding Approval Workflow; otherwise, Fails to create a workflow.</returns>
-        [HttpPost("{offboardId}/create-approval-workflow")]
-        public async Task<IActionResult> CreateApprovalWorkflow(long offboardId, [FromBody] ApprovalWorkflowDto workflowDto)
-        {
-            var user = _user.UserIdInt();
-            var result = await _approvalService.CreateApprovalWorkflowAsync(offboardId, workflowDto.ReportingManagerId, workflowDto.HrId, user);
-            return result ? Ok() : BadRequest("Workflow creation failed");
-        }
-
-        /// <summary>
         /// Get Approvals for an offboarding request.
         /// </summary>
         /// <param name="offboardId">The offboarding record ID.</param>
@@ -158,6 +158,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             return success ? Ok() : BadRequest("Approval failed");
         }
 
+        [Obsolete("This endpoint is deprecated. Use the new exit interview endpoint instead.")]
         /// <summary>
         /// Submits exit interview remarks for an employee's offboarding.
         /// </summary>
