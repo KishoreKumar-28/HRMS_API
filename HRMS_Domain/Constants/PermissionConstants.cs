@@ -12,8 +12,17 @@ namespace HRMS_Domain.Constants
         {
             public const string HolidayCreate = "holiday.create";
             public const string HolidayUpdate = "holiday.update";
-            public const string HolidayGet = "holiday.get";
+            public const string HolidayView = "holiday.view";
             public const string HolidayDelete = "holiday.delete";
+        }
+
+        public static class Events
+        {
+            public const string EventCreate = "events.create";
+            public const string EventUpdate = "events.update";
+            public const string EventView = "events.view";
+            public const string EventViewOwn = "events.view.own";
+            public const string EventDelete = "events.delete";
         }
     }
 }
