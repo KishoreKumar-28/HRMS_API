@@ -40,6 +40,7 @@ namespace HRMS_Domain.Configuration
         public CostCenter CostCenter { get; set; } = new();
 
         public OffboardingPermissions Offboarding { get; set; } = new();
+        public EventsPermission EventsPermission { get; set; } = new EventsPermission();
 
     }
 
@@ -49,6 +50,7 @@ namespace HRMS_Domain.Configuration
         public string ManageMasters { get; set; } = string.Empty;
         public string PunchesUse { get; set; } = string.Empty;
         public string PunchesView { get; set; } = string.Empty;
+        public string ViewOwnAttendance { get; set; } = string.Empty;
         public string ViewPolicies { get; set; } = string.Empty;
         public string ManagePolicies { get; set; } = string.Empty;
         public string RegularizationView { get; set; } = string.Empty;
@@ -130,7 +132,10 @@ namespace HRMS_Domain.Configuration
     {
 
         public string ManageHr { get; set; } = string.Empty;
-        public string ViewOwn { get; set; } = string.Empty;        
+        public string ViewOwn { get; set; } = string.Empty;  
+        public string ViewReportingHead { get; set; } = string.Empty;
+        public string ViewTeamList { get; set; } = string.Empty;
+        public string ViewTeamDetails { get; set; } = string.Empty;
     }
 
     public class EventTemplatePermissions
@@ -297,6 +302,11 @@ namespace HRMS_Domain.Configuration
         /// Permission to manage notice period configurations for all employee types.
         /// </summary>
         public string ManageNoticePeriod { get; set; } = string.Empty;
+    }
+    public class EventsPermission
+    {
+       public string ViewEvents { get; set; } = string.Empty;
+
     }
 }
 

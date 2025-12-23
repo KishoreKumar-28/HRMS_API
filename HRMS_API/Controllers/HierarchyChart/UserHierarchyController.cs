@@ -115,8 +115,10 @@ namespace HRMS_API.Controllers.HierarchyChart
             int userId,
             CancellationToken ct)
         {
-            var result = await _userHierarchyService.GetManagerAndTeamsAsync(userId, ct);
+            if (!await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+                return Forbid("You do not have permission to view manager teams and users.");
 
+            var result = await _userHierarchyService.GetManagerAndTeamsAsync(userId, ct);
             if (result == null)
                 return NotFound($"No teams or users found for userId={userId}");
 

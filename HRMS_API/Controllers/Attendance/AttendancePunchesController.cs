@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using System.Net;
+using System.Security;
 
 namespace HRMS_API.Controllers.Attendance
 {
@@ -122,6 +123,10 @@ namespace HRMS_API.Controllers.Attendance
             var uid = RequireUserId();
             var d = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
             AppLogger.Info($"[Punch] Timeline requested | User={uid} Date={d}");
+
+            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewOwnAttendance, ct))
+                throw new SecurityException("You do not have permission to view attendance timeline.");
+
             var res = await _svc.GetMyDayTimelineAsync(uid, d, ct);
             return Ok(res);
         }
