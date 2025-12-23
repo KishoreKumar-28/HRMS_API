@@ -9,5 +9,8 @@
         public string Decision { get; set; } = null!;
 
         public string? Feedback { get; set; }
+
+        public DateOnly? EmploymentEndDate { get; set; }
+        public bool? IsNoticeWaived { get; set; }
     }
 }
