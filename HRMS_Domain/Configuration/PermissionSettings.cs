@@ -297,6 +297,11 @@ namespace HRMS_Domain.Configuration
         /// Permission to manage notice period configurations for all employee types.
         /// </summary>
         public string ManageNoticePeriod { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Permission to manage offboard exit types master data.
+        /// </summary>
+        public string ManageExitType { get; set; } = string.Empty;
     }
 }
 
