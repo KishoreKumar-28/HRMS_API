@@ -226,29 +226,6 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <response code="200">Returns the collection of exit types with their reasons</response>
         /// <response code="401">If user is not authenticated</response>
         /// <response code="500">If there was an internal server error</response>
-        /// <remarks>
-        /// Sample response:
-        /// 
-        ///     GET /api/OffboardExitType/with-reasons
-        ///     [
-        ///       {
-        ///         "exitTypeId": 1,
-        ///         "exitTypeName": "Resignation",
-        ///         "shortCode": "RES",
-        ///         "reasons": [
-        ///           {
-        ///             "exitReasonId": 10,
-        ///             "exitReasonName": "Better Opportunity"
-        ///           },
-        ///           {
-        ///             "exitReasonId": 11,
-        ///             "exitReasonName": "Higher Studies"
-        ///           }
-        ///         ]
-        ///       }
-        ///     ]
-        /// 
-        /// </remarks>
         [HttpGet("with-reasons")]
         [ProducesResponseType(typeof(IEnumerable<OffboardExitTypeWithReasonsDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
