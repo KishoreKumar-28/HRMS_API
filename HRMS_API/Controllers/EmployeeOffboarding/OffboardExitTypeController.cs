@@ -216,5 +216,47 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             var exitTypes = await _exitTypeService.GetByCompanyIdAsync(companyId);
             return Ok(exitTypes);
         }
+
+        /// <summary>
+        /// Retrieves all offboard exit types with their associated reasons.
+        /// </summary>
+        /// <param name="companyId">Optional company ID to filter exit types. If not provided, returns all exit types.</param>
+        /// <returns>A list of exit types with their associated reasons.</returns>
+        /// <permission>Requires any authenticated user.</permission>
+        /// <response code="200">Returns the collection of exit types with their reasons</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="500">If there was an internal server error</response>
+        /// <remarks>
+        /// Sample response:
+        /// 
+        ///     GET /api/OffboardExitType/with-reasons
+        ///     [
+        ///       {
+        ///         "exitTypeId": 1,
+        ///         "exitTypeName": "Resignation",
+        ///         "shortCode": "RES",
+        ///         "reasons": [
+        ///           {
+        ///             "exitReasonId": 10,
+        ///             "exitReasonName": "Better Opportunity"
+        ///           },
+        ///           {
+        ///             "exitReasonId": 11,
+        ///             "exitReasonName": "Higher Studies"
+        ///           }
+        ///         ]
+        ///       }
+        ///     ]
+        /// 
+        /// </remarks>
+        [HttpGet("with-reasons")]
+        [ProducesResponseType(typeof(IEnumerable<OffboardExitTypeWithReasonsDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetExitTypesWithReasons([FromQuery] Guid? companyId = null)
+        {
+            var exitTypesWithReasons = await _exitTypeService.GetExitTypesWithReasonsAsync(companyId);
+            return Ok(exitTypesWithReasons);
+        }
     }
 }

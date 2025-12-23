@@ -161,11 +161,12 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             try
             {
                 var entity = await _context.OffboardExitReasons.FindAsync(dto.ExitReasonId);
-                if (entity == null) throw new KeyNotFoundException($"Offboard exit reason with ID {dto.ExitReasonId} not found.");
+                if (entity == null) throw new KeyNotFoundException($"Offboard exit reason not found.");
                 var options = new JsonSerializerOptions { ReferenceHandler = ReferenceHandler.Preserve };
                 var oldValue = JsonSerializer.Serialize(entity, options);
+
                 entity.ExitReasonName = dto.ExitReasonName.Trim();
-                entity.ExitTypeId = dto.ExitTypeId;
+
                 entity.IsActive = dto.IsActive;
                 entity.EditedBy = dto.EditedBy;
                 entity.UpdatedAt = DateTime.UtcNow;

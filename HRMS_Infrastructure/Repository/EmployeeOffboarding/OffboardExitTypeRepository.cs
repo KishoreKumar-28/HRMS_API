@@ -203,5 +203,38 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 eo => eo.ExitTypeId == exitTypeId && eo.IsActive, ct);
             return isInUse;
         }
+
+        public async Task<IEnumerable<OffboardExitTypeWithReasonsDto>> GetExitTypesWithReasonsAsync(Guid? companyId = null)
+        {
+            var query = _context.OffboardExitTypes
+                .Include(et => et.OffboardExitReasons)
+                .Where(et => et.IsActive);
+
+            if (companyId.HasValue)
+            {
+                query = query.Where(et => et.CompanyId == companyId.Value);
+            }
+
+            var exitTypes = await query
+                .OrderBy(et => et.ExitTypeName)
+                .Select(et => new OffboardExitTypeWithReasonsDto
+                {
+                    ExitTypeId = et.ExitTypeId,
+                    ExitTypeName = et.ExitTypeName,
+                    ShortCode = et.ShortCode,
+                    Reasons = et.OffboardExitReasons
+                        .Where(r => r.IsActive)
+                        .OrderBy(r => r.ExitReasonName)
+                        .Select(r => new ExitReasonSummaryDto
+                        {
+                            ExitReasonId = r.ExitReasonId,
+                            ExitReasonName = r.ExitReasonName
+                        })
+                        .ToList()
+                })
+                .ToListAsync();
+
+            return exitTypes;
+        }
     }
 }

@@ -55,5 +55,12 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         /// <param name="companyId">The company ID to filter exit types.</param>
         /// <returns>A collection of exit types for the specified company.</returns>
         Task<IEnumerable<OffboardExitTypeDto>> GetByCompanyIdAsync(Guid companyId);
+
+        /// <summary>
+        /// Retrieves all offboard exit types with their associated reasons.
+        /// </summary>
+        /// <param name="companyId">Optional company ID to filter exit types. If null, returns all.</param>
+        /// <returns>A collection of exit types with their associated reasons.</returns>
+        Task<IEnumerable<OffboardExitTypeWithReasonsDto>> GetExitTypesWithReasonsAsync(Guid? companyId = null);
     }
 }
