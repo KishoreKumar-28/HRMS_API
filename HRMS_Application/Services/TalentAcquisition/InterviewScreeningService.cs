@@ -288,7 +288,9 @@ namespace HRMS_Application.Services.TalentAcquisition
             }
 
             var candidateInfo = await _repo.GetCandidateEmailAsync(dto.CandidateScreeningId, ct);   
-            var interviewerInfo = await _repo.GetUserEmailAsync(dto.PrimaryInterviewer, ct);        
+            var interviewerInfo = await _repo.GetUserEmailAsync(dto.PrimaryInterviewer, ct);
+            
+           
             var interviewMode = await _repo.GetInterviewModeNameAsync(dto.InterviewModeId, ct);    
             var companyName = _currentUser.CompanyName;
             var placeholders = new Dictionary<string, string?>
@@ -343,7 +345,47 @@ namespace HRMS_Application.Services.TalentAcquisition
                       fromName,    
                       ct);
                 }
-                
+                if (dto.SecondaryInterviewer.HasValue && dto.SecondaryInterviewer.Value > 0)
+                {
+                    var secondaryInterviewerInfo = await _repo.GetUserEmailAsync((int)dto.SecondaryInterviewer, ct);
+
+                    if (interviewerTemplate != null && !string.IsNullOrWhiteSpace(secondaryInterviewerInfo.Email))
+                    {
+                        var placeholdersSecondary = new Dictionary<string, string?>
+                        {
+                            ["{CandidateName}"] = candidateInfo.CandidateName.ToString() ?? string.Empty,
+                            ["{InterviewRound}"] = dto.InterviewRound?.ToString() ?? string.Empty,
+                            ["{InterviewMode}"] = interviewMode.ToString() ?? string.Empty,
+                            ["{Date}"] = dto.ScheduledDate.ToString("dd-MMM-yyyy"),
+                            ["{FromTime}"] = dto.FromTime?.ToString() ?? string.Empty,
+                            ["{ToTime}"] = dto.ToTime?.ToString() ?? string.Empty,
+                            ["{MeetingLink}"] = dto.MeetingLink ?? string.Empty,
+                            ["{InterviewerName}"] = secondaryInterviewerInfo.UserName ?? string.Empty,
+                            ["{CompanyName}"] = companyName ?? string.Empty
+                        };
+
+                        var subject = ApplyPlaceholders(interviewerTemplate.Subject ?? string.Empty, placeholdersSecondary);
+                        var body = ApplyPlaceholders(interviewerTemplate.Body ?? string.Empty, placeholdersSecondary);
+
+                        var toAddr = string.IsNullOrWhiteSpace(interviewerTemplate.ToAddress) ? secondaryInterviewerInfo.Email : interviewerTemplate.ToAddress;
+                        var cc = interviewerTemplate.CcAddress;
+                        var bcc = interviewerTemplate.BccAddress;
+                        var from = interviewerTemplate.FromAddress;
+                        var fromName = interviewerTemplate.FromName;
+
+                        await _emailSender.SendEmail(
+                          toAddr,
+                          subject,
+                          body,
+                          toAddr,
+                          cc,
+                          bcc,
+                          from,
+                          fromName,
+                          ct);
+                    }
+                }
+
             }
             catch (Exception ex)
             {
@@ -803,6 +845,71 @@ namespace HRMS_Application.Services.TalentAcquisition
         {
             var success = await _repo.UpdateFeedbackAndStatusAsync(
                 dto.InterviewId, dto.Feedback, dto.StatusId, loggedInUserId, ct);
+
+            if(loggedInUserId>0 && dto.InterviewId > 0)
+            {
+                var interview = await _repo.GetByIdAsync(dto.InterviewId, ct);
+                if (interview != null)
+                {
+
+                    var interviewFeedbackTemplate = await _currentUser.GetEmailConfigurationAsync(
+                   (Guid)interview.CompanyId,
+                   null,
+                   ModuleConstants.Interview,
+                   ModuleConstants.InterviewFeedback,
+                   ct);
+                    if (interviewFeedbackTemplate != null)
+                    {
+                        var candidateInfo = await _repo.GetCandidateEmailAsync(interview.CandidateScreeningId, ct);
+                        var hrInfo = await _userRepo.GetUserByIdAsync(interview.CreatedBy, ct);
+                        var interviewerInfo = await _userRepo.GetUserByIdAsync(loggedInUserId, ct);
+                        var interviewFeedbackBy = await _repo.GetUserEmailAsync(loggedInUserId, ct);
+                        var interviewCreatedBy = await _repo.GetUserEmailAsync(interview.CreatedBy, ct);
+                        var status = await _statusRepository.GetStatusById(dto.StatusId, ct);
+                        var companyName = _currentUser.CompanyName;
+                        var placeholders = new Dictionary<string, string?>
+                        {
+                            ["{CandidateName}"] = candidateInfo.CandidateName.ToString() ?? string.Empty,
+                            ["{InterviewRound}"] = interview.InterviewRound?.ToString() ?? string.Empty,
+                            ["{HRName}"] = hrInfo.UserName ?? string.Empty,
+                            ["{FeedbackDateTime}"] = DateTime.UtcNow.ToString("dd-MMM-yyyy HH:mm"),
+                            ["{Status}"] = status?.StatusAction ?? string.Empty,
+                            ["{Feedback}"] = dto.Feedback ?? string.Empty,
+                            ["{InterviewerName}"] = interviewerInfo.UserName ?? string.Empty,
+                            ["{CompanyName}"] = companyName ?? string.Empty
+                        };
+
+                        static string ApplyPlaceholders(string template, Dictionary<string, string?> map)
+                        {
+                            if (string.IsNullOrEmpty(template)) return string.Empty;
+                            foreach (var kvp in map)
+                                template = template.Replace(kvp.Key, kvp.Value ?? string.Empty);
+                            return template;
+                        }
+
+                        var subject = ApplyPlaceholders(interviewFeedbackTemplate.Subject ?? string.Empty, placeholders);
+                        var body = ApplyPlaceholders(interviewFeedbackTemplate.Body ?? string.Empty, placeholders);
+
+                        var toAddr = string.IsNullOrWhiteSpace(interviewFeedbackTemplate.ToAddress) ? interviewCreatedBy.Email : interviewFeedbackTemplate.ToAddress;
+                        var cc = interviewFeedbackTemplate.CcAddress;
+                        var bcc = interviewFeedbackTemplate.BccAddress;
+                        var from = interviewFeedbackTemplate.FromAddress;
+                        var fromName = interviewFeedbackTemplate.FromName;
+
+                        await _emailSender.SendEmail(
+                          toAddr,
+                          subject,
+                          body,
+                          toAddr,
+                          cc,
+                          bcc,
+                          from,
+                          fromName,
+                          ct);
+
+                    }
+                }
+            }
 
             if (success)
                 AppLogger.Info($"[Service] Interview feedback updated. InterviewId={dto.InterviewId}, StatusId={dto.StatusId}");

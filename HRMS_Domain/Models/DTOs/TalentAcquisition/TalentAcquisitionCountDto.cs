@@ -11,22 +11,26 @@ namespace HRMS_Domain.Models.DTOs.TalentAcquisition
     }
     public class MRFPendingCountDto
     {
-        public int MRFPendingCount { get; set; }
+        public int Count { get; set; }
     }
     public class InterviewPendingCountDto
     {
-        public int InterviewPendingCount { get; set; }
+        public int Count { get; set; }
     }
     public class CEOPendingMRFCountDto
     {
-        public int CEOPendingMRFCount { get; set; }
+        public int Count { get; set; }
     }
     public class HRAssignMRFCountDto
     {
-        public int HRAssignMRFCount { get; set; }
+        public int Count { get; set; }
     }
     public class HRAssignmentsCountDto
     {
-        public int HRAssignmentsCount { get; set; }
+        public int Count { get; set; }
+    }
+    public class ManagerCandidatePendingCountDto
+    {
+        public int Count { get; set; }
     }
 }

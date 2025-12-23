@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.Notifications;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.AssignShift;
+using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
@@ -194,17 +195,13 @@ namespace HRMS_Application.Services
             };
         }
 
-
-
-
         /// <summary>
         /// Approves a pending shift change request.
         /// </summary>
         public async Task ApproveShiftChangeAsync(
-        int requestId,
-        int currentUserId,
-        string remarks,
-        CancellationToken cancellationToken = default)
+            int requestId,
+            int currentUserId,
+            CancellationToken cancellationToken = default)
         {
             var request = await _repo.GetByIdAsync(requestId, cancellationToken)
                 ?? throw new KeyNotFoundException("Shift change request not found.");
@@ -213,17 +210,16 @@ namespace HRMS_Application.Services
                 throw new InvalidOperationException("Request is not pending.");
 
             request.Status = "Approved";
-            request.ResponseRemarks = remarks;
+            request.ResponseRemarks = "Approved";
             request.UpdatedBy = currentUserId;
             request.UpdatedAt = DateTime.UtcNow;
 
-            // Call UpdateAssignShiftAsync to update AssignShift table
+            // Update AssignShift first
             await _repo.UpdateAssignShiftAsync(requestId, currentUserId, cancellationToken);
 
-            // Update the request status after reflecting changes in the AssignShift table
+            // Update request status
             await _repo.UpdateAsync(request, cancellationToken);
         }
-
 
 
         /// <summary>
@@ -232,7 +228,6 @@ namespace HRMS_Application.Services
         public async Task RejectShiftChangeAsync(
             int requestId,
             int currentUserId,
-            string remarks,
             CancellationToken cancellationToken = default)
         {
             var request = await _repo.GetByIdAsync(requestId, cancellationToken)
@@ -242,7 +237,7 @@ namespace HRMS_Application.Services
                 throw new InvalidOperationException("Request is not pending.");
 
             request.Status = "Rejected";
-            request.ResponseRemarks = remarks;
+            request.ResponseRemarks = "Rejected"; 
             request.UpdatedBy = currentUserId;
             request.UpdatedAt = DateTime.UtcNow;
 
@@ -279,11 +274,18 @@ namespace HRMS_Application.Services
         /// <summary>
         /// Gets all pending shift change requests assigned to the logged-in manager.
         /// </summary>
-        public async Task<IEnumerable<ShiftChangeResponseDto>> GetManagerPendingRequestsAsync(int currentUserId, CancellationToken cancellationToken = default)
+        public async Task<PagedResult<ShiftChangeResponseDto>> GetManagerPendingRequestsPagedAsync(
+            int managerId,
+            ShiftChangePendingFilterDto req,
+            CancellationToken cancellationToken)
         {
-            var requests = await _repo.GetRequestsByManagerIdAsync(currentUserId, cancellationToken);
+            var (items, totalCount) =
+                await _repo.GetRequestsByManagerIdPagedAsync(
+                    managerId,
+                    req,
+                    cancellationToken);
 
-            return requests.Select(r => new ShiftChangeResponseDto
+            var mapped = items.Select(r => new ShiftChangeResponseDto
             {
                 RequestId = r.RequestId,
                 UserId = r.UserId,
@@ -298,7 +300,21 @@ namespace HRMS_Application.Services
                 ManagerId = r.ManagerId,
                 CreatedAt = (DateTime)r.CreatedAt,
                 UpdatedAt = r.UpdatedAt
-            });
+            }).ToList();
+
+            return new PagedResult<ShiftChangeResponseDto>(
+                Page: req.Page,
+                PageSize: req.PageSize,
+                TotalCount: totalCount,
+                Items: mapped
+            );
+        }
+
+        public async Task<ShiftChangeRequest?> GetShiftChangeRequestAsync(
+    int requestId,
+    CancellationToken cancellationToken)
+        {
+            return await _repo.GetByIdAsync(requestId, cancellationToken);
         }
     }
 }

@@ -16,9 +16,14 @@
         public Guid? CompanyId { get; set; }
 
         /// <summary>
-        /// Gets or sets the reason for resignation provided by the employee.
+        /// Gets or sets the exit type identifier.
         /// </summary>
-        public string? ReasonForResignation { get; set; }
+        public int ExitTypeId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the exit reason identifier.
+        /// </summary>
+        public int ExitReasonId { get; set; }
 
         /// <summary>
         /// Gets or sets any additional remarks or comments from the employee.

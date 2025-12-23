@@ -145,5 +145,29 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             }
 
         }
+        /// <summary>
+        /// Gets the count of pending candidate items for the manager for the current user.
+        /// </summary>
+        /// <param name="ct">Cancellation token for the async operation.</param>
+        /// <returns>The count of pending candidate items for the manager.</returns>
+
+
+        [HttpGet("manager-candidate-pending-count")]
+        public async Task<IActionResult> GetManagerCandidatePendingCount(CancellationToken ct)
+        {
+            var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user information in token.");
+            if (await _user.HasPermissionAsync(userId, _options.CandidateScreenings.CandidateManage, ct) || await _user.HasPermissionAsync(userId, _options.CandidateScreenings.CandidateHRManage, ct))
+            {
+                var count = await _talentAcquisitionCountService.GetManagerCandidatePendingCountAsync(userId, ct);
+                return Ok(count);
+            }
+            else
+            {
+                var ret = new ManagerCandidatePendingCountDto();
+                return Ok(ret);
+            }
+        }
     }
 }

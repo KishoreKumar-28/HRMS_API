@@ -116,5 +116,15 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             return count;
         }
 
+        public async Task<int> GetManagerCandidatePendingCountAsync(int userId, CancellationToken ct)
+        {
+            var status = await _statusRepository.GetStatusByAction(StatusConstants.Pending, ct);
+            int statusId = status?.StatusId ?? throw new Exception("Pending status not found in the system.");
+            var count = await _context.CandidateScreenings
+                .Include(s => s.Mrf)
+                .Where(m => m.Mrf.CreatedBy == userId && m.StatusId == statusId && m.ApprovedBy==null && m.IsActive==true)
+                .CountAsync(ct);
+            return count;
+        }
     }
 }

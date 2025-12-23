@@ -15,7 +15,7 @@ public partial class OffboardApproval
 
     public string Decision { get; set; } = null!;
 
-    public string? Remarks { get; set; }
+    public string? Feedback { get; set; }
 
     public DateOnly? LastWorkingDay { get; set; }
 
