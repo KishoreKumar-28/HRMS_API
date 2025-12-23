@@ -61,5 +61,12 @@ namespace HRMS_Infrastructure.Interfaces.EmployeeOffboard
         /// <returns>A task that represents the asynchronous operation. The task result is <see langword="true"/> if the exit
         /// type is in use; otherwise, <see langword="false"/>.</returns>
         Task<bool> IsOffboardExitTypeInUseAsync(int exitTypeId, CancellationToken ct = default);
+
+        /// <summary>
+        /// Gets all offboard exit types with their associated reasons.
+        /// </summary>
+        /// <param name="companyId">Optional company ID to filter exit types. If null, returns all.</param>
+        /// <returns>A collection of exit types with their associated reasons.</returns>
+        Task<IEnumerable<OffboardExitTypeWithReasonsDto>> GetExitTypesWithReasonsAsync(Guid? companyId = null);
     }
 }

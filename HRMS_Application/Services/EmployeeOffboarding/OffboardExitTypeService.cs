@@ -212,5 +212,21 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 throw;
             }
         }
+
+        public async Task<IEnumerable<OffboardExitTypeWithReasonsDto>> GetExitTypesWithReasonsAsync(Guid? companyId = null)
+        {
+            AppLogger.Info($"GetExitTypesWithReasonsAsync started for CompanyId: {companyId?.ToString() ?? "All"}");
+            try
+            {
+                var result = await _repository.GetExitTypesWithReasonsAsync(companyId);
+                AppLogger.Info($"GetExitTypesWithReasonsAsync completed. Count: {result.Count()}");
+                return result;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Error in GetExitTypesWithReasonsAsync: {ex.Message}", ex);
+                throw;
+            }
+        }
     }
 }
