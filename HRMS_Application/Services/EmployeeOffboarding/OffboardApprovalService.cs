@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.EmployeeOffboarding;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 using Microsoft.EntityFrameworkCore;
 
@@ -71,52 +72,67 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
         public async Task<bool> SubmitApprovalAsync(long offboardId, ApprovalRequestDto approvalRequestDto, int updatedBy)
         {
+            AppLogger.Info($"[SubmitApprovalAsync] Started - OffboardId: {offboardId}, ApproverId: {approvalRequestDto.ApproverId}, ApproverRole: {approvalRequestDto.ApproverRole}, Decision: {approvalRequestDto.Decision}");
+
             try
             {
                 // 1. Validate offboarding exists and is in correct state
+                AppLogger.Info($"[SubmitApprovalAsync] Step 1: Validating offboarding record - OffboardId: {offboardId}");
                 var offboarding = await _offboardingRepository.GetByIdAsync(offboardId);
                 
                 if (offboarding == null || offboarding.OffboardId == 0)
                 {
-                    throw new ArgumentException($"Offboarding does not exist.");
+                    AppLogger.Warn($"[SubmitApprovalAsync] Offboarding not found - OffboardId: {offboardId}");
+                    throw new ArgumentException("The offboarding request does not exist.");
                 }
 
                 if (offboarding.OffboardingStatus != OffboardConstants.StateUnderApproval)
                 {
-                    throw new InvalidOperationException($"Cannot submit approval for this offboarding because it is in '{offboarding.OffboardingStatus}' state. Expected state: '{OffboardConstants.StateUnderApproval}'.");
+                    AppLogger.Warn($"[SubmitApprovalAsync] Invalid offboarding status - OffboardId: {offboardId}, CurrentStatus: {offboarding.OffboardingStatus}, ExpectedStatus: {OffboardConstants.StateUnderApproval}");
+                    throw new InvalidOperationException($"Cannot submit approval. The offboarding request is currently in '{offboarding.OffboardingStatus}' state and not awaiting approval.");
                 }
 
                 // 2. Get all approvals for this offboarding
+                AppLogger.Info($"[SubmitApprovalAsync] Step 2: Retrieving approval workflow - OffboardId: {offboardId}");
                 var offboardApprovals = (await _repository.GetAllAsync(offboardId)).ToList();
                 
                 if (!offboardApprovals.Any())
                 {
-                    throw new InvalidOperationException($"No approval workflow found for this offboarding");
+                    AppLogger.Warn($"[SubmitApprovalAsync] No approval workflow found - OffboardId: {offboardId}");
+                    throw new InvalidOperationException("No approval workflow found for this offboarding request.");
                 }
 
+                AppLogger.Info($"[SubmitApprovalAsync] Found {offboardApprovals.Count} approval records for OffboardId: {offboardId}");
+
                 // 3. Find the specific approval record for the current approver
+                AppLogger.Info($"[SubmitApprovalAsync] Step 3: Validating approver authorization - ApproverId: {approvalRequestDto.ApproverId}, Role: {approvalRequestDto.ApproverRole}");
                 var currentApproval = offboardApprovals.FirstOrDefault(a => 
                     a.ApproverId == approvalRequestDto.ApproverId && 
                     a.ApproverRole == approvalRequestDto.ApproverRole);
 
                 if (currentApproval == null)
                 {
-                    throw new InvalidOperationException($"No approval record found for this Approver with role '{approvalRequestDto.ApproverRole}'.");
+                    AppLogger.Warn($"[SubmitApprovalAsync] Approver not found in workflow - ApproverId: {approvalRequestDto.ApproverId}, Role: {approvalRequestDto.ApproverRole}, OffboardId: {offboardId}");
+                    throw new InvalidOperationException("You are not authorized to approve this offboarding request.");
                 }
 
                 if (currentApproval.Decision != OffboardConstants.DecisionPending)
                 {
-                    throw new InvalidOperationException($"This approval has already been {currentApproval.Decision.ToLower()}. Cannot modify the decision.");
+                    AppLogger.Warn($"[SubmitApprovalAsync] Approval already decided - ApprovalId: {currentApproval.ApprovalId}, CurrentDecision: {currentApproval.Decision}, OffboardId: {offboardId}");
+                    throw new InvalidOperationException($"This approval has already been {currentApproval.Decision.ToLower()} and cannot be modified.");
                 }
 
                 // 4. Validate the ApproverRole matches one of the expected roles
+                AppLogger.Info($"[SubmitApprovalAsync] Step 4: Validating approver role - Role: {approvalRequestDto.ApproverRole}");
                 if (approvalRequestDto.ApproverRole != OffboardConstants.RoleManager && 
                     approvalRequestDto.ApproverRole != OffboardConstants.RoleHR)
                 {
-                    throw new ArgumentException($"Invalid approver role '{approvalRequestDto.ApproverRole}'. Expected '{OffboardConstants.RoleManager}' or '{OffboardConstants.RoleHR}'.");
+                    AppLogger.Warn($"[SubmitApprovalAsync] Invalid approver role - Role: {approvalRequestDto.ApproverRole}, ExpectedRoles: {OffboardConstants.RoleManager}/{OffboardConstants.RoleHR}");
+                    throw new ArgumentException("Invalid approver role. Only Manager or HR can approve offboarding requests.");
                 }
 
                 // 5. Update the approval record with the decision
+                AppLogger.Info($"[SubmitApprovalAsync] Step 5: Updating approval record - ApprovalId: {currentApproval.ApprovalId}, Decision: {approvalRequestDto.Decision}");
                 currentApproval.Decision = approvalRequestDto.Decision;
                 currentApproval.Feedback = approvalRequestDto.Feedback;
                 currentApproval.DecidedAt = DateTime.UtcNow;
@@ -124,8 +140,10 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 currentApproval.UpdatedAt = DateTime.UtcNow;
 
                 await _repository.UpdateEmployeeApprovalAsync(currentApproval);
+                AppLogger.Info($"[SubmitApprovalAsync] Approval record updated successfully - ApprovalId: {currentApproval.ApprovalId}");
 
                 // 6. Prepare offboarding update
+                AppLogger.Info($"[SubmitApprovalAsync] Step 6: Preparing offboarding update - OffboardId: {offboardId}");
                 bool needsOffboardingUpdate = false;
                 var offboardingUpdateDto = new EmployeeOffboardDto
                 {
@@ -160,6 +178,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 {
                     if (offboarding.EmploymentEndDate != approvalRequestDto.EmploymentEndDate.Value)
                     {
+                        AppLogger.Info($"[SubmitApprovalAsync] Step 7: Updating EmploymentEndDate - Old: {offboarding.EmploymentEndDate}, New: {approvalRequestDto.EmploymentEndDate.Value}, OffboardId: {offboardId}");
                         offboardingUpdateDto.EmploymentEndDate = approvalRequestDto.EmploymentEndDate.Value;
                         offboardingUpdateDto.EmploymentEndDateChangedBy = updatedBy;
                         needsOffboardingUpdate = true;
@@ -171,6 +190,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 {
                     if (offboarding.IsNoticeWaived != approvalRequestDto.IsNoticeWaived.Value)
                     {
+                        AppLogger.Info($"[SubmitApprovalAsync] Step 8: Updating IsNoticeWaived - Old: {offboarding.IsNoticeWaived}, New: {approvalRequestDto.IsNoticeWaived.Value}, OffboardId: {offboardId}");
                         offboardingUpdateDto.IsNoticeWaived = approvalRequestDto.IsNoticeWaived.Value;
                         offboardingUpdateDto.IsNoticeWaivedChangedBy = updatedBy;
                         needsOffboardingUpdate = true;
@@ -178,7 +198,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 }
 
                 // 9 & 10. Check final status based on all approvals
-                // Refresh approvals to get latest state
+                AppLogger.Info($"[SubmitApprovalAsync] Steps 9-10: Checking approval workflow completion - OffboardId: {offboardId}");
                 var allApprovals = (await _repository.GetAllAsync(offboardId)).ToList();
 
                 var approvedCount = allApprovals.Count(a => a.Decision == OffboardConstants.DecisionApproved);
@@ -186,42 +206,61 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 var totalApprovals = allApprovals.Count;
                 var pendingCount = allApprovals.Count(a => a.Decision == OffboardConstants.DecisionPending);
 
+                AppLogger.Info($"[SubmitApprovalAsync] Approval Status - Total: {totalApprovals}, Approved: {approvedCount}, Rejected: {rejectedCount}, Pending: {pendingCount}, OffboardId: {offboardId}");
+
                 // If any approval is rejected, move to Rejected state
                 if (rejectedCount > 0 && pendingCount == 0)
                 {
+                    AppLogger.Info($"[SubmitApprovalAsync] Offboarding rejected - RejectedCount: {rejectedCount}, OffboardId: {offboardId}");
                     offboardingUpdateDto.OffboardingStatus = OffboardConstants.StateRejected;
                     needsOffboardingUpdate = true;
                 }
                 // If all approvals are approved, move to Approved state
                 else if (approvedCount == totalApprovals && pendingCount == 0)
                 {
+                    AppLogger.Info($"[SubmitApprovalAsync] All approvals completed - Moving to Approved state, OffboardId: {offboardId}");
                     offboardingUpdateDto.OffboardingStatus = OffboardConstants.StateApproved;
                     needsOffboardingUpdate = true;
+                }
+                else
+                {
+                    AppLogger.Info($"[SubmitApprovalAsync] Approval workflow still pending - PendingCount: {pendingCount}, OffboardId: {offboardId}");
                 }
 
                 // 11. Update offboarding if any changes were made
                 if (needsOffboardingUpdate)
                 {
+                    AppLogger.Info($"[SubmitApprovalAsync] Step 11: Updating offboarding record - OffboardId: {offboardId}, NewStatus: {offboardingUpdateDto.OffboardingStatus}");
                     await _offboardingRepository.UpdateEmployeeOffboardAsync(offboardingUpdateDto);
+                    AppLogger.Info($"[SubmitApprovalAsync] Offboarding record updated successfully - OffboardId: {offboardId}");
+                }
+                else
+                {
+                    AppLogger.Info($"[SubmitApprovalAsync] No offboarding updates needed - OffboardId: {offboardId}");
                 }
 
+                AppLogger.Info($"[SubmitApprovalAsync] Completed successfully - OffboardId: {offboardId}, FinalStatus: {offboardingUpdateDto.OffboardingStatus}");
                 return true;
             }
             catch (ArgumentException ex)
             {
-                throw new ArgumentException($"Validation failed: {ex.Message}", ex);
+                AppLogger.Error($"[SubmitApprovalAsync] Validation error - OffboardId: {offboardId}, ApproverId: {approvalRequestDto.ApproverId}, Error: {ex.Message}", ex);
+                throw new ArgumentException(ex.Message, ex);
             }
             catch (InvalidOperationException ex)
             {
-                throw new InvalidOperationException($"Operation failed: {ex.Message}", ex);
+                AppLogger.Error($"[SubmitApprovalAsync] Operation error - OffboardId: {offboardId}, ApproverId: {approvalRequestDto.ApproverId}, Error: {ex.Message}", ex);
+                throw new InvalidOperationException(ex.Message, ex);
             }
             catch (DbUpdateException ex)
             {
-                throw new Exception($"Database update failed while submitting approval: {ex.Message}", ex);
+                AppLogger.Error($"[SubmitApprovalAsync] Database update failed - OffboardId: {offboardId}, ApproverId: {approvalRequestDto.ApproverId}", ex);
+                throw new Exception("Failed to save approval decision. Please try again later.", ex);
             }
             catch (Exception ex)
             {
-                throw new Exception($"An unexpected error occurred while submitting approval: {ex.Message}", ex);
+                AppLogger.Error($"[SubmitApprovalAsync] Unexpected error - OffboardId: {offboardId}, ApproverId: {approvalRequestDto.ApproverId}", ex);
+                throw new Exception("An unexpected error occurred while processing your approval. Please contact support if the issue persists.", ex);
             }
         }
     }
