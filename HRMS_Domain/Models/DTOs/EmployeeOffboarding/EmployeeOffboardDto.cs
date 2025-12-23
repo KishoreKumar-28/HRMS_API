@@ -26,9 +26,14 @@
         public DateOnly ResignationDate { get; set; }
 
         /// <summary>
-        /// Gets or sets the reason provided by the employee for resignation.
+        /// Gets or sets the exit type identifier.
         /// </summary>
-        public string? ReasonForResignation { get; set; }
+        public int ExitTypeId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the exit reason identifier.
+        /// </summary>
+        public int ExitReasonId { get; set; }
 
         /// <summary>
         /// Gets or sets any remarks or comments provided by the employee during resignation.
@@ -61,19 +66,19 @@
         public DateOnly EmploymentEndDate { get; set; }
 
         /// <summary>
+        /// Gets or sets the identifier of the user who changed the employment end date.
+        /// </summary>
+        public int? EmploymentEndDateChangedBy { get; set; }
+
+        /// <summary>
         /// Gets or sets a value indicating whether the notice period has been waived.
         /// </summary>
         public bool? IsNoticeWaived { get; set; }
 
         /// <summary>
-        /// Gets or sets any general remarks or notes related to the offboarding process.
+        /// Gets or sets the identifier of the user who changed the notice waiver status.
         /// </summary>
-        public string? Remarks { get; set; }
-
-        /// <summary>
-        /// Gets or sets the remarks or feedback captured during the exit interview.
-        /// </summary>
-        public string? ExitInterviewRemarks { get; set; }
+        public int? IsNoticeWaivedChangedBy { get; set; }
 
         /// <summary>
         /// Gets or sets the current status of the offboarding process (e.g., Initiated, InProgress, Completed).
@@ -81,9 +86,19 @@
         public string OffboardingStatus { get; set; } = null!;
 
         /// <summary>
+        /// Gets or sets the URL of the relieving letter document.
+        /// </summary>
+        public string? RelievingLetterUrl { get; set; }
+
+        /// <summary>
         /// Gets or sets the timestamp when the relieving letter was sent to the employee.
         /// </summary>
         public DateTime? RelievingLetterSentAt { get; set; }
+
+        /// <summary>
+        /// Gets or sets the identifier of the user who sent the relieving letter.
+        /// </summary>
+        public int? RelievingLetterSentBy { get; set; }
 
         /// <summary>
         /// Gets or sets a value indicating whether this offboarding record is active.
