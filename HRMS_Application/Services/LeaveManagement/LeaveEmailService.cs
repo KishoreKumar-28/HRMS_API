@@ -147,6 +147,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             // Build Email body
             var bodyHtmlEmailConfig = leaveApprovalTemplate.Body
+                                   .Replace("{{LeaveTypeShortCode}}", leaveTypeShortCode)
                                    .Replace("{{ManagerName}}", managerName)
                                    .Replace("{{LeaveTypeName}}", leaveTypeName)
                                    .Replace("{{EmployeeName}}", employeeName)
