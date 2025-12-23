@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using System.Security;
-using System.Threading;
 
 namespace HRMS_API.Controllers
 {
@@ -172,9 +171,6 @@ namespace HRMS_API.Controllers
             }
 
             var userId = _user.UserIdInt();
-
-            if (!await _user.HasPermissionAsync(userId, _permissions.EventsPermission.ViewEvents, ct))
-                throw new SecurityException("You do not have permission to view events.");
 
             var result = await _service.GetWhatsNewAsync(companyId, branchId, userId, ct);
 
