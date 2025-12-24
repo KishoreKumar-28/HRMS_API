@@ -29,6 +29,8 @@ public partial class AuditLog
 
     public virtual ICollection<EmployeeGrade> EmployeeGrades { get; set; } = new List<EmployeeGrade>();
 
+    public virtual ICollection<EmployeeOffboard> EmployeeOffboards { get; set; } = new List<EmployeeOffboard>();
+
     public virtual ICollection<EmployeeType> EmployeeTypes { get; set; } = new List<EmployeeType>();
 
     public virtual ICollection<LeaveEntitlement> LeaveEntitlements { get; set; } = new List<LeaveEntitlement>();
@@ -38,6 +40,10 @@ public partial class AuditLog
     public virtual ICollection<LeaveTransaction> LeaveTransactions { get; set; } = new List<LeaveTransaction>();
 
     public virtual ICollection<LeaveType> LeaveTypes { get; set; } = new List<LeaveType>();
+
+    public virtual ICollection<OffboardExitReason> OffboardExitReasons { get; set; } = new List<OffboardExitReason>();
+
+    public virtual ICollection<OffboardExitType> OffboardExitTypes { get; set; } = new List<OffboardExitType>();
 
     public virtual ICollection<PostofferApproval> PostofferApprovals { get; set; } = new List<PostofferApproval>();
 

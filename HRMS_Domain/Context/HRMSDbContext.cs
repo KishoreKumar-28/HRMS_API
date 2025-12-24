@@ -202,6 +202,10 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<OffboardApproval> OffboardApprovals { get; set; }
 
+    public virtual DbSet<OffboardExitReason> OffboardExitReasons { get; set; }
+
+    public virtual DbSet<OffboardExitType> OffboardExitTypes { get; set; }
+
     public virtual DbSet<OffboardTask> OffboardTasks { get; set; }
 
     public virtual DbSet<PanelMember> PanelMembers { get; set; }
@@ -1778,7 +1782,18 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsNoticeWaived).HasDefaultValue(false);
             entity.Property(e => e.OffboardingStatus).HasMaxLength(50);
             entity.Property(e => e.PersonalEmail).HasMaxLength(50);
-            entity.Property(e => e.ReasonForResignation).HasMaxLength(50);
+            entity.Property(e => e.RelievingLetterUrl)
+                .HasMaxLength(200)
+                .HasDefaultValueSql("NULL::character varying");
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.EmployeeOffboards)
+                .HasForeignKey(d => d.AuditId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_leavepolicy_audit");
+
+            entity.HasOne(d => d.Emp).WithMany(p => p.EmployeeOffboards)
+                .HasForeignKey(d => d.EmpId)
+                .HasConstraintName("fk_employeeoffboards_user");
         });
 
         modelBuilder.Entity<EmployeeOtherCourse>(entity =>
@@ -3278,8 +3293,49 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.ApprovalId).UseIdentityAlwaysColumn();
             entity.Property(e => e.ApproverRole).HasMaxLength(50);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.Decision).HasMaxLength(20);
+            entity.Property(e => e.Decision)
+                .HasMaxLength(20)
+                .HasDefaultValueSql("'Pending'::character varying");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
+        modelBuilder.Entity<OffboardExitReason>(entity =>
+        {
+            entity.HasKey(e => e.ExitReasonId).HasName("OffboardExitReason_pkey");
+
+            entity.ToTable("OffboardExitReason");
+
+            entity.Property(e => e.ExitReasonId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.ExitReasonName).HasMaxLength(50);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.OffboardExitReasons)
+                .HasForeignKey(d => d.AuditId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_offboardexitreason_audit");
+
+            entity.HasOne(d => d.ExitType).WithMany(p => p.OffboardExitReasons)
+                .HasForeignKey(d => d.ExitTypeId)
+                .HasConstraintName("fk_offboardexitreason_exittype");
+        });
+
+        modelBuilder.Entity<OffboardExitType>(entity =>
+        {
+            entity.HasKey(e => e.ExitTypeId).HasName("OffboardExitType_pkey");
+
+            entity.ToTable("OffboardExitType");
+
+            entity.Property(e => e.ExitTypeId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.ExitTypeName).HasMaxLength(50);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.ShortCode).HasMaxLength(10);
+
+            entity.HasOne(d => d.Audit).WithMany(p => p.OffboardExitTypes)
+                .HasForeignKey(d => d.AuditId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_offboardexittype_audit");
         });
 
         modelBuilder.Entity<OffboardTask>(entity =>

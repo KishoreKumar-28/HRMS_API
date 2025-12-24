@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.Entity;
+﻿using HRMS_Domain.Models.DTOs.AssignShift;
+using HRMS_Domain.Models.Entity;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -49,8 +50,11 @@ namespace HRMS_Infrastructure.Interfaces
         /// <param name="managerId">The ID of the manager whose shift change requests are to be retrieved.</param>
         /// <param name="cancellationToken">The cancellation token for the operation.</param>
         /// <returns>A list of shift change requests for the manager.</returns>
-        Task<IEnumerable<ShiftChangeRequest>> GetRequestsByManagerIdAsync(int managerId, CancellationToken cancellationToken = default);
-
+        Task<(IReadOnlyList<ShiftChangeRequest> Items, int TotalCount)>
+            GetRequestsByManagerIdPagedAsync(
+                int managerId,
+                ShiftChangePendingFilterDto req,
+                CancellationToken cancellationToken);
         /// <summary>
         /// Checks if a shift change request already exists for a given assignment and shift date.
         /// </summary>
