@@ -44,7 +44,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             var count = await _context.Interviews
                 .Include(s => s.CandidateScreening)
                 .ThenInclude(cs => cs.Mrf)
-                .Where(i => i.PrimaryInterviewer == userId && i.StatusId == statusId)
+                .Where(i => (i.PrimaryInterviewer == userId || i.SecondaryInterviewer==userId) && i.StatusId == statusId)
                 .CountAsync(ct);
             return count;
         }
