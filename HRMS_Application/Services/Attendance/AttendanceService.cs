@@ -280,8 +280,7 @@ namespace HRMS_Application.Services.Attendance
                         ShiftName = shift?.Shift?.ShiftName ?? capRow?.AssignedShiftName ?? "",
                         AttendanceStatus = status ?? "",
                         RegularizationStatus = capRow?.RegularizationStatus ?? "",
-                        LeaveStatus = capRow?.LeaveStatus.ToString() ?? "",
-
+                        LeaveStatus = LeaveStatusConstants.ToDisplayText(capRow?.LeaveStatus ?? -1),
                         WebCheckInTime = webIn != null ? TimeZoneInfo.ConvertTimeToUtc(webIn.Value, ist) : null,
                         WebCheckOutTime = webOut != null ? TimeZoneInfo.ConvertTimeToUtc(webOut.Value, ist) : null,
 
