@@ -464,6 +464,29 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (leavePolicy == null)
                     return LeaveValidationResult.Invalid("Leave type not applicable for this employee or not effective for requested dates.");
 
+                // Check Gender restriction in Leave Policy
+                if (leavePolicy.Gender != null)
+                {
+                    var employeeGender = employee.Gender ?? string.Empty;
+                    if (string.IsNullOrWhiteSpace(employeeGender) || !leavePolicy.Gender.Contains(employeeGender))
+                    {
+                        return LeaveValidationResult.Invalid("Leave type not applicable based on employee's gender.");
+                    }
+                }
+              
+                // Check Marital Status restriction in Leave Policy
+                var maritalStatusList = leavePolicy?.MaritalStatusIds;
+                if (maritalStatusList != null && maritalStatusList.Count > 0)
+                {
+                    // What if the employee does not have MaritalData record?
+                    var maritalStatusData = await _maritalDataService.GetMaritalDataListAsync(userId: empId);
+                    var maritalData = maritalStatusData?.FirstOrDefault() ?? new();
+                    if (!maritalStatusList.Contains(maritalData.MaritalStatusId))
+                    {
+                        return LeaveValidationResult.Invalid("Leave type not applicable based on employee's marital status.");
+                    }
+                }
+
                 // Check if the leave entitlement is expiredOn or not active
                 if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
                     return LeaveValidationResult.Invalid("Leave entitlement is expired or inactive.");
