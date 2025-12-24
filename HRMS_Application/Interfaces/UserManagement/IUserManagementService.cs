@@ -54,5 +54,7 @@ namespace HRMS_Application.Interfaces.UserManagement
         /// <param name="ct">Cancellation token.</param>
         /// <returns>The user entity if found, otherwise null.</returns>
         Task<User?> GetUserByTempIdAsync(int tempUserId, CancellationToken ct);
+        Task<List<User>> GetAllReporteesAsync(int managerId, CancellationToken ct = default);
+        Task<List<int>> GetAllReporteeIdsAsync(int managerId, CancellationToken ct = default);
     }
 }

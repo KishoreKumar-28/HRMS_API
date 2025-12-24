@@ -664,5 +664,112 @@ CancellationToken ct = default)
 
             return user;
         }
+
+        public async Task<List<User>> GetAllReporteesAsync(int managerId, CancellationToken ct = default)
+        {
+            // 1. Get manager's company
+            var managerCompanyId = await _hRMSDbContext.Users
+                .AsNoTracking()
+                .Where(u => u.UserId == managerId && u.IsActive == true)
+                .Select(u => u.CompanyId)
+                .FirstOrDefaultAsync(ct);
+
+            if (managerCompanyId == Guid.Empty)
+                return new List<User>();
+
+            // 2. Load only users of the same company
+            var companyUsers = await _hRMSDbContext.Users
+                .AsNoTracking()
+                .Include(u => u.Department)
+                .Include(u => u.Team)
+                .Include(u => u.Designation)
+                .Where(u => u.IsActive == true && u.CompanyId == managerCompanyId)
+                .ToListAsync(ct);
+
+            // 3. Build lookup (ManagerId → Users)
+            var lookup = companyUsers
+                .GroupBy(u => u.ReportingTo)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var result = new List<User>();
+            var visited = new HashSet<int>(); // 👈 prevents infinite loops
+
+            // 4. Recursive traversal with cycle detection
+            void GetSubordinates(int currentManagerId)
+            {
+                if (!lookup.TryGetValue(currentManagerId, out var subordinates))
+                    return;
+
+                foreach (var user in subordinates)
+                {
+                    // 👇 Stop if this user was already processed
+                    if (!visited.Add(user.UserId))
+                        continue;
+
+                    result.Add(user);
+                    GetSubordinates(user.UserId);
+                }
+            }
+
+            // Mark manager as visited to avoid self-loop
+            visited.Add(managerId);
+
+            GetSubordinates(managerId);
+            return result;
+        }
+
+
+        public async Task<List<int>> GetAllReporteeIdsAsync(
+    int managerId,
+    CancellationToken ct = default)
+        {
+            // 1. Get manager's company
+            var managerCompanyId = await _hRMSDbContext.Users
+                .AsNoTracking()
+                .Where(u => u.UserId == managerId && u.IsActive == true)
+                .Select(u => u.CompanyId)
+                .FirstOrDefaultAsync(ct);
+
+            if (managerCompanyId == Guid.Empty)
+                return new List<int>();
+
+            // 2. Load minimal user data for the company
+            var users = await _hRMSDbContext.Users
+                .AsNoTracking()
+                .Where(u => u.IsActive == true && u.CompanyId == managerCompanyId)
+                .Select(u => new
+                {
+                    u.UserId,
+                    u.ReportingTo
+                })
+                .ToListAsync(ct);
+
+            // 3. Build lookup: ManagerId → Subordinate UserIds
+            var lookup = users
+                .GroupBy(u => u.ReportingTo)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.UserId).ToList());
+
+            var result = new List<int>();
+            var visited = new HashSet<int> { managerId }; // prevent self-loop
+
+            // 4. Recursive traversal
+            void Traverse(int currentManagerId)
+            {
+                if (!lookup.TryGetValue(currentManagerId, out var subordinates))
+                    return;
+
+                foreach (var userId in subordinates)
+                {
+                    if (!visited.Add(userId))
+                        continue;
+
+                    result.Add(userId);
+                    Traverse(userId);
+                }
+            }
+
+            Traverse(managerId);
+            return result;
+        }
     }
 }

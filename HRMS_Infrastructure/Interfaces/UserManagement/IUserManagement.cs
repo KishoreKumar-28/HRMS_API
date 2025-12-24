@@ -83,6 +83,8 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
         Task<TempUser?> GetTempUserByIdAsync(int userId, CancellationToken ct);
         Task<TempUser?> GetTempUserByCandidateIdAsync(int candidateId, CancellationToken ct);
         Task<User?> GetByTempIdAsync(int tempUserId, CancellationToken ct);
+        Task<List<User>> GetAllReporteesAsync(int managerId, CancellationToken ct = default);
+        Task<List<int>> GetAllReporteeIdsAsync(int managerId, CancellationToken ct = default);
     }
     
 }
