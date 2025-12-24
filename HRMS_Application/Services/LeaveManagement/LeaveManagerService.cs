@@ -456,13 +456,31 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (employeeGrade == null || !employeeGrade.IsActive)
                     return LeaveValidationResult.Invalid("Employee Grade is inactive and cannot be used for leave application.");
 
+                
                 // Check if employee type has associated leave policies
                 if (leavePolicies == null || !leavePolicies.Any())
                     return LeaveValidationResult.Invalid("Leave type not applicable for this employee.");
 
                 // Ensure we found a policy for the specific leave type that is effective for the requested dates
                 if (leavePolicy == null)
+                {
                     return LeaveValidationResult.Invalid("Leave type not applicable for this employee or not effective for requested dates.");
+                }
+
+                // Check Employee Type restriction in Leave Policy
+                if (leavePolicy.EmpTypeId != employee.EmpTypeId)
+                {
+                    return LeaveValidationResult.Invalid("Leave type not applicable for this employee type.");
+                }
+
+                // Check if the leave policy is applicable for the employee grade
+                if (leavePolicy != null && leavePolicy.GradeId.HasValue && leavePolicy.GradeId.Value > 0)
+                {
+                    if (employee.GradeId != leavePolicy.GradeId.Value)
+                    {
+                        return LeaveValidationResult.Invalid("Leave type not applicable for this employee's grade.");
+                    }
+                }
 
                 // Check Gender restriction in Leave Policy
                 if (leavePolicy.Gender != null)
