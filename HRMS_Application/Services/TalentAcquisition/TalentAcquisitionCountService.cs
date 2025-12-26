@@ -29,9 +29,9 @@ namespace HRMS_Application.Services.TalentAcquisition
         {
             return new CEOPendingMRFCountDto() { Count = await _talentAcquisitionCountRepo.GetCEOPendingMRFCountAsync(companyId, ct) };
         }
-        public async Task<HRAssignMRFCountDto> GetHRAssignMRFCountAsync(Guid companyId, CancellationToken ct)
+        public async Task<HRAssignMRFCountDto> GetHRAssignMRFCountAsync(Guid companyId,int userId, CancellationToken ct)
         {
-            return new HRAssignMRFCountDto() { Count = await _talentAcquisitionCountRepo.GetHRAssignMRFCountAsync(companyId, ct) };
+            return new HRAssignMRFCountDto() { Count = await _talentAcquisitionCountRepo.GetHRAssignMRFCountAsync(companyId, userId, ct) };
         }
         public async Task<HRAssignmentsCountDto> GetHRAssignmentsCountAsync(int userId, CancellationToken ct)
         {
