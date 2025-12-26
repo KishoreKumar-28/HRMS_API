@@ -84,7 +84,11 @@ builder.Services.AddCors(options =>
                 "http://kryptosportal-brgsgphsfng0edga.canadacentral-01.azurewebsites.net",
                 "http://kryptosportal-brgsgphsfng0edga.canadacentral-01.azurewebsites.net/en/login",
                 "https://kryptosportal-brgsgphsfng0edga.centralindia-01.azurewebsites.net/en/login",
-                "https://kryptosportal-brgsgphsfng0edga.centralindia-01.azurewebsites.net")
+                "https://kryptosportal-brgsgphsfng0edga.centralindia-01.azurewebsites.net",
+                "https://app-kryptosportal-prd-cin-01-bbhee0ghf8hwakbu.centralindia-01.azurewebsites.net/en/login",
+                "https://app-kryptosportal-prd-cin-01-bbhee0ghf8hwakbu.centralindia-01.azurewebsites.net",
+                "http://app-kryptosportal-prd-cin-01-bbhee0ghf8hwakbu.centralindia-01.azurewebsites.net/en/login",
+                "http://app-kryptosportal-prd-cin-01-bbhee0ghf8hwakbu.centralindia-01.azurewebsites.net")
               .AllowAnyHeader()
               .AllowAnyMethod() // This should include OPTIONS
               .AllowCredentials();
