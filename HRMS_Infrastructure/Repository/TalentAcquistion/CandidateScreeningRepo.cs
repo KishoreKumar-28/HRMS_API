@@ -216,7 +216,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             _dbContext.CandidateScreenings.Update(entity);
             await _dbContext.SaveChangesAsync(ct);
         }
-        public async Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsyncs(
+        public async Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsyncs(int userId,
      Guid companyId,
      short branchId,
      int? candidateId = null,
@@ -253,7 +253,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.City)
                 .Include(c => c.State)
                 .Include(c => c.Country)
-                .Where(c => c.CompanyId == companyId && c.BranchId == branchId);
+                .Where(c => c.CompanyId == companyId && c.BranchId == branchId && c.Mrf.CreatedBy==userId);
 
             if (isActive.HasValue)
                 query = query.Where(c => c.IsActive == isActive.Value);

@@ -68,25 +68,40 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             return count;
         }
 
-        public async Task<int> GetHRAssignMRFCountAsync(Guid companyId, CancellationToken ct)
+        public async Task<int> GetHRAssignMRFCountAsync(
+    Guid companyId,
+    int userId,
+    CancellationToken ct)
         {
-            // Get statusId first
             var status = await _statusRepository.GetStatusByAction(StatusConstants.Approved, ct);
-            int statusId = status?.StatusId ?? throw new Exception("Approved status not found in the system.");
-            var ceoRoleId = await GetCEORoleIdsAsync(companyId, ct);
-            // Count only pending MRFs for this company
+            int statusId = status?.StatusId
+                ?? throw new Exception("Approved status not found.");
+
+            var ceoRoleIds = await GetCEORoleIdsAsync(companyId, ct);
+
+            // STEP 1: Get latest status per MRF (SQL-safe)
+            var latestStatuses = await _context.MrfstatusHistories
+                .Where(m => m.Mrf.CompanyId == companyId
+                            && m.Mrf.CreatedBy == userId)
+                .GroupBy(m => m.Mrfid)
+                .Select(g => g.Max(x => x.CreatedAt))
+                .ToListAsync(ct);
+
+            // STEP 2: Count matching latest records
             var count = await _context.MrfstatusHistories
-                .Where(m => m.ApprovedByNavigation != null &&
-                                m.ApprovedByNavigation.Role != null &&
-                                ceoRoleId.Contains(m.ApprovedByNavigation.Role.RoleId) &&
-                    m.StatusId == statusId &&
-                    m.Mrf.CompanyId == companyId)
-                .Select(m => m.Mrfid)       // avoid duplicate history rows
-                .Distinct()                 // ensure one MRF counted only once
+                .Where(m => latestStatuses.Contains(m.CreatedAt))
+                .Where(m => m.StatusId == statusId)
+                .Where(m => m.ApprovedByNavigation != null
+                            && m.ApprovedByNavigation.Role != null
+                            && ceoRoleIds.Contains(m.ApprovedByNavigation.Role.RoleId))
+                .Select(m => m.Mrfid)
+                .Distinct()
                 .CountAsync(ct);
 
             return count;
         }
+
+
         public async Task<List<short>> GetCEORoleIdsAsync(Guid companyId, CancellationToken ct = default)
         {
             return await _context.RolePermissions
@@ -122,7 +137,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             int statusId = status?.StatusId ?? throw new Exception("Pending status not found in the system.");
             var count = await _context.CandidateScreenings
                 .Include(s => s.Mrf)
-                .Where(m => m.Mrf.CreatedBy == userId && m.StatusId == statusId && m.ApprovedBy==null && m.IsActive==true)
+                .Where(m => m.Mrf.CreatedBy == userId && m.StatusId == statusId)
                 .CountAsync(ct);
             return count;
         }

@@ -617,7 +617,7 @@ namespace HRMS_Application.Services.TalentAcquisition
      int pageSize = 10,
      CancellationToken ct = default)
         {
-            var (data, totalCount) = await _candidateRepo.GetCandidateListAsyncs(
+            var (data, totalCount) = await _candidateRepo.GetCandidateListAsyncs(loggedInUserId,
                 companyId,
                 branchId,
                 candidateId,
