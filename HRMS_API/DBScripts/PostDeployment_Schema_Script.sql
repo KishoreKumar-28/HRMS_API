@@ -7,7 +7,8 @@
 
 BEGIN;
 
-BEGIN;
+DO $$
+BEGIN
 
 --
 -- TOC entry 218 (class 1259 OID 84323)
@@ -83,7 +84,7 @@ ALTER TABLE public."ApproveCheckList" ALTER COLUMN "ApproveCheckListId" ADD GENE
 -- Name: AssignShift; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."AssignShift" (
+CREATE TABLE IF NOT EXISTS public."AssignShift" (
     "AssignShiftId" integer NOT NULL,
     "UserId" integer NOT NULL,
     "CompanyId" uuid NOT NULL,
@@ -121,7 +122,7 @@ ALTER TABLE public."AssignShift" ALTER COLUMN "AssignShiftId" ADD GENERATED ALWA
 -- Name: AttendanceDevices; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."AttendanceDevices" (
+CREATE TABLE IF NOT EXISTS public."AttendanceDevices" (
     "DeviceId" integer NOT NULL,
     "DeviceName" character varying(100) NOT NULL,
     "DeviceTypeId" integer NOT NULL,
@@ -165,7 +166,7 @@ ALTER SEQUENCE public."AttendanceDevices_DeviceId_seq" OWNED BY public."Attendan
 -- Name: AttendanceLocations; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."AttendanceLocations" (
+CREATE TABLE IF NOT EXISTS public."AttendanceLocations" (
     "LocationId" integer NOT NULL,
     "LocationName" character varying(100) NOT NULL,
     "Latitude" numeric(9,6),
@@ -212,7 +213,7 @@ ALTER SEQUENCE public."AttendanceLocations_LocationId_seq" OWNED BY public."Atte
 -- Name: AttendancePolicies; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."AttendancePolicies" (
+CREATE TABLE IF NOT EXISTS public."AttendancePolicies" (
     "PolicyId" integer NOT NULL,
     "PolicyName" character varying(100) NOT NULL,
     "Description" text,
@@ -277,7 +278,7 @@ ALTER SEQUENCE public."AttendancePolicies_PolicyId_seq" OWNED BY public."Attenda
 -- Name: AttendancePunches; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."AttendancePunches" (
+CREATE TABLE IF NOT EXISTS public."AttendancePunches" (
     "PunchId" bigint NOT NULL,
     "UserId" integer NOT NULL,
     "PunchDate" date NOT NULL,
@@ -327,7 +328,7 @@ ALTER SEQUENCE public."AttendancePunches_PunchId_seq" OWNED BY public."Attendanc
 -- Name: AttendanceRegularization; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."AttendanceRegularization" (
+CREATE TABLE IF NOT EXISTS public."AttendanceRegularization" (
     "RegularizationId" bigint NOT NULL,
     "AttendanceId" bigint NOT NULL,
     "UserId" integer NOT NULL,
@@ -378,7 +379,7 @@ ALTER SEQUENCE public."AttendanceRegularization_RegularizationId_seq" OWNED BY p
 -- Name: AttendanceStatusMaster; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."AttendanceStatusMaster" (
+CREATE TABLE IF NOT EXISTS public."AttendanceStatusMaster" (
     "StatusId" integer NOT NULL,
     "StatusCode" character varying(30) NOT NULL,
     "StatusName" character varying(100) NOT NULL,
@@ -422,7 +423,7 @@ ALTER SEQUENCE public."AttendanceStatusMaster_StatusId_seq" OWNED BY public."Att
 -- Name: AuditLog; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."AuditLog" (
+CREATE TABLE IF NOT EXISTS public."AuditLog" (
     "AuditId" bigint NOT NULL,
     "TableName" character varying(150),
     "RecordId" text,
@@ -456,7 +457,7 @@ ALTER TABLE public."AuditLog" ALTER COLUMN "AuditId" ADD GENERATED ALWAYS AS IDE
 -- Name: AuthToken; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."AuthToken" (
+CREATE TABLE IF NOT EXISTS public."AuthToken" (
     "Id" bigint NOT NULL,
     "UserId" integer,
     "TokenHash" text NOT NULL,
@@ -577,7 +578,7 @@ ALTER TABLE public."Branch" ALTER COLUMN "BranchId" ADD GENERATED ALWAYS AS IDEN
 -- Name: CandidateExperience; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."CandidateExperience" (
+CREATE TABLE IF NOT EXISTS public."CandidateExperience" (
     "ExperienceId" integer NOT NULL,
     "Experience" character varying(200),
     "JobTitle" character varying(200),
@@ -627,7 +628,7 @@ ALTER SEQUENCE public."CandidateExperience_ExperienceId_seq" OWNED BY public."Ca
 -- Name: CandidateOfferStatus; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."CandidateOfferStatus" (
+CREATE TABLE IF NOT EXISTS public."CandidateOfferStatus" (
     "Id" integer NOT NULL,
     "CandidateId" integer NOT NULL,
     "IsOfferReleased" boolean,
@@ -675,7 +676,7 @@ ALTER SEQUENCE public."CandidateOfferStatus_Id_seq" OWNED BY public."CandidateOf
 -- Name: CandidateScreening; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."CandidateScreening" (
+CREATE TABLE IF NOT EXISTS public."CandidateScreening" (
     "CandidateId" integer NOT NULL,
     "MRFId" integer NOT NULL,
     "CandidateName" character varying(200) NOT NULL,
@@ -752,7 +753,7 @@ ALTER TABLE public."CandidateScreening" ALTER COLUMN "CandidateId" ADD GENERATED
 -- Name: CategoryMaster; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."CategoryMaster" (
+CREATE TABLE IF NOT EXISTS public."CategoryMaster" (
     "CategoryId" integer NOT NULL,
     "CategoryName" character varying(100) NOT NULL,
     "CreatedBy" integer NOT NULL,
@@ -794,7 +795,7 @@ ALTER SEQUENCE public."CategoryMaster_CategoryId_seq" OWNED BY public."CategoryM
 -- Name: CertificateReimbursement; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."CertificateReimbursement" (
+CREATE TABLE IF NOT EXISTS public."CertificateReimbursement" (
     "CertificateReimbursementId" integer NOT NULL,
     "UserId" integer NOT NULL,
     "CompanyId" uuid NOT NULL,
@@ -843,7 +844,7 @@ ALTER TABLE public."CertificateReimbursement" ALTER COLUMN "CertificateReimburse
 -- Name: CertificationCourse; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."CertificationCourse" (
+CREATE TABLE IF NOT EXISTS public."CertificationCourse" (
     "CourseId" integer NOT NULL,
     "IsCertification" boolean NOT NULL,
     "CertificationCourseName" character varying(200),
@@ -885,7 +886,7 @@ ALTER TABLE public."CertificationCourse" ALTER COLUMN "CourseId" ADD GENERATED A
 -- Name: CheckList; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."CheckList" (
+CREATE TABLE IF NOT EXISTS public."CheckList" (
     "CheckListId" integer NOT NULL,
     "CheckListName" character varying(100) NOT NULL,
     "IsActive" boolean DEFAULT true NOT NULL,
@@ -919,7 +920,7 @@ ALTER TABLE public."CheckList" ALTER COLUMN "CheckListId" ADD GENERATED ALWAYS A
 -- Name: City; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."City" (
+CREATE TABLE IF NOT EXISTS public."City" (
     "CityId" smallint NOT NULL,
     "CityName" character varying(50) NOT NULL,
     "IsActive" boolean DEFAULT true NOT NULL,
@@ -954,7 +955,7 @@ ALTER TABLE public."City" ALTER COLUMN "CityId" ADD GENERATED ALWAYS AS IDENTITY
 -- Name: CompOffMaster; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."CompOffMaster" (
+CREATE TABLE IF NOT EXISTS public."CompOffMaster" (
     "CompOffId" bigint NOT NULL,
     "UserId" integer NOT NULL,
     "CompanyId" uuid NOT NULL,
@@ -1007,7 +1008,7 @@ ALTER SEQUENCE public."CompOffMaster_CompOffId_seq" OWNED BY public."CompOffMast
 -- Name: Company; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."Company" (
+CREATE TABLE IF NOT EXISTS public."Company" (
     "CompanyId" uuid DEFAULT gen_random_uuid() NOT NULL,
     "Name" character varying(50) NOT NULL,
     "IsActive" boolean DEFAULT true NOT NULL,
@@ -1026,7 +1027,7 @@ ALTER TABLE public."Company" OWNER TO postgres;
 -- Name: ContactAddress; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."ContactAddress" (
+CREATE TABLE IF NOT EXISTS public."ContactAddress" (
     "AddressId" integer NOT NULL,
     "UserId" integer NOT NULL,
     "Address" character varying(200),
@@ -1075,7 +1076,7 @@ ALTER TABLE public."ContactAddress" ALTER COLUMN "AddressId" ADD GENERATED ALWAY
 -- Name: CoreSkills; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."CoreSkills" (
+CREATE TABLE IF NOT EXISTS public."CoreSkills" (
     "SkillId" integer NOT NULL,
     "SkillName" character varying(150) NOT NULL,
     "Notes" character varying(500) NOT NULL,
@@ -1113,7 +1114,7 @@ ALTER TABLE public."CoreSkills" ALTER COLUMN "SkillId" ADD GENERATED ALWAYS AS I
 -- Name: CostCenter; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."CostCenter" (
+CREATE TABLE IF NOT EXISTS public."CostCenter" (
     "CostCenterId" bigint NOT NULL,
     "CostCenterName" character varying(500) NOT NULL,
     "CompanyId" uuid NOT NULL,
@@ -1149,7 +1150,7 @@ ALTER TABLE public."CostCenter" ALTER COLUMN "CostCenterId" ADD GENERATED BY DEF
 -- Name: Country; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."Country" (
+CREATE TABLE IF NOT EXISTS public."Country" (
     "CountryId" smallint NOT NULL,
     "CountryName" character varying(50) NOT NULL,
     "IsActive" boolean DEFAULT true NOT NULL,
@@ -1183,7 +1184,7 @@ ALTER TABLE public."Country" ALTER COLUMN "CountryId" ADD GENERATED ALWAYS AS ID
 -- Name: DailyAttendance; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."DailyAttendance" (
+CREATE TABLE IF NOT EXISTS public."DailyAttendance" (
     "AttendanceId" bigint NOT NULL,
     "UserId" integer NOT NULL,
     "AttendanceDate" date NOT NULL,
@@ -1232,7 +1233,7 @@ ALTER SEQUENCE public."DailyAttendance_AttendanceId_seq" OWNED BY public."DailyA
 -- Name: DataReimbursement; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."DataReimbursement" (
+CREATE TABLE IF NOT EXISTS public."DataReimbursement" (
     "DataReimbursementId" integer NOT NULL,
     "UserId" integer NOT NULL,
     "CompanyId" uuid NOT NULL,
@@ -1281,7 +1282,7 @@ ALTER TABLE public."DataReimbursement" ALTER COLUMN "DataReimbursementId" ADD GE
 -- Name: Department; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."Department" (
+CREATE TABLE IF NOT EXISTS public."Department" (
     "DepartmentId" smallint NOT NULL,
     "DepartmentName" character varying(50) NOT NULL,
     "IsActive" boolean DEFAULT true NOT NULL,
@@ -1316,7 +1317,7 @@ ALTER TABLE public."Department" ALTER COLUMN "DepartmentId" ADD GENERATED ALWAYS
 -- Name: Designation; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."Designation" (
+CREATE TABLE IF NOT EXISTS public."Designation" (
     "DesignationId" smallint NOT NULL,
     "DesignationName" character varying(50) NOT NULL,
     "IsActive" boolean DEFAULT true NOT NULL,
@@ -1351,7 +1352,7 @@ ALTER TABLE public."Designation" ALTER COLUMN "DesignationId" ADD GENERATED ALWA
 -- Name: DeviceTypeMaster; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."DeviceTypeMaster" (
+CREATE TABLE IF NOT EXISTS public."DeviceTypeMaster" (
     "DeviceTypeId" integer NOT NULL,
     "DeviceTypeCode" character varying(30) NOT NULL,
     "DeviceTypeName" character varying(100) NOT NULL,
@@ -1395,7 +1396,7 @@ ALTER SEQUENCE public."DeviceTypeMaster_DeviceTypeId_seq" OWNED BY public."Devic
 -- Name: DeviceUserMap; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."DeviceUserMap" (
+CREATE TABLE IF NOT EXISTS public."DeviceUserMap" (
     "DeviceUserMapId" integer NOT NULL,
     "DeviceId" integer NOT NULL,
     "DeviceUserCode" character varying(100) NOT NULL,
@@ -1438,7 +1439,7 @@ ALTER SEQUENCE public."DeviceUserMap_DeviceUserMapId_seq" OWNED BY public."Devic
 -- Name: DocumentType; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."DocumentType" (
+CREATE TABLE IF NOT EXISTS public."DocumentType" (
     "DocumentTypeId" integer NOT NULL,
     "DocumentTypeMasterId" integer NOT NULL,
     "DocumentTypeName" character varying(250) NOT NULL,
@@ -1458,7 +1459,7 @@ ALTER TABLE public."DocumentType" OWNER TO postgres;
 -- Name: DocumentTypeMaster; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."DocumentTypeMaster" (
+CREATE TABLE IF NOT EXISTS public."DocumentTypeMaster" (
     "DocumentTypeMasterId" integer NOT NULL,
     "DocumentTypeMasterName" character varying(250) NOT NULL,
     "CreatedBy" integer,
@@ -1508,7 +1509,7 @@ ALTER TABLE public."DocumentType" ALTER COLUMN "DocumentTypeId" ADD GENERATED AL
 -- Name: DrivingData; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."DrivingData" (
+CREATE TABLE IF NOT EXISTS public."DrivingData" (
     "DLId" integer NOT NULL,
     "UserId" integer NOT NULL,
     "HasLicense" boolean,
@@ -1551,7 +1552,7 @@ ALTER TABLE public."DrivingData" ALTER COLUMN "DLId" ADD GENERATED ALWAYS AS IDE
 -- Name: EmailConfiguration; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EmailConfiguration" (
+CREATE TABLE IF NOT EXISTS public."EmailConfiguration" (
     "EmailConfigId" bigint NOT NULL,
     "CompanyId" uuid NOT NULL,
     "BranchId" smallint,
@@ -1603,7 +1604,7 @@ ALTER SEQUENCE public."EmailConfiguration_EmailConfigId_seq" OWNED BY public."Em
 -- Name: EmployeeAchievements; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EmployeeAchievements" (
+CREATE TABLE IF NOT EXISTS public."EmployeeAchievements" (
     "AchievementId" integer NOT NULL,
     "UserId" integer NOT NULL,
     "AchievementApplicable" boolean NOT NULL,
@@ -1642,7 +1643,7 @@ ALTER TABLE public."EmployeeAchievements" ALTER COLUMN "AchievementId" ADD GENER
 -- Name: EmployeeAttendancePolicies; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EmployeeAttendancePolicies" (
+CREATE TABLE IF NOT EXISTS public."EmployeeAttendancePolicies" (
     "MappingId" integer NOT NULL,
     "UserId" integer NOT NULL,
     "PolicyId" integer NOT NULL,
@@ -1689,7 +1690,7 @@ ALTER SEQUENCE public."EmployeeAttendancePolicies_MappingId_seq" OWNED BY public
 -- Name: EmployeeBand; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EmployeeBand" (
+CREATE TABLE IF NOT EXISTS public."EmployeeBand" (
     "BandId" bigint NOT NULL,
     "BandName" character varying(100) NOT NULL,
     "BandCode" character varying(20) NOT NULL,
@@ -1728,7 +1729,7 @@ ALTER TABLE public."EmployeeBand" ALTER COLUMN "BandId" ADD GENERATED ALWAYS AS 
 -- Name: EmployeeBankInfo; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EmployeeBankInfo" (
+CREATE TABLE IF NOT EXISTS public."EmployeeBankInfo" (
     "BankInfoId" integer NOT NULL,
     "UserId" integer NOT NULL,
     "EffectiveDate" date NOT NULL,
@@ -1772,7 +1773,7 @@ ALTER TABLE public."EmployeeBankInfo" ALTER COLUMN "BankInfoId" ADD GENERATED AL
 -- Name: EmployeeFamily; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EmployeeFamily" (
+CREATE TABLE IF NOT EXISTS public."EmployeeFamily" (
     "FamilyId" integer NOT NULL,
     "UserId" integer NOT NULL,
     "MemberName" character varying(50) NOT NULL,
@@ -1816,7 +1817,7 @@ ALTER TABLE public."EmployeeFamily" ALTER COLUMN "FamilyId" ADD GENERATED ALWAYS
 -- Name: EmployeeGrades; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EmployeeGrades" (
+CREATE TABLE IF NOT EXISTS public."EmployeeGrades" (
     "GradeId" bigint NOT NULL,
     "GradeCode" character varying(20) NOT NULL,
     "GradeName" character varying(100) NOT NULL,
@@ -1854,7 +1855,7 @@ ALTER TABLE public."EmployeeGrades" ALTER COLUMN "GradeId" ADD GENERATED ALWAYS 
 -- Name: EmployeeNoticePeriod; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EmployeeNoticePeriod" (
+CREATE TABLE IF NOT EXISTS public."EmployeeNoticePeriod" (
     "EmpNoticeId" integer NOT NULL,
     "EmpTypeId" integer NOT NULL,
     "NoticeDays" integer NOT NULL,
@@ -1889,7 +1890,7 @@ ALTER TABLE public."EmployeeNoticePeriod" ALTER COLUMN "EmpNoticeId" ADD GENERAT
 -- Name: EmployeeOffboards; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EmployeeOffboards" (
+CREATE TABLE IF NOT EXISTS public."EmployeeOffboards" (
     "OffboardId" bigint NOT NULL,
     "EmpId" integer NOT NULL,
     "ResignationDate" date NOT NULL,
@@ -1933,7 +1934,7 @@ ALTER TABLE public."EmployeeOffboards" ALTER COLUMN "OffboardId" ADD GENERATED A
 -- Name: EmployeeOtherCourses; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EmployeeOtherCourses" (
+CREATE TABLE IF NOT EXISTS public."EmployeeOtherCourses" (
     "CourseId" integer NOT NULL,
     "UserId" integer,
     "Qualification" character varying(100),
@@ -1984,7 +1985,7 @@ ALTER SEQUENCE public."EmployeeOtherCourses_CourseId_seq" OWNED BY public."Emplo
 -- Name: EmployeePrefixMaster; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EmployeePrefixMaster" (
+CREATE TABLE IF NOT EXISTS public."EmployeePrefixMaster" (
     "PrefixId" integer NOT NULL,
     "Prefix" character varying(10) NOT NULL,
     "CompanyId" uuid NOT NULL,
@@ -2031,7 +2032,7 @@ ALTER SEQUENCE public."EmployeePrefixMaster_PrefixId_seq" OWNED BY public."Emplo
 -- Name: EmployeeQualification; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EmployeeQualification" (
+CREATE TABLE IF NOT EXISTS public."EmployeeQualification" (
     "QualificationId" integer NOT NULL,
     "UserId" integer NOT NULL,
     "Qualification" character varying(200) NOT NULL,
@@ -2074,7 +2075,7 @@ ALTER TABLE public."EmployeeQualification" ALTER COLUMN "QualificationId" ADD GE
 -- Name: EmployeeReference; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EmployeeReference" (
+CREATE TABLE IF NOT EXISTS public."EmployeeReference" (
     "ReferenceId" integer NOT NULL,
     "UserId" integer NOT NULL,
     "ReferrerName" character varying(100) NOT NULL,
@@ -2114,7 +2115,7 @@ ALTER TABLE public."EmployeeReference" ALTER COLUMN "ReferenceId" ADD GENERATED 
 -- Name: EmployeeTypes; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EmployeeTypes" (
+CREATE TABLE IF NOT EXISTS public."EmployeeTypes" (
     "EmpTypeId" integer NOT NULL,
     "EmpTypeName" character varying(50) NOT NULL,
     "IsActive" boolean DEFAULT true NOT NULL,
@@ -2149,7 +2150,7 @@ ALTER TABLE public."EmployeeTypes" ALTER COLUMN "EmpTypeId" ADD GENERATED ALWAYS
 -- Name: EventAuditLog; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EventAuditLog" (
+CREATE TABLE IF NOT EXISTS public."EventAuditLog" (
     "AuditId" bigint NOT NULL,
     "EntityType" character varying(50) NOT NULL,
     "EntityId" integer NOT NULL,
@@ -2193,7 +2194,7 @@ ALTER SEQUENCE public."EventAuditLog_AuditId_seq" OWNED BY public."EventAuditLog
 -- Name: EventFeedbacks; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EventFeedbacks" (
+CREATE TABLE IF NOT EXISTS public."EventFeedbacks" (
     "FeedbackId" integer NOT NULL,
     "EventId" integer NOT NULL,
     "UserId" integer NOT NULL,
@@ -2240,7 +2241,7 @@ ALTER SEQUENCE public."EventFeedbacks_FeedbackId_seq" OWNED BY public."EventFeed
 -- Name: EventGreeting; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EventGreeting" (
+CREATE TABLE IF NOT EXISTS public."EventGreeting" (
     "GreetingId" bigint NOT NULL,
     "TemplateId" integer NOT NULL,
     "SenderUserId" integer NOT NULL,
@@ -2284,7 +2285,7 @@ ALTER SEQUENCE public."EventGreeting_GreetingId_seq" OWNED BY public."EventGreet
 -- Name: EventTemplate; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EventTemplate" (
+CREATE TABLE IF NOT EXISTS public."EventTemplate" (
     "TemplateId" integer NOT NULL,
     "EventsOptionId" smallint NOT NULL,
     "CompanyId" uuid NOT NULL,
@@ -2331,7 +2332,7 @@ ALTER SEQUENCE public."EventTemplate_TemplateId_seq" OWNED BY public."EventTempl
 -- Name: Events; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."Events" (
+CREATE TABLE IF NOT EXISTS public."Events" (
     "EventId" integer NOT NULL,
     "BranchId" smallint[],
     "UserId" integer,
@@ -2358,7 +2359,7 @@ ALTER TABLE public."Events" OWNER TO postgres;
 -- Name: EventsOption; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."EventsOption" (
+CREATE TABLE IF NOT EXISTS public."EventsOption" (
     "EventsOptionId" smallint NOT NULL,
     "EventOptionName" character varying(100) NOT NULL,
     "EventAuditLog" bigint DEFAULT 0 NOT NULL,
@@ -2407,7 +2408,7 @@ ALTER TABLE public."Events" ALTER COLUMN "EventId" ADD GENERATED ALWAYS AS IDENT
 -- Name: GoalKRA; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."GoalKRA" (
+CREATE TABLE IF NOT EXISTS public."GoalKRA" (
     "KRAId" integer NOT NULL,
     "GoalId" integer NOT NULL,
     "UserId" integer NOT NULL,
@@ -2434,7 +2435,7 @@ ALTER TABLE public."GoalKRA" OWNER TO postgres;
 -- Name: GoalKRAOverallComment; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."GoalKRAOverallComment" (
+CREATE TABLE IF NOT EXISTS public."GoalKRAOverallComment" (
     "OverallCommentId" bigint NOT NULL,
     "ParentCommentId" bigint,
     "UserId" integer NOT NULL,
@@ -2480,7 +2481,7 @@ ALTER SEQUENCE public."GoalKRAOverallComment_OverallCommentId_seq" OWNED BY publ
 -- Name: GoalKRAReview; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."GoalKRAReview" (
+CREATE TABLE IF NOT EXISTS public."GoalKRAReview" (
     "ReviewId" bigint NOT NULL,
     "KRAId" integer NOT NULL,
     "ReviewerId" integer NOT NULL,
@@ -2504,7 +2505,7 @@ ALTER TABLE public."GoalKRAReview" OWNER TO postgres;
 -- Name: GoalKRAReviewComment; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."GoalKRAReviewComment" (
+CREATE TABLE IF NOT EXISTS public."GoalKRAReviewComment" (
     "CommentId" bigint NOT NULL,
     "ReviewId" bigint NOT NULL,
     "ParentCommentId" bigint,
@@ -2598,7 +2599,7 @@ ALTER SEQUENCE public."GoalKRA_KRAId_seq" OWNED BY public."GoalKRA"."KRAId";
 -- Name: HRAllocation; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."HRAllocation" (
+CREATE TABLE IF NOT EXISTS public."HRAllocation" (
     "AllocationId" integer NOT NULL,
     "MRFId" integer NOT NULL,
     "AllocatedTo" integer NOT NULL,
@@ -2645,7 +2646,7 @@ ALTER SEQUENCE public."HRAllocation_AllocationId_seq" OWNED BY public."HRAllocat
 -- Name: Holidays; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."Holidays" (
+CREATE TABLE IF NOT EXISTS public."Holidays" (
     "HolidayId" smallint NOT NULL,
     "Year" integer NOT NULL,
     "HolidayType" character varying(50) NOT NULL,
@@ -2684,7 +2685,7 @@ ALTER TABLE public."Holidays" ALTER COLUMN "HolidayId" ADD GENERATED ALWAYS AS I
 -- Name: HrmsAppMetadata; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."HrmsAppMetadata" (
+CREATE TABLE IF NOT EXISTS public."HrmsAppMetadata" (
     id integer NOT NULL,
     versioncode numeric(10,2) NOT NULL,
     versionname character varying(50) NOT NULL,
@@ -2727,7 +2728,7 @@ ALTER SEQUENCE public."HrmsAppMetadata_id_seq" OWNED BY public."HrmsAppMetadata"
 -- Name: IdCardTypeMaster; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE IF NOT EXISTSpublic."IdCardTypeMaster" (
+CREATE TABLE IF NOT EXISTS public."IdCardTypeMaster" (
     "IdCardId" integer NOT NULL,
     "IdCardTypeName" character varying(100) NOT NULL,
     "CreatedBy" integer NOT NULL,
@@ -12975,10 +12976,12 @@ ALTER TABLE ONLY public."WfhTransactions"
 ALTER TABLE ONLY public."WfhTransactions"
     ADD CONSTRAINT fk_wfhtransactions_user FOREIGN KEY ("EmpId") REFERENCES public."Users"("UserId") ON DELETE CASCADE;
 
-    END;
-EXCEPTION	
-WHEN OTHERS THEN
--- Exception handling statements;
-RAISE_APPLICATION_ERROR(error_number, 'error_message');
-ROLLBACK;
+EXCEPTION
+    WHEN unique_violation THEN
+        RAISE NOTICE 'Duplicate key detected';
+
+    WHEN others THEN
+        RAISE NOTICE 'Unexpected error: %', SQLERRM;
+    ROLLBACK;
+END $$;
 END;
