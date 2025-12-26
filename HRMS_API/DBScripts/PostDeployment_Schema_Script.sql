@@ -4906,9 +4906,6 @@ CREATE SEQUENCE public."QuarterlyReviewOutcome_OutcomeId_seq"
     NO MAXVALUE
     CACHE 1;
 
-
-ALTER SEQUENCE public."QuarterlyReviewOutcome_OutcomeId_seq" OWNER TO "KIS_Connect";
-
 --
 -- TOC entry 6628 (class 0 OID 0)
 -- Dependencies: 482
@@ -4937,9 +4934,6 @@ CREATE TABLE IF NOT EXISTS public."QuarterlyReviewPotentialInput" (
     CONSTRAINT "QuarterlyReviewPotentialInput_PotentialLevel_check" CHECK ((("PotentialLevel" >= 1) AND ("PotentialLevel" <= 3)))
 );
 
-
-ALTER TABLE public."QuarterlyReviewPotentialInput" OWNER TO "KIS_Connect";
-
 --
 -- TOC entry 480 (class 1259 OID 96326)
 -- Name: QuarterlyReviewPotentialInput_PotentialId_seq; Type: SEQUENCE; Schema: public;
@@ -4952,9 +4946,6 @@ CREATE SEQUENCE public."QuarterlyReviewPotentialInput_PotentialId_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
-ALTER SEQUENCE public."QuarterlyReviewPotentialInput_PotentialId_seq" OWNER TO "KIS_Connect";
 
 --
 -- TOC entry 6629 (class 0 OID 0)
@@ -6001,9 +5992,6 @@ CREATE VIEW public."vw_CaptureAttendance" AS
      LEFT JOIN public."LeaveTransactions" lt ON (((lt."EmpId" = da."UserId") AND (da."AttendanceDate" >= lt."FromDate") AND (da."AttendanceDate" <= lt."ToDate") AND (lt."IsActive" = true))))
      LEFT JOIN public."LeaveTypes" ltype ON ((ltype."LeaveTypeId" = lt."LeaveTypeId")))
   WHERE (da."IsActive" = true);
-
-
-ALTER VIEW public."vw_CaptureAttendance" OWNER TO "KIS_Connect";
 
 --
 -- TOC entry 477 (class 1259 OID 88408)
