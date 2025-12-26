@@ -1,4 +1,4 @@
--- Enable error handling
+﻿-- Enable error handling
 DO $$
 BEGIN
     -- Set client encoding and timezone
@@ -450,6 +450,2801 @@ INSERT INTO public."AchievementTypes" OVERRIDING SYSTEM VALUE VALUES (2, 'Best P
 ----------------------------------------------------------
 -- END OF MASTERS META
 ----------------------------------------------------------
+
+
+
+
+----------------------------------------------------------
+-- SYSTEM CONFIG MASTERS
+----------------------------------------------------------
+--
+-- TOC entry 6707 (class 0 OID 84980)
+-- Dependencies: 347
+-- Data for Name: IntervalsTokens; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."IntervalsTokens" VALUES (2, 'OGpmcG1kNnhvbWQ=', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, '2025-12-22 11:59:06.575923', true, NULL);
+
+
+--
+-- TOC entry 6701 (class 0 OID 84951)
+-- Dependencies: 341
+-- Data for Name: HrmsAppMetadata; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."HrmsAppMetadata" VALUES (1, 1.00, '1.0', 'string', 'iphone', '2025-12-23 14:59:34.39505+05:30', '2025-12-23 14:59:34.415476+05:30');
+INSERT INTO public."HrmsAppMetadata" VALUES (2, 2.00, '1.1', 'https://appdistribution.firebase.google.com/testerapps/1:805272310761:android:81b9517c8ed09f98cd3178/releases/0vle6ecnfvopg?utm_source=firebase-console', 'Android', '2025-12-23 15:02:05.67022+05:30', '2025-12-23 15:02:05.671569+05:30');
+
+
+
+--
+-- TOC entry 6639 (class 0 OID 84633)
+-- Dependencies: 279
+-- Data for Name: DeviceTypeMaster; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."DeviceTypeMaster" VALUES (1, 'WEB_PORTAL', 'Web Portal', true, 1, '2025-12-08 22:50:31.948419+05:30', NULL, NULL);
+INSERT INTO public."DeviceTypeMaster" VALUES (2, 'MOBILE_APP', 'Mobile App', true, 1, '2025-12-08 22:50:31.948419+05:30', NULL, NULL);
+INSERT INTO public."DeviceTypeMaster" VALUES (3, 'ANDROID', 'Android Device', true, 1, '2025-12-08 22:50:31.948419+05:30', NULL, NULL);
+INSERT INTO public."DeviceTypeMaster" VALUES (4, 'IOS', 'iOS Device', true, 1, '2025-12-08 22:50:31.948419+05:30', NULL, NULL);
+INSERT INTO public."DeviceTypeMaster" VALUES (5, 'BIOMETRIC', 'Biometric Machine', true, 1, '2025-12-08 22:50:31.948419+05:30', NULL, NULL);
+INSERT INTO public."DeviceTypeMaster" VALUES (6, 'RFID', 'RFID Reader', true, 1, '2025-12-08 22:50:31.948419+05:30', NULL, NULL);
+INSERT INTO public."DeviceTypeMaster" VALUES (7, 'NFC', 'NFC Scanner', true, 1, '2025-12-08 22:50:31.948419+05:30', NULL, NULL);
+INSERT INTO public."DeviceTypeMaster" VALUES (8, 'QR_CODE', 'QR Code Scanner', true, 1, '2025-12-08 22:50:31.948419+05:30', NULL, NULL);
+INSERT INTO public."DeviceTypeMaster" VALUES (9, 'DESKTOP_APP', 'Desktop Application', true, 1, '2025-12-08 22:50:31.948419+05:30', NULL, NULL);
+INSERT INTO public."DeviceTypeMaster" VALUES (10, 'LAPTOP', 'Laptop', true, 1, '2025-12-08 22:50:31.948419+05:30', NULL, NULL);
+INSERT INTO public."DeviceTypeMaster" VALUES (11, 'KIOSK', 'Self-Service Kiosk', true, 1, '2025-12-08 22:50:31.948419+05:30', NULL, NULL);
+INSERT INTO public."DeviceTypeMaster" VALUES (12, 'TABLET', 'Tablet Device', true, 1, '2025-12-08 22:50:31.948419+05:30', NULL, NULL);
+
+
+
+
+----------------------------------------------------------
+-- HRMS CONFIG MASTERS
+----------------------------------------------------------
+
+
+--
+-- TOC entry 6621 (class 0 OID 84551)
+-- Dependencies: 261
+-- Data for Name: Company; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."Company" VALUES ('b875bb95-e2c6-4415-bdd0-da6d8b659123', 'Kryptos', true, 1, NULL, '2025-12-08 18:10:08.39211+05:30', NULL, NULL);
+
+
+--
+-- TOC entry 6600 (class 0 OID 84449)
+-- Dependencies: 240
+-- Data for Name: Branch; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."Branch" OVERRIDING SYSTEM VALUE VALUES (1, 'KRYPTOS QA', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, '2025-12-08 23:09:27.866843+05:30', '2025-12-08 23:09:27.866843+05:30', NULL);
+
+
+--
+-- TOC entry 6602 (class 0 OID 84457)
+-- Dependencies: 242
+-- Data for Name: BranchAddress; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."BranchAddress" OVERRIDING SYSTEM VALUE VALUES (2, 'Velachery', 1, 23, 76, 60042, 1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, 1, '2025-12-09 00:00:00+05:30', '2025-12-09 00:00:00+05:30', NULL);
+
+
+
+
+--
+-- TOC entry 6798 (class 0 OID 85432)
+-- Dependencies: 438
+-- Data for Name: RegularizationTypeMaster; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."RegularizationTypeMaster" VALUES (1, 'MISS_PUNCH', 'Missing Punch', true, 1, '2025-12-08 23:02:42.502901+05:30', NULL, '2025-12-08 23:02:42.502901+05:30');
+INSERT INTO public."RegularizationTypeMaster" VALUES (2, 'LATE_ARRIVAL', 'Late Arrival', true, 1, '2025-12-08 23:02:42.502901+05:30', NULL, '2025-12-08 23:02:42.502901+05:30');
+INSERT INTO public."RegularizationTypeMaster" VALUES (3, 'EARLY_LEAVE', 'Early Leave', true, 1, '2025-12-08 23:02:42.502901+05:30', NULL, '2025-12-08 23:02:42.502901+05:30');
+INSERT INTO public."RegularizationTypeMaster" VALUES (4, 'OD', 'Outdoor Duty', true, 1, '2025-12-08 23:02:42.502901+05:30', NULL, '2025-12-08 23:02:42.502901+05:30');
+INSERT INTO public."RegularizationTypeMaster" VALUES (5, 'WFH', 'Work From Home', true, 1, '2025-12-08 23:02:42.502901+05:30', NULL, '2025-12-08 23:02:42.502901+05:30');
+
+
+--
+-- TOC entry 6808 (class 0 OID 85481)
+-- Dependencies: 448
+-- Data for Name: ShiftAllowances; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."ShiftAllowances" OVERRIDING SYSTEM VALUE VALUES (1, 45, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 50.00, 50.00, '8', '2025-12-11', 'https://kryptosinfosyshrms.blob.core.windows.net/hrms/Kryptos/KRYPTOS QA/KI2115/Reimbursement/DevSecOps_Project_Documentation.pdf', 'trail', 10, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2025-12-17 13:02:09.597341+05:30', 45, NULL, NULL);
+INSERT INTO public."ShiftAllowances" OVERRIDING SYSTEM VALUE VALUES (2, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 200.00, 200.00, '8', '2025-12-17', 'https://kryptosinfosyshrms.blob.core.windows.net/hrms/Kryptos/KRYPTOS QA/KIC19/Reimbursement/output.png', 'Testing', 10, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2025-12-17 15:38:48.040243+05:30', 39, NULL, NULL);
+
+
+
+--
+-- TOC entry 6816 (class 0 OID 85518)
+-- Dependencies: 456
+-- Data for Name: Status; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (1, 'Pending', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (2, 'Approved', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (3, 'Rejected', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (4, 'Initiate', '2025-12-08 23:04:18.477886+05:30', NULL, 4, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (5, 'Selected', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (6, 'OnHold', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (7, 'Pending with Manager', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (8, 'Completed', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (9, 'Rejected by Manager', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (10, 'Pending Dept Head', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (11, 'Pending HR', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (12, 'Pending Finance', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (13, 'Closed', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (14, 'Rejected', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (15, 'Provided', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (16, 'Disputed by Employee', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (17, 'Released', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (18, 'Accepted', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (19, 'Pending with Employee', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (20, 'Pending HR Manager', '2025-12-08 23:04:18.477886+05:30', NULL, 1, NULL, true);
+INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (21, 'Expired', '2025-12-19 13:28:33.510645+05:30', NULL, NULL, NULL, true);
+
+
+
+--
+-- TOC entry 6734 (class 0 OID 85114)
+-- Dependencies: 374
+-- Data for Name: MaritalStatusMaster; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."MaritalStatusMaster" OVERRIDING SYSTEM VALUE VALUES (1, 'Single', true, 1, NULL, '2025-12-09 00:00:00+05:30', NULL, NULL);
+INSERT INTO public."MaritalStatusMaster" OVERRIDING SYSTEM VALUE VALUES (2, 'Married', true, 1, NULL, '2025-12-09 00:00:00+05:30', NULL, NULL);
+
+
+----------------------------------------------------------
+-- END OF HRMS CONFIG MASTERS
+----------------------------------------------------------
+
+
+
+----------------------------------------------------------
+-- LEAVE MASTERS CONFIG
+----------------------------------------------------------
+
+--
+-- TOC entry 6724 (class 0 OID 85065)
+-- Dependencies: 364
+-- Data for Name: LeaveTypes; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."LeaveTypes" OVERRIDING SYSTEM VALUE VALUES (5, 'Casual Leave', 'CL', true, true, 1, NULL, '2025-12-08 22:58:20.697386+05:30', '2025-12-08 22:58:20.697386+05:30', NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."LeaveTypes" OVERRIDING SYSTEM VALUE VALUES (6, 'Sick Leave', 'SL', true, true, 1, NULL, '2025-12-08 22:58:20.697386+05:30', '2025-12-08 22:58:20.697386+05:30', NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."LeaveTypes" OVERRIDING SYSTEM VALUE VALUES (7, 'Compensatory Off', 'COMP', true, true, 1, NULL, '2025-12-08 22:58:20.697386+05:30', '2025-12-08 22:58:20.697386+05:30', NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."LeaveTypes" OVERRIDING SYSTEM VALUE VALUES (8, 'Loss Of Pay Leave', 'LOP', false, true, 1, NULL, '2025-12-08 22:58:20.697386+05:30', '2025-12-08 22:58:20.697386+05:30', NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."LeaveTypes" OVERRIDING SYSTEM VALUE VALUES (1, 'Maternity Leave', 'ML', true, true, 1, NULL, '2025-12-08 22:58:20.697386+05:30', '2025-12-08 22:58:20.697386+05:30', NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."LeaveTypes" OVERRIDING SYSTEM VALUE VALUES (15, 'Paternity Leave', 'PL', true, true, 1, NULL, '2025-12-09 11:02:33.254813+05:30', NULL, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."LeaveTypes" OVERRIDING SYSTEM VALUE VALUES (16, 'Marriage Leave', 'MAL', true, true, 1, NULL, '2025-12-24 10:48:08.83558+05:30', NULL, 95942, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+
+
+
+------------------------------------
+-- ATTENDANCE MASTERS
+------------------------------------
+
+-- IMPORTANT SCRIPT TO MARK ATTENDANCE LOCATION CONFIG
+
+INSERT INTO public."AttendanceLocations" VALUES (1, 'Kryptos Infosys Location', 12.974829, 80.222055, 250, true, true, 1, '2025-12-11 11:12:11.866745+05:30', NULL, NULL);
+
+-- IMPORTANT SCRIPT TO MARK ATTENDANCE POLICY CONFIG
+
+INSERT INTO public."AttendancePolicies" VALUES (1, 'Kryptos full time - Basic user', 'Policy for full time employee with basic user role', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 9.00, 8.00, 10.00, 1.00, true, 60, 30, 30, 10.00, 2.00, 10.00, 2.00, 2.00, 4.00, true, '2025-12-01', '2026-12-31', 1, NULL, '2025-12-09 10:46:23.331687+05:30', NULL, NULL, false, false);
+
+--  AttendanceStatusMaster
+INSERT INTO public."AttendanceStatusMaster" VALUES (1, 'PRESENT', 'Present', true, 1, '2025-12-08 23:05:22.367576+05:30', NULL, NULL);
+INSERT INTO public."AttendanceStatusMaster" VALUES (2, 'ABSENT', 'Absent', true, 1, '2025-12-08 23:05:22.367576+05:30', NULL, NULL);
+INSERT INTO public."AttendanceStatusMaster" VALUES (3, 'HALF_DAY', 'Half Day', true, 1, '2025-12-08 23:05:22.367576+05:30', NULL, NULL);
+INSERT INTO public."AttendanceStatusMaster" VALUES (4, 'HOLIDAY', 'Holiday', true, 1, '2025-12-08 23:05:22.367576+05:30', NULL, NULL);
+INSERT INTO public."AttendanceStatusMaster" VALUES (5, 'WEEK_OFF', 'Week Off', true, 1, '2025-12-08 23:05:22.367576+05:30', NULL, NULL);
+INSERT INTO public."AttendanceStatusMaster" VALUES (6, 'WFH', 'Work From Home', true, 1, '2025-12-08 23:05:22.367576+05:30', NULL, NULL);
+INSERT INTO public."AttendanceStatusMaster" VALUES (7, 'OD', 'Outdoor Duty', true, 1, '2025-12-08 23:05:22.367576+05:30', NULL, NULL);
+INSERT INTO public."AttendanceStatusMaster" VALUES (8, 'PENDING', 'Pending', true, 1, '2025-12-08 23:05:22.367576+05:30', NULL, NULL);
+INSERT INTO public."AttendanceStatusMaster" VALUES (9, 'APPROVED', 'Approved', true, 1, '2025-12-08 23:05:22.367576+05:30', NULL, NULL);
+INSERT INTO public."AttendanceStatusMaster" VALUES (10, 'REJECTED', 'Rejected', true, 1, '2025-12-08 23:05:22.367576+05:30', NULL, NULL);
+INSERT INTO public."AttendanceStatusMaster" VALUES (11, 'FIRST_HALF', 'First Half', true, 1, '2025-12-08 23:05:22.367576+05:30', NULL, NULL);
+INSERT INTO public."AttendanceStatusMaster" VALUES (12, 'SECOND_HALF', 'Second Half', true, 1, '2025-12-08 23:05:22.367576+05:30', NULL, NULL);
+INSERT INTO public."AttendanceStatusMaster" VALUES (13, 'WEEK_END', 'Week End', true, 1, '2025-12-08 23:05:22.367576+05:30', NULL, NULL);
+INSERT INTO public."AttendanceStatusMaster" VALUES (14, 'TESTING', 'Testing', true, 1, '2025-12-08 23:05:22.367576+05:30', NULL, NULL);
+
+
+------------------------------------
+-- TALENT ACQUISITION MASTERS
+------------------------------------
+
+-- TO CHECK WITH MURALI
+-- TOC entry 6580 (class 0 OID 84331)
+-- Dependencies: 220
+-- Data for Name: ApproveCheckList; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."ApproveCheckList" OVERRIDING SYSTEM VALUE VALUES (1, true, 1, NULL, '2025-12-08 23:05:04.247794+05:30', NULL, 2705, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 2);
+INSERT INTO public."ApproveCheckList" OVERRIDING SYSTEM VALUE VALUES (2, true, 1, NULL, '2025-12-08 23:05:04.247794+05:30', NULL, 2706, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 3);
+INSERT INTO public."ApproveCheckList" OVERRIDING SYSTEM VALUE VALUES (3, true, 1, NULL, '2025-12-08 23:05:04.247794+05:30', NULL, 2707, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 4);
+INSERT INTO public."ApproveCheckList" OVERRIDING SYSTEM VALUE VALUES (4, true, 1, NULL, '2025-12-08 23:05:04.247794+05:30', NULL, 2708, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 5);
+INSERT INTO public."ApproveCheckList" OVERRIDING SYSTEM VALUE VALUES (5, true, 1, NULL, '2025-12-08 23:05:04.247794+05:30', NULL, 2709, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 6);
+INSERT INTO public."ApproveCheckList" OVERRIDING SYSTEM VALUE VALUES (6, true, 1, NULL, '2025-12-08 23:05:04.247794+05:30', NULL, 2710, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 7);
+INSERT INTO public."ApproveCheckList" OVERRIDING SYSTEM VALUE VALUES (7, true, 1, NULL, '2025-12-08 23:05:04.247794+05:30', NULL, 2711, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 8);
+INSERT INTO public."ApproveCheckList" OVERRIDING SYSTEM VALUE VALUES (8, true, 1, NULL, '2025-12-08 23:05:04.247794+05:30', NULL, 2712, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 9);
+INSERT INTO public."ApproveCheckList" OVERRIDING SYSTEM VALUE VALUES (9, true, 1, NULL, '2025-12-08 23:05:04.247794+05:30', NULL, 2713, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 10);
+INSERT INTO public."ApproveCheckList" OVERRIDING SYSTEM VALUE VALUES (10, true, 1, NULL, '2025-12-08 23:05:04.247794+05:30', NULL, 2973, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 11);
+INSERT INTO public."ApproveCheckList" OVERRIDING SYSTEM VALUE VALUES (11, true, 1, NULL, '2025-12-08 23:05:04.247794+05:30', NULL, NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+--
+-- TOC entry 6614 (class 0 OID 84515)
+-- Dependencies: 254
+-- Data for Name: CertificationCourse; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."CertificationCourse" OVERRIDING SYSTEM VALUE VALUES (1, true, 'AWS', NULL, 'Amazon', '3', '2023-01-01', 'Excellent', '2025-12-09 15:58:14.09559+05:30', NULL, 7, NULL, 2905, 7, true, 1);
+INSERT INTO public."CertificationCourse" OVERRIDING SYSTEM VALUE VALUES (2, false, NULL, NULL, NULL, NULL, NULL, NULL, '2025-12-09 17:53:23.088743+05:30', NULL, 36, NULL, 3690, 36, true, 1);
+INSERT INTO public."CertificationCourse" OVERRIDING SYSTEM VALUE VALUES (3, false, NULL, NULL, NULL, NULL, NULL, NULL, '2025-12-09 20:49:27.285471+05:30', NULL, 23, NULL, 7229, 23, true, 1);
+INSERT INTO public."CertificationCourse" OVERRIDING SYSTEM VALUE VALUES (4, false, NULL, NULL, NULL, NULL, NULL, NULL, '2025-12-10 17:12:55.697288+05:30', NULL, 22, NULL, 10716, 22, true, 1);
+INSERT INTO public."CertificationCourse" OVERRIDING SYSTEM VALUE VALUES (5, false, NULL, NULL, NULL, NULL, NULL, NULL, '2025-12-15 14:45:14.076361+05:30', NULL, 32, NULL, 17961, 32, true, 1);
+INSERT INTO public."CertificationCourse" OVERRIDING SYSTEM VALUE VALUES (6, false, NULL, NULL, NULL, NULL, NULL, NULL, '2025-12-17 12:23:15.32706+05:30', NULL, 39, NULL, 20848, 39, true, 1);
+INSERT INTO public."CertificationCourse" OVERRIDING SYSTEM VALUE VALUES (7, false, NULL, NULL, NULL, NULL, NULL, NULL, '2025-12-17 17:55:21.164564+05:30', NULL, 15, NULL, 24440, 15, true, 1);
+INSERT INTO public."CertificationCourse" OVERRIDING SYSTEM VALUE VALUES (8, true, 'Full Stack Developer', NULL, 'Next Wave', '21', '2023-12-17', 'Excellent', '2025-12-17 17:56:55.085527+05:30', NULL, 15, NULL, 24446, 15, true, 1);
+INSERT INTO public."CertificationCourse" OVERRIDING SYSTEM VALUE VALUES (9, false, NULL, NULL, NULL, NULL, NULL, NULL, '2025-12-18 13:37:09.027141+05:30', NULL, 51, NULL, 81081, 51, true, 1);
+
+
+--
+-- TOC entry 6616 (class 0 OID 84525)
+-- Dependencies: 256
+-- Data for Name: CheckList; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."CheckList" OVERRIDING SYSTEM VALUE VALUES (1, 'Achievements', true, 7, NULL, '2025-12-08 23:04:48.847986+05:30', NULL, NULL);
+INSERT INTO public."CheckList" OVERRIDING SYSTEM VALUE VALUES (2, 'Academy Qualification', true, 7, NULL, '2025-12-08 23:04:48.847986+05:30', NULL, NULL);
+INSERT INTO public."CheckList" OVERRIDING SYSTEM VALUE VALUES (3, 'Bank Information', true, 7, NULL, '2025-12-08 23:04:48.847986+05:30', NULL, NULL);
+INSERT INTO public."CheckList" OVERRIDING SYSTEM VALUE VALUES (4, 'Certification Courses', true, 7, NULL, '2025-12-08 23:04:48.847986+05:30', NULL, NULL);
+INSERT INTO public."CheckList" OVERRIDING SYSTEM VALUE VALUES (5, 'Core Skills', true, 7, NULL, '2025-12-08 23:04:48.847986+05:30', NULL, NULL);
+INSERT INTO public."CheckList" OVERRIDING SYSTEM VALUE VALUES (6, 'FamilyInfo', true, 7, NULL, '2025-12-08 23:04:48.847986+05:30', NULL, NULL);
+INSERT INTO public."CheckList" OVERRIDING SYSTEM VALUE VALUES (7, 'Language Skills', true, 7, NULL, '2025-12-08 23:04:48.847986+05:30', NULL, NULL);
+INSERT INTO public."CheckList" OVERRIDING SYSTEM VALUE VALUES (8, 'Membership', true, 7, NULL, '2025-12-08 23:04:48.847986+05:30', NULL, NULL);
+INSERT INTO public."CheckList" OVERRIDING SYSTEM VALUE VALUES (9, 'OtherCourses', true, 7, NULL, '2025-12-08 23:04:48.847986+05:30', NULL, NULL);
+INSERT INTO public."CheckList" OVERRIDING SYSTEM VALUE VALUES (10, 'ReferenceCheck', true, 7, NULL, '2025-12-08 23:04:48.847986+05:30', NULL, NULL);
+INSERT INTO public."CheckList" OVERRIDING SYSTEM VALUE VALUES (11, 'Previous Employment', true, 7, NULL, '2025-12-08 23:04:48.847986+05:30', NULL, NULL);
+
+
+--
+-- TOC entry 6625 (class 0 OID 84570)
+-- Dependencies: 265
+-- Data for Name: CoreSkills; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."CoreSkills" OVERRIDING SYSTEM VALUE VALUES (1, 'DotNet', 'Proficient in developing application on dotnet core frameworks', 4, 7, NULL, '2025-12-09 15:52:01.167074+05:30', NULL, 2893, 7, true, 1);
+INSERT INTO public."CoreSkills" OVERRIDING SYSTEM VALUE VALUES (2, 'Test', 'test', 1, 23, 23, '2025-12-09 20:35:33.756132+05:30', '2025-12-09 20:45:05.888433+05:30', 7217, 23, true, 1);
+INSERT INTO public."CoreSkills" OVERRIDING SYSTEM VALUE VALUES (3, 'java', 'Nill', 3, 17, NULL, '2025-12-10 10:51:42.352739+05:30', NULL, 8451, 17, true, 1);
+INSERT INTO public."CoreSkills" OVERRIDING SYSTEM VALUE VALUES (4, 'Dot net Web API', 'worked in 4 projects in dot net web api ', 4, 22, NULL, '2025-12-10 17:04:33.804856+05:30', NULL, 10686, 22, true, 1);
+INSERT INTO public."CoreSkills" OVERRIDING SYSTEM VALUE VALUES (5, 'Blazor', 'Did some more practice to flexible', 1, 22, NULL, '2025-12-10 17:05:09.286632+05:30', NULL, 10690, 22, true, 1);
+INSERT INTO public."CoreSkills" OVERRIDING SYSTEM VALUE VALUES (6, 'React', 'nil', 4, 6, NULL, '2025-12-10 18:08:44.149567+05:30', NULL, 11056, 6, true, 1);
+INSERT INTO public."CoreSkills" OVERRIDING SYSTEM VALUE VALUES (7, 'AI Developing ', 'test', 5, 13, NULL, '2025-12-12 16:09:31.170728+05:30', NULL, 17071, 13, true, 1);
+INSERT INTO public."CoreSkills" OVERRIDING SYSTEM VALUE VALUES (8, 'test', 'test', 1, 13, NULL, '2025-12-12 16:09:45.652605+05:30', NULL, 17072, 13, true, 1);
+INSERT INTO public."CoreSkills" OVERRIDING SYSTEM VALUE VALUES (9, 'Automation Testing ', 'Automation testing in selenium tool using java ', 1, 32, NULL, '2025-12-15 14:12:18.354956+05:30', NULL, 17945, 32, true, 1);
+INSERT INTO public."CoreSkills" OVERRIDING SYSTEM VALUE VALUES (10, 'Power Platform', 'The Power Platform is a lowcodenocode suite from Microsoft that lets you analyze data build apps automate processes and create chatbots all integrated with Microsoft 365 Dynamics 365 Azure and hundreds of other services', 4, 39, NULL, '2025-12-17 12:20:57.818444+05:30', NULL, 20837, 39, true, 1);
+INSERT INTO public."CoreSkills" OVERRIDING SYSTEM VALUE VALUES (11, 'Power Automate', 'I am some wards above to the Intermediate level of the Proficiency', 3, 15, NULL, '2025-12-17 15:52:16.113709+05:30', NULL, 23629, 15, true, 1);
+INSERT INTO public."CoreSkills" OVERRIDING SYSTEM VALUE VALUES (12, 'React JS', 'I was good in Logics and functionalities of the frontend UI', 3, 15, NULL, '2025-12-17 15:55:44.433436+05:30', NULL, 23658, 15, true, 1);
+INSERT INTO public."CoreSkills" OVERRIDING SYSTEM VALUE VALUES (13, 'SharePoint', 'I was good in Creating SharePoint Lists and Document Library', 3, 15, NULL, '2025-12-17 15:58:23.530209+05:30', NULL, 23672, 15, true, 1);
+
+
+--
+-- TOC entry 6627 (class 0 OID 84580)
+-- Dependencies: 267
+-- Data for Name: CostCenter; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."CostCenter" VALUES (2, 'Finance Operations', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, '2025-12-08 00:00:00+05:30', NULL, NULL, NULL, 'FIN-001');
+
+
+
+--
+-- TOC entry 6633 (class 0 OID 84608)
+-- Dependencies: 273
+-- Data for Name: DataReimbursement; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."DataReimbursement" OVERRIDING SYSTEM VALUE VALUES (1, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 2.00, NULL, 'Test0002', '2025-12-17', '2025-12-18', 'https://kryptosinfosyshrms.blob.core.windows.net/hrms/Kryptos/KRYPTOS QA/KIC19/Reimbursement/output %281%29.png', 'Testing', 10, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2025-12-17 15:37:49.182693+05:30', 39, NULL, NULL);
+
+
+
+--
+-- TOC entry 6643 (class 0 OID 84655)
+-- Dependencies: 283
+-- Data for Name: DocumentType; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (1, 1, '10th Mark Sheet', 1, '2025-12-09 11:53:43.405264+05:30', NULL, '2025-12-09 11:53:43.432363+05:30', true, 88);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (2, 1, '12th Mark Sheet', 1, '2025-12-09 11:53:57.531684+05:30', NULL, '2025-12-09 11:53:57.532507+05:30', true, 89);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (3, 1, 'UG Mark Sheet/Consolidated Mark Sheets', 1, '2025-12-09 11:54:23.707013+05:30', NULL, '2025-12-09 11:54:23.707704+05:30', true, 90);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (4, 1, 'PG Mark Sheet/Consolidated Mark Sheets', 1, '2025-12-09 11:54:29.81368+05:30', NULL, '2025-12-09 11:54:29.814319+05:30', true, 91);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (5, 1, 'PG Provisional/Degree Certificate', 1, '2025-12-09 11:54:53.146984+05:30', NULL, '2025-12-09 11:54:53.147841+05:30', true, 92);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (6, 2, 'Relieving Letter', 1, '2025-12-09 11:55:14.627549+05:30', NULL, '2025-12-09 11:55:14.628385+05:30', true, 93);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (7, 2, 'Pay Slip', 1, '2025-12-09 11:55:28.022495+05:30', NULL, '2025-12-09 11:55:28.023354+05:30', true, 94);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (8, 2, 'Pan Card', 1, '2025-12-09 11:55:36.225063+05:30', NULL, '2025-12-09 11:55:36.225799+05:30', true, 95);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (9, 2, 'Aadhar Card', 1, '2025-12-09 11:55:47.512741+05:30', NULL, '2025-12-09 11:55:47.513809+05:30', true, 96);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (10, 3, 'ID Card Details', 1, '2025-12-09 11:56:00.104013+05:30', NULL, '2025-12-09 11:56:00.104743+05:30', true, 97);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (11, 3, 'PF Nomination Form', 1, '2025-12-09 11:56:17.457315+05:30', NULL, '2025-12-09 11:56:17.458016+05:30', true, 98);
+
+
+--
+-- TOC entry 6645 (class 0 OID 84664)
+-- Dependencies: 285
+-- Data for Name: DocumentTypeMaster; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."DocumentTypeMaster" OVERRIDING SYSTEM VALUE VALUES (1, 'Educational details', 1, '2025-12-09 00:00:00+05:30', NULL, '2025-12-09 11:47:12.356038+05:30', true, NULL, 'Pre-offer');
+INSERT INTO public."DocumentTypeMaster" OVERRIDING SYSTEM VALUE VALUES (2, 'Pre offer documents', 1, '2025-12-09 00:00:00+05:30', NULL, '2025-12-09 11:49:06.596445+05:30', true, NULL, 'Pre-offer');
+INSERT INTO public."DocumentTypeMaster" OVERRIDING SYSTEM VALUE VALUES (3, 'Post offer documents', 1, '2025-12-09 00:00:00+05:30', NULL, '2025-12-09 11:50:02.066037+05:30', true, NULL, 'Post-offer');
+
+
+--
+-- TOC entry 6649 (class 0 OID 84681)
+-- Dependencies: 289
+-- Data for Name: EmailConfiguration; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."EmailConfiguration" VALUES (1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Authentication', 'ForgotPassword', 'Password Reset Request - HRMS Portal', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html><html><head><meta charset=''UTF-8''><style>body{font-family:Arial,sans-serif;background-color:#f4f6f8;margin:0;padding:0}.container{max-width:600px;margin:20px auto;background:#ffffff;border-radius:8px;padding:30px;box-shadow:0 2px 6px rgba(0,0,0,0.1)}h2{color:#003459}.btn{display:inline-block;margin:20px 0;padding:12px 24px;background-color:#ff7f38;color:#ffffff!important;text-decoration:none;border-radius:5px;font-weight:bold}p{color:#333333;line-height:1.6}.footer{margin-top:30px;font-size:12px;color:#888888;text-align:center}</style></head><body><div class=''container''><h2>Password Reset Request</h2><p>Hello <strong>{{UserName}}</strong>,</p><p>We received a request to reset your HRMS account password. Please click the button below to proceed:</p><p><a href=''{{ResetUrl}}'' class=''btn''>Reset My Password</a></p><p>This link will expire in <strong>{{ExpiryHours}} hour(s)</strong>. If you did not request a password reset, you can safely ignore this email.</p><div class=''footer''>&copy; {{CurrentYear}} Kryptos HRMS. All rights reserved.</div></div></body></html>', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Attendance', 'DailyRegularizationReminder', 'My Regularization Reminder', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Regularization/Leave Reminder</title></head><body style="font-family:''Segoe UI'',Arial,sans-serif;background-color:#f5f5f5;margin:0;padding:0"><table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f5f5f5;padding:20px"><tr><td align="center"><table width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:6px;overflow:hidden;box-shadow:0 2px 5px rgba(0,0,0,0.1)"><tr><td style="background-color:#f5f5f5;padding:15px 25px;font-size:16px;color:#333">Hello, <b>{{UserName}}</b></td></tr><tr><td style="background-color:#f7941d;color:#ffffff;text-align:center;padding:10px 0;font-size:16px;font-weight:600">Regularization/Leave Reminder</td></tr><tr><td style="padding:25px"><p style="font-size:14px;color:#333;line-height:1.6">As per the attendance records, there are days for which you have not regularized your attendance. So, kindly apply regularization for attendance process or submit your leave application if applicable.</p><table width="100%" border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;border:1px solid #ccc;margin-top:10px"><thead style="background-color:#f5f5f5;font-weight:bold;text-align:center"><tr><th style="border:1px solid #ccc">Roster Date</th><th style="border:1px solid #ccc">Check In</th><th style="border:1px solid #ccc">Check Out</th><th style="border:1px solid #ccc">Reason for Regularization</th></tr></thead><tbody>{{RegularizationRows}}</tbody></table><p style="font-size:14px;color:#333;line-height:1.6;margin-top:20px">Please login to <a href="{{PortalUrl}}" style="color:#004A9F;text-decoration:none;font-weight:600">{{PortalUrl}}</a> to view the details.</p><p style="margin-top:30px;font-size:14px;color:#333">Regards,<br/><b>Team Kryptos</b></p></td></tr><tr><td style="background-color:#f5f5f5;text-align:center;font-size:12px;color:#888;padding:10px">&copy; {{CurrentYear}} Kryptos HRMS. All rights reserved.</td></tr></table></td></tr></table></body></html>', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Events', 'Greetings', 'Events Greeting sent - HRMS Portal', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html><html><head><meta charset=''UTF-8''><style>body{font-family:Arial,sans-serif;background-color:#f4f6f8;margin:0;padding:0}.container{max-width:600px;margin:20px auto;background:#ffffff;border-radius:8px;padding:30px;box-shadow:0 2px 6px rgba(0,0,0,0.1)}h2{color:#da4a91;text-align:center}p{color:#333;line-height:1.6;font-size:15px}.greeting-img{width:100%;border-radius:8px;margin:15px 0}.footer{margin-top:30px;font-size:12px;color:#888;text-align:center}</style></head><body><div class=''container''><h2>{{GreetingTitle}} 🎉</h2><p>Hello <strong>{{RecipientName}}</strong>,</p><p>{{SenderName}} has sent you a warm greeting!</p><img src=''{{GreetingImageUrl}}'' alt=''Greeting Image'' class=''greeting-img''/><p>Wishing you a wonderful day filled with positivity and joy.</p><p>Best Regards,<br><strong>{{SenderName}}</strong><br>{{SenderDesignation}}</p><div class=''footer''>Sent via HRMS Greetings Module | &copy; {{CurrentYear}} Kryptos HRMS</div></div></body></html>', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Attendance', 'RegularizationReview', 'My Regularization {{Status}}', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Regularization {{Status}}</title></head><body style="font-family:''Segoe UI'',Arial,sans-serif;background:#f5f5f5;margin:0;padding:0"><table width="100%" cellpadding="0" cellspacing="0" style="padding:20px"><tr><td align="center"><table width="600" style="background:#fff;border-radius:6px;box-shadow:0 2px 5px rgba(0,0,0,0.1)"><tr><td style="background-color:{{Color}};color:#fff;text-align:center;padding:12px;font-weight:600">Regularization {{Status}}</td></tr><tr><td style="padding:25px"><p>Hello <b>{{EmployeeName}}</b>,</p><p>Your regularization request for <b>{{AttendanceDate}}</b> has been <b>{{Status}}</b> by <b>{{ManagerName}}</b>.</p><p>Please login to <a href="{{PortalUrl}}" style="color:#004A9F;text-decoration:none;font-weight:600">{{PortalUrl}}</a> to view the details.</p><p>Regards,<br/><b>Team Kryptos</b></p></td></tr></table></td></tr></table></body></html>', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'MRF', 'MRFApproval', 'MRF Approval  Request - HRMS Portal', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:Arial,sans-serif;background-color:#f4f6f8;margin:0;padding:20px}.container{max-width:600px;margin:0 auto;background:#ffffff;border-radius:8px;padding:30px;box-shadow:0 2px 6px rgba(0,0,0,0.1)}h2{color:#003459;margin-bottom:10px}h3{color:#003459}p,li{color:#333333;line-height:1.6;font-size:14px}.section{margin-top:20px}.footer{margin-top:30px;font-size:12px;color:#888888;text-align:center}</style></head><body><div class="container"><h2>MRF Approval Notification</h2><p>Hello,</p><p>A new MRF request has been submitted and is awaiting your review.</p><div class="section"><h3>MRF Details</h3><p><b>MRF Number:</b> {{MrfNumber}}</p><p><b>Position:</b> {{PositionName}}</p><p><b>No. of Positions:</b> {{NoOfPositions}}</p></div><div class="footer"><p>This is an automated message. Please do not reply directly.</p></div></div></body></html>', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Interview', 'CandidateInterviewSchedule', 'Interview Schedule - HRMS Support', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html>
+<html lang=''en''>
+<head>
+<meta charset=''UTF-8''>
+<style>
+    body {{ font-family: ''Segoe UI'', Arial, sans-serif; background-color: #f8f9fa; margin: 0; padding: 0; color: #333; }}
+    .email-container {{ max-width: 600px; background-color: #ffffff; margin: 30px auto; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); overflow: hidden; }}
+    .header {{ background-color: #0052cc; color: #fff; text-align: center; padding: 20px 10px; }}
+    .header h2 {{ margin: 0; font-size: 22px; font-weight: 600; }}
+    .content {{ padding: 25px 30px; line-height: 1.6; }}
+    .content p {{ font-size: 15px; margin-bottom: 15px; }}
+    .details {{ background-color: #f1f4f8; padding: 15px; border-radius: 8px; margin-top: 10px; }}
+    .footer {{ background-color: #f8f9fa; text-align: center; font-size: 13px; color: #666; padding: 15px 10px; border-top: 1px solid #eee; }}
+</style>
+</head>
+<body>
+    <div class=''email-container''>
+        <div class=''header''><h2>Interview Invitation</h2></div>
+        <div class=''content''>
+            <p>Dear <b>{CandidateName}</b>,</p>
+            <p>Congratulations! You have been shortlisted for the next round of interviews at <b>{CompanyName}</b>.</p>
+            <div class=''details''>
+                <p><b>Round:</b> {InterviewRound}</p>
+                <p><b>Mode:</b> {InterviewMode}</p>
+                <p><b>Date:</b> {Date}</p>
+                
+            </div>
+            <p>We’re excited to meet you and learn more about your background and experience.</p>
+            <p>Wishing you the very best of luck!</p>
+        </div>
+        <div class=''footer''>
+            <p>Warm regards,<br/><b>{CompanyName} Recruitment Team</b></p>
+            <p style=''font-size:12px;''>This is an automated email. Please do not reply.</p>
+        </div>
+    </div>
+</body>
+</html>', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'QuarterlyReview', 'ManagerApproval', 'Quarterly Review {{Action}} - {{EmployeeName}} - {{ReviewTitle}}', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html><html lang="en" style="font-family:Arial,sans-serif;"><head><meta charset="UTF-8"/><title>Quarterly Review Status Update</title></head><body style="background-color:#f6f7f9;margin:0;padding:25px;"><table align="center" width="600" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.1);padding:20px;"><tr><td style="text-align:center;padding:20px;"><h2 style="color:#333;margin-bottom:5px;">Quarterly Review Update</h2><p style="color:#555;font-size:14px;margin-top:0;">Your manager has taken action on your quarterly review.</p></td></tr><tr><td style="padding:20px;"><p style="font-size:15px;color:#333;">Hello <strong>{{EmployeeName}}</strong>,</p><p style="font-size:14px;color:#444;line-height:1.6;">Your Quarterly Review titled <strong>''{{ReviewTitle}}''</strong> has been <span style="font-weight:bold;color:#0078D4;">{{Action}}</span> by your manager <strong>{{ManagerName}}</strong>.</p><br/><table width="100%" cellpadding="10" cellspacing="0" style="background:#fafafa;border-left:4px solid #0078D4;border-radius:6px;"><tr><td><p style="font-size:14px;color:#666;margin:0;"><strong>Action Taken:</strong> {{ActionFormatted}}<br/><strong>Manager:</strong> {{ManagerName}}<br/><strong>Date:</strong> {{ActionDate}}</p></td></tr></table><br/><p style="font-size:14px;color:#444;line-height:1.6;">You can now sign in to the portal to view the detailed review, manager remarks and next steps.</p><br/><a href="{{PortalUrl}}" style="background:#0078D4;padding:12px 20px;color:#fff;text-decoration:none;border-radius:5px;font-size:14px;">View Quarterly Review</a><br/><br/><p style="font-size:13px;color:#999;">This is an automated email. Please do not reply.</p></td></tr></table></body></html>', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Interview', 'CandidateInterviewRescheduled', 'Your Interview Has Been Rescheduled - {InterviewRound} Round - HRMS Support', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<style>
+    body { font-family: ''Segoe UI'', Arial; background: #f4f6f9; color: #333; }
+    .card { max-width: 650px; margin: 30px auto; background: #fff; padding: 25px;
+            border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .header { background: #17a2b8; padding: 15px; color: #fff; border-radius: 8px; text-align: center; }
+    .details { background: #e2f7fb; padding: 15px; border-radius: 8px; margin: 20px 0; }
+    .details p { margin: 6px 0; }
+    a.link { color: #0052cc; font-weight: bold; }
+    .footer { text-align: center; font-size: 12px; margin-top: 20px; color: #888; }
+</style>
+</head>
+
+<body>
+    <div class="card">
+        <div class="header">
+            <h2>Interview Rescheduled</h2>
+        </div>
+
+        <p>Dear <b>{CandidateName}</b>,</p>
+
+        <p>Your upcoming interview has been <b>rescheduled</b>. Please find the updated details below.</p>
+
+        <div class="details">
+            <p><b>Round:</b> {InterviewRound}</p>
+            <p><b>Mode:</b> {InterviewMode}</p>
+            <p><b>New Date:</b> {Date}</p>
+            <p><b>Time:</b> {FromTime} - {ToTime}</p>
+            
+            <p><b>Meeting Link:</b> <a class="link" href="{MeetingLink}" target="_blank">{MeetingLink}</a></p>
+        
+            <p><b>Reason for Rescheduling:</b> {ReasonToEdit}</p>
+        </div>
+
+        <p>
+            We appreciate your understanding and look forward to meeting you at the revised schedule.
+        </p>
+
+        <p>Regards,<br><b>{CompanyName} Recruitment Team</b></p>
+
+        <div class="footer">This is an automated email. Please do not reply.</div>
+    </div>
+</body>
+</html>
+', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Attendance', 'CompOffRequest', 'New Comp-Off Request from {{EmployeeName}}', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Comp-Off Request Notification</title></head><body style="font-family:''Segoe UI'',Arial;background:#f5f5f5;padding:20px;"><table width="600" align="center" style="background:#fff;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.1);"><tr><td style="padding:15px 25px;background:#f5f5f5;font-size:16px;color:#333;">Hello <b>{{ReviewerName}}</b>,</td></tr><tr><td style="padding:10px;background:#004A9F;color:#fff;font-size:16px;font-weight:600;text-align:center;">New Comp-Off Request Submitted</td></tr><tr><td style="padding:25px;font-size:14px;color:#333;line-height:1.6;"><p><b>{{EmployeeName}}</b> has submitted a new <b>Comp-Off</b> request.</p><table width="100%" border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;border:1px solid #ccc;margin-top:10px;"><thead style="background:#f5f5f5;font-weight:bold;text-align:center;"><tr><th>Comp-Off Date</th><th>Status</th><th>Remarks</th></tr></thead><tbody><tr><td style="text-align:center;">{{CompOffDate}}</td><td style="text-align:center;">PENDING</td><td>New Comp-Off request submitted</td></tr></tbody></table><p style="margin-top:20px;">Please log in to the HRMS portal to review the request.</p><p style="margin-top:30px;">Regards,<br><b>Team Kryptos</b></p></td></tr><tr><td style="text-align:center;background:#f5f5f5;padding:10px;font-size:12px;color:#888;">© {{CurrentYear}} Kryptos HRMS. All rights reserved.</td></tr></table></body></html>', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (19, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Attendance', 'CompOffReview', 'Your Comp-Off Request has been {{Status}}', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Comp-Off Status Update</title></head><body style="font-family:''Segoe UI'',Arial;background:#f5f5f5;margin:0;padding:0;"><table width="600" align="center" style="background:#fff;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.1);"><tr><td style="padding:15px 25px;background:#f5f5f5;font-size:16px;color:#333;">Hello <b>{{EmployeeName}}</b>,</td></tr><tr><td style="background:#004A9F;color:#fff;text-align:center;padding:10px 0;font-size:16px;font-weight:600;">Comp-Off Request {{Status}}</td></tr><tr><td style="padding:25px;"><p>Your Comp-Off request has been <b>{{Status}}</b> by <b>{{ReviewerName}}</b>.</p><table width="100%" border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;border:1px solid #ccc;margin-top:10px;"><thead><tr><th>Comp-Off Date</th><th>Status</th><th>Reason</th></tr></thead><tbody><tr><td style="text-align:center;">{{CompOffDate}}</td><td style="text-align:center;">{{Status}}</td><td>{{Reason}}</td></tr></tbody></table><p style="margin-top:20px;">Please log in to the HRMS portal to view/update details.</p><p>Regards,<br><b>Team Kryptos</b></p></td></tr><tr><td style="text-align:center;background:#f5f5f5;padding:10px;font-size:12px;color:#888;">© {{CurrentYear}} Kryptos HRMS. All rights reserved.</td></tr></table></body></html>', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (20, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'AssignShift', 'ShiftManagement', 'Assign Shift For Employees', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html><html><head><meta charset="UTF-8"/><style>body{font-family:Arial,sans-serif;background:#f4f6f8;margin:0;padding:0}.container{max-width:600px;margin:20px auto;background:#fff;border-radius:8px;padding:30px;box-shadow:0 2px 6px rgba(0,0,0,.1)}h2{color:#003459}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{padding:8px;border:1px solid #ddd;text-align:left}th{background:#003459;color:#fff}.footer{text-align:center;font-size:12px;color:#888;margin-top:30px}</style></head><body><div class="container"><h2>Shift Assignment Notification</h2><p>Hello <strong>{{UserName}}</strong>,</p><p>You have been assigned a new shift. Details below:</p>{{ShiftTable}}<p>Please contact your manager for queries.</p><div class="footer">© 2025 HRMS. All rights reserved.</div></div></body></html>', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (21, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'TempUser', 'TempUserCreation', 'Temporary User Creation - HRMS Portal', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html><html><head><meta charset="UTF-8"/><style>body{font-family:Arial,sans-serif;background:#f4f6f8;margin:0;padding:0}.container{max-width:600px;margin:20px auto;background:#fff;border-radius:8px;padding:30px;box-shadow:0 2px 6px rgba(0,0,0,.1)}h2{color:#003459}.btn{display:inline-block;margin:20px 0;padding:12px 24px;background:#ff7f38;color:#fff;text-decoration:none;border-radius:5px;font-weight:bold}.details-box{background:#f7f9fb;padding:15px;border-radius:8px;margin-top:20px;border:1px solid #e1e5ea}.details-box p{margin:6px 0}.footer{text-align:center;font-size:12px;color:#888;margin-top:30px}</style></head><body><div class="container"><h2>Welcome to Kryptos HRMS</h2><p>Hello <strong>{{UserName}}</strong>,</p><p>Your temporary user account has been created. Below are login details:</p><div class="details-box"><p><strong>Employee Code:</strong> {{EmployeeCode}}</p><p><strong>Username:</strong> {{LoginUserName}}</p><p><strong>Password:</strong> {{Password}}</p></div><p><a href="{{LoginUrl}}" class="btn">Login to Portal</a></p><p>Please change your password after first login.</p><div class="footer">© {{CurrentYear}} Kryptos HRMS. All rights reserved.</div></div></body></html>', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (22, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Attendance', 'RegularizationPeriodReminder', 'Attendance Regularization Reminder - {{FromMonth}} {{FromYear}}', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Regularization Period Reminder</title></head><body style="font-family:''Segoe UI'',Arial;background:#f5f5f5;margin:0;padding:0;"><table width="600" align="center" style="background:#fff;border-radius:6px;box-shadow:0 2px 5px rgba(0,0,0,.1);"><tr><td style="background:#f7941d;color:#fff;text-align:center;padding:14px 20px;font-size:18px;font-weight:600;">Attendance Regularization Reminder</td></tr><tr><td style="padding:22px;color:#333;font-size:14px;line-height:1.6;"><p>Dear Team,</p><p>This is a reminder to regularize your attendance for <strong>{{FromDate}} to {{ToDate}}</strong>.</p><p><strong>Please ensure these updates:</strong></p><ul><li>Missed punch-ins</li><li>Late arrivals / early departures</li><li>Pending leave requests</li></ul><p>Timely updates ensure correct payroll processing.</p><hr style="border:none;border-top:1px solid #eee;margin:16px 0;"/><p style="font-size:12px;color:#777;">Portal: <a href="{{PortalUrl}}" style="color:#004A9F;text-decoration:none;">{{PortalUrl}}</a></p></td></tr><tr><td style="background:#f5f5f5;text-align:center;font-size:12px;color:#888;padding:10px;">© 2025 Kryptos HRMS. All rights reserved.</td></tr></table></body></html>', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (5, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'AssignShift', 'ShiftManagement', 'Assign Shift For Employees', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html><html><head><meta charset=''UTF-8''><style>body{font-family:Arial,sans-serif;background-color:#f4f6f8;margin:0;padding:0}.container{max-width:600px;margin:20px auto;background:#ffffff;border-radius:8px;padding:30px;box-shadow:0 2px 6px rgba(0,0,0,0.1)}h2{color:#003459}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{padding:8px;border:1px solid #ddd;text-align:left}th{background-color:#003459;color:white}.footer{margin-top:30px;font-size:12px;color:#888888;text-align:center}</style></head><body><div class=''container''><h2>Shift Assignment Notification</h2><p>Hello <strong>{{UserName}}</strong>,</p><p>You have been assigned a new shift with the following details:</p>{{ShiftTable}}<p>Please contact your manager if you have any questions regarding this shift.</p><div class=''footer''>&copy; 2025 HRMS. All rights reserved.</div></div></body></html>', false, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'RequestShift', 'RequestShiftManagement', 'Shift Request - HRMS Portal', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Shift Change Request Notification</title>
+</head>
+<body style="font-family:''Segoe UI'', Arial, sans-serif; background:#f5f5f5; margin:0; padding:0;">
+<table width="100%" cellpadding="0" cellspacing="0" style="padding:20px;">
+    <tr>
+        <td align="center">
+            <table width="600" cellpadding="0" cellspacing="0" 
+                   style="background:#fff; border-radius:6px; box-shadow:0 2px 5px rgba(0,0,0,0.1);">
+                
+                <!-- HEADER -->
+                <tr>
+                    <td style="background:#003459; color:#fff; text-align:center; padding:12px; font-weight:600;">
+                        Shift Change Request Notification
+                    </td>
+                </tr>
+
+                <!-- BODY -->
+                <tr>
+                    <td style="padding:25px; color:#333; line-height:1.6;">
+                        
+                        <p>Hello <b>{{ManagerName}}</b>,</p>
+
+                        <p>An employee has submitted a request to change their shift. Please find the details below:</p>
+
+                        <p><b>Employee Name:</b> {{EmployeeName}}</p>
+
+                        <ul style="padding-left:18px; margin:0;">
+                            <li><b>Current Shift Date:</b> {{CurrentShiftDate}}</li>
+                            <li><b>Current Shift Time:</b> {{CurrentShiftTime}}</li>
+                            <li><b>Requested Shift Date:</b> {{RequestedShiftDate}}</li>
+                            <li><b>Requested Shift Time:</b> {{RequestedShiftTime}}</li>
+                        </ul>
+
+                        <p>Please review and take action using the links below:</p>
+
+                        <p>
+                            <b>Approve:</b> 
+                            <a href="{{ApproveUrl}}" 
+                               style="color:#004A9F; text-decoration:none; font-weight:600;" 
+                               target="_blank">
+                               Click here to approve
+                            </a>
+                        </p>
+
+                        <p>
+                            <b>Reject:</b> 
+                            <a href="{{RejectUrl}}" 
+                               style="color:#D00000; text-decoration:none; font-weight:600;" 
+                               target="_blank">
+                               Click here to reject
+                            </a>
+                        </p>
+
+                        <p style="margin-top:25px;">
+                            Regards,<br/>
+                            <b>Team Kryptos</b>
+                        </p>
+                    </td>
+                </tr>
+
+                <!-- FOOTER -->
+                <tr>
+                    <td style="text-align:center; font-size:12px; color:#888; padding:15px;">
+                        © {{CurrentYear}} Kryptos HRMS. All rights reserved.
+                    </td>
+                </tr>
+
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
+', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (7, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Attendance', 'ApplyRegularization', 'New Regularization Request', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>Regularization Request Submitted</title>
+</head>
+<body style="font-family:''Segoe UI'',Arial,sans-serif;background:#f5f5f5;margin:0;padding:0">
+<table width="100%" cellpadding="0" cellspacing="0" style="padding:20px">
+    <tr>
+        <td align="center">
+            <table width="600" style="background:#fff;border-radius:6px;box-shadow:0 2px 5px rgba(0,0,0,0.1)">
+                
+                <!-- HEADER -->
+                <tr>
+                    <td style="background:#f7941d;color:#fff;text-align:center;padding:12px;font-weight:600">
+                        New Regularization Request
+                    </td>
+                </tr>
+
+                <!-- BODY -->
+                <tr>
+                    <td style="padding:25px">
+                        <p>Hello <b>{{ManagerName}}</b>,</p>
+
+                        <p>
+                            <b>{{EmployeeName}}</b> has submitted a regularization request for 
+                            <b>{{AttendanceDate}}</b>.
+                        </p>
+
+                        <p>
+                            Please review the request in the HRMS portal: 
+                            <a href="{{PortalUrl}}" 
+                               style="color:#004A9F;text-decoration:none;font-weight:600" 
+                               target="_blank">
+                               HRMS Portal
+                            </a>
+                        </p>
+
+                        <p>
+                            Regards,<br/>
+                            <b>Team Kryptos</b>
+                        </p>
+                    </td>
+                </tr>
+
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
+', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (25, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'WFHManagement', 'WFHRequestReview', 'Work from Home Request Pending Review', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, 'A work from home request has been submitted by {{EmployeeName}} for {{FromDate}} to {{ToDate}}.', true, 7, '2025-11-18 16:08:06.93752+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (26, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'WFHManagement', 'WFHResponse', 'Work from home Request {{WFHStatus}}', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, 'Your work from home request from {{FromDate}} to {{ToDate}} has been {{WFHStatus}}.', true, 7, '2025-11-18 16:08:55.80645+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'UserCreation', 'You have successfully Onboarded.', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html><html><head><meta charset=''UTF-8''><style>body{font-family:Arial,sans-serif;background-color:#f4f6f8;margin:0;padding:0}.container{max-width:600px;margin:20px auto;background:#ffffff;border-radius:8px;padding:30px;box-shadow:0 2px 6px rgba(0,0,0,0.1)}h2{color:#003459}.btn{display:inline-block;margin:20px 0;padding:12px 24px;background-color:#ff7f38;color:#ffffff!important;text-decoration:none;border-radius:5px;font-weight:bold}p{color:#333333;line-height:1.6}.info-box{background-color:#f4f6f8;border-left:4px solid #ff7f38;padding:15px;margin:20px 0;border-radius:5px}.info-box p{margin:5px 0;color:#333;font-size:15px}.footer{margin-top:30px;font-size:12px;color:#888888;text-align:center}</style></head><body><div class=''container''><h2>Welcome to Kryptos HRMS!</h2><p>Hello <strong>{userName}</strong>,</p><p>Your HRMS account has been successfully created. Please find your login credentials below:</p><div class=''info-box''><p><strong>Employee Code:</strong> {employeeCode}</p><p><strong>Email:</strong> {email}</p><p><strong>Temporary Password:</strong> {tempPassword}</p></div><p>Click the button below to log in and start using the HRMS portal. For security reasons, please change your password after your first login.</p><p><a href=''{loginUrl}'' class=''btn''>Login to HRMS</a></p><div class=''footer''>&copy; {DateTime.UtcNow.Year} Kryptos HRMS. All rights reserved.</div></div></body></html>', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Interview', 'InterviewReschedule', 'Interview Scheduled - {CandidateName} (Round {InterviewRound}) - HRMS Support', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<style>
+    body { font-family: ''Segoe UI'', Arial; background: #f4f6f9; color: #333; }
+    .card { max-width: 650px; margin: 30px auto; background: #fff; padding: 25px; 
+            border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .header { background: #0052cc; padding: 15px; color: #fff; border-radius: 8px; text-align: center; }
+    .details { background: #f1f4f8; padding: 15px; border-radius: 8px; margin: 20px 0; }
+    .details p { margin: 6px 0; }
+    a.link { color: #0052cc; font-weight: bold; }
+    .footer { text-align: center; font-size: 12px; margin-top: 20px; color: #888; }
+</style>
+</head>
+
+<body>
+    <div class="card">
+        <div class="header">
+            <h2>Interview Scheduled</h2>
+        </div>
+
+        <p>Hello <b>{InterviewerName}</b>,</p>
+
+        <p>
+            You have been assigned as an interviewer for the following candidate:
+            <b>{CandidateName}</b>.
+        </p>
+
+        <div class="details">
+            <p><b>Round:</b> {InterviewRound}</p>
+            <p><b>Mode:</b> {InterviewMode}</p>
+            <p><b>Date:</b> {Date}</p>
+            <p><b>Time:</b> {FromTime} - {ToTime}</p>
+            <p><b>Meeting Link:</b> <a class="link" href="{MeetingLink}" target="_blank">{MeetingLink}</a></p>
+        </div>
+
+        <p>Please review the candidate’s profile and ensure your availability.</p>
+
+        <p>Regards,<br><b>{CompanyName} Recruitment Team</b></p>
+
+        <div class="footer">This is an automated email. Please do not reply.</div>
+    </div>
+</body>
+</html>
+', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Interview', 'InterviewSchedule', 'Interview Schedule - HRMS Support', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html>
+<html lang=''en''>
+<head>
+<meta charset=''UTF-8''>
+<meta name=''viewport'' content=''width=device-width, initial-scale=1.0'' />
+<style>
+    body {{
+        font-family: ''Segoe UI'', Tahoma, sans-serif;
+        background-color: #f4f6f9;
+        margin: 0;
+        padding: 0;
+        color: #333;
+    }}
+    .email-wrapper {{
+        max-width: 650px;
+        margin: 30px auto;
+        background: #ffffff;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }}
+    .header {{
+        background-color: #0052cc;
+        color: #ffffff;
+        padding: 18px 20px;
+        text-align: center;
+    }}
+    .header h2 {{
+        margin: 0;
+        font-size: 22px;
+        font-weight: 600;
+    }}
+    .content {{
+        padding: 25px 30px;
+        line-height: 1.6;
+        font-size: 15px;
+    }}
+    .details-box {{
+        background: #f1f4f8;
+        padding: 18px 20px;
+        border-radius: 6px;
+        margin-top: 15px;
+        margin-bottom: 20px;
+    }}
+    .details-box p {{
+        margin: 6px 0;
+        font-size: 14px;
+    }}
+    .footer {{
+        background: #fafafa;
+        text-align: center;
+        padding: 15px 12px;
+        font-size: 12px;
+        color: #666;
+        border-top: 1px solid #eee;
+    }}
+    .candidate-name {{
+        font-size: 16px;
+        font-weight: 600;
+    }}
+</style>
+</head>
+
+<body>
+    <div class=''email-wrapper''>
+        <div class=''header''>
+            <h2>Interview Scheduled</h2>
+        </div>
+
+        <div class=''content''>
+            <p>Hello <b>{InterviewerName}</b>,</p>
+
+            <p>
+                A new interview has been scheduled for candidate 
+                <b class=''candidate-name''>{CandidateName}</b>.
+            </p>
+
+            <div class=''details-box''>
+                <p><b>Round:</b> {InterviewRound}</p>
+                <p><b>Interview Mode:</b> {InterviewMode}</p>
+                <p><b>Date:</b> {Date}</p>
+                <p><b>Time:</b> {FromTime} - {ToTime}</p>
+                <p><b>Meeting Location:</b> In-person at office</p>
+                <p><b>Meeting Link:</b> <a href=''{MeetingLink}'' target=''_blank''>Meeting Link</a></p>
+            </div>
+
+            <p>
+                Please ensure your availability and review the candidate details before the scheduled interview.
+            </p>
+
+            <p>Regards,<br/><b>HRMS Recruitment Team</b></p>
+        </div>
+
+        <div class=''footer''>
+            <p>This is an automated email. Please do not reply.</p>
+        </div>
+    </div>
+</body>
+</html>', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Interview', 'InterviewScheduleReplaced', 'Interview Assignment Update - {CandidateName} (Round {InterviewRound}) - HRMS Support', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<style>
+    body { font-family: ''Segoe UI'', Arial; background: #fafafa; color: #333; }
+    .card { max-width: 650px; margin: 30px auto; background: #fff; padding: 25px; 
+            border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    .header { background: #d9534f; padding: 15px; color: #fff; border-radius: 8px; text-align: center; }
+    .details { background: #f8d7da; padding: 15px; border-radius: 8px; margin: 20px 0; }
+    .details p { margin: 6px 0; }
+    .footer { text-align: center; font-size: 12px; margin-top: 20px; color: #888; }
+</style>
+</head>
+
+<body>
+    <div class="card">
+        <div class="header">
+            <h2>Interviewer Reassignment Notification</h2>
+        </div>
+
+        <p>Hello <b>{InterviewerName}</b>,</p>
+
+        <p>
+            You have been <b>replaced</b> as the interviewer for the following candidate:
+            <b>{CandidateName}</b>.
+        </p>
+
+        <div class="details">
+            <p><b>Round:</b> {InterviewRound}</p>
+            <p><b>Date:</b> {Date}</p>
+            <p><b>Reason for Replacement:</b> {ReasonToEdit}</p>
+        </div>
+
+        <p>Thank you for your support and cooperation.</p>
+
+        <p>Regards,<br><b>{CompanyName} Recruitment Team</b></p>
+
+        <div class="footer">This is an automated email. Please do not reply.</div>
+    </div>
+</body>
+</html>', true, 1, '2025-12-08 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (27, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Interview', 'InterviewFeedback', 'Interview Feedback for the candidate {CandidateName} by {ManagerName}', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+    body {
+        font-family: ''Segoe UI'', Tahoma, sans-serif;
+        background-color: #f4f6f9;
+        margin: 0;
+        padding: 0;
+        color: #333;
+    }
+    .email-wrapper {
+        max-width: 650px;
+        margin: 30px auto;
+        background: #ffffff;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }
+    .header {
+        background-color: #0052cc;
+        color: #ffffff;
+        padding: 18px 20px;
+        text-align: center;
+    }
+    .header h2 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 600;
+    }
+    .content {
+        padding: 25px 30px;
+        line-height: 1.6;
+        font-size: 15px;
+    }
+    .details-box {
+        background: #f1f4f8;
+        padding: 18px 20px;
+        border-radius: 6px;
+        margin-top: 15px;
+        margin-bottom: 20px;
+    }
+    .details-box p {
+        margin: 6px 0;
+        font-size: 14px;
+    }
+    .footer {
+        background: #fafafa;
+        text-align: center;
+        padding: 15px 12px;
+        font-size: 12px;
+        color: #666;
+        border-top: 1px solid #eee;
+    }
+    .candidate-name {
+        font-size: 16px;
+        font-weight: 600;
+    }
+</style>
+</head>
+
+<body>
+    <div class="email-wrapper">
+        <div class="header">
+            <h2>Interview Feedback Submitted</h2>
+        </div>
+
+        <div class="content">
+            <p>Hello <b>{HRName}</b>,</p>
+
+            <p>
+                The interviewer has submitted feedback for the candidate 
+                <b class="candidate-name">{CandidateName}</b>.
+            </p>
+
+            <div class="details-box">
+                <p><b>Interview Round:</b> {InterviewRound}</p>
+                <p><b>Interviewer:</b> {InterviewerName}</p>
+                <p><b>Status:</b> {Status}</p>
+                <p><b>Feedback Provided At:</b> {FeedbackDateTime}</p>
+            </div>
+
+            <p><b>Feedback Summary:</b></p>
+            <div class="details-box">
+                <p>{Feedback}</p>
+            </div>
+
+            <p>
+                Please review the feedback and proceed with the next steps 
+                in the recruitment process.
+            </p>
+
+            <p>Regards,<br/><b>HRMS Recruitment System</b></p>
+        </div>
+
+        <div class="footer">
+            <p>This is an automated email. Please do not reply.</p>
+        </div>
+    </div>
+</body>
+</html>
+', true, 1, '2025-12-23 23:14:19.20816+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (23, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'LeaveManagement', 'LeaveRequestReview', 'Review {{LeaveTypeShortCode}} Request from {{EmployeeName}}', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>Review {{LeaveTypeShortCode}} Request</title>
+</head>
+<body style="font-family:''Segoe UI'',Arial,sans-serif;background:#f5f5f5;margin:0;padding:0">
+<table width="100%" cellpadding="0" cellspacing="0" style="padding:20px">
+    <tr>
+        <td align="center">
+            <table width="600" style="background:#fff;border-radius:6px;box-shadow:0 2px 5px rgba(0,0,0,0.1)">
+                
+                <!-- HEADER -->
+                <tr>
+                    <td style="background:#f7941d;color:#fff;text-align:center;padding:12px;font-weight:600">
+                        Review {{LeaveTypeShortCode}} Leave Request
+                    </td>
+                </tr>
+
+                <!-- BODY -->
+                <tr>
+                    <td style="padding:25px">
+                        <p>Hello <b>{{ManagerName}}</b>,</p>
+
+                        <p>
+                            A <b>{{LeaveTypeName}}</b> leave request has been submitted by
+                            <b>{{EmployeeName}}</b> for the period
+                            <b>{{FromDate}}</b> to <b>{{ToDate}}</b>.
+                        </p>
+
+                        <p>
+                            Please review the request in the HRMS portal:
+                            <a href="{{PortalUrl}}" 
+                               style="color:#004A9F;text-decoration:none;font-weight:600" 
+                               target="_blank">
+                               HRMS Portal
+                            </a>
+                        </p>
+
+                        <p>
+                            Regards,<br/>
+                            <b>Team Kryptos</b>
+                        </p>
+                    </td>
+                </tr>
+
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>', true, 7, '2025-11-18 16:03:52.104156+05:30', NULL, NULL, 'HRMS Support');
+INSERT INTO public."EmailConfiguration" VALUES (24, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'LeaveManagement', 'LeaveResponse', 'Your {{LeaveTypeShortCode}} Request - {{LeaveStatus}}', 'muralitharan.s@kryptosinfosys.com', NULL, NULL, NULL, '<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title> {{LeaveTypeName}} Request - {{LeaveStatus}}</title>
+</head>
+<body style="font-family:''Segoe UI'',Arial,sans-serif;background:#f5f5f5;margin:0;padding:0">
+<table width="100%" cellpadding="0" cellspacing="0" style="padding:20px">
+    <tr>
+        <td align="center">
+            <table width="600" style="background:#fff;border-radius:6px;box-shadow:0 2px 5px rgba(0,0,0,0.1)">
+                
+                <!-- HEADER -->
+                <tr>
+                    <td style="background:#f7941d;color:#fff;text-align:center;padding:12px;font-weight:600">
+                        {{LeaveTypeName}} Request - {{LeaveStatus}}
+                    </td>
+                </tr>
+
+                <!-- BODY -->
+                <tr>
+                    <td style="padding:25px">
+                        <p>Hello <b>{{EmployeeName}}</b>,</p>
+                            Your <b>{{LeaveTypeName}}</b> request from <b>{{FromDate}}</b> to <b>{{ToDate}}</b> has been <b>{{LeaveStatus}}</b>.
+                        </p>
+
+                        <p>
+                            Please login to <a href="{{PortalUrl}}" 
+                               style="color:#004A9F;text-decoration:none;font-weight:600" 
+                               target="_blank">
+                               HRMS Portal
+                            </a>
+                             to view the details.
+                        </p>
+
+                        <p>
+                            Regards,<br/>
+                            <b>Team Kryptos</b>
+                        </p>
+                    </td>
+                </tr>
+
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>', true, 7, '2025-11-18 16:06:41.595154+05:30', NULL, NULL, 'HRMS Support');
+
+
+--
+-- TOC entry 6651 (class 0 OID 84692)
+-- Dependencies: 291
+-- Data for Name: EmployeeAchievements; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."EmployeeAchievements" OVERRIDING SYSTEM VALUE VALUES (1, 7, false, NULL, NULL, NULL, 1, 7, '2025-12-09 15:58:37.057057+05:30', NULL, NULL, NULL, true);
+INSERT INTO public."EmployeeAchievements" OVERRIDING SYSTEM VALUE VALUES (2, 23, false, NULL, NULL, NULL, 1, 23, '2025-12-09 20:57:49.406554+05:30', NULL, NULL, NULL, true);
+INSERT INTO public."EmployeeAchievements" OVERRIDING SYSTEM VALUE VALUES (3, 13, false, NULL, NULL, NULL, 1, 13, '2025-12-12 16:15:14.654436+05:30', NULL, NULL, NULL, true);
+INSERT INTO public."EmployeeAchievements" OVERRIDING SYSTEM VALUE VALUES (4, 32, false, NULL, NULL, NULL, 1, 32, '2025-12-15 14:45:21.535475+05:30', NULL, NULL, NULL, true);
+INSERT INTO public."EmployeeAchievements" OVERRIDING SYSTEM VALUE VALUES (5, 39, false, NULL, NULL, NULL, 1, 39, '2025-12-17 12:23:20.226757+05:30', NULL, NULL, NULL, true);
+INSERT INTO public."EmployeeAchievements" OVERRIDING SYSTEM VALUE VALUES (6, 15, true, 'Pinnacle Performer Award', 2, 'I have', 1, 15, '2025-12-17 18:13:19.699458+05:30', NULL, NULL, NULL, true);
+INSERT INTO public."EmployeeAchievements" OVERRIDING SYSTEM VALUE VALUES (7, 51, false, NULL, NULL, NULL, 1, 51, '2025-12-18 13:37:27.477729+05:30', NULL, NULL, NULL, true);
+
+
+--
+-- TOC entry 6669 (class 0 OID 84785)
+-- Dependencies: 309
+-- Data for Name: EmployeePrefixMaster; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."EmployeePrefixMaster" VALUES (2, 'KISIN', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 1, true, 1, 1, '2025-12-08 22:56:29.04701+05:30', '2025-12-09 11:39:53.003143+05:30', 87);
+INSERT INTO public."EmployeePrefixMaster" VALUES (3, 'KIS', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 5, 5, true, 1, 1, '2025-12-24 10:47:02.984258+05:30', '2025-12-24 20:02:43.794182+05:30', 95939);
+
+
+--
+-- TOC entry 6675 (class 0 OID 84818)
+-- Dependencies: 315
+-- Data for Name: EmployeeTypes; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (1, 'Intern', true, 1, NULL, '2025-12-08 22:56:23.112012+05:30', '2025-12-08 22:56:23.112012+05:30', NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (2, 'Contractor', true, 1, NULL, '2025-12-08 22:56:23.112012+05:30', '2025-12-08 22:56:23.112012+05:30', NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (3, 'Part Time', true, 1, NULL, '2025-12-08 22:56:23.112012+05:30', '2025-12-08 22:56:23.112012+05:30', NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (4, 'Full Time (Probation)', true, 1, NULL, '2025-12-08 22:56:23.112012+05:30', '2025-12-08 22:56:23.112012+05:30', NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (5, 'Full Time', true, 1, NULL, '2025-12-08 22:56:23.112012+05:30', '2025-12-08 22:56:23.112012+05:30', NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (6, 'QA', true, 1, NULL, '2025-11-24 11:32:50.290484+05:30', '2025-11-25 11:28:26.553474+05:30', NULL, '00000000-0000-0000-0000-000000000000');
+INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (7, 'Temp Users', true, 1, NULL, '2025-12-08 22:56:23.112012+05:30', '2025-12-08 22:56:23.112012+05:30', NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (8, 'Trainee', true, 1, NULL, '2025-12-08 22:56:23.112012+05:30', '2025-12-08 22:56:23.112012+05:30', NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (9, 'Consultant', true, 1, NULL, '2025-12-08 22:56:23.112012+05:30', '2025-12-08 22:56:23.112012+05:30', NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+
+
+
+
+--
+-- TOC entry 6655 (class 0 OID 84713)
+-- Dependencies: 295
+-- Data for Name: EmployeeBand; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+--
+-- TOC entry 6661 (class 0 OID 84746)
+-- Dependencies: 301
+-- Data for Name: EmployeeGrades; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (1, 'B', 'Associate', 'Associate', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, '2025-12-08 22:57:10.441922+05:30', NULL, NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (2, 'B1', 'Senior Associate', 'Senior Associate', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, '2025-12-08 22:57:10.441922+05:30', NULL, NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (3, 'C', 'Manager', 'Manager', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, '2025-12-08 22:57:10.441922+05:30', NULL, NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (4, 'C1', 'Senior Manager', 'Senior Manager', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, '2025-12-08 22:57:10.441922+05:30', NULL, NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (5, 'D', 'Director', 'Director', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, '2025-12-08 22:57:10.441922+05:30', NULL, NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (6, 'D1', 'Senior Director', 'Senior Director', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, '2025-12-08 22:57:10.441922+05:30', NULL, NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (7, 'E1', 'President', 'President', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, '2025-12-08 22:57:10.441922+05:30', NULL, NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (8, 'E', 'Vice President', 'Vice President', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, '2025-12-08 22:57:10.441922+05:30', '2025-12-08 22:57:10.441922+05:30', NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (9, 'E2', 'EXECUTIVE', 'Executive', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, '2025-12-08 22:57:10.441922+05:30', '2025-12-08 22:57:10.441922+05:30', NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (10, 'A', 'Junior Analyst', 'Junior Analyst', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, '2025-12-08 22:57:10.441922+05:30', '2025-12-08 22:57:10.441922+05:30', NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (11, 'A1', 'Analyst', 'Analyst', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, '2025-12-08 22:57:10.441922+05:30', '2025-12-08 22:57:10.441922+05:30', NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (12, 'A2', 'Senior Analyst', 'Senior Analyst', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, '2025-12-08 22:57:10.441922+05:30', '2025-12-08 22:57:10.441922+05:30', NULL, NULL);
+
+
+--
+-- TOC entry 6663 (class 0 OID 84756)
+-- Dependencies: 303
+-- Data for Name: EmployeeNoticePeriod; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."EmployeeNoticePeriod" OVERRIDING SYSTEM VALUE VALUES (1, 5, 90, true, 1, 1, '2025-12-09 11:37:52.448271+05:30', '2025-12-09 11:39:01.632812+05:30', 86);
+
+
+
+
+
+
+--
+-- TOC entry 6683 (class 0 OID 84858)
+-- Dependencies: 323
+-- Data for Name: EventTemplate; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."EventTemplate" VALUES (1, 1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 'Birthdays', '2025-11-03 12:07:23.57427+05:30', NULL, 1, NULL, true, 'https://kryptosinfosyshrms.blob.core.windows.net/hrms/Kryptos/Kryptos Infosys/KI2075/eventtemplates/wish card.jpg', NULL);
+INSERT INTO public."EventTemplate" VALUES (2, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 'New Joinee', '2025-11-03 12:07:23.57427+05:30', NULL, 1, NULL, true, 'https://t4.ftcdn.net/jpg/04/82/41/11/360_F_482411142_GAkqjw21UYxcyhxIwvJTbqhWqf4fmbSd.jpg', NULL);
+INSERT INTO public."EventTemplate" VALUES (3, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 'Wedding Anniversary', '2025-11-03 12:07:23.57427+05:30', NULL, 1, NULL, true, 'https://kryptosinfosyshrms.blob.core.windows.net/hrms/Kryptos/Kryptos Infosys/KI2075/eventtemplates/anniversary_wish.jpg', NULL);
+INSERT INTO public."EventTemplate" VALUES (4, 5, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 'Joining Anniversary', '2025-11-03 12:07:23.57427+05:30', NULL, 1, NULL, true, 'https://www.quoteswishesmsg.com/wp-content/uploads/2021/08/work-anniversary-messages-min.jpg', NULL);
+
+
+--
+-- TOC entry 6685 (class 0 OID 84871)
+-- Dependencies: 325
+-- Data for Name: Events; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+
+
+--
+-- TOC entry 6687 (class 0 OID 84880)
+-- Dependencies: 327
+-- Data for Name: EventsOption; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."EventsOption" OVERRIDING SYSTEM VALUE VALUES (1, 'Birthdays', 0, '2025-10-02 09:39:45.472233+05:30', NULL, 1, NULL, true);
+INSERT INTO public."EventsOption" OVERRIDING SYSTEM VALUE VALUES (2, 'New Joinee', 0, '2025-10-02 09:39:45.472233+05:30', NULL, 1, NULL, true);
+INSERT INTO public."EventsOption" OVERRIDING SYSTEM VALUE VALUES (3, 'Wedding Anniversary', 0, '2025-10-02 09:39:45.472233+05:30', NULL, 1, NULL, true);
+INSERT INTO public."EventsOption" OVERRIDING SYSTEM VALUE VALUES (4, 'On leave today', 0, '2025-10-02 09:39:45.472233+05:30', NULL, 1, NULL, true);
+INSERT INTO public."EventsOption" OVERRIDING SYSTEM VALUE VALUES (5, 'Joining Anniversary', 0, '2025-10-02 09:39:45.472233+05:30', NULL, 1, NULL, true);
+
+
+--
+-- TOC entry 6689 (class 0 OID 84889)
+-- Dependencies: 329
+-- Data for Name: GoalKRA; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."GoalKRA" VALUES (1, 1, 26, 7, 'Code quality', 20.00, 'Ensure that code is well-written, efficient', 'Ensure that code is well-written, efficient', 'Ensure that code is well-written, efficient', '2025-08-01', '2025-09-26', true, 26, NULL, '2025-12-23 17:44:44.948453+05:30', NULL);
+INSERT INTO public."GoalKRA" VALUES (2, 1, 26, 7, 'Code quality', 20.00, 'Code quality', 'Code quality', 'Code quality', '2025-09-04', '2025-09-26', true, 26, NULL, '2025-12-23 17:44:45.039397+05:30', NULL);
+INSERT INTO public."GoalKRA" VALUES (3, 1, 26, 7, 'Code quality', 20.00, 'Code quality', 'Code quality', 'Code quality', '2025-09-02', '2025-09-18', true, 26, NULL, '2025-12-23 17:44:45.054188+05:30', NULL);
+INSERT INTO public."GoalKRA" VALUES (4, 1, 26, 7, 'Code quality', 20.00, 'Code quality', 'Code quality', 'Code quality', '2025-09-11', '2025-09-19', true, 26, NULL, '2025-12-23 17:44:45.068128+05:30', NULL);
+INSERT INTO public."GoalKRA" VALUES (5, 1, 26, 7, 'Code quality', 20.00, 'Code quality', 'Code quality', 'Code quality', '2025-09-10', '2025-09-25', true, 26, NULL, '2025-12-23 17:44:45.083799+05:30', NULL);
+
+
+
+--
+-- TOC entry 6699 (class 0 OID 84943)
+-- Dependencies: 339
+-- Data for Name: Holidays; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (1, 2025, 'Regional Holiday', 'Christmas', '2025-12-25', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-09 11:35:05.549578+05:30', NULL, 80);
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (5, 2026, 'Regional Holiday', 'New Year''s Day', '2026-01-01', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-17 14:47:53.892764+05:30', NULL, NULL);
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (6, 2026, 'Regional Holiday', 'Pongal', '2026-01-15', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-17 14:47:53.892764+05:30', NULL, NULL);
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (7, 2026, 'Regional Holiday', 'Thiruvalluvar Day', '2026-01-16', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-17 14:47:53.892764+05:30', NULL, NULL);
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (8, 2026, 'Regional Holiday', 'Republic Day', '2026-01-26', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-17 14:47:53.892764+05:30', NULL, NULL);
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (9, 2026, 'Regional Holiday', 'Good Friday', '2026-04-03', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-17 14:47:53.892764+05:30', NULL, NULL);
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (10, 2026, 'Regional Holiday', 'Tamil New Year''s Day', '2026-04-14', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-17 14:47:53.892764+05:30', NULL, NULL);
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (11, 2026, 'Regional Holiday', 'May Day', '2026-05-01', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-17 14:47:53.892764+05:30', NULL, NULL);
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (12, 2026, 'Regional Holiday', 'Independence Day', '2026-08-15', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-17 14:47:53.892764+05:30', NULL, NULL);
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (13, 2026, 'Regional Holiday', 'Krishna Jayanthi', '2026-09-04', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-17 14:47:53.892764+05:30', NULL, NULL);
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (14, 2026, 'Regional Holiday', 'Ganesh Chaturthi', '2026-09-14', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-17 14:47:53.892764+05:30', NULL, NULL);
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (15, 2026, 'Regional Holiday', 'Mahatma Gandhi''s Birthday', '2026-10-02', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-17 14:47:53.892764+05:30', NULL, NULL);
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (16, 2026, 'Regional Holiday', 'Ayudha Pooja', '2026-10-19', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-17 14:47:53.892764+05:30', NULL, NULL);
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (17, 2026, 'Regional Holiday', 'Deepavali', '2026-11-09', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-17 14:47:53.892764+05:30', NULL, NULL);
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (18, 2026, 'Regional Holiday', 'Christmas Day', '2026-12-25', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-17 14:47:53.892764+05:30', NULL, NULL);
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (19, 2026, 'Optional Holiday', 'Telugu New Year''s Day', '2026-03-19', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-17 14:48:19.428522+05:30', NULL, NULL);
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (20, 2026, 'Optional Holiday', 'Bakrid', '2026-05-28', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-17 14:48:19.428522+05:30', NULL, NULL);
+INSERT INTO public."Holidays" OVERRIDING SYSTEM VALUE VALUES (21, 2026, 'Optional Holiday', 'Onam', '2026-08-26', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, true, 1, NULL, '2025-12-17 14:48:19.428522+05:30', NULL, NULL);
+
+
+
+
+
+--
+-- TOC entry 6742 (class 0 OID 85150)
+-- Dependencies: 382
+-- Data for Name: Menu; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (1, 'dashboard', '/dashboard', NULL, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (2, 'home', '/home/overview', NULL, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (6, 'leave-tracker', '/leave-tracker/my-leave/summary', NULL, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (14, 'my-team', '/my-team/architecture-view', NULL, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (17, 'profile', '/profile/my-profile-view', NULL, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (20, 'talent-acquisition', '/talent-acquisition', NULL, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (28, 'user-management', '/ums', NULL, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (29, 'attendance', '/attendance/attendance-management', NULL, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (30, 'time-sheet', '/attendance/personal-attendance-report', NULL, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (31, 'goals', '/goals', NULL, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (32, 'lms', '/lms/course', NULL, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (33, 'masters', '/masters/organizational-management', NULL, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (37, 'related-data', '/related-data/reimbursement', NULL, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (40, 'policies', '/policies', NULL, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (42, 'announcements', '/announcements', NULL, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (3, 'home-overview', '/home/overview', 2, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (4, 'home-whats-new', '/home/whats-new', 2, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (41, 'notifications', '/home/notifications', 2, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (8, 'my-leave-leave-tracker', '/leave-tracker/my-leave/summary', 6, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (9, 'my-team-leave-tracker', '/leave-tracker/my-team', 6, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (10, 'leave-summary', '/leave-tracker/my-leave/summary', 6, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (11, 'leave-application', '/leave-tracker/my-leave/application', 6, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (12, 'regularize-attendance', '/leave-tracker/my-leave/attendance', 6, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (13, 'work-from-home', '/leave-tracker/my-leave/work-from-home', 6, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (15, 'my-team-arch-view', '/my-team/architecture-view', 14, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (16, 'my-team-list-view', '/my-team/list-view', 14, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (18, 'my-profile-view', '/profile/my-profile-view', 18, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (19, 'my-team-profile-view', '/profile/my-team-profile-view', 19, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (21, 'recruitment', '/talent-acquisition/recruitment/resource-planning', 20, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (22, 'onboarding', '/talent-acquisition/onboarding', 20, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (23, 'resource-planning', '/talent-acquisition/recruitment/resource-planning', 20, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (24, 'sourcing', '/talent-acquisition/recruitment/sourcing', 20, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (25, 'evaluation', '/talent-acquisition/recruitment/evaluation', 20, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (26, 'pre-joining', '/talent-acquisition/recruitment/pre-joining', 20, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (27, 'appointment', '/talent-acquisition/recruitment/appointment', 20, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (34, 'organizational-management', '/masters/organizational-management', 33, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (35, 'access-management', '/masters/access-management', 33, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (36, 'permissions-management', '/masters/permissions-management', 33, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (38, 'reimbursement', '/related-data/reimbursement', 37, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+INSERT INTO public."Menu" OVERRIDING SYSTEM VALUE VALUES (39, 'travel-request-claim', '/related-data/travel-request-claim', 37, 1, NULL, true, NULL, '2025-12-08 22:59:05.902599+05:30', '2025-12-08 22:59:05.902599+05:30');
+
+
+--
+-- TOC entry 6744 (class 0 OID 85158)
+-- Dependencies: 384
+-- Data for Name: MenuTransaction; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."MenuTransaction" VALUES (1, 14, true, 1, NULL, '2025-12-09 12:10:21.745892+05:30', NULL, 112, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (17, 1, false, 1, 1, '2025-12-09 12:23:51.720049+05:30', '2025-12-09 14:11:22.364762+05:30', 130, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (34, 2, false, 1, 1, '2025-12-09 12:23:51.923287+05:30', '2025-12-09 14:11:22.761615+05:30', 147, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (427, 2, false, 1, 1, '2025-12-09 12:28:44.522347+05:30', '2025-12-09 14:11:23.855143+05:30', 554, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (428, 2, false, 1, 1, '2025-12-09 12:28:44.527639+05:30', '2025-12-09 14:11:24.026373+05:30', 555, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (430, 3, false, 1, 1, '2025-12-09 12:28:44.60136+05:30', '2025-12-09 14:11:24.449552+05:30', 568, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (5, 1, true, 1, NULL, '2025-12-09 12:23:51.612717+05:30', NULL, 118, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (6, 1, true, 1, NULL, '2025-12-09 12:23:51.630085+05:30', NULL, 119, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (7, 1, true, 1, NULL, '2025-12-09 12:23:51.635923+05:30', NULL, 120, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (8, 1, true, 1, NULL, '2025-12-09 12:23:51.641811+05:30', NULL, 121, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (9, 1, true, 1, NULL, '2025-12-09 12:23:51.647313+05:30', NULL, 122, 1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (10, 1, true, 1, NULL, '2025-12-09 12:23:51.655137+05:30', NULL, 123, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (11, 1, true, 1, NULL, '2025-12-09 12:23:51.660459+05:30', NULL, 124, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (12, 1, true, 1, NULL, '2025-12-09 12:23:51.665865+05:30', NULL, 125, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (36, 2, false, 1, 1, '2025-12-09 12:23:52.058387+05:30', '2025-12-26 14:47:59.231016+05:30', 149, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (426, 2, false, 1, 1, '2025-12-09 12:28:44.514909+05:30', '2025-12-26 14:47:59.236657+05:30', 553, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (15, 1, true, 1, NULL, '2025-12-09 12:23:51.707564+05:30', NULL, 128, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (16, 1, true, 1, NULL, '2025-12-09 12:23:51.714504+05:30', NULL, 129, 20, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (14, 1, false, 1, 1, '2025-12-09 12:23:51.701125+05:30', '2025-12-09 16:31:36.615746+05:30', 127, 19, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (18, 1, true, 1, NULL, '2025-12-09 12:23:51.725879+05:30', NULL, 131, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (19, 2, true, 1, NULL, '2025-12-09 12:23:51.733507+05:30', NULL, 132, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (13, 1, false, 1, 1, '2025-12-09 12:23:51.694368+05:30', '2025-12-10 12:55:40.154212+05:30', 126, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (23, 2, false, 1, 1, '2025-12-09 12:23:51.7573+05:30', '2025-12-16 10:49:42.756659+05:30', 136, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (429, 3, false, 1, 1, '2025-12-09 12:28:44.593762+05:30', '2025-12-26 14:47:59.255147+05:30', 567, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (24, 2, true, 1, NULL, '2025-12-09 12:23:51.762609+05:30', NULL, 137, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (41, 3, false, 1, 1, '2025-12-09 12:23:52.15608+05:30', '2025-12-16 10:49:42.881334+05:30', 154, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (423, 1, false, 1, 1, '2025-12-09 12:28:44.440474+05:30', '2025-12-26 14:47:59.13629+05:30', 539, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (424, 1, false, 1, 1, '2025-12-09 12:28:44.450519+05:30', '2025-12-26 14:47:59.207502+05:30', 540, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (425, 1, false, 1, 1, '2025-12-09 12:28:44.456373+05:30', '2025-12-26 14:47:59.211894+05:30', 541, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (33, 2, true, 1, NULL, '2025-12-09 12:23:51.823421+05:30', NULL, 146, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (35, 2, true, 1, NULL, '2025-12-09 12:23:51.992926+05:30', NULL, 148, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (37, 3, true, 1, NULL, '2025-12-09 12:23:52.091017+05:30', NULL, 150, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (42, 3, true, 1, NULL, '2025-12-09 12:23:52.16649+05:30', NULL, 155, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (20, 2, false, 1, 1, '2025-12-09 12:23:51.739395+05:30', '2025-12-09 12:28:44.463516+05:30', 133, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (21, 2, false, 1, 1, '2025-12-09 12:23:51.74546+05:30', '2025-12-09 12:28:44.471738+05:30', 134, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (22, 2, false, 1, 1, '2025-12-09 12:23:51.751788+05:30', '2025-12-09 12:28:44.475685+05:30', 135, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (25, 2, false, 1, 1, '2025-12-09 12:23:51.767971+05:30', '2025-12-09 12:28:44.482894+05:30', 138, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (26, 2, false, 1, 1, '2025-12-09 12:23:51.773193+05:30', '2025-12-09 12:28:44.486922+05:30', 139, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (27, 2, false, 1, 1, '2025-12-09 12:23:51.778509+05:30', '2025-12-09 12:28:44.491219+05:30', 140, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (28, 2, false, 1, 1, '2025-12-09 12:23:51.785091+05:30', '2025-12-09 12:28:44.495223+05:30', 141, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (29, 2, false, 1, 1, '2025-12-09 12:23:51.790826+05:30', '2025-12-09 12:28:44.499172+05:30', 142, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (30, 2, false, 1, 1, '2025-12-09 12:23:51.803219+05:30', '2025-12-09 12:28:44.502812+05:30', 143, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (31, 2, false, 1, 1, '2025-12-09 12:23:51.809777+05:30', '2025-12-09 12:28:44.50681+05:30', 144, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (32, 2, false, 1, 1, '2025-12-09 12:23:51.816646+05:30', '2025-12-09 12:28:44.510353+05:30', 145, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (38, 3, false, 1, 1, '2025-12-09 12:23:52.11239+05:30', '2025-12-09 12:28:44.535013+05:30', 151, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (39, 3, false, 1, 1, '2025-12-09 12:23:52.132206+05:30', '2025-12-09 12:28:44.538581+05:30', 152, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (40, 3, false, 1, 1, '2025-12-09 12:23:52.146211+05:30', '2025-12-09 12:28:44.542232+05:30', 153, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (43, 3, false, 1, 1, '2025-12-09 12:23:52.175196+05:30', '2025-12-09 12:28:44.551247+05:30', 156, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (44, 3, false, 1, 1, '2025-12-09 12:23:52.246773+05:30', '2025-12-09 12:28:44.555569+05:30', 157, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (45, 3, false, 1, 1, '2025-12-09 12:23:52.28627+05:30', '2025-12-09 12:28:44.561278+05:30', 158, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (46, 3, false, 1, 1, '2025-12-09 12:23:52.294418+05:30', '2025-12-09 12:28:44.565973+05:30', 159, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (47, 3, false, 1, 1, '2025-12-09 12:23:52.307605+05:30', '2025-12-09 12:28:44.571365+05:30', 160, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (48, 3, false, 1, 1, '2025-12-09 12:23:52.316492+05:30', '2025-12-09 12:28:44.581085+05:30', 161, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (495, 2, false, 1, 1, '2025-12-09 14:14:02.948187+05:30', '2025-12-09 16:30:38.30684+05:30', 1136, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (496, 2, false, 1, 1, '2025-12-09 14:14:02.976605+05:30', '2025-12-09 16:30:38.317513+05:30', 1137, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (497, 2, false, 1, 1, '2025-12-09 14:14:02.983408+05:30', '2025-12-09 16:30:38.322593+05:30', 1138, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (498, 2, false, 1, 1, '2025-12-09 14:14:02.989466+05:30', '2025-12-09 16:30:38.32751+05:30', 1139, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (499, 2, false, 1, 1, '2025-12-09 14:14:02.995206+05:30', '2025-12-09 16:30:38.331858+05:30', 1140, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (500, 3, false, 1, 1, '2025-12-09 14:14:03.004733+05:30', '2025-12-09 16:30:38.345399+05:30', 1141, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (501, 3, false, 1, 1, '2025-12-09 14:14:03.010479+05:30', '2025-12-09 16:30:38.351008+05:30', 1142, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (502, 3, false, 1, 1, '2025-12-09 14:14:03.019916+05:30', '2025-12-09 16:30:38.355725+05:30', 1143, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (503, 3, false, 1, 1, '2025-12-09 14:14:03.026022+05:30', '2025-12-09 16:30:38.359959+05:30', 1144, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (504, 3, false, 1, 1, '2025-12-09 14:14:03.031893+05:30', '2025-12-09 16:30:38.384148+05:30', 1145, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (505, 4, false, 1, 1, '2025-12-09 14:14:03.040376+05:30', '2025-12-09 16:30:38.398061+05:30', 1146, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (506, 4, false, 1, 1, '2025-12-09 14:14:03.046756+05:30', '2025-12-09 16:30:38.403042+05:30', 1147, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (507, 4, false, 1, 1, '2025-12-09 14:14:03.055159+05:30', '2025-12-09 16:30:38.407577+05:30', 1148, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (52, 3, false, 1, 1, '2025-12-09 12:23:52.352812+05:30', '2025-12-09 14:11:24.316869+05:30', 165, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (431, 3, false, 1, 1, '2025-12-09 12:28:44.608051+05:30', '2025-12-09 14:11:24.52888+05:30', 569, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (51, 3, true, 1, NULL, '2025-12-09 12:23:52.342889+05:30', NULL, 164, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (59, 4, false, 1, 1, '2025-12-09 12:23:52.405078+05:30', '2025-12-16 10:49:42.887539+05:30', 172, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (53, 3, true, 1, NULL, '2025-12-09 12:23:52.360304+05:30', NULL, 166, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (55, 4, true, 1, NULL, '2025-12-09 12:23:52.37542+05:30', NULL, 168, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (70, 4, false, 1, 1, '2025-12-09 12:23:52.491104+05:30', '2025-12-09 14:11:24.616354+05:30', 183, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (433, 4, false, 1, 1, '2025-12-09 12:28:44.684163+05:30', '2025-12-09 14:11:24.698784+05:30', 582, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (434, 4, false, 1, 1, '2025-12-09 12:28:44.692116+05:30', '2025-12-09 14:11:24.822591+05:30', 583, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (60, 4, true, 1, NULL, '2025-12-09 12:23:52.41203+05:30', NULL, 173, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (77, 5, false, 1, 1, '2025-12-09 12:23:52.538499+05:30', '2025-12-16 10:49:42.894547+05:30', 190, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (54, 3, false, 1, 1, '2025-12-09 12:23:52.366926+05:30', '2025-12-26 14:47:59.251228+05:30', 167, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (72, 4, false, 1, 1, '2025-12-09 12:23:52.50397+05:30', '2025-12-26 14:47:59.268635+05:30', 185, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (432, 4, false, 1, 1, '2025-12-09 12:28:44.676463+05:30', '2025-12-26 14:47:59.272856+05:30', 581, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (69, 4, true, 1, NULL, '2025-12-09 12:23:52.484789+05:30', NULL, 182, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (71, 4, true, 1, NULL, '2025-12-09 12:23:52.497662+05:30', NULL, 184, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (73, 5, true, 1, NULL, '2025-12-09 12:23:52.511552+05:30', NULL, 186, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (78, 5, true, 1, NULL, '2025-12-09 12:23:52.544872+05:30', NULL, 191, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (87, 5, true, 1, NULL, '2025-12-09 12:23:52.630435+05:30', NULL, 200, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (88, 5, true, 1, NULL, '2025-12-09 12:23:52.637502+05:30', NULL, 201, 20, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (49, 3, false, 1, 1, '2025-12-09 12:23:52.324428+05:30', '2025-12-09 12:28:44.585493+05:30', 162, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (50, 3, false, 1, 1, '2025-12-09 12:23:52.334781+05:30', '2025-12-09 12:28:44.589551+05:30', 163, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (56, 4, false, 1, 1, '2025-12-09 12:23:52.384401+05:30', '2025-12-09 12:28:44.618969+05:30', 169, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (57, 4, false, 1, 1, '2025-12-09 12:23:52.390954+05:30', '2025-12-09 12:28:44.625185+05:30', 170, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (58, 4, false, 1, 1, '2025-12-09 12:23:52.398281+05:30', '2025-12-09 12:28:44.629467+05:30', 171, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (61, 4, false, 1, 1, '2025-12-09 12:23:52.418644+05:30', '2025-12-09 12:28:44.633544+05:30', 174, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (62, 4, false, 1, 1, '2025-12-09 12:23:52.425945+05:30', '2025-12-09 12:28:44.637727+05:30', 175, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (63, 4, false, 1, 1, '2025-12-09 12:23:52.438718+05:30', '2025-12-09 12:28:44.641664+05:30', 176, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (64, 4, false, 1, 1, '2025-12-09 12:23:52.446087+05:30', '2025-12-09 12:28:44.645509+05:30', 177, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (65, 4, false, 1, 1, '2025-12-09 12:23:52.455334+05:30', '2025-12-09 12:28:44.649344+05:30', 178, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (66, 4, false, 1, 1, '2025-12-09 12:23:52.462289+05:30', '2025-12-09 12:28:44.653755+05:30', 179, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (67, 4, false, 1, 1, '2025-12-09 12:23:52.469681+05:30', '2025-12-09 12:28:44.659526+05:30', 180, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (68, 4, false, 1, 1, '2025-12-09 12:23:52.478306+05:30', '2025-12-09 12:28:44.664534+05:30', 181, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (74, 5, false, 1, 1, '2025-12-09 12:23:52.518887+05:30', '2025-12-09 12:28:44.70053+05:30', 187, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (75, 5, false, 1, 1, '2025-12-09 12:23:52.526063+05:30', '2025-12-09 12:28:44.704971+05:30', 188, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (76, 5, false, 1, 1, '2025-12-09 12:23:52.532315+05:30', '2025-12-09 12:28:44.709106+05:30', 189, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (79, 5, false, 1, 1, '2025-12-09 12:23:52.569278+05:30', '2025-12-09 12:28:44.713439+05:30', 192, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (80, 5, false, 1, 1, '2025-12-09 12:23:52.579429+05:30', '2025-12-09 12:28:44.71788+05:30', 193, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (81, 5, false, 1, 1, '2025-12-09 12:23:52.587198+05:30', '2025-12-09 12:28:44.723437+05:30', 194, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (82, 5, false, 1, 1, '2025-12-09 12:23:52.593945+05:30', '2025-12-09 12:28:44.727728+05:30', 195, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (83, 5, false, 1, 1, '2025-12-09 12:23:52.6006+05:30', '2025-12-09 12:28:44.732034+05:30', 196, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (84, 5, false, 1, 1, '2025-12-09 12:23:52.608035+05:30', '2025-12-09 12:28:44.736886+05:30', 197, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (85, 5, false, 1, 1, '2025-12-09 12:23:52.614915+05:30', '2025-12-09 12:28:44.741118+05:30', 198, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (86, 5, false, 1, 1, '2025-12-09 12:23:52.623718+05:30', '2025-12-09 12:28:44.745619+05:30', 199, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (89, 5, false, 1, 1, '2025-12-09 12:23:52.644273+05:30', '2025-12-09 12:28:44.750328+05:30', 202, 21, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (90, 5, false, 1, 1, '2025-12-09 12:23:52.652425+05:30', '2025-12-09 12:28:44.756956+05:30', 203, 23, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (91, 5, false, 1, 1, '2025-12-09 12:23:52.661856+05:30', '2025-12-09 12:28:44.761732+05:30', 204, 24, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (92, 5, false, 1, 1, '2025-12-09 12:23:52.670694+05:30', '2025-12-09 12:28:44.767351+05:30', 205, 25, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (93, 5, false, 1, 1, '2025-12-09 12:23:52.678754+05:30', '2025-12-09 12:28:44.772316+05:30', 206, 26, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (94, 5, false, 1, 1, '2025-12-09 12:23:52.687121+05:30', '2025-12-09 12:28:44.778483+05:30', 207, 22, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (511, 5, false, 1, 1, '2025-12-09 14:14:03.101846+05:30', '2025-12-09 16:30:38.435984+05:30', 1152, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (512, 5, false, 1, 1, '2025-12-09 14:14:03.109138+05:30', '2025-12-09 16:30:38.440798+05:30', 1153, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (513, 5, false, 1, 1, '2025-12-09 14:14:03.116566+05:30', '2025-12-09 16:30:38.445684+05:30', 1154, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (514, 5, false, 1, 1, '2025-12-09 14:14:03.128014+05:30', '2025-12-09 16:30:38.45049+05:30', 1155, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (515, 6, false, 1, 1, '2025-12-09 14:14:03.137344+05:30', '2025-12-09 16:30:38.464288+05:30', 1156, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (516, 6, false, 1, 1, '2025-12-09 14:14:03.14493+05:30', '2025-12-09 16:30:38.470441+05:30', 1157, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (517, 6, false, 1, 1, '2025-12-09 14:14:03.152234+05:30', '2025-12-09 16:30:38.475873+05:30', 1158, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (518, 6, false, 1, 1, '2025-12-09 14:14:03.159169+05:30', '2025-12-09 16:30:38.481469+05:30', 1159, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (519, 6, false, 1, 1, '2025-12-09 14:14:03.167048+05:30', '2025-12-09 16:30:38.488291+05:30', 1160, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (520, 7, false, 1, 1, '2025-12-09 14:14:03.176426+05:30', '2025-12-09 16:30:38.508968+05:30', 1161, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (521, 7, false, 1, 1, '2025-12-09 14:14:03.431707+05:30', '2025-12-09 16:30:38.5162+05:30', 1162, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (522, 7, false, 1, 1, '2025-12-09 14:14:03.590847+05:30', '2025-12-09 16:30:38.523286+05:30', 1163, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (523, 7, false, 1, 1, '2025-12-09 14:14:03.615418+05:30', '2025-12-09 16:30:38.530667+05:30', 1164, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (524, 7, false, 1, 1, '2025-12-09 14:14:03.623178+05:30', '2025-12-09 16:30:38.54068+05:30', 1165, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (102, 6, false, 1, 1, '2025-12-09 12:23:52.764138+05:30', '2025-12-16 10:49:42.900475+05:30', 215, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (96, 5, true, 1, NULL, '2025-12-09 12:23:52.7016+05:30', NULL, 209, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (98, 6, true, 1, NULL, '2025-12-09 12:23:52.719129+05:30', NULL, 211, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (95, 5, false, 1, 1, '2025-12-09 12:23:52.694305+05:30', '2025-12-09 14:11:25.073604+05:30', 208, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (436, 5, false, 1, 1, '2025-12-09 12:28:44.792048+05:30', '2025-12-09 14:11:25.217442+05:30', 602, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (437, 5, false, 1, 1, '2025-12-09 12:28:44.799582+05:30', '2025-12-09 14:11:25.378497+05:30', 603, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (103, 6, true, 1, NULL, '2025-12-09 12:23:52.7738+05:30', NULL, 216, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (113, 6, false, 1, 1, '2025-12-09 12:23:52.85235+05:30', '2025-12-09 14:11:25.535307+05:30', 226, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (439, 6, false, 1, 1, '2025-12-09 12:28:44.874198+05:30', '2025-12-09 14:11:25.71526+05:30', 616, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (440, 6, false, 1, 1, '2025-12-09 12:28:44.881493+05:30', '2025-12-09 14:11:25.922103+05:30', 617, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (131, 7, false, 1, 1, '2025-12-09 12:23:53.042305+05:30', '2025-12-09 14:11:26.231675+05:30', 244, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (442, 7, false, 1, 1, '2025-12-09 12:28:44.967992+05:30', '2025-12-09 14:11:26.425476+05:30', 630, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (443, 7, false, 1, 1, '2025-12-09 12:28:44.979548+05:30', '2025-12-09 14:11:26.509776+05:30', 631, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (112, 6, true, 1, NULL, '2025-12-09 12:23:52.844583+05:30', NULL, 225, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (114, 6, true, 1, NULL, '2025-12-09 12:23:52.859661+05:30', NULL, 227, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (116, 7, true, 1, NULL, '2025-12-09 12:23:52.876508+05:30', NULL, 229, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (120, 7, false, 1, 1, '2025-12-09 12:23:52.93679+05:30', '2025-12-16 10:49:42.90592+05:30', 233, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (138, 8, false, 1, 1, '2025-12-09 12:23:53.102728+05:30', '2025-12-16 10:49:42.911503+05:30', 251, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (121, 7, true, 1, NULL, '2025-12-09 12:23:52.948183+05:30', NULL, 234, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (97, 5, false, 1, 1, '2025-12-09 12:23:52.708519+05:30', '2025-12-26 14:47:59.288001+05:30', 210, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (435, 5, false, 1, 1, '2025-12-09 12:28:44.783153+05:30', '2025-12-26 14:47:59.292803+05:30', 601, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (115, 6, false, 1, 1, '2025-12-09 12:23:52.867709+05:30', '2025-12-26 14:47:59.325143+05:30', 228, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (438, 6, false, 1, 1, '2025-12-09 12:28:44.866976+05:30', '2025-12-26 14:47:59.330074+05:30', 615, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (130, 7, true, 1, NULL, '2025-12-09 12:23:53.032461+05:30', NULL, 243, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (133, 7, false, 1, 1, '2025-12-09 12:23:53.059213+05:30', '2025-12-26 14:47:59.348646+05:30', 246, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (132, 7, true, 1, NULL, '2025-12-09 12:23:53.051074+05:30', NULL, 245, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (134, 8, true, 1, NULL, '2025-12-09 12:23:53.06955+05:30', NULL, 247, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (441, 7, false, 1, 1, '2025-12-09 12:28:44.960183+05:30', '2025-12-26 14:47:59.354613+05:30', 629, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (139, 8, true, 1, NULL, '2025-12-09 12:23:53.111324+05:30', NULL, 252, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (99, 6, false, 1, 1, '2025-12-09 12:23:52.732705+05:30', '2025-12-09 12:28:44.808664+05:30', 212, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (100, 6, false, 1, 1, '2025-12-09 12:23:52.741393+05:30', '2025-12-09 12:28:44.813423+05:30', 213, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (101, 6, false, 1, 1, '2025-12-09 12:23:52.754725+05:30', '2025-12-09 12:28:44.817935+05:30', 214, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (104, 6, false, 1, 1, '2025-12-09 12:23:52.781982+05:30', '2025-12-09 12:28:44.822391+05:30', 217, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (105, 6, false, 1, 1, '2025-12-09 12:23:52.789591+05:30', '2025-12-09 12:28:44.826819+05:30', 218, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (106, 6, false, 1, 1, '2025-12-09 12:23:52.798735+05:30', '2025-12-09 12:28:44.832079+05:30', 219, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (107, 6, false, 1, 1, '2025-12-09 12:23:52.80697+05:30', '2025-12-09 12:28:44.836711+05:30', 220, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (108, 6, false, 1, 1, '2025-12-09 12:23:52.81485+05:30', '2025-12-09 12:28:44.841246+05:30', 221, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (109, 6, false, 1, 1, '2025-12-09 12:23:52.822281+05:30', '2025-12-09 12:28:44.846481+05:30', 222, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (110, 6, false, 1, 1, '2025-12-09 12:23:52.82956+05:30', '2025-12-09 12:28:44.851464+05:30', 223, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (111, 6, false, 1, 1, '2025-12-09 12:23:52.837042+05:30', '2025-12-09 12:28:44.859778+05:30', 224, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (117, 7, false, 1, 1, '2025-12-09 12:23:52.890553+05:30', '2025-12-09 12:28:44.890009+05:30', 230, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (118, 7, false, 1, 1, '2025-12-09 12:23:52.9033+05:30', '2025-12-09 12:28:44.89532+05:30', 231, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (119, 7, false, 1, 1, '2025-12-09 12:23:52.911206+05:30', '2025-12-09 12:28:44.914262+05:30', 232, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (122, 7, false, 1, 1, '2025-12-09 12:23:52.956323+05:30', '2025-12-09 12:28:44.919152+05:30', 235, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (123, 7, false, 1, 1, '2025-12-09 12:23:52.971087+05:30', '2025-12-09 12:28:44.924271+05:30', 236, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (124, 7, false, 1, 1, '2025-12-09 12:23:52.980624+05:30', '2025-12-09 12:28:44.929551+05:30', 237, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (125, 7, false, 1, 1, '2025-12-09 12:23:52.989192+05:30', '2025-12-09 12:28:44.934424+05:30', 238, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (126, 7, false, 1, 1, '2025-12-09 12:23:52.99985+05:30', '2025-12-09 12:28:44.939269+05:30', 239, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (127, 7, false, 1, 1, '2025-12-09 12:23:53.00842+05:30', '2025-12-09 12:28:44.944238+05:30', 240, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (128, 7, false, 1, 1, '2025-12-09 12:23:53.016227+05:30', '2025-12-09 12:28:44.94886+05:30', 241, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (129, 7, false, 1, 1, '2025-12-09 12:23:53.024462+05:30', '2025-12-09 12:28:44.954465+05:30', 242, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (528, 8, false, 1, 1, '2025-12-09 14:14:03.662837+05:30', '2025-12-09 16:30:38.596131+05:30', 1169, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (529, 8, false, 1, 1, '2025-12-09 14:14:03.673601+05:30', '2025-12-09 16:30:38.604533+05:30', 1170, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (530, 8, false, 1, 1, '2025-12-09 14:14:03.682912+05:30', '2025-12-09 16:30:38.62568+05:30', 1171, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (531, 9, false, 1, 1, '2025-12-09 14:14:03.693219+05:30', '2025-12-09 16:30:38.655633+05:30', 1172, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (532, 9, false, 1, 1, '2025-12-09 14:14:03.721881+05:30', '2025-12-09 16:30:38.669004+05:30', 1173, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (533, 9, false, 1, 1, '2025-12-09 14:14:03.731092+05:30', '2025-12-09 16:30:38.679794+05:30', 1174, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (534, 9, false, 1, 1, '2025-12-09 14:14:03.741855+05:30', '2025-12-09 16:30:38.689929+05:30', 1175, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (535, 9, false, 1, 1, '2025-12-09 14:14:03.751434+05:30', '2025-12-09 16:30:38.69991+05:30', 1176, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (536, 10, false, 1, 1, '2025-12-09 14:14:03.762342+05:30', '2025-12-09 16:30:38.730489+05:30', 1177, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (537, 10, false, 1, 1, '2025-12-09 14:14:03.773617+05:30', '2025-12-09 16:30:38.741802+05:30', 1178, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (538, 10, false, 1, 1, '2025-12-09 14:14:03.782408+05:30', '2025-12-09 16:30:38.75366+05:30', 1179, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (539, 10, false, 1, 1, '2025-12-09 14:14:03.977374+05:30', '2025-12-09 16:30:38.764247+05:30', 1180, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (540, 10, false, 1, 1, '2025-12-09 14:14:03.996128+05:30', '2025-12-09 16:30:38.774668+05:30', 1181, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (163, 8, false, 1, 1, '2025-12-09 12:23:53.351885+05:30', '2025-12-09 14:11:26.626055+05:30', 276, 34, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (445, 8, false, 1, 1, '2025-12-09 12:28:45.131721+05:30', '2025-12-09 14:11:26.690405+05:30', 652, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (446, 8, false, 1, 1, '2025-12-09 12:28:45.142705+05:30', '2025-12-09 14:11:26.775344+05:30', 653, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (179, 9, false, 1, 1, '2025-12-09 12:23:53.500315+05:30', '2025-12-09 14:11:26.8886+05:30', 292, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (168, 9, false, 1, 1, '2025-12-09 12:23:53.398445+05:30', '2025-12-16 10:49:42.917164+05:30', 281, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (186, 10, false, 1, 1, '2025-12-09 12:23:53.582457+05:30', '2025-12-16 10:49:42.922898+05:30', 299, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (150, 8, true, 1, NULL, '2025-12-09 12:23:53.22684+05:30', NULL, 263, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (151, 8, true, 1, NULL, '2025-12-09 12:23:53.235827+05:30', NULL, 264, 20, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (161, 8, false, 1, 1, '2025-12-09 12:23:53.33349+05:30', '2025-12-26 14:47:59.373662+05:30', 274, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (444, 8, false, 1, 1, '2025-12-09 12:28:45.122048+05:30', '2025-12-26 14:47:59.379894+05:30', 651, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (181, 9, false, 1, 1, '2025-12-09 12:23:53.518896+05:30', '2025-12-26 14:47:59.400121+05:30', 294, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (158, 8, true, 1, NULL, '2025-12-09 12:23:53.305999+05:30', NULL, 271, 28, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (159, 8, true, 1, NULL, '2025-12-09 12:23:53.314839+05:30', NULL, 272, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (160, 8, true, 1, NULL, '2025-12-09 12:23:53.324737+05:30', NULL, 273, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (162, 8, true, 1, NULL, '2025-12-09 12:23:53.34327+05:30', NULL, 275, 33, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (164, 9, true, 1, NULL, '2025-12-09 12:23:53.362471+05:30', NULL, 277, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (169, 9, true, 1, NULL, '2025-12-09 12:23:53.408827+05:30', NULL, 282, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (178, 9, true, 1, NULL, '2025-12-09 12:23:53.491411+05:30', NULL, 291, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (180, 9, true, 1, NULL, '2025-12-09 12:23:53.509085+05:30', NULL, 293, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (182, 10, true, 1, NULL, '2025-12-09 12:23:53.529629+05:30', NULL, 295, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (135, 8, false, 1, 1, '2025-12-09 12:23:53.078159+05:30', '2025-12-09 12:28:44.991462+05:30', 248, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (136, 8, false, 1, 1, '2025-12-09 12:23:53.086088+05:30', '2025-12-09 12:28:44.998602+05:30', 249, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (137, 8, false, 1, 1, '2025-12-09 12:23:53.094681+05:30', '2025-12-09 12:28:45.007211+05:30', 250, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (140, 8, false, 1, 1, '2025-12-09 12:23:53.119222+05:30', '2025-12-09 12:28:45.013584+05:30', 253, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (141, 8, false, 1, 1, '2025-12-09 12:23:53.127756+05:30', '2025-12-09 12:28:45.02545+05:30', 254, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (142, 8, false, 1, 1, '2025-12-09 12:23:53.135602+05:30', '2025-12-09 12:28:45.030956+05:30', 255, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (143, 8, false, 1, 1, '2025-12-09 12:23:53.150131+05:30', '2025-12-09 12:28:45.036338+05:30', 256, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (144, 8, false, 1, 1, '2025-12-09 12:23:53.158332+05:30', '2025-12-09 12:28:45.041547+05:30', 257, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (145, 8, false, 1, 1, '2025-12-09 12:23:53.183815+05:30', '2025-12-09 12:28:45.047073+05:30', 258, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (146, 8, false, 1, 1, '2025-12-09 12:23:53.192753+05:30', '2025-12-09 12:28:45.05215+05:30', 259, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (147, 8, false, 1, 1, '2025-12-09 12:23:53.200795+05:30', '2025-12-09 12:28:45.058155+05:30', 260, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (148, 8, false, 1, 1, '2025-12-09 12:23:53.209745+05:30', '2025-12-09 12:28:45.068862+05:30', 261, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (149, 8, false, 1, 1, '2025-12-09 12:23:53.218699+05:30', '2025-12-09 12:28:45.07532+05:30', 262, 19, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (152, 8, false, 1, 1, '2025-12-09 12:23:53.244258+05:30', '2025-12-09 12:28:45.080888+05:30', 265, 21, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (153, 8, false, 1, 1, '2025-12-09 12:23:53.252812+05:30', '2025-12-09 12:28:45.0861+05:30', 266, 23, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (154, 8, false, 1, 1, '2025-12-09 12:23:53.260809+05:30', '2025-12-09 12:28:45.097016+05:30', 267, 24, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (155, 8, false, 1, 1, '2025-12-09 12:23:53.272473+05:30', '2025-12-09 12:28:45.105571+05:30', 268, 25, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (156, 8, false, 1, 1, '2025-12-09 12:23:53.282557+05:30', '2025-12-09 12:28:45.111285+05:30', 269, 26, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (157, 8, false, 1, 1, '2025-12-09 12:23:53.296972+05:30', '2025-12-09 12:28:45.116691+05:30', 270, 22, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (447, 8, true, 1, NULL, '2025-12-09 12:28:45.151519+05:30', NULL, 654, 40, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (165, 9, false, 1, 1, '2025-12-09 12:23:53.371362+05:30', '2025-12-09 12:28:45.163331+05:30', 278, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (166, 9, false, 1, 1, '2025-12-09 12:23:53.380257+05:30', '2025-12-09 12:28:45.168848+05:30', 279, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (167, 9, false, 1, 1, '2025-12-09 12:23:53.389522+05:30', '2025-12-09 12:28:45.175025+05:30', 280, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (170, 9, false, 1, 1, '2025-12-09 12:23:53.418042+05:30', '2025-12-09 12:28:45.181475+05:30', 283, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (171, 9, false, 1, 1, '2025-12-09 12:23:53.427025+05:30', '2025-12-09 12:28:45.188275+05:30', 284, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (172, 9, false, 1, 1, '2025-12-09 12:23:53.435686+05:30', '2025-12-09 12:28:45.193633+05:30', 285, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (173, 9, false, 1, 1, '2025-12-09 12:23:53.445554+05:30', '2025-12-09 12:28:45.199005+05:30', 286, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (174, 9, false, 1, 1, '2025-12-09 12:23:53.454966+05:30', '2025-12-09 12:28:45.204904+05:30', 287, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (175, 9, false, 1, 1, '2025-12-09 12:23:53.464161+05:30', '2025-12-09 12:28:45.210398+05:30', 288, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (176, 9, false, 1, 1, '2025-12-09 12:23:53.47352+05:30', '2025-12-09 12:28:45.217826+05:30', 289, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (177, 9, false, 1, 1, '2025-12-09 12:23:53.482359+05:30', '2025-12-09 12:28:45.223276+05:30', 290, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (545, 11, false, 1, 1, '2025-12-09 14:14:04.051034+05:30', '2025-12-09 16:30:38.951354+05:30', 1186, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (546, 11, false, 1, 1, '2025-12-09 14:14:04.060217+05:30', '2025-12-09 16:30:38.958828+05:30', 1187, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (547, 12, false, 1, 1, '2025-12-09 14:14:04.075018+05:30', '2025-12-09 16:30:39.001078+05:30', 1188, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (548, 12, false, 1, 1, '2025-12-09 14:14:04.099742+05:30', '2025-12-09 16:30:39.009522+05:30', 1189, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (549, 12, false, 1, 1, '2025-12-09 14:14:04.110612+05:30', '2025-12-09 16:30:39.020943+05:30', 1190, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (550, 12, false, 1, 1, '2025-12-09 14:14:04.130862+05:30', '2025-12-09 16:30:39.047748+05:30', 1191, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (551, 12, false, 1, 1, '2025-12-09 14:14:04.14944+05:30', '2025-12-09 16:30:39.111811+05:30', 1192, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (552, 13, false, 1, 1, '2025-12-09 14:14:04.163863+05:30', '2025-12-09 16:30:39.18798+05:30', 1193, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (553, 13, false, 1, 1, '2025-12-09 14:14:04.174307+05:30', '2025-12-09 16:30:39.212438+05:30', 1194, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (554, 13, false, 1, 1, '2025-12-09 14:14:04.18478+05:30', '2025-12-09 16:30:39.23412+05:30', 1195, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (555, 13, false, 1, 1, '2025-12-09 14:14:04.194644+05:30', '2025-12-09 16:30:39.250009+05:30', 1196, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (556, 13, false, 1, 1, '2025-12-09 14:14:04.224252+05:30', '2025-12-09 16:30:39.273033+05:30', 1197, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (557, 14, false, 1, 1, '2025-12-09 14:14:04.246877+05:30', '2025-12-09 16:30:39.309963+05:30', 1198, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (187, 10, true, 1, NULL, '2025-12-09 12:23:53.592515+05:30', NULL, 300, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (449, 9, false, 1, 1, '2025-12-09 12:28:45.237495+05:30', '2025-12-09 14:11:27.000925+05:30', 667, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (450, 9, false, 1, 1, '2025-12-09 12:28:45.246272+05:30', '2025-12-09 14:11:27.108344+05:30', 668, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (200, 10, false, 1, 1, '2025-12-09 12:23:53.734746+05:30', '2025-12-09 14:11:27.183726+05:30', 313, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (452, 10, false, 1, 1, '2025-12-09 12:28:45.35471+05:30', '2025-12-09 14:11:27.236037+05:30', 683, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (453, 10, false, 1, 1, '2025-12-09 12:28:45.363903+05:30', '2025-12-09 14:11:27.302699+05:30', 684, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (218, 11, false, 1, 1, '2025-12-09 12:23:53.96785+05:30', '2025-12-09 14:11:27.432391+05:30', 331, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (207, 11, false, 1, 1, '2025-12-09 12:23:53.827239+05:30', '2025-12-16 10:49:42.929141+05:30', 320, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (198, 10, true, 1, NULL, '2025-12-09 12:23:53.715778+05:30', NULL, 311, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (199, 10, true, 1, NULL, '2025-12-09 12:23:53.72549+05:30', NULL, 312, 20, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (225, 12, false, 1, 1, '2025-12-09 12:23:54.04301+05:30', '2025-12-16 10:49:42.935517+05:30', 338, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (201, 10, true, 1, NULL, '2025-12-09 12:23:53.744014+05:30', NULL, 314, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (203, 11, true, 1, NULL, '2025-12-09 12:23:53.765392+05:30', NULL, 316, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (448, 9, false, 1, 1, '2025-12-09 12:28:45.228756+05:30', '2025-12-26 14:47:59.406356+05:30', 666, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (202, 10, false, 1, 1, '2025-12-09 12:23:53.754926+05:30', '2025-12-26 14:47:59.425516+05:30', 315, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (208, 11, true, 1, NULL, '2025-12-09 12:23:53.836712+05:30', NULL, 321, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (451, 10, false, 1, 1, '2025-12-09 12:28:45.34567+05:30', '2025-12-26 14:47:59.44789+05:30', 682, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (220, 11, false, 1, 1, '2025-12-09 12:23:53.98903+05:30', '2025-12-26 14:47:59.46811+05:30', 333, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (454, 11, false, 1, 1, '2025-12-09 12:28:45.465681+05:30', '2025-12-26 14:47:59.474254+05:30', 696, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (217, 11, true, 1, NULL, '2025-12-09 12:23:53.951255+05:30', NULL, 330, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (219, 11, true, 1, NULL, '2025-12-09 12:23:53.978555+05:30', NULL, 332, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (221, 12, true, 1, NULL, '2025-12-09 12:23:54.001147+05:30', NULL, 334, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (226, 12, true, 1, NULL, '2025-12-09 12:23:54.053631+05:30', NULL, 339, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (183, 10, false, 1, 1, '2025-12-09 12:23:53.542111+05:30', '2025-12-09 12:28:45.256567+05:30', 296, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (184, 10, false, 1, 1, '2025-12-09 12:23:53.55158+05:30', '2025-12-09 12:28:45.269495+05:30', 297, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (185, 10, false, 1, 1, '2025-12-09 12:23:53.572488+05:30', '2025-12-09 12:28:45.275983+05:30', 298, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (188, 10, false, 1, 1, '2025-12-09 12:23:53.602004+05:30', '2025-12-09 12:28:45.282662+05:30', 301, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (189, 10, false, 1, 1, '2025-12-09 12:23:53.611556+05:30', '2025-12-09 12:28:45.288586+05:30', 302, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (190, 10, false, 1, 1, '2025-12-09 12:23:53.620677+05:30', '2025-12-09 12:28:45.294668+05:30', 303, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (191, 10, false, 1, 1, '2025-12-09 12:23:53.630033+05:30', '2025-12-09 12:28:45.300637+05:30', 304, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (192, 10, false, 1, 1, '2025-12-09 12:23:53.639536+05:30', '2025-12-09 12:28:45.306816+05:30', 305, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (193, 10, false, 1, 1, '2025-12-09 12:23:53.648872+05:30', '2025-12-09 12:28:45.313689+05:30', 306, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (194, 10, false, 1, 1, '2025-12-09 12:23:53.658027+05:30', '2025-12-09 12:28:45.320141+05:30', 307, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (195, 10, false, 1, 1, '2025-12-09 12:23:53.686922+05:30', '2025-12-09 12:28:45.326812+05:30', 308, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (196, 10, false, 1, 1, '2025-12-09 12:23:53.696693+05:30', '2025-12-09 12:28:45.332856+05:30', 309, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (197, 10, false, 1, 1, '2025-12-09 12:23:53.706298+05:30', '2025-12-09 12:28:45.338486+05:30', 310, 19, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (562, 15, false, 1, 1, '2025-12-09 14:14:04.349153+05:30', '2025-12-09 16:30:39.376732+05:30', 1203, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (204, 11, false, 1, 1, '2025-12-09 12:23:53.776338+05:30', '2025-12-09 12:28:45.374379+05:30', 317, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (205, 11, false, 1, 1, '2025-12-09 12:23:53.805115+05:30', '2025-12-09 12:28:45.38472+05:30', 318, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (206, 11, false, 1, 1, '2025-12-09 12:23:53.815653+05:30', '2025-12-09 12:28:45.396322+05:30', 319, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (209, 11, false, 1, 1, '2025-12-09 12:23:53.84709+05:30', '2025-12-09 12:28:45.402806+05:30', 322, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (210, 11, false, 1, 1, '2025-12-09 12:23:53.857443+05:30', '2025-12-09 12:28:45.410886+05:30', 323, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (211, 11, false, 1, 1, '2025-12-09 12:23:53.867613+05:30', '2025-12-09 12:28:45.41768+05:30', 324, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (212, 11, false, 1, 1, '2025-12-09 12:23:53.879524+05:30', '2025-12-09 12:28:45.424351+05:30', 325, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (213, 11, false, 1, 1, '2025-12-09 12:23:53.890187+05:30', '2025-12-09 12:28:45.430459+05:30', 326, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (214, 11, false, 1, 1, '2025-12-09 12:23:53.90009+05:30', '2025-12-09 12:28:45.439091+05:30', 327, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (215, 11, false, 1, 1, '2025-12-09 12:23:53.925198+05:30', '2025-12-09 12:28:45.447296+05:30', 328, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (216, 11, false, 1, 1, '2025-12-09 12:23:53.936204+05:30', '2025-12-09 12:28:45.456028+05:30', 329, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (563, 15, false, 1, 1, '2025-12-09 14:14:04.361093+05:30', '2025-12-09 16:30:39.38545+05:30', 1204, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (564, 15, false, 1, 1, '2025-12-09 14:14:04.375631+05:30', '2025-12-09 16:30:39.393897+05:30', 1205, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (565, 15, false, 1, 1, '2025-12-09 14:14:04.386602+05:30', '2025-12-09 16:30:39.40243+05:30', 1206, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (566, 15, false, 1, 1, '2025-12-09 14:14:04.397245+05:30', '2025-12-09 16:30:39.411028+05:30', 1207, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (567, 16, false, 1, 1, '2025-12-09 14:14:04.410523+05:30', '2025-12-09 16:30:39.43431+05:30', 1208, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (568, 16, false, 1, 1, '2025-12-09 14:14:04.421089+05:30', '2025-12-09 16:30:39.443495+05:30', 1209, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (569, 16, false, 1, 1, '2025-12-09 14:14:04.433552+05:30', '2025-12-09 16:30:39.459184+05:30', 1210, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (570, 16, false, 1, 1, '2025-12-09 14:14:04.445873+05:30', '2025-12-09 16:30:39.47283+05:30', 1211, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (571, 16, false, 1, 1, '2025-12-09 14:14:04.462825+05:30', '2025-12-09 16:30:39.48664+05:30', 1212, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (572, 16, false, 1, 1, '2025-12-09 14:14:04.653572+05:30', '2025-12-09 16:30:39.499901+05:30', 1213, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (573, 17, false, 1, 1, '2025-12-09 14:14:04.668742+05:30', '2025-12-09 16:30:39.528994+05:30', 1214, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (574, 17, false, 1, 1, '2025-12-09 14:14:04.68101+05:30', '2025-12-09 16:30:39.539946+05:30', 1215, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (575, 17, false, 1, 1, '2025-12-09 14:14:04.693151+05:30', '2025-12-09 16:30:39.550359+05:30', 1216, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (576, 17, false, 1, 1, '2025-12-09 14:14:04.72365+05:30', '2025-12-09 16:30:39.560639+05:30', 1217, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (577, 17, false, 1, 1, '2025-12-09 14:14:04.75223+05:30', '2025-12-09 16:30:39.571543+05:30', 1218, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (455, 11, false, 1, 1, '2025-12-09 12:28:45.480383+05:30', '2025-12-09 14:11:27.516973+05:30', 697, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (456, 11, false, 1, 1, '2025-12-09 12:28:45.49351+05:30', '2025-12-09 14:11:27.573151+05:30', 698, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (235, 12, true, 1, NULL, '2025-12-09 12:23:54.149248+05:30', NULL, 348, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (243, 13, false, 1, 1, '2025-12-09 12:23:54.260733+05:30', '2025-12-16 10:49:42.941875+05:30', 356, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (237, 12, true, 1, NULL, '2025-12-09 12:23:54.183648+05:30', NULL, 350, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (239, 13, true, 1, NULL, '2025-12-09 12:23:54.206733+05:30', NULL, 352, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (236, 12, false, 1, 1, '2025-12-09 12:23:54.170693+05:30', '2025-12-09 14:11:27.707917+05:30', 349, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (458, 12, false, 1, 1, '2025-12-09 12:28:45.602975+05:30', '2025-12-09 14:11:27.817662+05:30', 711, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (459, 12, false, 1, 1, '2025-12-09 12:28:45.614747+05:30', '2025-12-09 14:11:27.857324+05:30', 712, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (244, 13, true, 1, NULL, '2025-12-09 12:23:54.274632+05:30', NULL, 357, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (254, 13, false, 1, 1, '2025-12-09 12:23:54.410567+05:30', '2025-12-09 14:11:27.912246+05:30', 367, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (461, 13, false, 1, 1, '2025-12-09 12:28:45.740257+05:30', '2025-12-09 14:11:28.046525+05:30', 725, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (462, 13, false, 1, 1, '2025-12-09 12:28:45.756457+05:30', '2025-12-09 14:11:28.113774+05:30', 726, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (268, 14, false, 1, 1, '2025-12-09 12:23:54.593151+05:30', '2025-12-09 14:11:28.184754+05:30', 381, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (257, 14, false, 1, 1, '2025-12-09 12:23:54.458493+05:30', '2025-12-16 10:49:42.948054+05:30', 370, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (253, 13, true, 1, NULL, '2025-12-09 12:23:54.399651+05:30', NULL, 366, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (255, 13, true, 1, NULL, '2025-12-09 12:23:54.43099+05:30', NULL, 368, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (258, 14, true, 1, NULL, '2025-12-09 12:23:54.469306+05:30', NULL, 371, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (275, 15, false, 1, 1, '2025-12-09 12:23:54.683957+05:30', '2025-12-16 10:49:42.954159+05:30', 388, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (238, 12, false, 1, 1, '2025-12-09 12:23:54.194603+05:30', '2025-12-26 14:47:59.492902+05:30', 351, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (457, 12, false, 1, 1, '2025-12-09 12:28:45.589545+05:30', '2025-12-26 14:47:59.499298+05:30', 710, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (256, 13, false, 1, 1, '2025-12-09 12:23:54.443712+05:30', '2025-12-26 14:47:59.516974+05:30', 369, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (460, 13, false, 1, 1, '2025-12-09 12:28:45.72857+05:30', '2025-12-26 14:47:59.523223+05:30', 724, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (270, 14, false, 1, 1, '2025-12-09 12:23:54.616016+05:30', '2025-12-26 14:47:59.55427+05:30', 383, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (267, 14, true, 1, NULL, '2025-12-09 12:23:54.581918+05:30', NULL, 380, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (269, 14, true, 1, NULL, '2025-12-09 12:23:54.604285+05:30', NULL, 382, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (271, 15, true, 1, NULL, '2025-12-09 12:23:54.63061+05:30', NULL, 384, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (276, 15, true, 1, NULL, '2025-12-09 12:23:54.695542+05:30', NULL, 389, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (581, 18, false, 1, 1, '2025-12-09 14:14:04.828816+05:30', '2025-12-09 16:30:39.648909+05:30', 1222, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (222, 12, false, 1, 1, '2025-12-09 12:23:54.011559+05:30', '2025-12-09 12:28:45.504592+05:30', 335, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (223, 12, false, 1, 1, '2025-12-09 12:23:54.02161+05:30', '2025-12-09 12:28:45.512509+05:30', 336, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (224, 12, false, 1, 1, '2025-12-09 12:23:54.031554+05:30', '2025-12-09 12:28:45.520883+05:30', 337, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (227, 12, false, 1, 1, '2025-12-09 12:23:54.065575+05:30', '2025-12-09 12:28:45.5273+05:30', 340, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (228, 12, false, 1, 1, '2025-12-09 12:23:54.075909+05:30', '2025-12-09 12:28:45.533989+05:30', 341, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (229, 12, false, 1, 1, '2025-12-09 12:23:54.086417+05:30', '2025-12-09 12:28:45.541615+05:30', 342, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (230, 12, false, 1, 1, '2025-12-09 12:23:54.097584+05:30', '2025-12-09 12:28:45.548449+05:30', 343, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (231, 12, false, 1, 1, '2025-12-09 12:23:54.107739+05:30', '2025-12-09 12:28:45.555108+05:30', 344, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (232, 12, false, 1, 1, '2025-12-09 12:23:54.118255+05:30', '2025-12-09 12:28:45.562188+05:30', 345, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (233, 12, false, 1, 1, '2025-12-09 12:23:54.128652+05:30', '2025-12-09 12:28:45.576073+05:30', 346, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (234, 12, false, 1, 1, '2025-12-09 12:23:54.138655+05:30', '2025-12-09 12:28:45.582901+05:30', 347, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (582, 18, false, 1, 1, '2025-12-09 14:14:04.861844+05:30', '2025-12-09 16:30:39.65784+05:30', 1223, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (583, 19, false, 1, 1, '2025-12-09 14:14:04.876831+05:30', '2025-12-09 16:30:39.695997+05:30', 1224, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (240, 13, false, 1, 1, '2025-12-09 12:23:54.220921+05:30', '2025-12-09 12:28:45.631901+05:30', 353, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (241, 13, false, 1, 1, '2025-12-09 12:23:54.235534+05:30', '2025-12-09 12:28:45.639304+05:30', 354, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (242, 13, false, 1, 1, '2025-12-09 12:23:54.250081+05:30', '2025-12-09 12:28:45.647543+05:30', 355, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (245, 13, false, 1, 1, '2025-12-09 12:23:54.308747+05:30', '2025-12-09 12:28:45.657708+05:30', 358, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (246, 13, false, 1, 1, '2025-12-09 12:23:54.322932+05:30', '2025-12-09 12:28:45.666877+05:30', 359, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (247, 13, false, 1, 1, '2025-12-09 12:23:54.333657+05:30', '2025-12-09 12:28:45.674302+05:30', 360, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (248, 13, false, 1, 1, '2025-12-09 12:23:54.345918+05:30', '2025-12-09 12:28:45.681173+05:30', 361, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (249, 13, false, 1, 1, '2025-12-09 12:23:54.356414+05:30', '2025-12-09 12:28:45.697285+05:30', 362, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (250, 13, false, 1, 1, '2025-12-09 12:23:54.366996+05:30', '2025-12-09 12:28:45.706983+05:30', 363, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (251, 13, false, 1, 1, '2025-12-09 12:23:54.377875+05:30', '2025-12-09 12:28:45.713819+05:30', 364, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (252, 13, false, 1, 1, '2025-12-09 12:23:54.388959+05:30', '2025-12-09 12:28:45.720741+05:30', 365, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (584, 19, false, 1, 1, '2025-12-09 14:14:04.889805+05:30', '2025-12-09 16:30:39.705446+05:30', 1225, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (585, 19, false, 1, 1, '2025-12-09 14:14:04.990629+05:30', '2025-12-09 16:30:39.733892+05:30', 1226, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (2, 14, false, 1, 1, '2025-12-09 12:10:21.773667+05:30', '2025-12-09 12:28:45.768739+05:30', 113, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (3, 14, false, 1, 1, '2025-12-09 12:10:21.78057+05:30', '2025-12-09 12:28:45.776355+05:30', 114, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (586, 19, false, 1, 1, '2025-12-09 14:14:05.007535+05:30', '2025-12-09 16:30:39.743948+05:30', 1227, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (587, 19, false, 1, 1, '2025-12-09 14:14:05.019416+05:30', '2025-12-09 16:30:39.753083+05:30', 1228, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (588, 20, false, 1, 1, '2025-12-09 14:14:05.031805+05:30', '2025-12-09 16:30:39.779427+05:30', 1229, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (589, 20, false, 1, 1, '2025-12-09 14:14:05.043713+05:30', '2025-12-09 16:30:39.789517+05:30', 1230, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (590, 20, false, 1, 1, '2025-12-09 14:14:05.055427+05:30', '2025-12-09 16:30:39.798515+05:30', 1231, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (591, 20, false, 1, 1, '2025-12-09 14:14:05.08415+05:30', '2025-12-09 16:30:39.807931+05:30', 1232, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (592, 20, false, 1, 1, '2025-12-09 14:14:05.100616+05:30', '2025-12-09 16:30:39.817594+05:30', 1233, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (593, 21, false, 1, 1, '2025-12-09 14:14:05.116232+05:30', '2025-12-09 16:30:39.845373+05:30', 1234, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (464, 14, false, 1, 1, '2025-12-09 12:28:45.860119+05:30', '2025-12-09 14:11:28.285373+05:30', 739, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (465, 14, false, 1, 1, '2025-12-09 12:28:45.871786+05:30', '2025-12-09 14:11:28.379419+05:30', 740, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (467, 15, false, 1, 1, '2025-12-09 12:28:45.999752+05:30', '2025-12-09 14:11:28.574651+05:30', 754, 34, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (468, 15, false, 1, 1, '2025-12-09 12:28:46.011285+05:30', '2025-12-09 14:11:28.770213+05:30', 755, 35, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (469, 15, false, 1, 1, '2025-12-09 12:28:46.023974+05:30', '2025-12-09 14:11:28.823312+05:30', 756, 36, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (471, 15, false, 1, 1, '2025-12-09 12:28:46.047311+05:30', '2025-12-09 14:11:28.904317+05:30', 758, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (308, 16, false, 1, 1, '2025-12-09 12:23:55.15533+05:30', '2025-12-09 14:11:29.23649+05:30', 421, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (286, 15, true, 1, NULL, '2025-12-09 12:23:54.844556+05:30', NULL, 399, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (287, 15, true, 1, NULL, '2025-12-09 12:23:54.856507+05:30', NULL, 400, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (288, 15, true, 1, NULL, '2025-12-09 12:23:54.868468+05:30', NULL, 401, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (290, 16, true, 1, NULL, '2025-12-09 12:23:54.893153+05:30', NULL, 403, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (294, 16, false, 1, 1, '2025-12-09 12:23:54.954527+05:30', '2025-12-16 10:49:42.978746+05:30', 407, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (315, 17, false, 1, 1, '2025-12-09 12:23:55.247481+05:30', '2025-12-16 10:49:42.98593+05:30', 428, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (295, 16, true, 1, NULL, '2025-12-09 12:23:54.968126+05:30', NULL, 408, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (463, 14, false, 1, 1, '2025-12-09 12:28:45.84953+05:30', '2025-12-26 14:47:59.561862+05:30', 738, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (598, 21, false, 1, 1, '2025-12-09 14:14:05.181771+05:30', '2025-12-09 16:30:39.899445+05:30', 1239, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (599, 22, false, 1, 1, '2025-12-09 14:14:05.214789+05:30', '2025-12-09 16:30:39.927548+05:30', 1240, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (600, 22, false, 1, 1, '2025-12-09 14:14:05.228685+05:30', '2025-12-09 16:30:39.936652+05:30', 1241, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (601, 22, false, 1, 1, '2025-12-09 14:14:05.416738+05:30', '2025-12-09 16:30:39.944815+05:30', 1242, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (602, 22, false, 1, 1, '2025-12-09 14:14:05.431216+05:30', '2025-12-09 16:30:39.955837+05:30', 1243, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (603, 22, false, 1, 1, '2025-12-09 14:14:05.452389+05:30', '2025-12-09 16:30:39.962765+05:30', 1244, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (289, 15, false, 1, 1, '2025-12-09 12:23:54.879822+05:30', '2025-12-26 14:47:59.581982+05:30', 402, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (470, 15, false, 1, 1, '2025-12-09 12:28:46.035193+05:30', '2025-12-26 14:47:59.588094+05:30', 757, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (310, 16, false, 1, 1, '2025-12-09 12:23:55.180745+05:30', '2025-12-26 14:47:59.608793+05:30', 423, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (306, 16, true, 1, NULL, '2025-12-09 12:23:55.131192+05:30', NULL, 419, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (307, 16, true, 1, NULL, '2025-12-09 12:23:55.14336+05:30', NULL, 420, 20, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (309, 16, true, 1, NULL, '2025-12-09 12:23:55.166957+05:30', NULL, 422, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (311, 17, true, 1, NULL, '2025-12-09 12:23:55.19434+05:30', NULL, 424, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (316, 17, true, 1, NULL, '2025-12-09 12:23:55.25958+05:30', NULL, 429, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (646, 12, false, 1, 1, '2025-12-09 16:30:49.10466+05:30', '2025-12-09 17:50:36.146913+05:30', 3085, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (647, 12, false, 1, 1, '2025-12-09 16:30:49.111225+05:30', '2025-12-09 17:50:36.155718+05:30', 3086, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (648, 13, false, 1, 1, '2025-12-09 16:30:49.11964+05:30', '2025-12-09 17:50:36.354292+05:30', 3087, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (4, 14, false, 1, 1, '2025-12-09 12:10:21.786433+05:30', '2025-12-09 12:28:45.783216+05:30', 115, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (259, 14, false, 1, 1, '2025-12-09 12:23:54.479985+05:30', '2025-12-09 12:28:45.791905+05:30', 372, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (260, 14, false, 1, 1, '2025-12-09 12:23:54.49098+05:30', '2025-12-09 12:28:45.799047+05:30', 373, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (261, 14, false, 1, 1, '2025-12-09 12:23:54.50183+05:30', '2025-12-09 12:28:45.805971+05:30', 374, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (262, 14, false, 1, 1, '2025-12-09 12:23:54.512539+05:30', '2025-12-09 12:28:45.812945+05:30', 375, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (263, 14, false, 1, 1, '2025-12-09 12:23:54.524085+05:30', '2025-12-09 12:28:45.8208+05:30', 376, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (264, 14, false, 1, 1, '2025-12-09 12:23:54.535179+05:30', '2025-12-09 12:28:45.827632+05:30', 377, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (265, 14, false, 1, 1, '2025-12-09 12:23:54.559784+05:30', '2025-12-09 12:28:45.834602+05:30', 378, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (266, 14, false, 1, 1, '2025-12-09 12:23:54.570865+05:30', '2025-12-09 12:28:45.842311+05:30', 379, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (649, 13, false, 1, 1, '2025-12-09 16:30:49.13361+05:30', '2025-12-09 17:50:36.360312+05:30', 3088, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (650, 14, false, 1, 1, '2025-12-09 16:30:49.143808+05:30', '2025-12-09 17:50:36.421643+05:30', 3089, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (272, 15, false, 1, 1, '2025-12-09 12:23:54.644261+05:30', '2025-12-09 12:28:45.884508+05:30', 385, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (273, 15, false, 1, 1, '2025-12-09 12:23:54.655359+05:30', '2025-12-09 12:28:45.892803+05:30', 386, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (274, 15, false, 1, 1, '2025-12-09 12:23:54.671175+05:30', '2025-12-09 12:28:45.899929+05:30', 387, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (277, 15, false, 1, 1, '2025-12-09 12:23:54.707086+05:30', '2025-12-09 12:28:45.90732+05:30', 390, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (278, 15, false, 1, 1, '2025-12-09 12:23:54.718331+05:30', '2025-12-09 12:28:45.915212+05:30', 391, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (279, 15, false, 1, 1, '2025-12-09 12:23:54.730083+05:30', '2025-12-09 12:28:45.92251+05:30', 392, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (280, 15, false, 1, 1, '2025-12-09 12:23:54.741019+05:30', '2025-12-09 12:28:45.929731+05:30', 393, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (281, 15, false, 1, 1, '2025-12-09 12:23:54.756542+05:30', '2025-12-09 12:28:45.93807+05:30', 394, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (282, 15, false, 1, 1, '2025-12-09 12:23:54.772237+05:30', '2025-12-09 12:28:45.945375+05:30', 395, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (283, 15, false, 1, 1, '2025-12-09 12:23:54.783978+05:30', '2025-12-09 12:28:45.95271+05:30', 396, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (284, 15, false, 1, 1, '2025-12-09 12:23:54.821269+05:30', '2025-12-09 12:28:45.960712+05:30', 397, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (285, 15, false, 1, 1, '2025-12-09 12:23:54.833051+05:30', '2025-12-09 12:28:45.968804+05:30', 398, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (466, 15, true, 1, NULL, '2025-12-09 12:28:45.976104+05:30', NULL, 753, 33, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (651, 14, false, 1, 1, '2025-12-09 16:30:49.151323+05:30', '2025-12-09 17:50:36.428255+05:30', 3090, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (652, 15, false, 1, 1, '2025-12-09 16:30:49.159642+05:30', '2025-12-09 17:50:36.495634+05:30', 3091, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (653, 15, false, 1, 1, '2025-12-09 16:30:49.167392+05:30', '2025-12-09 17:50:36.504773+05:30', 3092, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (654, 16, false, 1, 1, '2025-12-09 16:30:49.178415+05:30', '2025-12-09 17:50:36.61268+05:30', 3093, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (655, 16, false, 1, 1, '2025-12-09 16:30:49.198969+05:30', '2025-12-09 17:50:36.622027+05:30', 3094, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (656, 17, false, 1, 1, '2025-12-09 16:30:49.210916+05:30', '2025-12-09 17:50:36.729804+05:30', 3095, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (657, 17, false, 1, 1, '2025-12-09 16:30:49.220597+05:30', '2025-12-09 17:50:36.737505+05:30', 3096, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (658, 18, false, 1, 1, '2025-12-09 16:30:49.232159+05:30', '2025-12-09 17:50:36.843341+05:30', 3097, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (659, 18, false, 1, 1, '2025-12-09 16:30:49.241813+05:30', '2025-12-09 17:50:36.854592+05:30', 3098, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (325, 17, true, 1, NULL, '2025-12-09 12:23:55.391962+05:30', NULL, 438, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (611, 8, true, 1, NULL, '2025-12-09 16:30:38.637882+05:30', NULL, 2976, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (327, 17, true, 1, NULL, '2025-12-09 12:23:55.419515+05:30', NULL, 440, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (329, 18, true, 1, NULL, '2025-12-09 12:23:55.448214+05:30', NULL, 442, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (472, 15, false, 1, 1, '2025-12-09 12:28:46.058598+05:30', '2025-12-09 14:11:29.032521+05:30', 759, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (475, 16, false, 1, 1, '2025-12-09 12:28:46.208508+05:30', '2025-12-09 14:11:29.260764+05:30', 775, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (476, 16, false, 1, 1, '2025-12-09 12:28:46.220503+05:30', '2025-12-09 14:11:29.320858+05:30', 776, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (326, 17, false, 1, 1, '2025-12-09 12:23:55.40678+05:30', '2025-12-09 14:11:29.356469+05:30', 439, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (478, 17, false, 1, 1, '2025-12-09 12:28:46.369184+05:30', '2025-12-09 14:11:29.363737+05:30', 789, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (344, 18, false, 1, 1, '2025-12-09 12:23:55.708964+05:30', '2025-12-09 14:11:29.421975+05:30', 457, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (474, 16, false, 1, 1, '2025-12-09 12:28:46.194911+05:30', '2025-12-26 14:47:59.615559+05:30', 774, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (334, 18, true, 1, NULL, '2025-12-09 12:23:55.538655+05:30', NULL, 447, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (362, 19, false, 1, 1, '2025-12-09 12:23:56.002949+05:30', '2025-12-09 14:11:29.454086+05:30', 475, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (604, 1, true, 1, NULL, '2025-12-09 16:30:38.117446+05:30', NULL, 2933, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (605, 2, true, 1, NULL, '2025-12-09 16:30:38.336118+05:30', NULL, 2939, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (606, 3, true, 1, NULL, '2025-12-09 16:30:38.389353+05:30', NULL, 2945, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (508, 4, false, 1, 1, '2025-12-09 14:14:03.063049+05:30', '2025-12-09 16:30:38.412076+05:30', 1149, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (509, 4, false, 1, 1, '2025-12-09 14:14:03.069792+05:30', '2025-12-09 16:30:38.417667+05:30', 1150, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (607, 4, true, 1, NULL, '2025-12-09 16:30:38.422371+05:30', NULL, 2951, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (510, 5, false, 1, 1, '2025-12-09 14:14:03.077784+05:30', '2025-12-09 16:30:38.431154+05:30', 1151, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (608, 5, true, 1, NULL, '2025-12-09 16:30:38.45528+05:30', NULL, 2957, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (609, 6, true, 1, NULL, '2025-12-09 16:30:38.495453+05:30', NULL, 2963, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (343, 18, true, 1, NULL, '2025-12-09 12:23:55.695326+05:30', NULL, 456, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (345, 18, true, 1, NULL, '2025-12-09 12:23:55.721806+05:30', NULL, 458, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (347, 19, true, 1, NULL, '2025-12-09 12:23:55.749562+05:30', NULL, 460, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (610, 7, true, 1, NULL, '2025-12-09 16:30:38.548807+05:30', NULL, 2969, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (525, 8, false, 1, 1, '2025-12-09 14:14:03.636468+05:30', '2025-12-09 16:30:38.562364+05:30', 1166, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (526, 8, false, 1, 1, '2025-12-09 14:14:03.645275+05:30', '2025-12-09 16:30:38.570667+05:30', 1167, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (527, 8, false, 1, 1, '2025-12-09 14:14:03.653229+05:30', '2025-12-09 16:30:38.587241+05:30', 1168, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (328, 17, false, 1, 1, '2025-12-09 12:23:55.434211+05:30', '2025-12-26 14:47:59.635175+05:30', 441, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (352, 19, true, 1, NULL, '2025-12-09 12:23:55.840346+05:30', NULL, 465, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (612, 9, true, 1, NULL, '2025-12-09 16:30:38.709534+05:30', NULL, 2982, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (541, 10, false, 1, 1, '2025-12-09 14:14:04.011294+05:30', '2025-12-09 16:30:38.785116+05:30', 1182, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (613, 10, true, 1, NULL, '2025-12-09 16:30:38.91362+05:30', NULL, 2989, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (542, 11, false, 1, 1, '2025-12-09 14:14:04.022306+05:30', '2025-12-09 16:30:38.927386+05:30', 1183, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (543, 11, false, 1, 1, '2025-12-09 14:14:04.031684+05:30', '2025-12-09 16:30:38.935129+05:30', 1184, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (544, 11, false, 1, 1, '2025-12-09 14:14:04.041268+05:30', '2025-12-09 16:30:38.942512+05:30', 1185, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (614, 11, true, 1, NULL, '2025-12-09 16:30:38.987388+05:30', NULL, 2995, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (333, 18, false, 1, 1, '2025-12-09 12:23:55.520035+05:30', '2025-12-16 10:49:42.993171+05:30', 446, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (351, 19, false, 1, 1, '2025-12-09 12:23:55.826808+05:30', '2025-12-16 10:49:42.999928+05:30', 464, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (369, 20, false, 1, 1, '2025-12-09 12:23:56.124847+05:30', '2025-12-16 10:49:43.006724+05:30', 482, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (477, 17, false, 1, 1, '2025-12-09 12:28:46.356809+05:30', '2025-12-26 14:47:59.641407+05:30', 788, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (346, 18, false, 1, 1, '2025-12-09 12:23:55.735318+05:30', '2025-12-26 14:47:59.672982+05:30', 459, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (364, 19, false, 1, 1, '2025-12-09 12:23:56.034979+05:30', '2025-12-26 14:47:59.702996+05:30', 477, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (361, 19, true, 1, NULL, '2025-12-09 12:23:55.989644+05:30', NULL, 474, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (363, 19, true, 1, NULL, '2025-12-09 12:23:56.020484+05:30', NULL, 476, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (365, 20, true, 1, NULL, '2025-12-09 12:23:56.066066+05:30', NULL, 478, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (370, 20, true, 1, NULL, '2025-12-09 12:23:56.139008+05:30', NULL, 483, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (473, 15, true, 1, NULL, '2025-12-09 12:28:46.07688+05:30', NULL, 760, 40, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (291, 16, false, 1, 1, '2025-12-09 12:23:54.908412+05:30', '2025-12-09 12:28:46.090006+05:30', 404, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (292, 16, false, 1, 1, '2025-12-09 12:23:54.925482+05:30', '2025-12-09 12:28:46.097913+05:30', 405, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (293, 16, false, 1, 1, '2025-12-09 12:23:54.937188+05:30', '2025-12-09 12:28:46.10636+05:30', 406, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (296, 16, false, 1, 1, '2025-12-09 12:23:54.983164+05:30', '2025-12-09 12:28:46.113903+05:30', 409, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (297, 16, false, 1, 1, '2025-12-09 12:23:54.994693+05:30', '2025-12-09 12:28:46.121773+05:30', 410, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (298, 16, false, 1, 1, '2025-12-09 12:23:55.006553+05:30', '2025-12-09 12:28:46.130438+05:30', 411, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (299, 16, false, 1, 1, '2025-12-09 12:23:55.01774+05:30', '2025-12-09 12:28:46.137918+05:30', 412, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (300, 16, false, 1, 1, '2025-12-09 12:23:55.029409+05:30', '2025-12-09 12:28:46.145711+05:30', 413, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (301, 16, false, 1, 1, '2025-12-09 12:23:55.070036+05:30', '2025-12-09 12:28:46.153262+05:30', 414, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (302, 16, false, 1, 1, '2025-12-09 12:23:55.08314+05:30', '2025-12-09 12:28:46.162225+05:30', 415, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (303, 16, false, 1, 1, '2025-12-09 12:23:55.094987+05:30', '2025-12-09 12:28:46.170234+05:30', 416, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (304, 16, false, 1, 1, '2025-12-09 12:23:55.106909+05:30', '2025-12-09 12:28:46.178234+05:30', 417, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (305, 16, false, 1, 1, '2025-12-09 12:23:55.118562+05:30', '2025-12-09 12:28:46.186507+05:30', 418, 19, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (312, 17, false, 1, 1, '2025-12-09 12:23:55.208691+05:30', '2025-12-09 12:28:46.250577+05:30', 425, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (313, 17, false, 1, 1, '2025-12-09 12:23:55.223397+05:30', '2025-12-09 12:28:46.259699+05:30', 426, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (314, 17, false, 1, 1, '2025-12-09 12:23:55.235329+05:30', '2025-12-09 12:28:46.267995+05:30', 427, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (317, 17, false, 1, 1, '2025-12-09 12:23:55.27402+05:30', '2025-12-09 12:28:46.278448+05:30', 430, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (318, 17, false, 1, 1, '2025-12-09 12:23:55.290075+05:30', '2025-12-09 12:28:46.297993+05:30', 431, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (319, 17, false, 1, 1, '2025-12-09 12:23:55.30369+05:30', '2025-12-09 12:28:46.306301+05:30', 432, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (320, 17, false, 1, 1, '2025-12-09 12:23:55.318148+05:30', '2025-12-09 12:28:46.314616+05:30', 433, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (321, 17, false, 1, 1, '2025-12-09 12:23:55.330448+05:30', '2025-12-09 12:28:46.322748+05:30', 434, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (322, 17, false, 1, 1, '2025-12-09 12:23:55.350551+05:30', '2025-12-09 12:28:46.331642+05:30', 435, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (323, 17, false, 1, 1, '2025-12-09 12:23:55.364564+05:30', '2025-12-09 12:28:46.339421+05:30', 436, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (324, 17, false, 1, 1, '2025-12-09 12:23:55.379532+05:30', '2025-12-09 12:28:46.347767+05:30', 437, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (479, 17, false, 1, 1, '2025-12-09 12:28:46.38286+05:30', '2025-12-09 14:11:29.398304+05:30', 790, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (481, 18, false, 1, 1, '2025-12-09 12:28:46.513315+05:30', '2025-12-09 14:11:29.432786+05:30', 803, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (482, 18, false, 1, 1, '2025-12-09 12:28:46.527614+05:30', '2025-12-09 14:11:29.440055+05:30', 804, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (484, 19, false, 1, 1, '2025-12-09 12:28:46.690939+05:30', '2025-12-09 14:11:29.463526+05:30', 817, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (485, 19, false, 1, 1, '2025-12-09 12:28:46.705169+05:30', '2025-12-09 14:11:29.470458+05:30', 818, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (380, 20, false, 1, 1, '2025-12-09 12:23:56.291089+05:30', '2025-12-09 14:11:29.480237+05:30', 493, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (401, 21, false, 1, 1, '2025-12-09 12:23:56.634409+05:30', '2025-12-09 14:11:29.515541+05:30', 514, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (615, 12, true, 1, NULL, '2025-12-09 16:30:39.142054+05:30', NULL, 3001, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (616, 13, true, 1, NULL, '2025-12-09 16:30:39.289437+05:30', NULL, 3007, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (558, 14, false, 1, 1, '2025-12-09 14:14:04.274978+05:30', '2025-12-09 16:30:39.323154+05:30', 1199, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (559, 14, false, 1, 1, '2025-12-09 14:14:04.288093+05:30', '2025-12-09 16:30:39.334034+05:30', 1200, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (560, 14, false, 1, 1, '2025-12-09 14:14:04.299955+05:30', '2025-12-09 16:30:39.342551+05:30', 1201, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (561, 14, false, 1, 1, '2025-12-09 14:14:04.315263+05:30', '2025-12-09 16:30:39.351159+05:30', 1202, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (379, 20, true, 1, NULL, '2025-12-09 12:23:56.272041+05:30', NULL, 492, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (621, 18, true, 1, NULL, '2025-12-09 16:30:39.66891+05:30', NULL, 3038, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (381, 20, true, 1, NULL, '2025-12-09 12:23:56.31077+05:30', NULL, 494, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (383, 21, true, 1, NULL, '2025-12-09 12:23:56.339967+05:30', NULL, 496, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (617, 14, true, 1, NULL, '2025-12-09 16:30:39.36124+05:30', NULL, 3013, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (618, 15, true, 1, NULL, '2025-12-09 16:30:39.419417+05:30', NULL, 3019, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (619, 16, true, 1, NULL, '2025-12-09 16:30:39.51055+05:30', NULL, 3026, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (480, 18, false, 1, 1, '2025-12-09 12:28:46.498588+05:30', '2025-12-26 14:47:59.679895+05:30', 802, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (388, 21, true, 1, NULL, '2025-12-09 12:23:56.410663+05:30', NULL, 501, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (620, 17, true, 1, NULL, '2025-12-09 16:30:39.580501+05:30', NULL, 3032, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (578, 18, false, 1, 1, '2025-12-09 14:14:04.766239+05:30', '2025-12-09 16:30:39.607601+05:30', 1219, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (579, 18, false, 1, 1, '2025-12-09 14:14:04.77971+05:30', '2025-12-09 16:30:39.617629+05:30', 1220, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (580, 18, false, 1, 1, '2025-12-09 14:14:04.812013+05:30', '2025-12-09 16:30:39.639573+05:30', 1221, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (622, 19, true, 1, NULL, '2025-12-09 16:30:39.762443+05:30', NULL, 3044, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (623, 20, true, 1, NULL, '2025-12-09 16:30:39.827443+05:30', NULL, 3050, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (594, 21, false, 1, 1, '2025-12-09 14:14:05.129994+05:30', '2025-12-09 16:30:39.856105+05:30', 1235, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (595, 21, false, 1, 1, '2025-12-09 14:14:05.142232+05:30', '2025-12-09 16:30:39.866493+05:30', 1236, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (596, 21, false, 1, 1, '2025-12-09 14:14:05.154581+05:30', '2025-12-09 16:30:39.880191+05:30', 1237, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (597, 21, false, 1, 1, '2025-12-09 14:14:05.166399+05:30', '2025-12-09 16:30:39.890017+05:30', 1238, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (624, 21, true, 1, NULL, '2025-12-09 16:30:39.910753+05:30', NULL, 3057, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (625, 22, true, 1, NULL, '2025-12-09 16:30:39.969364+05:30', NULL, 3063, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (399, 21, true, 1, NULL, '2025-12-09 12:23:56.605384+05:30', NULL, 512, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (400, 21, true, 1, NULL, '2025-12-09 12:23:56.620736+05:30', NULL, 513, 20, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (387, 21, false, 1, 1, '2025-12-09 12:23:56.396471+05:30', '2025-12-16 10:49:43.014038+05:30', 500, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (402, 21, true, 1, NULL, '2025-12-09 12:23:56.649505+05:30', NULL, 515, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (404, 22, true, 1, NULL, '2025-12-09 12:23:56.69957+05:30', NULL, 517, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (408, 22, false, 1, 1, '2025-12-09 12:23:56.780774+05:30', '2025-12-16 10:49:43.021598+05:30', 521, 42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (483, 19, false, 1, 1, '2025-12-09 12:28:46.676489+05:30', '2025-12-26 14:47:59.709816+05:30', 816, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (382, 20, false, 1, 1, '2025-12-09 12:23:56.324295+05:30', '2025-12-26 14:47:59.734006+05:30', 495, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (403, 21, false, 1, 1, '2025-12-09 12:23:56.663956+05:30', '2025-12-26 14:47:59.764324+05:30', 516, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (409, 22, true, 1, NULL, '2025-12-09 12:23:56.79521+05:30', NULL, 522, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (668, 2, false, 1, 1, '2025-12-09 16:31:36.623405+05:30', '2025-12-09 17:50:35.356026+05:30', 3112, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (669, 3, false, 1, 1, '2025-12-09 16:31:36.633988+05:30', '2025-12-09 17:50:35.401693+05:30', 3113, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (670, 4, false, 1, 1, '2025-12-09 16:31:36.64273+05:30', '2025-12-09 17:50:35.448865+05:30', 3114, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (330, 18, false, 1, 1, '2025-12-09 12:23:55.465408+05:30', '2025-12-09 12:28:46.396542+05:30', 443, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (331, 18, false, 1, 1, '2025-12-09 12:23:55.482211+05:30', '2025-12-09 12:28:46.405297+05:30', 444, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (332, 18, false, 1, 1, '2025-12-09 12:23:55.501976+05:30', '2025-12-09 12:28:46.414944+05:30', 445, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (335, 18, false, 1, 1, '2025-12-09 12:23:55.570796+05:30', '2025-12-09 12:28:46.424945+05:30', 448, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (336, 18, false, 1, 1, '2025-12-09 12:23:55.590913+05:30', '2025-12-09 12:28:46.433121+05:30', 449, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (337, 18, false, 1, 1, '2025-12-09 12:23:55.607794+05:30', '2025-12-09 12:28:46.442709+05:30', 450, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (338, 18, false, 1, 1, '2025-12-09 12:23:55.620363+05:30', '2025-12-09 12:28:46.451352+05:30', 451, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (339, 18, false, 1, 1, '2025-12-09 12:23:55.637432+05:30', '2025-12-09 12:28:46.460792+05:30', 452, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (340, 18, false, 1, 1, '2025-12-09 12:23:55.650219+05:30', '2025-12-09 12:28:46.469264+05:30', 453, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (341, 18, false, 1, 1, '2025-12-09 12:23:55.66405+05:30', '2025-12-09 12:28:46.478802+05:30', 454, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (342, 18, false, 1, 1, '2025-12-09 12:23:55.682261+05:30', '2025-12-09 12:28:46.489469+05:30', 455, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (348, 19, false, 1, 1, '2025-12-09 12:23:55.763364+05:30', '2025-12-09 12:28:46.543202+05:30', 461, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (349, 19, false, 1, 1, '2025-12-09 12:23:55.777306+05:30', '2025-12-09 12:28:46.551818+05:30', 462, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (350, 19, false, 1, 1, '2025-12-09 12:23:55.79065+05:30', '2025-12-09 12:28:46.55992+05:30', 463, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (353, 19, false, 1, 1, '2025-12-09 12:23:55.856479+05:30', '2025-12-09 12:28:46.576175+05:30', 466, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (354, 19, false, 1, 1, '2025-12-09 12:23:55.869783+05:30', '2025-12-09 12:28:46.585016+05:30', 467, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (355, 19, false, 1, 1, '2025-12-09 12:23:55.883383+05:30', '2025-12-09 12:28:46.596323+05:30', 468, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (356, 19, false, 1, 1, '2025-12-09 12:23:55.897059+05:30', '2025-12-09 12:28:46.605393+05:30', 469, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (357, 19, false, 1, 1, '2025-12-09 12:23:55.910222+05:30', '2025-12-09 12:28:46.626888+05:30', 470, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (358, 19, false, 1, 1, '2025-12-09 12:23:55.925677+05:30', '2025-12-09 12:28:46.636231+05:30', 471, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (359, 19, false, 1, 1, '2025-12-09 12:23:55.951958+05:30', '2025-12-09 12:28:46.646381+05:30', 472, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (360, 19, false, 1, 1, '2025-12-09 12:23:55.971886+05:30', '2025-12-09 12:28:46.655014+05:30', 473, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (366, 20, false, 1, 1, '2025-12-09 12:23:56.083069+05:30', '2025-12-09 12:28:46.720634+05:30', 479, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (367, 20, false, 1, 1, '2025-12-09 12:23:56.097389+05:30', '2025-12-09 12:28:46.73432+05:30', 480, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (368, 20, false, 1, 1, '2025-12-09 12:23:56.11121+05:30', '2025-12-09 12:28:46.74439+05:30', 481, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (371, 20, false, 1, 1, '2025-12-09 12:23:56.153713+05:30', '2025-12-09 12:28:46.753588+05:30', 484, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (487, 20, false, 1, 1, '2025-12-09 12:28:46.84451+05:30', '2025-12-09 14:11:29.487244+05:30', 831, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (418, 22, true, 1, NULL, '2025-12-09 12:23:56.936314+05:30', NULL, 531, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (486, 20, false, 1, 1, '2025-12-09 12:28:46.829986+05:30', '2025-12-26 14:47:59.741092+05:30', 830, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (420, 22, true, 1, NULL, '2025-12-09 12:23:56.974757+05:30', NULL, 533, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (422, 22, true, 1, NULL, '2025-12-09 12:23:57.006897+05:30', NULL, 535, 33, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (372, 20, false, 1, 1, '2025-12-09 12:23:56.169388+05:30', '2025-12-09 12:28:46.764307+05:30', 485, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (373, 20, false, 1, 1, '2025-12-09 12:23:56.183767+05:30', '2025-12-09 12:28:46.773772+05:30', 486, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (374, 20, false, 1, 1, '2025-12-09 12:23:56.19895+05:30', '2025-12-09 12:28:46.78367+05:30', 487, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (375, 20, false, 1, 1, '2025-12-09 12:23:56.212601+05:30', '2025-12-09 12:28:46.793749+05:30', 488, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (376, 20, false, 1, 1, '2025-12-09 12:23:56.228162+05:30', '2025-12-09 12:28:46.802559+05:30', 489, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (377, 20, false, 1, 1, '2025-12-09 12:23:56.242942+05:30', '2025-12-09 12:28:46.811094+05:30', 490, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (378, 20, false, 1, 1, '2025-12-09 12:23:56.257465+05:30', '2025-12-09 12:28:46.821261+05:30', 491, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (489, 21, false, 1, 1, '2025-12-09 12:28:47.021066+05:30', '2025-12-26 14:47:59.779926+05:30', 846, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (384, 21, false, 1, 1, '2025-12-09 12:23:56.354146+05:30', '2025-12-09 12:28:46.877925+05:30', 497, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (385, 21, false, 1, 1, '2025-12-09 12:23:56.368798+05:30', '2025-12-09 12:28:46.895396+05:30', 498, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (386, 21, false, 1, 1, '2025-12-09 12:23:56.3824+05:30', '2025-12-09 12:28:46.911148+05:30', 499, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (389, 21, false, 1, 1, '2025-12-09 12:23:56.429693+05:30', '2025-12-09 12:28:46.920434+05:30', 502, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (390, 21, false, 1, 1, '2025-12-09 12:23:56.444701+05:30', '2025-12-09 12:28:46.929746+05:30', 503, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (391, 21, false, 1, 1, '2025-12-09 12:23:56.459429+05:30', '2025-12-09 12:28:46.939463+05:30', 504, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (392, 21, false, 1, 1, '2025-12-09 12:23:56.473502+05:30', '2025-12-09 12:28:46.9498+05:30', 505, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (393, 21, false, 1, 1, '2025-12-09 12:23:56.488072+05:30', '2025-12-09 12:28:46.959256+05:30', 506, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (394, 21, false, 1, 1, '2025-12-09 12:23:56.501843+05:30', '2025-12-09 12:28:46.968238+05:30', 507, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (395, 21, false, 1, 1, '2025-12-09 12:23:56.516338+05:30', '2025-12-09 12:28:46.978425+05:30', 508, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (396, 21, false, 1, 1, '2025-12-09 12:23:56.540365+05:30', '2025-12-09 12:28:46.987919+05:30', 509, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (397, 21, false, 1, 1, '2025-12-09 12:23:56.576472+05:30', '2025-12-09 12:28:47.000877+05:30', 510, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (398, 21, false, 1, 1, '2025-12-09 12:23:56.591456+05:30', '2025-12-09 12:28:47.011464+05:30', 511, 19, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (421, 22, false, 1, 1, '2025-12-09 12:23:56.991871+05:30', '2025-12-26 14:47:59.806147+05:30', 534, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (405, 22, false, 1, 1, '2025-12-09 12:23:56.733326+05:30', '2025-12-09 12:28:47.072993+05:30', 518, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (406, 22, false, 1, 1, '2025-12-09 12:23:56.751365+05:30', '2025-12-09 12:28:47.084736+05:30', 519, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (407, 22, false, 1, 1, '2025-12-09 12:23:56.767212+05:30', '2025-12-09 12:28:47.095132+05:30', 520, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (410, 22, false, 1, 1, '2025-12-09 12:23:56.811163+05:30', '2025-12-09 12:28:47.105202+05:30', 523, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (411, 22, false, 1, 1, '2025-12-09 12:23:56.825204+05:30', '2025-12-09 12:28:47.115868+05:30', 524, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (412, 22, false, 1, 1, '2025-12-09 12:23:56.842291+05:30', '2025-12-09 12:28:47.126211+05:30', 525, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (413, 22, false, 1, 1, '2025-12-09 12:23:56.856849+05:30', '2025-12-09 12:28:47.13574+05:30', 526, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (414, 22, false, 1, 1, '2025-12-09 12:23:56.872398+05:30', '2025-12-09 12:28:47.149472+05:30', 527, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (415, 22, false, 1, 1, '2025-12-09 12:23:56.886299+05:30', '2025-12-09 12:28:47.185656+05:30', 528, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (416, 22, false, 1, 1, '2025-12-09 12:23:56.903335+05:30', '2025-12-09 12:28:47.212106+05:30', 529, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (417, 22, false, 1, 1, '2025-12-09 12:23:56.917566+05:30', '2025-12-09 12:28:47.227796+05:30', 530, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (492, 22, false, 1, 1, '2025-12-09 12:28:47.243378+05:30', '2025-12-26 14:47:59.813417+05:30', 860, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (488, 20, false, 1, 1, '2025-12-09 12:28:46.861077+05:30', '2025-12-09 14:11:29.500844+05:30', 832, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (490, 21, false, 1, 1, '2025-12-09 12:28:47.03762+05:30', '2025-12-09 14:11:29.523446+05:30', 847, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (491, 21, false, 1, 1, '2025-12-09 12:28:47.053141+05:30', '2025-12-09 14:11:29.530936+05:30', 848, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (419, 22, false, 1, 1, '2025-12-09 12:23:56.953186+05:30', '2025-12-09 14:11:29.540255+05:30', 532, 29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (493, 22, false, 1, 1, '2025-12-09 12:28:47.260382+05:30', '2025-12-09 14:11:29.549709+05:30', 861, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (494, 22, false, 1, 1, '2025-12-09 12:28:47.278561+05:30', '2025-12-09 14:11:29.562587+05:30', 862, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (626, 2, false, 1, 1, '2025-12-09 16:30:48.935257+05:30', '2025-12-09 17:50:35.334349+05:30', 3065, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (627, 2, false, 1, 1, '2025-12-09 16:30:48.945388+05:30', '2025-12-09 17:50:35.348149+05:30', 3066, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (628, 3, false, 1, 1, '2025-12-09 16:30:48.954753+05:30', '2025-12-09 17:50:35.392376+05:30', 3067, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (629, 3, false, 1, 1, '2025-12-09 16:30:48.962744+05:30', '2025-12-09 17:50:35.39742+05:30', 3068, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (630, 4, false, 1, 1, '2025-12-09 16:30:48.973632+05:30', '2025-12-09 17:50:35.4406+05:30', 3069, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (631, 4, false, 1, 1, '2025-12-09 16:30:48.980681+05:30', '2025-12-09 17:50:35.444555+05:30', 3070, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (632, 5, false, 1, 1, '2025-12-09 16:30:48.989585+05:30', '2025-12-09 17:50:35.491448+05:30', 3071, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (633, 5, false, 1, 1, '2025-12-09 16:30:48.998196+05:30', '2025-12-09 17:50:35.496462+05:30', 3072, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (634, 6, false, 1, 1, '2025-12-09 16:30:49.006436+05:30', '2025-12-09 17:50:35.543513+05:30', 3073, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (635, 6, false, 1, 1, '2025-12-09 16:30:49.018256+05:30', '2025-12-09 17:50:35.548324+05:30', 3074, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (636, 7, false, 1, 1, '2025-12-09 16:30:49.027014+05:30', '2025-12-09 17:50:35.625135+05:30', 3075, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (637, 7, false, 1, 1, '2025-12-09 16:30:49.033243+05:30', '2025-12-09 17:50:35.630661+05:30', 3076, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (638, 8, false, 1, 1, '2025-12-09 16:30:49.042806+05:30', '2025-12-09 17:50:35.677705+05:30', 3077, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (639, 8, false, 1, 1, '2025-12-09 16:30:49.050965+05:30', '2025-12-09 17:50:35.682553+05:30', 3078, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (640, 9, false, 1, 1, '2025-12-09 16:30:49.061123+05:30', '2025-12-09 17:50:35.781696+05:30', 3079, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (641, 9, false, 1, 1, '2025-12-09 16:30:49.067605+05:30', '2025-12-09 17:50:35.78871+05:30', 3080, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (642, 10, false, 1, 1, '2025-12-09 16:30:49.075232+05:30', '2025-12-09 17:50:35.881305+05:30', 3081, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (700, 2, false, 1, 1, '2025-12-09 17:50:35.385037+05:30', '2025-12-09 17:51:53.249513+05:30', 3391, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (705, 3, false, 1, 1, '2025-12-09 17:50:35.431206+05:30', '2025-12-09 17:51:53.274539+05:30', 3399, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (710, 4, false, 1, 1, '2025-12-09 17:50:35.482061+05:30', '2025-12-09 17:51:53.281635+05:30', 3407, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (715, 5, false, 1, 1, '2025-12-09 17:50:35.534899+05:30', '2025-12-09 17:51:53.288198+05:30', 3415, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (720, 6, false, 1, 1, '2025-12-09 17:50:35.614137+05:30', '2025-12-09 17:51:53.29492+05:30', 3423, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (696, 2, false, 1, 1, '2025-12-09 17:50:35.360467+05:30', '2025-12-09 17:52:19.325782+05:30', 3387, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (697, 2, false, 1, 1, '2025-12-09 17:50:35.366604+05:30', '2025-12-09 17:52:19.331231+05:30', 3388, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (698, 2, false, 1, 1, '2025-12-09 17:50:35.37273+05:30', '2025-12-09 17:52:19.33596+05:30', 3389, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (699, 2, false, 1, 1, '2025-12-09 17:50:35.379343+05:30', '2025-12-09 17:52:19.340383+05:30', 3390, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (701, 3, false, 1, 1, '2025-12-09 17:50:35.405642+05:30', '2025-12-09 17:52:19.346076+05:30', 3395, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (702, 3, false, 1, 1, '2025-12-09 17:50:35.412439+05:30', '2025-12-09 17:52:19.350309+05:30', 3396, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (703, 3, false, 1, 1, '2025-12-09 17:50:35.418752+05:30', '2025-12-09 17:52:19.363805+05:30', 3397, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (704, 3, false, 1, 1, '2025-12-09 17:50:35.42508+05:30', '2025-12-09 17:52:19.368621+05:30', 3398, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (706, 4, false, 1, 1, '2025-12-09 17:50:35.454786+05:30', '2025-12-09 17:52:19.374067+05:30', 3403, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (707, 4, false, 1, 1, '2025-12-09 17:50:35.461977+05:30', '2025-12-09 17:52:19.379119+05:30', 3404, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (708, 4, false, 1, 1, '2025-12-09 17:50:35.46866+05:30', '2025-12-09 17:52:19.382897+05:30', 3405, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (709, 4, false, 1, 1, '2025-12-09 17:50:35.475269+05:30', '2025-12-09 17:52:19.386451+05:30', 3406, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (711, 5, false, 1, 1, '2025-12-09 17:50:35.505523+05:30', '2025-12-09 17:52:19.391229+05:30', 3411, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (712, 5, false, 1, 1, '2025-12-09 17:50:35.512448+05:30', '2025-12-09 17:52:19.395017+05:30', 3412, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (671, 5, false, 1, 1, '2025-12-09 16:31:36.652417+05:30', '2025-12-09 17:50:35.5011+05:30', 3115, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (672, 6, false, 1, 1, '2025-12-09 16:31:36.66159+05:30', '2025-12-09 17:50:35.552882+05:30', 3116, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (673, 7, false, 1, 1, '2025-12-09 16:31:36.674113+05:30', '2025-12-09 17:50:35.635262+05:30', 3117, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (713, 5, false, 1, 1, '2025-12-09 17:50:35.519233+05:30', '2025-12-09 17:52:19.398635+05:30', 3413, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (714, 5, false, 1, 1, '2025-12-09 17:50:35.526162+05:30', '2025-12-09 17:52:19.4035+05:30', 3414, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (716, 6, false, 1, 1, '2025-12-09 17:50:35.557357+05:30', '2025-12-09 17:52:19.409195+05:30', 3419, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (717, 6, false, 1, 1, '2025-12-09 17:50:35.564451+05:30', '2025-12-09 17:52:19.413627+05:30', 3420, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (718, 6, false, 1, 1, '2025-12-09 17:50:35.575545+05:30', '2025-12-09 17:52:19.418018+05:30', 3421, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (719, 6, false, 1, 1, '2025-12-09 17:50:35.60394+05:30', '2025-12-09 17:52:19.421978+05:30', 3422, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (721, 7, false, 1, 1, '2025-12-09 17:50:35.639846+05:30', '2025-12-09 17:52:19.42693+05:30', 3427, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (722, 7, false, 1, 1, '2025-12-09 17:50:35.646963+05:30', '2025-12-09 17:52:19.430729+05:30', 3428, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (723, 7, false, 1, 1, '2025-12-09 17:50:35.653914+05:30', '2025-12-09 17:52:19.434487+05:30', 3429, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (724, 7, false, 1, 1, '2025-12-09 17:50:35.66115+05:30', '2025-12-09 17:52:19.439506+05:30', 3430, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (691, 1, false, 1, 1, '2025-12-09 17:50:35.169897+05:30', '2025-12-10 12:51:28.051299+05:30', 3379, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (692, 1, false, 1, 1, '2025-12-09 17:50:35.303409+05:30', '2025-12-10 12:51:28.057884+05:30', 3380, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (693, 1, false, 1, 1, '2025-12-09 17:50:35.311487+05:30', '2025-12-10 12:51:28.062149+05:30', 3381, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (694, 1, false, 1, 1, '2025-12-09 17:50:35.318174+05:30', '2025-12-10 12:51:28.081149+05:30', 3382, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (695, 1, false, 1, 1, '2025-12-09 17:50:35.324925+05:30', '2025-12-10 12:51:28.085377+05:30', 3383, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (745, 11, false, 1, 1, '2025-12-09 17:50:36.104881+05:30', '2025-12-09 17:52:19.53179+05:30', 3464, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (674, 8, false, 1, 1, '2025-12-09 16:31:36.682928+05:30', '2025-12-09 17:50:35.687341+05:30', 3118, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (675, 8, false, 1, 1, '2025-12-09 16:31:36.691228+05:30', '2025-12-09 17:50:35.693454+05:30', 3119, 19, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (746, 11, false, 1, 1, '2025-12-09 17:50:36.117899+05:30', '2025-12-09 17:52:19.538095+05:30', 3465, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (676, 9, false, 1, 1, '2025-12-09 16:31:36.700515+05:30', '2025-12-09 17:50:35.795993+05:30', 3120, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (748, 12, false, 1, 1, '2025-12-09 17:50:36.1729+05:30', '2025-12-09 17:52:19.54562+05:30', 3470, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (643, 10, false, 1, 1, '2025-12-09 16:30:49.081579+05:30', '2025-12-09 17:50:35.889171+05:30', 3082, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (677, 10, false, 1, 1, '2025-12-09 16:31:36.710861+05:30', '2025-12-09 17:50:35.896956+05:30', 3121, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (749, 12, false, 1, 1, '2025-12-09 17:50:36.295171+05:30', '2025-12-09 17:52:19.553462+05:30', 3471, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (644, 11, false, 1, 1, '2025-12-09 16:30:49.090063+05:30', '2025-12-09 17:50:36.013555+05:30', 3083, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (645, 11, false, 1, 1, '2025-12-09 16:30:49.097002+05:30', '2025-12-09 17:50:36.046097+05:30', 3084, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (678, 11, false, 1, 1, '2025-12-09 16:31:36.718962+05:30', '2025-12-09 17:50:36.055062+05:30', 3122, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (750, 12, false, 1, 1, '2025-12-09 17:50:36.30816+05:30', '2025-12-09 17:52:19.55919+05:30', 3472, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (679, 12, false, 1, 1, '2025-12-09 16:31:36.727237+05:30', '2025-12-09 17:50:36.164281+05:30', 3123, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (751, 12, false, 1, 1, '2025-12-09 17:50:36.317638+05:30', '2025-12-09 17:52:19.56538+05:30', 3473, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (680, 13, false, 1, 1, '2025-12-09 16:31:36.736458+05:30', '2025-12-09 17:50:36.366355+05:30', 3124, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (753, 13, false, 1, 1, '2025-12-09 17:50:36.372434+05:30', '2025-12-09 17:52:19.57213+05:30', 3478, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (681, 14, false, 1, 1, '2025-12-09 16:31:36.745069+05:30', '2025-12-09 17:50:36.434791+05:30', 3125, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (754, 13, false, 1, 1, '2025-12-09 17:50:36.381745+05:30', '2025-12-09 17:52:19.576777+05:30', 3479, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (682, 15, false, 1, 1, '2025-12-09 16:31:36.755012+05:30', '2025-12-09 17:50:36.513442+05:30', 3126, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (683, 15, false, 1, 1, '2025-12-09 16:31:36.762841+05:30', '2025-12-09 17:50:36.52245+05:30', 3127, 19, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (725, 7, false, 1, 1, '2025-12-09 17:50:35.668702+05:30', '2025-12-09 17:51:53.303272+05:30', 3431, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (731, 8, false, 1, 1, '2025-12-09 17:50:35.769422+05:30', '2025-12-09 17:51:53.309324+05:30', 3441, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (736, 9, false, 1, 1, '2025-12-09 17:50:35.868098+05:30', '2025-12-09 17:51:53.315075+05:30', 3449, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (742, 10, false, 1, 1, '2025-12-09 17:50:35.992514+05:30', '2025-12-09 17:51:53.32071+05:30', 3458, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (747, 11, false, 1, 1, '2025-12-09 17:50:36.132223+05:30', '2025-12-09 17:51:53.327697+05:30', 3466, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (752, 12, false, 1, 1, '2025-12-09 17:50:36.340893+05:30', '2025-12-09 17:51:53.333941+05:30', 3474, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (757, 13, false, 1, 1, '2025-12-09 17:50:36.410529+05:30', '2025-12-09 17:51:53.353663+05:30', 3482, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (762, 14, false, 1, 1, '2025-12-09 17:50:36.482381+05:30', '2025-12-09 17:51:53.363191+05:30', 3490, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (726, 8, false, 1, 1, '2025-12-09 17:50:35.698557+05:30', '2025-12-09 17:52:19.444814+05:30', 3436, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (727, 8, false, 1, 1, '2025-12-09 17:50:35.706299+05:30', '2025-12-09 17:52:19.448672+05:30', 3437, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (728, 8, false, 1, 1, '2025-12-09 17:50:35.732601+05:30', '2025-12-09 17:52:19.452642+05:30', 3438, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (729, 8, false, 1, 1, '2025-12-09 17:50:35.742647+05:30', '2025-12-09 17:52:19.456801+05:30', 3439, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (730, 8, false, 1, 1, '2025-12-09 17:50:35.756606+05:30', '2025-12-09 17:52:19.460671+05:30', 3440, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (732, 9, false, 1, 1, '2025-12-09 17:50:35.803231+05:30', '2025-12-09 17:52:19.466082+05:30', 3445, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (733, 9, false, 1, 1, '2025-12-09 17:50:35.813935+05:30', '2025-12-09 17:52:19.470274+05:30', 3446, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (734, 9, false, 1, 1, '2025-12-09 17:50:35.844468+05:30', '2025-12-09 17:52:19.475177+05:30', 3447, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (735, 9, false, 1, 1, '2025-12-09 17:50:35.856626+05:30', '2025-12-09 17:52:19.480367+05:30', 3448, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (737, 10, false, 1, 1, '2025-12-09 17:50:35.904573+05:30', '2025-12-09 17:52:19.486026+05:30', 3453, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (738, 10, false, 1, 1, '2025-12-09 17:50:35.924159+05:30', '2025-12-09 17:52:19.490264+05:30', 3454, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (739, 10, false, 1, 1, '2025-12-09 17:50:35.937352+05:30', '2025-12-09 17:52:19.494386+05:30', 3455, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (740, 10, false, 1, 1, '2025-12-09 17:50:35.965422+05:30', '2025-12-09 17:52:19.498827+05:30', 3456, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (741, 10, false, 1, 1, '2025-12-09 17:50:35.97999+05:30', '2025-12-09 17:52:19.503261+05:30', 3457, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (743, 11, false, 1, 1, '2025-12-09 17:50:36.063664+05:30', '2025-12-09 17:52:19.509132+05:30', 3462, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (744, 11, false, 1, 1, '2025-12-09 17:50:36.091167+05:30', '2025-12-09 17:52:19.525514+05:30', 3463, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (755, 13, false, 1, 1, '2025-12-09 17:50:36.390791+05:30', '2025-12-09 17:52:19.582279+05:30', 3480, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (756, 13, false, 1, 1, '2025-12-09 17:50:36.40063+05:30', '2025-12-09 17:52:19.587214+05:30', 3481, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (758, 14, false, 1, 1, '2025-12-09 17:50:36.440632+05:30', '2025-12-09 17:52:19.594238+05:30', 3486, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (759, 14, false, 1, 1, '2025-12-09 17:50:36.45029+05:30', '2025-12-09 17:52:19.600034+05:30', 3487, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (760, 14, false, 1, 1, '2025-12-09 17:50:36.461661+05:30', '2025-12-09 17:52:19.604649+05:30', 3488, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (761, 14, false, 1, 1, '2025-12-09 17:50:36.471255+05:30', '2025-12-09 17:52:19.609486+05:30', 3489, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (784, 19, false, 1, 1, '2025-12-09 17:50:37.010716+05:30', '2025-12-09 17:52:19.712242+05:30', 3528, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (684, 16, false, 1, 1, '2025-12-09 16:31:36.771551+05:30', '2025-12-09 17:50:36.631248+05:30', 3128, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (785, 19, false, 1, 1, '2025-12-09 17:50:37.047461+05:30', '2025-12-09 17:52:19.719916+05:30', 3529, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (685, 17, false, 1, 1, '2025-12-09 16:31:36.780694+05:30', '2025-12-09 17:50:36.744925+05:30', 3129, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (786, 19, false, 1, 1, '2025-12-09 17:50:37.064732+05:30', '2025-12-09 17:52:19.725582+05:30', 3530, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (686, 18, false, 1, 1, '2025-12-09 16:31:36.789835+05:30', '2025-12-09 17:50:36.865734+05:30', 3130, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (787, 19, false, 1, 1, '2025-12-09 17:50:37.099591+05:30', '2025-12-09 17:52:19.731228+05:30', 3531, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (660, 19, false, 1, 1, '2025-12-09 16:30:49.253917+05:30', '2025-12-09 17:50:36.980418+05:30', 3099, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (661, 19, false, 1, 1, '2025-12-09 16:30:49.267191+05:30', '2025-12-09 17:50:36.991028+05:30', 3100, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (687, 19, false, 1, 1, '2025-12-09 16:31:36.800331+05:30', '2025-12-09 17:50:37.000783+05:30', 3131, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (789, 20, false, 1, 1, '2025-12-09 17:50:37.167266+05:30', '2025-12-09 17:52:19.738065+05:30', 3536, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (662, 20, false, 1, 1, '2025-12-09 16:30:49.276728+05:30', '2025-12-09 17:50:37.134516+05:30', 3101, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (663, 20, false, 1, 1, '2025-12-09 16:30:49.286807+05:30', '2025-12-09 17:50:37.145572+05:30', 3102, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (688, 20, false, 1, 1, '2025-12-09 16:31:36.897345+05:30', '2025-12-09 17:50:37.156389+05:30', 3132, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (790, 20, false, 1, 1, '2025-12-09 17:50:37.182997+05:30', '2025-12-09 17:52:19.743558+05:30', 3537, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (664, 21, false, 1, 1, '2025-12-09 16:30:49.299982+05:30', '2025-12-09 17:50:37.26636+05:30', 3103, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (665, 21, false, 1, 1, '2025-12-09 16:30:49.30794+05:30', '2025-12-09 17:50:37.276665+05:30', 3104, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (689, 21, false, 1, 1, '2025-12-09 16:31:36.90723+05:30', '2025-12-09 17:50:37.287365+05:30', 3133, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (791, 20, false, 1, 1, '2025-12-09 17:50:37.216387+05:30', '2025-12-09 17:52:19.748927+05:30', 3538, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (666, 22, false, 1, 1, '2025-12-09 16:30:49.317146+05:30', '2025-12-09 17:50:37.401449+05:30', 3105, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (667, 22, false, 1, 1, '2025-12-09 16:30:49.325269+05:30', '2025-12-09 17:50:37.411919+05:30', 3106, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (690, 22, false, 1, 1, '2025-12-09 16:31:36.917018+05:30', '2025-12-09 17:50:37.420906+05:30', 3134, 18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (767, 15, false, 1, 1, '2025-12-09 17:50:36.596911+05:30', '2025-12-09 17:51:53.371316+05:30', 3499, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (773, 16, false, 1, 1, '2025-12-09 17:50:36.698728+05:30', '2025-12-09 17:51:53.379676+05:30', 3508, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (778, 17, false, 1, 1, '2025-12-09 17:50:36.809247+05:30', '2025-12-09 17:51:53.389066+05:30', 3516, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (783, 18, false, 1, 1, '2025-12-09 17:50:36.96029+05:30', '2025-12-09 17:51:53.397966+05:30', 3524, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (788, 19, false, 1, 1, '2025-12-09 17:50:37.116131+05:30', '2025-12-09 17:51:53.404665+05:30', 3532, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (793, 20, false, 1, 1, '2025-12-09 17:50:37.248673+05:30', '2025-12-09 17:51:53.411392+05:30', 3540, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (798, 21, false, 1, 1, '2025-12-09 17:50:37.383847+05:30', '2025-12-09 17:51:53.419149+05:30', 3548, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (764, 15, false, 1, 1, '2025-12-09 17:50:36.548753+05:30', '2025-12-09 17:52:19.621478+05:30', 3496, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (765, 15, false, 1, 1, '2025-12-09 17:50:36.562841+05:30', '2025-12-09 17:52:19.626996+05:30', 3497, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (766, 15, false, 1, 1, '2025-12-09 17:50:36.576217+05:30', '2025-12-09 17:52:19.63208+05:30', 3498, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (768, 16, false, 1, 1, '2025-12-09 17:50:36.643615+05:30', '2025-12-09 17:52:19.638156+05:30', 3503, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (769, 16, false, 1, 1, '2025-12-09 17:50:36.656528+05:30', '2025-12-09 17:52:19.643233+05:30', 3504, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (770, 16, false, 1, 1, '2025-12-09 17:50:36.666981+05:30', '2025-12-09 17:52:19.648314+05:30', 3505, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (771, 16, false, 1, 1, '2025-12-09 17:50:36.676934+05:30', '2025-12-09 17:52:19.653398+05:30', 3506, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (772, 16, false, 1, 1, '2025-12-09 17:50:36.687562+05:30', '2025-12-09 17:52:19.658451+05:30', 3507, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (774, 17, false, 1, 1, '2025-12-09 17:50:36.751521+05:30', '2025-12-09 17:52:19.664726+05:30', 3512, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (775, 17, false, 1, 1, '2025-12-09 17:50:36.763469+05:30', '2025-12-09 17:52:19.67011+05:30', 3513, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (776, 17, false, 1, 1, '2025-12-09 17:50:36.778765+05:30', '2025-12-09 17:52:19.676762+05:30', 3514, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (777, 17, false, 1, 1, '2025-12-09 17:50:36.793531+05:30', '2025-12-09 17:52:19.681834+05:30', 3515, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (779, 18, false, 1, 1, '2025-12-09 17:50:36.877495+05:30', '2025-12-09 17:52:19.688199+05:30', 3520, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (780, 18, false, 1, 1, '2025-12-09 17:50:36.894715+05:30', '2025-12-09 17:52:19.693501+05:30', 3521, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (781, 18, false, 1, 1, '2025-12-09 17:50:36.91275+05:30', '2025-12-09 17:52:19.69885+05:30', 3522, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (782, 18, false, 1, 1, '2025-12-09 17:50:36.927382+05:30', '2025-12-09 17:52:19.70438+05:30', 3523, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (792, 20, false, 1, 1, '2025-12-09 17:50:37.232914+05:30', '2025-12-09 17:52:19.754426+05:30', 3539, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (794, 21, false, 1, 1, '2025-12-09 17:50:37.29979+05:30', '2025-12-09 17:52:19.762235+05:30', 3544, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (795, 21, false, 1, 1, '2025-12-09 17:50:37.315008+05:30', '2025-12-09 17:52:19.768154+05:30', 3545, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (796, 21, false, 1, 1, '2025-12-09 17:50:37.351954+05:30', '2025-12-09 17:52:19.773485+05:30', 3546, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (797, 21, false, 1, 1, '2025-12-09 17:50:37.368+05:30', '2025-12-09 17:52:19.779457+05:30', 3547, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (799, 22, false, 1, 1, '2025-12-09 17:50:37.429193+05:30', '2025-12-09 17:52:19.78633+05:30', 3552, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (800, 22, false, 1, 1, '2025-12-09 17:50:37.441225+05:30', '2025-12-09 17:52:19.792082+05:30', 3553, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (841, 9, true, 1, NULL, '2025-12-10 10:24:49.120205+05:30', NULL, 7777, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (803, 22, false, 1, 1, '2025-12-09 17:50:37.495385+05:30', '2025-12-09 17:51:53.427036+05:30', 3556, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (763, 15, false, 1, 1, '2025-12-09 17:50:36.531733+05:30', '2025-12-09 17:52:19.615634+05:30', 3495, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (801, 22, false, 1, 1, '2025-12-09 17:50:37.471726+05:30', '2025-12-09 17:52:19.797911+05:30', 3554, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (802, 22, false, 1, 1, '2025-12-09 17:50:37.483859+05:30', '2025-12-09 17:52:19.803732+05:30', 3555, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (804, 2, true, 1, NULL, '2025-12-10 10:24:26.664196+05:30', NULL, 7738, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (805, 2, true, 1, NULL, '2025-12-10 10:24:28.535923+05:30', NULL, 7739, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (806, 2, true, 1, NULL, '2025-12-10 10:24:30.288069+05:30', NULL, 7740, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (807, 2, true, 1, NULL, '2025-12-10 10:24:31.335336+05:30', NULL, 7741, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (808, 2, true, 1, NULL, '2025-12-10 10:24:32.059195+05:30', NULL, 7742, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (809, 3, true, 1, NULL, '2025-12-10 10:24:32.771933+05:30', NULL, 7743, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (810, 3, true, 1, NULL, '2025-12-10 10:24:33.209423+05:30', NULL, 7744, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (811, 3, true, 1, NULL, '2025-12-10 10:24:33.651543+05:30', NULL, 7745, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (812, 3, true, 1, NULL, '2025-12-10 10:24:34.071583+05:30', NULL, 7746, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (813, 3, true, 1, NULL, '2025-12-10 10:24:34.523405+05:30', NULL, 7747, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (814, 4, true, 1, NULL, '2025-12-10 10:24:35.308957+05:30', NULL, 7748, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (815, 4, true, 1, NULL, '2025-12-10 10:24:36.001461+05:30', NULL, 7749, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (816, 4, true, 1, NULL, '2025-12-10 10:24:36.374229+05:30', NULL, 7750, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (817, 4, true, 1, NULL, '2025-12-10 10:24:36.603137+05:30', NULL, 7751, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (818, 4, true, 1, NULL, '2025-12-10 10:24:36.793671+05:30', NULL, 7752, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (819, 5, true, 1, NULL, '2025-12-10 10:24:37.03872+05:30', NULL, 7753, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (820, 5, true, 1, NULL, '2025-12-10 10:24:37.572053+05:30', NULL, 7754, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (821, 5, true, 1, NULL, '2025-12-10 10:24:37.891268+05:30', NULL, 7755, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (822, 5, true, 1, NULL, '2025-12-10 10:24:38.242348+05:30', NULL, 7756, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (823, 5, true, 1, NULL, '2025-12-10 10:24:38.392642+05:30', NULL, 7757, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (824, 6, true, 1, NULL, '2025-12-10 10:24:38.787368+05:30', NULL, 7758, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (825, 6, true, 1, NULL, '2025-12-10 10:24:39.822175+05:30', NULL, 7760, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (826, 6, true, 1, NULL, '2025-12-10 10:24:42.602201+05:30', NULL, 7762, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (827, 6, true, 1, NULL, '2025-12-10 10:24:42.89358+05:30', NULL, 7763, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (828, 6, true, 1, NULL, '2025-12-10 10:24:43.378658+05:30', NULL, 7764, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (829, 7, true, 1, NULL, '2025-12-10 10:24:43.767469+05:30', NULL, 7765, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (830, 7, true, 1, NULL, '2025-12-10 10:24:44.112402+05:30', NULL, 7766, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (831, 7, true, 1, NULL, '2025-12-10 10:24:44.575528+05:30', NULL, 7767, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (832, 7, true, 1, NULL, '2025-12-10 10:24:44.881192+05:30', NULL, 7768, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (833, 7, true, 1, NULL, '2025-12-10 10:24:45.294559+05:30', NULL, 7769, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (834, 8, true, 1, NULL, '2025-12-10 10:24:45.663425+05:30', NULL, 7770, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (835, 8, true, 1, NULL, '2025-12-10 10:24:46.256112+05:30', NULL, 7771, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (836, 8, true, 1, NULL, '2025-12-10 10:24:46.702225+05:30', NULL, 7772, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (837, 8, true, 1, NULL, '2025-12-10 10:24:46.923018+05:30', NULL, 7773, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (838, 8, true, 1, NULL, '2025-12-10 10:24:47.017034+05:30', NULL, 7774, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (840, 9, true, 1, NULL, '2025-12-10 10:24:48.441593+05:30', NULL, 7776, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (842, 9, true, 1, NULL, '2025-12-10 10:24:49.660491+05:30', NULL, 7778, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (843, 9, true, 1, NULL, '2025-12-10 10:24:50.27243+05:30', NULL, 7779, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (844, 9, true, 1, NULL, '2025-12-10 10:24:50.811785+05:30', NULL, 7780, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (845, 10, true, 1, NULL, '2025-12-10 10:24:51.14865+05:30', NULL, 7781, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (846, 10, true, 1, NULL, '2025-12-10 10:24:51.32264+05:30', NULL, 7782, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (847, 10, true, 1, NULL, '2025-12-10 10:24:51.531893+05:30', NULL, 7783, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (839, 8, false, 1, 1, '2025-12-10 10:24:47.565826+05:30', '2025-12-10 10:34:48.937379+05:30', 7775, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (848, 10, true, 1, NULL, '2025-12-10 10:24:51.791386+05:30', NULL, 7784, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (849, 10, true, 1, NULL, '2025-12-10 10:24:52.153348+05:30', NULL, 7785, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (851, 11, true, 1, NULL, '2025-12-10 10:24:52.789759+05:30', NULL, 7787, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (852, 11, true, 1, NULL, '2025-12-10 10:24:53.035629+05:30', NULL, 7788, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (853, 11, true, 1, NULL, '2025-12-10 10:24:53.437246+05:30', NULL, 7789, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (854, 11, true, 1, NULL, '2025-12-10 10:24:54.095792+05:30', NULL, 7790, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (855, 11, true, 1, NULL, '2025-12-10 10:24:54.331805+05:30', NULL, 7791, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (856, 12, true, 1, NULL, '2025-12-10 10:24:54.959457+05:30', NULL, 7792, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (857, 12, true, 1, NULL, '2025-12-10 10:24:55.233802+05:30', NULL, 7793, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (858, 12, true, 1, NULL, '2025-12-10 10:24:55.468851+05:30', NULL, 7794, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (859, 12, true, 1, NULL, '2025-12-10 10:24:55.825904+05:30', NULL, 7795, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (860, 12, true, 1, NULL, '2025-12-10 10:24:56.109938+05:30', NULL, 7796, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (861, 13, true, 1, NULL, '2025-12-10 10:24:56.653405+05:30', NULL, 7797, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (862, 13, true, 1, NULL, '2025-12-10 10:24:56.860868+05:30', NULL, 7798, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (863, 13, true, 1, NULL, '2025-12-10 10:24:57.000465+05:30', NULL, 7799, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (864, 13, true, 1, NULL, '2025-12-10 10:24:57.114242+05:30', NULL, 7800, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (865, 13, true, 1, NULL, '2025-12-10 10:24:57.292806+05:30', NULL, 7801, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (866, 14, true, 1, NULL, '2025-12-10 10:24:58.281503+05:30', NULL, 7802, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (867, 14, true, 1, NULL, '2025-12-10 10:24:58.469305+05:30', NULL, 7803, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (868, 14, true, 1, NULL, '2025-12-10 10:24:58.637761+05:30', NULL, 7804, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (869, 14, true, 1, NULL, '2025-12-10 10:24:58.889862+05:30', NULL, 7805, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (870, 14, true, 1, NULL, '2025-12-10 10:24:59.373296+05:30', NULL, 7806, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (871, 15, true, 1, NULL, '2025-12-10 10:24:59.668717+05:30', NULL, 7807, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (872, 15, true, 1, NULL, '2025-12-10 10:24:59.828808+05:30', NULL, 7808, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (873, 15, true, 1, NULL, '2025-12-10 10:25:00.088865+05:30', NULL, 7809, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (874, 15, true, 1, NULL, '2025-12-10 10:25:00.308052+05:30', NULL, 7810, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (875, 15, true, 1, NULL, '2025-12-10 10:25:00.440235+05:30', NULL, 7811, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (876, 16, true, 1, NULL, '2025-12-10 10:25:00.843131+05:30', NULL, 7812, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (877, 16, true, 1, NULL, '2025-12-10 10:25:01.145607+05:30', NULL, 7813, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (878, 16, true, 1, NULL, '2025-12-10 10:25:01.370854+05:30', NULL, 7814, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (879, 16, true, 1, NULL, '2025-12-10 10:25:01.689561+05:30', NULL, 7815, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (880, 16, true, 1, NULL, '2025-12-10 10:25:02.109281+05:30', NULL, 7816, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (882, 17, true, 1, NULL, '2025-12-10 10:25:03.000891+05:30', NULL, 7818, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (883, 17, true, 1, NULL, '2025-12-10 10:25:03.352639+05:30', NULL, 7819, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (884, 17, true, 1, NULL, '2025-12-10 10:25:03.881978+05:30', NULL, 7820, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (885, 17, true, 1, NULL, '2025-12-10 10:25:04.002918+05:30', NULL, 7821, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (886, 17, true, 1, NULL, '2025-12-10 10:25:04.220667+05:30', NULL, 7822, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (887, 18, true, 1, NULL, '2025-12-10 10:25:06.033096+05:30', NULL, 7823, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (888, 18, true, 1, NULL, '2025-12-10 10:25:06.240405+05:30', NULL, 7824, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (889, 18, true, 1, NULL, '2025-12-10 10:25:06.630545+05:30', NULL, 7825, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (890, 18, true, 1, NULL, '2025-12-10 10:25:07.681708+05:30', NULL, 7826, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (891, 18, true, 1, NULL, '2025-12-10 10:25:08.846557+05:30', NULL, 7827, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (892, 19, true, 1, NULL, '2025-12-10 10:25:10.032122+05:30', NULL, 7828, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (893, 19, true, 1, NULL, '2025-12-10 10:25:10.551302+05:30', NULL, 7829, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (850, 10, false, 1, 1, '2025-12-10 10:24:52.496806+05:30', '2025-12-10 10:34:49.030768+05:30', 7786, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (881, 16, false, 1, 1, '2025-12-10 10:25:02.444225+05:30', '2025-12-10 10:34:49.224002+05:30', 7817, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (894, 19, true, 1, NULL, '2025-12-10 10:25:10.930379+05:30', NULL, 7830, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (895, 19, true, 1, NULL, '2025-12-10 10:25:12.25506+05:30', NULL, 7831, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (896, 19, true, 1, NULL, '2025-12-10 10:25:13.788262+05:30', NULL, 7832, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (897, 20, true, 1, NULL, '2025-12-10 10:25:15.3775+05:30', NULL, 7833, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (898, 20, true, 1, NULL, '2025-12-10 10:25:16.16419+05:30', NULL, 7834, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (899, 20, true, 1, NULL, '2025-12-10 10:25:17.842604+05:30', NULL, 7835, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (900, 20, true, 1, NULL, '2025-12-10 10:25:20.077458+05:30', NULL, 7836, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (901, 20, true, 1, NULL, '2025-12-10 10:25:20.931262+05:30', NULL, 7837, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (902, 21, true, 1, NULL, '2025-12-10 10:25:21.565691+05:30', NULL, 7838, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (903, 21, true, 1, NULL, '2025-12-10 10:25:21.957217+05:30', NULL, 7839, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (904, 21, true, 1, NULL, '2025-12-10 10:25:22.487025+05:30', NULL, 7840, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (905, 21, true, 1, NULL, '2025-12-10 10:25:23.151757+05:30', NULL, 7841, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (906, 21, true, 1, NULL, '2025-12-10 10:25:23.650238+05:30', NULL, 7842, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (907, 22, true, 1, NULL, '2025-12-10 10:25:23.869516+05:30', NULL, 7843, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (908, 22, true, 1, NULL, '2025-12-10 10:25:24.341813+05:30', NULL, 7844, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (909, 22, true, 1, NULL, '2025-12-10 10:25:25.627284+05:30', NULL, 7845, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (910, 22, true, 1, NULL, '2025-12-10 10:25:26.115596+05:30', NULL, 7846, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (911, 22, true, 1, NULL, '2025-12-10 10:25:26.444664+05:30', NULL, 7847, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (912, 2, false, 1, 1, '2025-12-10 10:26:31.711871+05:30', '2025-12-10 10:34:48.743421+05:30', 7864, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (913, 2, false, 1, 1, '2025-12-10 10:26:32.164687+05:30', '2025-12-10 10:34:48.770077+05:30', 7865, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (914, 3, false, 1, 1, '2025-12-10 10:26:33.142005+05:30', '2025-12-10 10:34:48.794089+05:30', 7866, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (915, 3, false, 1, 1, '2025-12-10 10:26:33.383663+05:30', '2025-12-10 10:34:48.798468+05:30', 7867, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (916, 4, false, 1, 1, '2025-12-10 10:26:33.954023+05:30', '2025-12-10 10:34:48.817026+05:30', 7868, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (917, 4, false, 1, 1, '2025-12-10 10:26:34.251579+05:30', '2025-12-10 10:34:48.832813+05:30', 7869, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (918, 5, false, 1, 1, '2025-12-10 10:26:34.661013+05:30', '2025-12-10 10:34:48.854375+05:30', 7870, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (919, 5, false, 1, 1, '2025-12-10 10:26:35.184694+05:30', '2025-12-10 10:34:48.85913+05:30', 7871, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (920, 6, false, 1, 1, '2025-12-10 10:26:35.598404+05:30', '2025-12-10 10:34:48.881741+05:30', 7872, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (921, 6, false, 1, 1, '2025-12-10 10:26:35.961295+05:30', '2025-12-10 10:34:48.887331+05:30', 7873, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (922, 7, false, 1, 1, '2025-12-10 10:26:36.708641+05:30', '2025-12-10 10:34:48.909411+05:30', 7874, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (923, 7, false, 1, 1, '2025-12-10 10:26:37.063629+05:30', '2025-12-10 10:34:48.914717+05:30', 7875, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (924, 8, false, 1, 1, '2025-12-10 10:26:37.49294+05:30', '2025-12-10 10:34:48.943779+05:30', 7876, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (925, 8, false, 1, 1, '2025-12-10 10:26:38.196563+05:30', '2025-12-10 10:34:48.953346+05:30', 7877, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (926, 9, false, 1, 1, '2025-12-10 10:26:38.69633+05:30', '2025-12-10 10:34:48.978888+05:30', 7878, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (927, 9, false, 1, 1, '2025-12-10 10:26:39.445688+05:30', '2025-12-10 10:34:48.985832+05:30', 7879, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (928, 10, false, 1, 1, '2025-12-10 10:26:39.906642+05:30', '2025-12-10 10:34:49.036557+05:30', 7880, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (929, 10, false, 1, 1, '2025-12-10 10:26:40.344455+05:30', '2025-12-10 10:34:49.041623+05:30', 7881, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (930, 11, false, 1, 1, '2025-12-10 10:26:40.803155+05:30', '2025-12-10 10:34:49.072279+05:30', 7882, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (931, 11, false, 1, 1, '2025-12-10 10:26:41.477344+05:30', '2025-12-10 10:34:49.077583+05:30', 7883, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (932, 12, false, 1, 1, '2025-12-10 10:26:42.219668+05:30', '2025-12-10 10:34:49.101124+05:30', 7884, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (933, 12, false, 1, 1, '2025-12-10 10:26:42.84216+05:30', '2025-12-10 10:34:49.108926+05:30', 7885, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (934, 13, false, 1, 1, '2025-12-10 10:26:43.382397+05:30', '2025-12-10 10:34:49.131557+05:30', 7886, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (935, 13, false, 1, 1, '2025-12-10 10:26:43.7176+05:30', '2025-12-10 10:34:49.138432+05:30', 7887, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (936, 14, false, 1, 1, '2025-12-10 10:26:44.408808+05:30', '2025-12-10 10:34:49.164203+05:30', 7888, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (937, 14, false, 1, 1, '2025-12-10 10:26:44.90618+05:30', '2025-12-10 10:34:49.169953+05:30', 7889, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (938, 15, false, 1, 1, '2025-12-10 10:26:45.149157+05:30', '2025-12-10 10:34:49.193386+05:30', 7890, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (939, 15, false, 1, 1, '2025-12-10 10:26:45.476122+05:30', '2025-12-10 10:34:49.198853+05:30', 7891, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (940, 16, false, 1, 1, '2025-12-10 10:26:46.155375+05:30', '2025-12-10 10:34:49.229787+05:30', 7892, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (954, 2, false, 1, 1, '2025-12-10 10:31:07.589204+05:30', '2025-12-10 10:34:48.776114+05:30', 7932, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (955, 2, false, 1, 1, '2025-12-10 10:31:07.831042+05:30', '2025-12-10 10:34:48.783021+05:30', 7933, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (956, 2, false, 1, 1, '2025-12-10 10:31:08.006236+05:30', '2025-12-10 10:34:48.787776+05:30', 7934, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (957, 3, false, 1, 1, '2025-12-10 10:31:08.158169+05:30', '2025-12-10 10:34:48.802623+05:30', 7935, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (958, 3, false, 1, 1, '2025-12-10 10:31:08.250073+05:30', '2025-12-10 10:34:48.80692+05:30', 7936, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (959, 3, false, 1, 1, '2025-12-10 10:31:08.498027+05:30', '2025-12-10 10:34:48.811022+05:30', 7937, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (960, 4, false, 1, 1, '2025-12-10 10:31:08.802792+05:30', '2025-12-10 10:34:48.837675+05:30', 7938, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (961, 4, false, 1, 1, '2025-12-10 10:31:09.101755+05:30', '2025-12-10 10:34:48.842653+05:30', 7939, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (962, 4, false, 1, 1, '2025-12-10 10:31:09.384263+05:30', '2025-12-10 10:34:48.847941+05:30', 7940, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (963, 5, false, 1, 1, '2025-12-10 10:31:09.602667+05:30', '2025-12-10 10:34:48.863956+05:30', 7941, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (964, 5, false, 1, 1, '2025-12-10 10:31:09.76448+05:30', '2025-12-10 10:34:48.868873+05:30', 7942, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (965, 5, false, 1, 1, '2025-12-10 10:31:09.938701+05:30', '2025-12-10 10:34:48.874797+05:30', 7943, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (966, 6, false, 1, 1, '2025-12-10 10:31:10.093695+05:30', '2025-12-10 10:34:48.892346+05:30', 7944, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (967, 6, false, 1, 1, '2025-12-10 10:31:10.265942+05:30', '2025-12-10 10:34:48.897917+05:30', 7945, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (968, 6, false, 1, 1, '2025-12-10 10:31:10.555983+05:30', '2025-12-10 10:34:48.902928+05:30', 7946, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (969, 7, false, 1, 1, '2025-12-10 10:31:11.288693+05:30', '2025-12-10 10:34:48.919714+05:30', 7947, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (970, 7, false, 1, 1, '2025-12-10 10:31:11.50769+05:30', '2025-12-10 10:34:48.924947+05:30', 7948, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (971, 7, false, 1, 1, '2025-12-10 10:31:11.727684+05:30', '2025-12-10 10:34:48.930109+05:30', 7949, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (972, 8, false, 1, 1, '2025-12-10 10:31:11.912344+05:30', '2025-12-10 10:34:48.959238+05:30', 7950, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (973, 8, false, 1, 1, '2025-12-10 10:31:12.093227+05:30', '2025-12-10 10:34:48.965054+05:30', 7951, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (974, 8, false, 1, 1, '2025-12-10 10:31:12.22061+05:30', '2025-12-10 10:34:48.970799+05:30', 7952, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (975, 9, false, 1, 1, '2025-12-10 10:31:12.428911+05:30', '2025-12-10 10:34:48.991983+05:30', 7953, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (976, 9, false, 1, 1, '2025-12-10 10:31:12.65453+05:30', '2025-12-10 10:34:48.998411+05:30', 7954, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (977, 9, false, 1, 1, '2025-12-10 10:31:12.861975+05:30', '2025-12-10 10:34:49.004616+05:30', 7955, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (978, 10, false, 1, 1, '2025-12-10 10:31:13.006027+05:30', '2025-12-10 10:34:49.046684+05:30', 7956, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (979, 10, false, 1, 1, '2025-12-10 10:31:13.313499+05:30', '2025-12-10 10:34:49.05645+05:30', 7957, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (980, 10, false, 1, 1, '2025-12-10 10:31:13.568117+05:30', '2025-12-10 10:34:49.061453+05:30', 7958, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (981, 11, false, 1, 1, '2025-12-10 10:31:13.905507+05:30', '2025-12-10 10:34:49.083784+05:30', 7959, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (982, 11, false, 1, 1, '2025-12-10 10:31:14.033347+05:30', '2025-12-10 10:34:49.089049+05:30', 7960, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (983, 11, false, 1, 1, '2025-12-10 10:31:14.149639+05:30', '2025-12-10 10:34:49.094376+05:30', 7961, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (984, 12, false, 1, 1, '2025-12-10 10:31:14.427935+05:30', '2025-12-10 10:34:49.114463+05:30', 7962, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (985, 12, false, 1, 1, '2025-12-10 10:31:14.645733+05:30', '2025-12-10 10:34:49.119567+05:30', 7963, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (986, 12, false, 1, 1, '2025-12-10 10:31:14.861181+05:30', '2025-12-10 10:34:49.124772+05:30', 7964, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (987, 13, false, 1, 1, '2025-12-10 10:31:15.458986+05:30', '2025-12-10 10:34:49.144141+05:30', 7965, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1024, 5, true, 1, NULL, '2025-12-10 12:51:28.146759+05:30', NULL, 9661, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1025, 6, true, 1, NULL, '2025-12-10 12:51:28.154171+05:30', NULL, 9662, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1026, 6, true, 1, NULL, '2025-12-10 12:51:28.160743+05:30', NULL, 9663, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1027, 7, true, 1, NULL, '2025-12-10 12:51:28.170065+05:30', NULL, 9664, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1028, 7, true, 1, NULL, '2025-12-10 12:51:28.176449+05:30', NULL, 9665, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1029, 8, true, 1, NULL, '2025-12-10 12:51:28.18484+05:30', NULL, 9666, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1030, 8, true, 1, NULL, '2025-12-10 12:51:28.209052+05:30', NULL, 9667, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1031, 9, true, 1, NULL, '2025-12-10 12:51:28.218496+05:30', NULL, 9668, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1032, 9, true, 1, NULL, '2025-12-10 12:51:28.226805+05:30', NULL, 9669, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1033, 10, true, 1, NULL, '2025-12-10 12:51:28.240877+05:30', NULL, 9670, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (988, 13, false, 1, 1, '2025-12-10 10:31:15.917682+05:30', '2025-12-10 10:34:49.150073+05:30', 7966, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (989, 13, false, 1, 1, '2025-12-10 10:31:16.131293+05:30', '2025-12-10 10:34:49.156875+05:30', 7967, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (990, 14, false, 1, 1, '2025-12-10 10:31:16.62237+05:30', '2025-12-10 10:34:49.175348+05:30', 7968, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (991, 14, false, 1, 1, '2025-12-10 10:31:16.747267+05:30', '2025-12-10 10:34:49.180764+05:30', 7969, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (992, 14, false, 1, 1, '2025-12-10 10:31:16.943184+05:30', '2025-12-10 10:34:49.186092+05:30', 7970, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (993, 15, false, 1, 1, '2025-12-10 10:31:17.214404+05:30', '2025-12-10 10:34:49.205952+05:30', 7971, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (994, 15, false, 1, 1, '2025-12-10 10:31:17.479571+05:30', '2025-12-10 10:34:49.211308+05:30', 7972, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (995, 15, false, 1, 1, '2025-12-10 10:31:17.69197+05:30', '2025-12-10 10:34:49.216789+05:30', 7973, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (941, 16, false, 1, 1, '2025-12-10 10:26:46.527057+05:30', '2025-12-10 10:34:49.235774+05:30', 7893, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (996, 16, false, 1, 1, '2025-12-10 10:31:17.919935+05:30', '2025-12-10 10:34:49.241516+05:30', 7974, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (997, 16, false, 1, 1, '2025-12-10 10:31:18.10197+05:30', '2025-12-10 10:34:49.251486+05:30', 7975, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (998, 16, false, 1, 1, '2025-12-10 10:31:18.365535+05:30', '2025-12-10 10:34:49.257131+05:30', 7976, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (942, 17, false, 1, 1, '2025-12-10 10:26:47.141771+05:30', '2025-12-10 10:34:49.265019+05:30', 7894, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (943, 17, false, 1, 1, '2025-12-10 10:26:48.649665+05:30', '2025-12-10 10:34:49.271619+05:30', 7897, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (999, 17, false, 1, 1, '2025-12-10 10:31:18.625536+05:30', '2025-12-10 10:34:49.277556+05:30', 7977, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1000, 17, false, 1, 1, '2025-12-10 10:31:18.773264+05:30', '2025-12-10 10:34:49.283785+05:30', 7978, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1001, 17, false, 1, 1, '2025-12-10 10:31:18.94743+05:30', '2025-12-10 10:34:49.289593+05:30', 7979, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (944, 18, false, 1, 1, '2025-12-10 10:26:50.261138+05:30', '2025-12-10 10:34:49.296704+05:30', 7898, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (945, 18, false, 1, 1, '2025-12-10 10:26:50.9598+05:30', '2025-12-10 10:34:49.302907+05:30', 7899, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1002, 18, false, 1, 1, '2025-12-10 10:31:19.222534+05:30', '2025-12-10 10:34:49.308856+05:30', 7980, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1003, 18, false, 1, 1, '2025-12-10 10:31:19.432749+05:30', '2025-12-10 10:34:49.315093+05:30', 7981, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1004, 18, false, 1, 1, '2025-12-10 10:31:19.566028+05:30', '2025-12-10 10:34:49.321014+05:30', 7982, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (946, 19, false, 1, 1, '2025-12-10 10:26:51.179589+05:30', '2025-12-10 10:34:49.335654+05:30', 7900, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (947, 19, false, 1, 1, '2025-12-10 10:26:51.756207+05:30', '2025-12-10 10:34:49.344857+05:30', 7901, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1005, 19, false, 1, 1, '2025-12-10 10:31:19.894457+05:30', '2025-12-10 10:34:49.353471+05:30', 7983, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1006, 19, false, 1, 1, '2025-12-10 10:31:20.096199+05:30', '2025-12-10 10:34:49.362121+05:30', 7984, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1007, 19, false, 1, 1, '2025-12-10 10:31:20.261127+05:30', '2025-12-10 10:34:49.37113+05:30', 7985, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (948, 20, false, 1, 1, '2025-12-10 10:26:52.039471+05:30', '2025-12-10 10:34:49.387496+05:30', 7902, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (949, 20, false, 1, 1, '2025-12-10 10:26:52.080807+05:30', '2025-12-10 10:34:49.396987+05:30', 7905, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1008, 20, false, 1, 1, '2025-12-10 10:31:20.44072+05:30', '2025-12-10 10:34:49.406552+05:30', 7986, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1009, 20, false, 1, 1, '2025-12-10 10:31:20.603021+05:30', '2025-12-10 10:34:49.415208+05:30', 7987, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1010, 20, false, 1, 1, '2025-12-10 10:31:20.700209+05:30', '2025-12-10 10:34:49.423793+05:30', 7988, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (950, 21, false, 1, 1, '2025-12-10 10:26:53.31988+05:30', '2025-12-10 10:34:49.435862+05:30', 7906, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (951, 21, false, 1, 1, '2025-12-10 10:26:54.882641+05:30', '2025-12-10 10:34:49.445057+05:30', 7907, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1011, 21, false, 1, 1, '2025-12-10 10:31:21.006517+05:30', '2025-12-10 10:34:49.454105+05:30', 7989, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1012, 21, false, 1, 1, '2025-12-10 10:31:21.221397+05:30', '2025-12-10 10:34:49.463716+05:30', 7990, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1013, 21, false, 1, 1, '2025-12-10 10:31:21.492004+05:30', '2025-12-10 10:34:49.472515+05:30', 7991, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (952, 22, false, 1, 1, '2025-12-10 10:26:55.503942+05:30', '2025-12-10 10:34:49.482952+05:30', 7908, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (953, 22, false, 1, 1, '2025-12-10 10:26:55.913503+05:30', '2025-12-10 10:34:49.491931+05:30', 7909, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1014, 22, false, 1, 1, '2025-12-10 10:31:21.935434+05:30', '2025-12-10 10:34:49.501213+05:30', 7992, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1015, 22, false, 1, 1, '2025-12-10 10:31:22.08902+05:30', '2025-12-10 10:34:49.510113+05:30', 7993, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1016, 22, false, 1, 1, '2025-12-10 10:31:22.319599+05:30', '2025-12-10 10:34:49.519602+05:30', 7994, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1017, 2, true, 1, NULL, '2025-12-10 12:51:28.093255+05:30', NULL, 9654, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1018, 2, true, 1, NULL, '2025-12-10 12:51:28.103409+05:30', NULL, 9655, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1019, 3, true, 1, NULL, '2025-12-10 12:51:28.111484+05:30', NULL, 9656, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1020, 3, true, 1, NULL, '2025-12-10 12:51:28.11795+05:30', NULL, 9657, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1021, 4, true, 1, NULL, '2025-12-10 12:51:28.125409+05:30', NULL, 9658, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1022, 4, true, 1, NULL, '2025-12-10 12:51:28.132315+05:30', NULL, 9659, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1023, 5, true, 1, NULL, '2025-12-10 12:51:28.140431+05:30', NULL, 9660, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1034, 10, true, 1, NULL, '2025-12-10 12:51:28.247823+05:30', NULL, 9671, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1035, 11, true, 1, NULL, '2025-12-10 12:51:28.256205+05:30', NULL, 9672, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1036, 11, true, 1, NULL, '2025-12-10 12:51:28.265574+05:30', NULL, 9673, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1037, 12, true, 1, NULL, '2025-12-10 12:51:28.274128+05:30', NULL, 9674, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1038, 12, true, 1, NULL, '2025-12-10 12:51:28.283773+05:30', NULL, 9675, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1039, 13, true, 1, NULL, '2025-12-10 12:51:28.295303+05:30', NULL, 9676, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1040, 13, true, 1, NULL, '2025-12-10 12:51:28.303917+05:30', NULL, 9677, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1041, 14, true, 1, NULL, '2025-12-10 12:51:28.312831+05:30', NULL, 9678, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1042, 14, true, 1, NULL, '2025-12-10 12:51:28.339451+05:30', NULL, 9679, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1043, 15, true, 1, NULL, '2025-12-10 12:51:28.349157+05:30', NULL, 9680, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1044, 15, true, 1, NULL, '2025-12-10 12:51:28.356753+05:30', NULL, 9681, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1045, 16, true, 1, NULL, '2025-12-10 12:51:28.367312+05:30', NULL, 9682, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1046, 16, true, 1, NULL, '2025-12-10 12:51:28.376885+05:30', NULL, 9683, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1047, 17, true, 1, NULL, '2025-12-10 12:51:28.388805+05:30', NULL, 9684, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1048, 17, true, 1, NULL, '2025-12-10 12:51:28.398918+05:30', NULL, 9685, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1049, 18, true, 1, NULL, '2025-12-10 12:51:28.411049+05:30', NULL, 9686, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1050, 18, true, 1, NULL, '2025-12-10 12:51:28.419348+05:30', NULL, 9687, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1051, 19, true, 1, NULL, '2025-12-10 12:51:28.429013+05:30', NULL, 9688, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1052, 19, true, 1, NULL, '2025-12-10 12:51:28.437229+05:30', NULL, 9689, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1053, 20, true, 1, NULL, '2025-12-10 12:51:28.452381+05:30', NULL, 9690, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1054, 20, true, 1, NULL, '2025-12-10 12:51:28.46714+05:30', NULL, 9691, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1055, 21, true, 1, NULL, '2025-12-10 12:51:28.477319+05:30', NULL, 9692, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1056, 21, true, 1, NULL, '2025-12-10 12:51:28.490214+05:30', NULL, 9693, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1057, 22, true, 1, NULL, '2025-12-10 12:51:28.501741+05:30', NULL, 9694, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1058, 22, true, 1, NULL, '2025-12-10 12:51:28.510263+05:30', NULL, 9695, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1059, 2, true, 1, NULL, '2025-12-10 12:55:40.163506+05:30', NULL, 9752, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1060, 2, true, 1, NULL, '2025-12-10 12:55:40.170967+05:30', NULL, 9753, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1061, 2, true, 1, NULL, '2025-12-10 12:55:40.198169+05:30', NULL, 9754, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1062, 3, true, 1, NULL, '2025-12-10 12:55:40.207087+05:30', NULL, 9755, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1063, 3, true, 1, NULL, '2025-12-10 12:55:40.213019+05:30', NULL, 9756, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1064, 3, true, 1, NULL, '2025-12-10 12:55:40.220576+05:30', NULL, 9757, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1065, 4, true, 1, NULL, '2025-12-10 12:55:40.22838+05:30', NULL, 9758, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1066, 4, true, 1, NULL, '2025-12-10 12:55:40.23474+05:30', NULL, 9759, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1067, 4, true, 1, NULL, '2025-12-10 12:55:40.241111+05:30', NULL, 9760, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1068, 5, true, 1, NULL, '2025-12-10 12:55:40.249902+05:30', NULL, 9761, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1069, 5, true, 1, NULL, '2025-12-10 12:55:40.258369+05:30', NULL, 9762, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1070, 5, true, 1, NULL, '2025-12-10 12:55:40.265888+05:30', NULL, 9763, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1071, 6, true, 1, NULL, '2025-12-10 12:55:40.274944+05:30', NULL, 9764, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1072, 6, true, 1, NULL, '2025-12-10 12:55:40.281058+05:30', NULL, 9765, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1073, 6, true, 1, NULL, '2025-12-10 12:55:40.287487+05:30', NULL, 9766, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1074, 7, true, 1, NULL, '2025-12-10 12:55:40.300472+05:30', NULL, 9767, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1075, 7, true, 1, NULL, '2025-12-10 12:55:40.307072+05:30', NULL, 9768, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1076, 7, true, 1, NULL, '2025-12-10 12:55:40.313423+05:30', NULL, 9769, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1077, 8, true, 1, NULL, '2025-12-10 12:55:40.32114+05:30', NULL, 9770, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1078, 8, true, 1, NULL, '2025-12-10 12:55:40.327548+05:30', NULL, 9771, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1079, 8, true, 1, NULL, '2025-12-10 12:55:40.334609+05:30', NULL, 9772, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1080, 9, true, 1, NULL, '2025-12-10 12:55:40.343638+05:30', NULL, 9773, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1081, 9, true, 1, NULL, '2025-12-10 12:55:40.350337+05:30', NULL, 9774, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1082, 9, true, 1, NULL, '2025-12-10 12:55:40.357042+05:30', NULL, 9775, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1083, 10, true, 1, NULL, '2025-12-10 12:55:40.365545+05:30', NULL, 9776, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1084, 10, true, 1, NULL, '2025-12-10 12:55:40.372318+05:30', NULL, 9777, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1085, 10, true, 1, NULL, '2025-12-10 12:55:40.379612+05:30', NULL, 9778, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1086, 11, true, 1, NULL, '2025-12-10 12:55:40.388926+05:30', NULL, 9779, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1087, 11, true, 1, NULL, '2025-12-10 12:55:40.396193+05:30', NULL, 9780, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1088, 11, true, 1, NULL, '2025-12-10 12:55:40.403004+05:30', NULL, 9781, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1089, 12, true, 1, NULL, '2025-12-10 12:55:40.41257+05:30', NULL, 9782, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1090, 12, true, 1, NULL, '2025-12-10 12:55:40.42016+05:30', NULL, 9783, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1091, 12, true, 1, NULL, '2025-12-10 12:55:40.428647+05:30', NULL, 9784, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1092, 13, true, 1, NULL, '2025-12-10 12:55:40.437767+05:30', NULL, 9785, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1093, 13, true, 1, NULL, '2025-12-10 12:55:40.445401+05:30', NULL, 9786, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1094, 13, true, 1, NULL, '2025-12-10 12:55:40.45324+05:30', NULL, 9787, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1095, 14, true, 1, NULL, '2025-12-10 12:55:40.462546+05:30', NULL, 9788, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1096, 14, true, 1, NULL, '2025-12-10 12:55:40.470256+05:30', NULL, 9789, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1097, 14, true, 1, NULL, '2025-12-10 12:55:40.479656+05:30', NULL, 9790, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1098, 15, true, 1, NULL, '2025-12-10 12:55:40.49107+05:30', NULL, 9791, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1099, 15, true, 1, NULL, '2025-12-10 12:55:40.502165+05:30', NULL, 9792, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1100, 15, true, 1, NULL, '2025-12-10 12:55:40.512785+05:30', NULL, 9793, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1101, 16, true, 1, NULL, '2025-12-10 12:55:40.523641+05:30', NULL, 9794, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1102, 16, true, 1, NULL, '2025-12-10 12:55:40.536947+05:30', NULL, 9795, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1103, 16, true, 1, NULL, '2025-12-10 12:55:40.545641+05:30', NULL, 9796, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1104, 17, true, 1, NULL, '2025-12-10 12:55:40.55541+05:30', NULL, 9797, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1105, 17, true, 1, NULL, '2025-12-10 12:55:40.565596+05:30', NULL, 9798, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1106, 17, true, 1, NULL, '2025-12-10 12:55:40.574276+05:30', NULL, 9799, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1107, 18, true, 1, NULL, '2025-12-10 12:55:40.583755+05:30', NULL, 9800, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1108, 18, true, 1, NULL, '2025-12-10 12:55:40.592185+05:30', NULL, 9801, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1109, 18, true, 1, NULL, '2025-12-10 12:55:40.609029+05:30', NULL, 9802, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1110, 19, true, 1, NULL, '2025-12-10 12:55:40.653565+05:30', NULL, 9803, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1111, 19, true, 1, NULL, '2025-12-10 12:55:40.666556+05:30', NULL, 9804, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1112, 19, true, 1, NULL, '2025-12-10 12:55:40.676838+05:30', NULL, 9805, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1113, 20, true, 1, NULL, '2025-12-10 12:55:40.694783+05:30', NULL, 9806, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1114, 20, true, 1, NULL, '2025-12-10 12:55:40.707612+05:30', NULL, 9807, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1115, 20, true, 1, NULL, '2025-12-10 12:55:40.716323+05:30', NULL, 9808, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1116, 21, true, 1, NULL, '2025-12-10 12:55:40.726704+05:30', NULL, 9809, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1117, 21, true, 1, NULL, '2025-12-10 12:55:40.735527+05:30', NULL, 9810, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1118, 21, true, 1, NULL, '2025-12-10 12:55:40.744235+05:30', NULL, 9811, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1119, 22, true, 1, NULL, '2025-12-10 12:55:40.754286+05:30', NULL, 9812, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1120, 22, true, 1, NULL, '2025-12-10 12:55:40.76335+05:30', NULL, 9813, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1121, 22, true, 1, NULL, '2025-12-10 12:55:40.778432+05:30', NULL, 9814, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1122, 8, true, 1, NULL, '2025-12-10 12:56:44.436791+05:30', NULL, 9817, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1123, 10, true, 1, NULL, '2025-12-10 12:56:44.469223+05:30', NULL, 9818, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1124, 16, true, 1, NULL, '2025-12-10 12:56:44.484642+05:30', NULL, 9819, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1125, 5, true, 1, NULL, '2025-12-10 13:02:34.118949+05:30', NULL, 9850, 21, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1126, 5, true, 1, NULL, '2025-12-10 13:02:34.127599+05:30', NULL, 9851, 23, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1127, 5, true, 1, NULL, '2025-12-10 13:02:34.142329+05:30', NULL, 9852, 24, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1128, 5, true, 1, NULL, '2025-12-10 13:02:34.149599+05:30', NULL, 9853, 25, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1129, 5, true, 1, NULL, '2025-12-10 13:02:34.156341+05:30', NULL, 9854, 26, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1130, 5, true, 1, NULL, '2025-12-10 13:02:34.167751+05:30', NULL, 9855, 22, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1131, 8, true, 1, NULL, '2025-12-10 13:02:34.180713+05:30', NULL, 9856, 21, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1132, 8, true, 1, NULL, '2025-12-10 13:02:34.190781+05:30', NULL, 9857, 23, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1133, 8, true, 1, NULL, '2025-12-10 13:02:34.198915+05:30', NULL, 9858, 24, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1134, 8, true, 1, NULL, '2025-12-10 13:02:34.206863+05:30', NULL, 9859, 25, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1135, 8, true, 1, NULL, '2025-12-10 13:02:34.237718+05:30', NULL, 9860, 26, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1136, 8, true, 1, NULL, '2025-12-10 13:02:34.248043+05:30', NULL, 9861, 22, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1137, 2, false, 1, 1, '2025-12-10 13:03:34.289496+05:30', '2025-12-26 14:47:59.240917+05:30', 9865, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1138, 2, false, 1, 1, '2025-12-10 13:03:34.29717+05:30', '2025-12-26 14:47:59.244884+05:30', 9866, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1139, 3, false, 1, 1, '2025-12-10 13:03:34.30522+05:30', '2025-12-26 14:47:59.259201+05:30', 9867, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1140, 3, false, 1, 1, '2025-12-10 13:03:34.311681+05:30', '2025-12-26 14:47:59.263051+05:30', 9868, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1141, 4, false, 1, 1, '2025-12-10 13:03:34.336938+05:30', '2025-12-26 14:47:59.277206+05:30', 9869, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1142, 4, false, 1, 1, '2025-12-10 13:03:34.344755+05:30', '2025-12-26 14:47:59.281568+05:30', 9870, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1143, 5, false, 1, 1, '2025-12-10 13:03:34.354287+05:30', '2025-12-26 14:47:59.297111+05:30', 9871, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1144, 5, false, 1, 1, '2025-12-10 13:03:34.368991+05:30', '2025-12-26 14:47:59.30165+05:30', 9872, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1145, 6, false, 1, 1, '2025-12-10 13:03:34.393958+05:30', '2025-12-26 14:47:59.33463+05:30', 9873, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1146, 6, false, 1, 1, '2025-12-10 13:03:34.40101+05:30', '2025-12-26 14:47:59.339708+05:30', 9874, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1147, 7, false, 1, 1, '2025-12-10 13:03:34.409303+05:30', '2025-12-26 14:47:59.359807+05:30', 9875, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1148, 7, false, 1, 1, '2025-12-10 13:03:34.415413+05:30', '2025-12-26 14:47:59.365043+05:30', 9876, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1149, 8, false, 1, 1, '2025-12-10 13:03:34.42333+05:30', '2025-12-26 14:47:59.38592+05:30', 9877, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1150, 8, false, 1, 1, '2025-12-10 13:03:34.429935+05:30', '2025-12-26 14:47:59.392485+05:30', 9878, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1151, 9, false, 1, 1, '2025-12-10 13:03:34.439451+05:30', '2025-12-26 14:47:59.4122+05:30', 9879, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1152, 9, false, 1, 1, '2025-12-10 13:03:34.446637+05:30', '2025-12-26 14:47:59.417026+05:30', 9880, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1153, 10, false, 1, 1, '2025-12-10 13:03:34.455152+05:30', '2025-12-26 14:47:59.454409+05:30', 9881, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1154, 10, false, 1, 1, '2025-12-10 13:03:34.462206+05:30', '2025-12-26 14:47:59.460229+05:30', 9882, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1155, 11, false, 1, 1, '2025-12-10 13:03:34.470922+05:30', '2025-12-26 14:47:59.479429+05:30', 9883, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1163, 15, true, 1, NULL, '2025-12-10 13:03:34.614799+05:30', NULL, 9891, 34, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1164, 15, true, 1, NULL, '2025-12-10 13:03:34.624139+05:30', NULL, 9892, 35, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1165, 15, true, 1, NULL, '2025-12-10 13:03:34.632266+05:30', NULL, 9893, 36, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1182, 11, true, 1, NULL, '2025-12-11 12:51:48.363861+05:30', NULL, 13457, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1183, 23, true, 1, NULL, '2025-12-17 18:32:36.722085+05:30', NULL, 25165, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1184, 23, true, 1, NULL, '2025-12-17 18:32:36.758367+05:30', NULL, 25166, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1185, 23, true, 1, NULL, '2025-12-17 18:32:36.769739+05:30', NULL, 25167, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1186, 23, true, 1, NULL, '2025-12-17 18:32:36.79755+05:30', NULL, 25168, 41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1187, 23, true, 1, NULL, '2025-12-17 18:33:03.042076+05:30', NULL, 25169, 6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1188, 23, true, 1, NULL, '2025-12-17 18:33:03.056373+05:30', NULL, 25170, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1189, 23, true, 1, NULL, '2025-12-17 18:33:03.07583+05:30', NULL, 25171, 10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1190, 23, true, 1, NULL, '2025-12-17 18:33:03.09193+05:30', NULL, 25172, 11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1191, 23, true, 1, NULL, '2025-12-17 18:33:03.103313+05:30', NULL, 25173, 12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1192, 23, true, 1, NULL, '2025-12-17 18:33:03.114321+05:30', NULL, 25174, 13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1193, 23, true, 1, NULL, '2025-12-17 18:33:03.125431+05:30', NULL, 25175, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1194, 23, true, 1, NULL, '2025-12-17 18:36:07.529964+05:30', NULL, 25188, 14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1195, 23, true, 1, NULL, '2025-12-17 18:36:07.545377+05:30', NULL, 25189, 15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1196, 23, true, 1, NULL, '2025-12-17 18:36:07.5686+05:30', NULL, 25190, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1197, 23, true, 1, NULL, '2025-12-17 18:36:07.579509+05:30', NULL, 25191, 17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1199, 23, true, 1, NULL, '2025-12-17 18:36:07.600798+05:30', NULL, 25193, 30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1203, 24, true, 1, NULL, '2025-12-24 14:57:46.104472+05:30', NULL, 97745, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1204, 26, true, 1, NULL, '2025-12-24 16:45:43.168068+05:30', NULL, 98720, 1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1205, 27, true, 1, NULL, '2025-12-24 16:45:43.183707+05:30', NULL, 98721, 1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1156, 11, false, 1, 1, '2025-12-10 13:03:34.478345+05:30', '2025-12-26 14:47:59.484791+05:30', 9884, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1157, 12, false, 1, 1, '2025-12-10 13:03:34.498658+05:30', '2025-12-26 14:47:59.504754+05:30', 9885, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1158, 12, false, 1, 1, '2025-12-10 13:03:34.512562+05:30', '2025-12-26 14:47:59.509939+05:30', 9886, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1159, 13, false, 1, 1, '2025-12-10 13:03:34.567641+05:30', '2025-12-26 14:47:59.530294+05:30', 9887, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1160, 13, false, 1, 1, '2025-12-10 13:03:34.578713+05:30', '2025-12-26 14:47:59.539104+05:30', 9888, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1161, 14, false, 1, 1, '2025-12-10 13:03:34.59115+05:30', '2025-12-26 14:47:59.568128+05:30', 9889, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1162, 14, false, 1, 1, '2025-12-10 13:03:34.602839+05:30', '2025-12-26 14:47:59.574386+05:30', 9890, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1166, 15, false, 1, 1, '2025-12-10 13:03:34.640583+05:30', '2025-12-26 14:47:59.594048+05:30', 9894, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1167, 15, false, 1, 1, '2025-12-10 13:03:34.650322+05:30', '2025-12-26 14:47:59.601152+05:30', 9895, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1168, 16, false, 1, 1, '2025-12-10 13:03:34.659831+05:30', '2025-12-26 14:47:59.621271+05:30', 9896, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1169, 16, false, 1, 1, '2025-12-10 13:03:34.668239+05:30', '2025-12-26 14:47:59.627306+05:30', 9897, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1170, 17, false, 1, 1, '2025-12-10 13:03:34.678479+05:30', '2025-12-26 14:47:59.647465+05:30', 9898, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1171, 17, false, 1, 1, '2025-12-10 13:03:34.687468+05:30', '2025-12-26 14:47:59.655286+05:30', 9899, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1172, 18, false, 1, 1, '2025-12-10 13:03:34.699218+05:30', '2025-12-26 14:47:59.687818+05:30', 9900, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1173, 18, false, 1, 1, '2025-12-10 13:03:34.708767+05:30', '2025-12-26 14:47:59.694627+05:30', 9901, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1174, 19, false, 1, 1, '2025-12-10 13:03:34.719706+05:30', '2025-12-26 14:47:59.717204+05:30', 9902, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1175, 19, false, 1, 1, '2025-12-10 13:03:34.728486+05:30', '2025-12-26 14:47:59.725224+05:30', 9903, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1176, 20, false, 1, 1, '2025-12-10 13:03:34.74235+05:30', '2025-12-26 14:47:59.748168+05:30', 9904, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1177, 20, false, 1, 1, '2025-12-10 13:03:34.753116+05:30', '2025-12-26 14:47:59.755346+05:30', 9905, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1178, 21, false, 1, 1, '2025-12-10 13:03:34.764683+05:30', '2025-12-26 14:47:59.787351+05:30', 9906, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1179, 21, false, 1, 1, '2025-12-10 13:03:34.773879+05:30', '2025-12-26 14:47:59.797183+05:30', 9907, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1180, 22, false, 1, 1, '2025-12-10 13:03:34.784424+05:30', '2025-12-26 14:47:59.820334+05:30', 9908, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1181, 22, false, 1, 1, '2025-12-10 13:03:34.794083+05:30', '2025-12-26 14:47:59.827797+05:30', 9909, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1198, 23, false, 1, 1, '2025-12-17 18:36:07.59054+05:30', '2025-12-26 14:47:59.836798+05:30', 25192, 31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1200, 23, false, 1, 1, '2025-12-17 18:36:07.610518+05:30', '2025-12-26 14:47:59.844638+05:30', 25194, 37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1201, 23, false, 1, 1, '2025-12-17 18:36:07.620696+05:30', '2025-12-26 14:47:59.852621+05:30', 25195, 38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1202, 23, false, 1, 1, '2025-12-17 18:36:07.635397+05:30', '2025-12-26 14:47:59.860438+05:30', 25196, 39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1206, 25, true, 1, NULL, '2025-12-26 14:47:59.870625+05:30', NULL, 99884, 20, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1207, 26, true, 1, NULL, '2025-12-26 14:47:59.901414+05:30', NULL, 99885, 21, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."MenuTransaction" VALUES (1208, 27, true, 1, NULL, '2025-12-26 14:47:59.914994+05:30', NULL, 99886, 20, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+
+
+--
+-- TOC entry 6748 (class 0 OID 85179)
+-- Dependencies: 388
+-- Data for Name: MrfPrefixMaster; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."MrfPrefixMaster" VALUES (1, 'MRF', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 30, true, 1, 9, '2025-12-08 23:02:54.847913+05:30', '2025-12-26 14:50:02.564471+05:30');
+
+
+--
+-- TOC entry 6838 (class 0 OID 96302)
+-- Dependencies: 479
+-- Data for Name: NineBoxMatrixMaster; Type: TABLE DATA; Schema: public; Owner: KIS_Connect
+--
+
+INSERT INTO public."NineBoxMatrixMaster" VALUES (1, 3, 3, 'High Performer - High Potential (Star)', 'Future leader, top talent', true, 1, '2025-12-11 17:13:22.51537+05:30', NULL, NULL);
+INSERT INTO public."NineBoxMatrixMaster" VALUES (2, 3, 2, 'High Performer - Medium Potential', 'Strong performer, stable potential', true, 1, '2025-12-11 17:13:22.51537+05:30', NULL, NULL);
+INSERT INTO public."NineBoxMatrixMaster" VALUES (3, 3, 1, 'High Performer - Low Potential', 'Consistent performer but limited growth potential', true, 1, '2025-12-11 17:13:22.51537+05:30', NULL, NULL);
+INSERT INTO public."NineBoxMatrixMaster" VALUES (4, 2, 3, 'Medium Performer - High Potential', 'Emerging talent with strong growth', true, 1, '2025-12-11 17:13:22.51537+05:30', NULL, NULL);
+INSERT INTO public."NineBoxMatrixMaster" VALUES (5, 2, 2, 'Medium Performer - Medium Potential', 'Solid performer', true, 1, '2025-12-11 17:13:22.51537+05:30', NULL, NULL);
+INSERT INTO public."NineBoxMatrixMaster" VALUES (6, 2, 1, 'Medium Performer - Low Potential', 'Steady but limited growth', true, 1, '2025-12-11 17:13:22.51537+05:30', NULL, NULL);
+INSERT INTO public."NineBoxMatrixMaster" VALUES (7, 1, 3, 'Low Performer - High Potential', 'Needs development but high growth potential', true, 1, '2025-12-11 17:13:22.51537+05:30', NULL, NULL);
+INSERT INTO public."NineBoxMatrixMaster" VALUES (8, 1, 2, 'Low Performer - Medium Potential', 'Needs improvement', true, 1, '2025-12-11 17:13:22.51537+05:30', NULL, NULL);
+INSERT INTO public."NineBoxMatrixMaster" VALUES (9, 1, 1, 'Low Performer - Low Potential', 'Low performance & low potential', true, 1, '2025-12-11 17:13:22.51537+05:30', NULL, NULL);
+
+
+--
+-- TOC entry 6750 (class 0 OID 85189)
+-- Dependencies: 390
+-- Data for Name: NotificationConfiguration; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'LanguageSkills', 'You received notification for language skill approval', 'You have received the language skill notification from the User.', 'WORKFORCE_PENDING_APPROVALS', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (5, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'LanguageSkills', 'You received notification for language skill approval', 'You have received the language skill notification from the User.', 'WORKFORCE_PENDING_APPROVALS', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (6, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'Membership', 'You received notification for membership approval', 'You have received the membership notification from the User.', 'WORKFORCE_PENDING_APPROVALS', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (7, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'Membership', 'You received notification for membership approval', 'You have received the membership notification from the User.', 'WORKFORCE_PENDING_APPROVALS', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'MembershipHRApprove', 'You received membership status change notification', 'You have received the membership notification from the HR.', 'VIEW_PROFILE', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'MembershipHRApprove', 'You received membership status change notification', 'You have received the membership notification from the HR.', 'VIEW_PROFILE', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (10, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'LanguageSkillsHRApprove', 'You received language skill status change notification', 'You have received the language skill notification from the HR.', 'VIEW_PROFILE', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (11, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'LanguageSkillsHRApprove', 'You received language skill status change notification', 'You have received the language skill notification from the HR.', 'VIEW_PROFILE', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (13, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'EmployeeFamily', 'You received notification for Approval', 'You have received the EmployeeFamily Notification from the User.', 'WORKFORCE_PENDING_APPROVALS', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (14, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'FamilyDetailsHrApproval', 'You received notification for Approval', 'You have received the EmployeeFamily Notification from the HR.', 'VIEW_PROFILE', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (15, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'EmployeeOtherCourse', 'You received notification for Approval', 'You have received the EmployeeOther Course Notification from the User.', 'WORKFORCE_PENDING_APPROVALS', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'EmployeeOtherCourseApproval', 'You received notification for Approval', 'You have received the EmployeeOther course Notification from the HR.', 'VIEW_PROFILE', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (17, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'EmployeeQualification', 'You received notification for Approval', 'You have received the Employee Qualification Notification from the User.', 'WORKFORCE_PENDING_APPROVALS', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (18, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'EmployeeQualificationApproval', 'You received notification for Approval', 'You have received the Employee Qualification Notification from the HR.', 'VIEW_PROFILE', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (19, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'PreviousEmployment', 'You received notification for Approval', 'You have received the Previous Employement Notification from the User.', 'WORKFORCE_PENDING_APPROVALS', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (20, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'PreviousEmploymentApproval', 'You received notification for Approval', 'You have received the Previous Employement Notification from the HR.', 'VIEW_PROFILE', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (21, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'CanidateScreening', 'CanidateApprove', 'You have received Approval Notification', 'Your Candidate has been approved by the Manager', 'RECRUITMENT_CANDIDATE_SCREENING', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (22, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'CertificationCourse', 'Certification Course Approval notification.', 'You have received the CertificationCourse Notification from the User.', 'WORKFORCE_PENDING_APPROVALS', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (23, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', NULL, 'WFHManagement', 'WFHRequestReview', 'Work From Home Request Pending Review', 'A work from home request has been submitted by {{EmployeeName}} for {{FromDate}} to {{ToDate}}.', 'APPROVE_WFH_REQUEST', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (24, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', NULL, 'WFHManagement', 'WFHResponse', 'Work from home Request {{WFHStatus}}', 'Your work from home request from {{FromDate}} to {{ToDate}} has been {{WFHStatus}}.', 'LEAVE_WORK_FROM_HOME', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (25, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', NULL, 'LeaveManagement', 'LeaveRequestReview', 'Leave Request Pending Review', 'A {{LeaveTypeName}} leave request has been submitted by {{EmployeeName}} for {{FromDate}} to {{ToDate}}.', 'LEAVE_DETAILS_VIEW', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (27, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Events', 'Greetings', 'You received Greetings notification', 'You have received the Events Notification', 'HOME_WHATS_NEW', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (28, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'CertificationCourseHrApprove', 'Certification Course status change notification.', 'You have received the CertificationCourse Notification', 'VIEW_PROFILE', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (29, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagerment', 'CoreSkillHrApprove', ' Core Skill status change notification.', 'You have received the CoreSkills Notification', 'VIEW_PROFILE', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (30, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'CoreSkill', 'Core Skill Approval notification.', 'You have received the CoreSkill Notification from the User.', 'WORKFORCE_PENDING_APPROVALS', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (31, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'EmployeeAchievement', 'Employee Achievement Approval notification.', 'You have received the EmployeeAchievement Notification from the User.', 'WORKFORCE_PENDING_APPROVALS', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (32, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'EmployeeAchievementHrApprove', 'Employee Achievement status change notification.', 'You have received the EmployeeAchievement Notification', 'VIEW_PROFILE', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (33, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'EmployeeBankInfo', 'Employee BankInfo Approval notification.', 'You have received the EmployeeBankInfo Notification from the User.', 'WORKFORCE_PENDING_APPROVALS', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'MRF', 'MRFApproval', 'You have received MRF Approval Notification', 'You have received MRF Approval Request.', 'APPROVE_MRF', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (26, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', NULL, 'LeaveManagement', 'LeaveResponse', 'Leave Request {{LeaveStatus}}', 'Your {{LeaveTypeName}} leave request from {{FromDate}} to {{ToDate}} has been {{LeaveStatus}}.', 'LEAVE_APPLICATION_VIEW', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (34, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'EmployeeBankInfoHrApprove', 'Employee BankInfo status change notification.', 'You have received the EmployeeBankInfo Notification', 'VIEW_PROFILE', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (35, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'EmployeeReference', 'Employee Reference Approval notification.', 'You have received the EmployeeReference Notification from the User.', 'WORKFORCE_PENDING_APPROVALS', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (36, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'UserManagement', 'EmployeeReferenceHrApprove', 'Employee Reference status change notification.', 'You have received the EmployeeReference Notification', 'VIEW_PROFILE', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (38, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Attendance', 'CompOffReview', 'Your Comp-Off Request has been Updated', 'Your Comp-Off request status has been updated by your reporting manager.', 'VIEW_COMP_OFF', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (39, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Attendance', 'CompOffRequest', 'New Comp-Off Request Submitted', '{{EmployeeName}} has submitted a Comp-Off request for {{CompOffDate}}.', 'APPROVE_COMP_OFF', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (40, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Attendance', 'RegularizationReview', 'Regularization {{Status}}', 'Your regularization for {{AttendanceDate}} has been {{Status}}.', 'REGULARIZATION_VIEW', true, 1, '2025-12-10 14:20:59.813057+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (41, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Attendance', 'ApplyRegularization', 'Regularization Request Pending Review', 'A regularization request has been submitted by {{EmployeeName}} for {{AttendanceDate}}.', 'APPROVE_REGULARIZATION_REQUEST', true, 1, '2025-12-10 14:20:59.813057+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'MRF', 'MRFHRApproval', 'You have received MRF Approval Notification', 'CEO has been approved and waiting for your MRF Approval', 'RECRUITMENT_ASSIGN_MRF', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Talent Acquistion', 'HRAllocation', 'MRF has been Assigned.', 'MRF has been assigned Kindly add the candidates.', 'RECRUITMENT_MRF_ASSIGNMENTS', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (12, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'MRF', 'HRAllocations', 'You have been assigned to create candidate for MRF', 'You have been assigned to create candidate for MRF', 'RECRUITMENT_MRF_ASSIGNMENTS', true, 1, '2025-12-08 23:01:43.948064+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (42, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'CandidateScreening', 'CandidateCreate', 'You have created new candidate', 'A candidate has been created by the manager', 'CANDIDATE_SCREENING', true, 1, '2025-12-07 15:55:11.071405+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (43, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Interview', 'InterviewSchedule', 'You received interview schedule notification', 'You received interview schedule notification', 'SCHEDULED_INTERVIEW', true, 1, '2025-11-03 15:55:11.071405+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (44, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'Interview', 'RecruitmentCandidate', 'You received selected candidate notification', 'You have received a notification regarding the approval of a candidate for recruitment.', 'RECRUITMENT_CANDIDATE_SCREENING', true, 1, '2025-11-03 15:55:11.071405+05:30', NULL, NULL);
+INSERT INTO public."NotificationConfiguration" OVERRIDING SYSTEM VALUE VALUES (37, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'RequestShift', 'RequestShiftManagement', 'You have Request Notification received for the Shift Change ', 'You have Request Notification received for the Shift Change', 'APPROVE_ROSTER_REQUEST', true, 1, '2025-12-08 23:01:43.948064+05:30', 1, '2025-12-23 10:54:34.060913+05:30');
+
+
+--
+-- TOC entry 6764 (class 0 OID 85261)
+-- Dependencies: 404
+-- Data for Name: PermissionModules; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."PermissionModules" VALUES (1, 'Attendance', 'Permissions related to attendance Check-in and Check-out, regularisation, attendance masters can be mapped to this mod', true, 1, '2025-12-08 22:59:30.552696+05:30', NULL, '2025-12-08 22:59:30.552696+05:30');
+INSERT INTO public."PermissionModules" VALUES (2, 'UserManagement', 'Manages user accounts, profiles and user-related operations across the HRMS. Covers onboarding/offboarding, profile data (personal, contact, bank, passport, marital, medical), user search/listing.', true, 1, '2025-12-08 22:59:30.552696+05:30', NULL, '2025-12-08 22:59:30.552696+05:30');
+INSERT INTO public."PermissionModules" VALUES (3, 'Masters', 'Manage the Permissions for Masters', true, 1, '2025-12-08 22:59:30.552696+05:30', NULL, '2025-12-08 22:59:30.552696+05:30');
+INSERT INTO public."PermissionModules" VALUES (4, 'Talent Acquistion', 'Permissions for Manage and View the MRF and Candidate sourcing and evolution', true, 1, '2025-12-08 22:59:30.552696+05:30', NULL, '2025-12-08 22:59:30.552696+05:30');
+INSERT INTO public."PermissionModules" VALUES (5, 'Shift Management', 'Permissions for manage the shifts', true, 1, '2025-12-08 22:59:30.552696+05:30', NULL, '2025-12-08 22:59:30.552696+05:30');
+INSERT INTO public."PermissionModules" VALUES (10, 'LeaveManagement', 'Represents permissions related to leave management.', true, 1, '2025-12-08 22:59:30.552696+05:30', NULL, '2025-12-08 22:59:30.552696+05:30');
+INSERT INTO public."PermissionModules" VALUES (11, 'WFHManagement', 'Represents permissions related to work-from-home (WFH) management.', true, 1, '2025-12-08 22:59:30.552696+05:30', NULL, '2025-12-08 22:59:30.552696+05:30');
+INSERT INTO public."PermissionModules" VALUES (12, 'Dashboard', 'Represents permissions related to HR and Executive dashboard.', true, 1, '2025-12-08 22:59:30.552696+05:30', NULL, '2025-12-08 22:59:30.552696+05:30');
+INSERT INTO public."PermissionModules" VALUES (13, 'GlobalMasters', 'GlobalMaster handling', true, 1, '2025-12-08 22:59:30.552696+05:30', NULL, '2025-12-08 22:59:30.552696+05:30');
+INSERT INTO public."PermissionModules" VALUES (15, 'Template Management', 'Permission module to manage template type and template master', true, 1, '2025-12-08 22:59:30.552696+05:30', NULL, '2025-12-08 22:59:30.552696+05:30');
+INSERT INTO public."PermissionModules" VALUES (16, 'Holiday', 'Permission related to Create, Update, Delete the Holiday', true, 1, '2025-12-08 22:59:30.552696+05:30', NULL, '2025-12-08 22:59:30.552696+05:30');
+INSERT INTO public."PermissionModules" VALUES (17, 'CostCenter', 'Permission related to Create, Update, Delete', true, 1, '2025-12-08 22:59:30.552696+05:30', NULL, '2025-12-08 22:59:30.552696+05:30');
+INSERT INTO public."PermissionModules" VALUES (9, 'Permission Management', 'Module to manage permissions', true, 1, '2025-12-08 22:59:30.552696+05:30', NULL, '2025-12-08 22:59:30.552696+05:30');
+INSERT INTO public."PermissionModules" VALUES (18, 'EventTemplate', 'Permission to Post the Template by admin and HR Manager', true, 1, '2025-12-22 17:40:55.243686+05:30', NULL, NULL);
+
+
+--
+-- TOC entry 6766 (class 0 OID 85270)
+-- Dependencies: 406
+-- Data for Name: Permissions; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."Permissions" VALUES (16, 'attendance.regularization.view.team', 'View regularization requests for direct reports (Manager)', true, 1, '2025-09-23 18:15:03.379826+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (17, 'attendance.regularization.review.team', 'Review regularization requests for direct reports (Manager)', true, 1, '2025-09-23 18:15:03.379826+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (18, 'attendance.scheduler', 'Permission to trigger the Attendance schedulers manually', true, 1, '2025-12-08 13:11:11.770403+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (19, 'attendance.masters.view', 'View attendance master data (status, punch types, etc.)', true, 1, '2025-09-23 15:57:39.350903+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (20, 'attendance.masters.manage', 'Create/update/delete attendance master data', true, 1, '2025-09-23 15:57:39.350903+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (23, 'attendance.policies.view', 'View attendance policies', true, 1, '2025-09-23 15:57:39.350903+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (24, 'attendance.policies.manage', 'Create/update/delete attendance policies', true, 1, '2025-09-23 15:57:39.350903+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (25, 'attendance.regularization.view', 'View all regularization requests', true, 1, '2025-09-23 15:57:39.350903+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (26, 'attendance.regularization.view.own', 'View own regularization requests', true, 1, '2025-09-23 15:57:39.350903+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (27, 'attendance.regularization.apply', 'Apply for regularization', true, 1, '2025-09-23 15:57:39.350903+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (28, 'attendance.regularization.review', 'Review/approve/reject regularization requests', true, 1, '2025-09-23 15:57:39.350903+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (29, 'attendance.employee-policy.view', 'View employee attendance policy assignments', true, 1, '2025-09-23 15:57:39.350903+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (30, 'attendance.employee-policy.manage', 'Manage employee attendance policy assignments', true, 1, '2025-09-23 15:57:39.350903+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (31, 'usermanagement.users.hr.manage', 'Create/update/delete/Get UserManage data', true, 1, '2025-09-23 16:44:17.647826+05:30', NULL, NULL, 2);
+INSERT INTO public."Permissions" VALUES (32, 'usermanagement.users.view.own', 'Create/update/delete/Get viewown data', true, 1, '2025-09-23 17:07:09.102676+05:30', NULL, NULL, 2);
+INSERT INTO public."Permissions" VALUES (33, 'global.masters.manage', 'creating permissions for masters by superadmin', true, 1, '2025-09-29 12:42:08.056649+05:30', NULL, NULL, 3);
+INSERT INTO public."Permissions" VALUES (34, 'talent.mrf.manage', 'approval of mrf in talent qcquisiton', true, 1, '2025-10-03 11:43:14.235822+05:30', NULL, NULL, 4);
+INSERT INTO public."Permissions" VALUES (35, 'talent.mrf.view', 'View of mrf in talent qcquisiton', true, 1, '2025-10-03 11:43:52.250475+05:30', NULL, NULL, 4);
+INSERT INTO public."Permissions" VALUES (36, 'talent.allocation.manage', 'This manages the Hr accoation by HRVP', true, 1, '2025-10-03 17:30:43.436648+05:30', NULL, NULL, 4);
+INSERT INTO public."Permissions" VALUES (37, 'talent.allocation.view', 'This view the Hr accoation by HRVP', true, 1, '2025-10-03 17:31:23.309028+05:30', NULL, NULL, 4);
+INSERT INTO public."Permissions" VALUES (38, 'talent.hr.view', 'This view the Hr accoation by HR', true, 1, '2025-10-03 17:32:09.972678+05:30', NULL, NULL, 4);
+INSERT INTO public."Permissions" VALUES (39, 'candidate.manage', 'Managing the candidate by HR', true, 1, '2025-10-07 10:23:04.227208+05:30', NULL, NULL, 4);
+INSERT INTO public."Permissions" VALUES (40, 'candidate.view', 'Viewing the candidate by HR', true, 1, '2025-10-07 10:24:51.703941+05:30', NULL, NULL, 4);
+INSERT INTO public."Permissions" VALUES (41, 'candidate.hr.manage', 'manage the candidate for approval', true, 1, '2025-10-22 12:09:59.842708+05:30', NULL, NULL, 4);
+INSERT INTO public."Permissions" VALUES (42, 'candidate.hr.view', 'manage the candidate for approval', true, 1, '2025-10-22 12:15:34.408+05:30', NULL, NULL, 4);
+INSERT INTO public."Permissions" VALUES (43, 'shift.viewteam', 'view teams members for managers', true, 1, '2025-11-21 15:17:10.65993+05:30', NULL, NULL, 5);
+INSERT INTO public."Permissions" VALUES (44, 'permissions.manage', 'To manage Permissions and Role permissions mapping', true, 1, '2025-09-23 15:57:39.350903+05:30', NULL, NULL, 9);
+INSERT INTO public."Permissions" VALUES (45, 'leave.manage.entitlement', 'Permission to manage leave allocations.', true, 1, '2025-10-17 17:08:22.980026+05:30', NULL, NULL, 10);
+INSERT INTO public."Permissions" VALUES (46, 'leave.action.self', 'Permission for users to take action on their own leave requests.', true, 1, '2025-10-17 17:10:56.731194+05:30', NULL, NULL, 10);
+INSERT INTO public."Permissions" VALUES (47, 'leave.action.approver', 'Permission for approvers to take action on leave requests.', true, 1, '2025-10-17 17:52:00.319776+05:30', NULL, NULL, 10);
+INSERT INTO public."Permissions" VALUES (48, 'leave.manage.policies', 'Permission to manage leave policies for the entire company.', true, 1, '2025-10-21 15:00:46.323322+05:30', NULL, NULL, 10);
+INSERT INTO public."Permissions" VALUES (49, 'leave.view.self', 'Permission to view own leave records.', true, 1, '2025-10-21 15:01:16.65412+05:30', NULL, NULL, 10);
+INSERT INTO public."Permissions" VALUES (50, 'leave.view.team', 'Permission to view leave records of the team.', true, 1, '2025-10-21 15:01:48.511875+05:30', NULL, NULL, 10);
+INSERT INTO public."Permissions" VALUES (51, 'leave.view.company', 'Permission to view leave records of the entire company.', true, 1, '2025-10-21 15:02:19.030836+05:30', NULL, NULL, 10);
+INSERT INTO public."Permissions" VALUES (52, 'wfh.manage.application', 'Permission to manage WFH applications for all users.', true, 1, '2025-10-24 17:28:23.868948+05:30', NULL, NULL, 11);
+INSERT INTO public."Permissions" VALUES (53, 'wfh.action.approver', 'Permission for approvers to take action on WFH requests submitted by others.', true, 1, '2025-10-24 17:28:54.169138+05:30', NULL, NULL, 11);
+INSERT INTO public."Permissions" VALUES (54, 'wfh.action.self', 'Permission for users to take action on their own WFH requests.', true, 1, '2025-10-24 17:29:24.255575+05:30', NULL, NULL, 11);
+INSERT INTO public."Permissions" VALUES (55, 'wfh.view.self', 'Permission to view own WFH records.', true, 1, '2025-10-24 17:29:58.275208+05:30', NULL, NULL, 11);
+INSERT INTO public."Permissions" VALUES (56, 'wfh.view.team', 'Permission to view WFH records of the user''s team.', true, 1, '2025-10-24 17:30:17.124834+05:30', NULL, NULL, 11);
+INSERT INTO public."Permissions" VALUES (57, 'wfh.view.company', 'Permission to view WFH records of the entire company.', true, 1, '2025-10-24 17:30:42.273516+05:30', NULL, NULL, 11);
+INSERT INTO public."Permissions" VALUES (58, 'wfh.manage.policies', 'Permission to manage WFH policies for the entire company.', true, 1, '2025-11-10 13:39:51.563037+05:30', NULL, NULL, 11);
+INSERT INTO public."Permissions" VALUES (59, 'wfh.view.policies', 'Permission to view WFH policies.', true, 1, '2025-11-10 13:40:47.26344+05:30', NULL, NULL, 11);
+INSERT INTO public."Permissions" VALUES (60, 'dashboard.view.hr', 'Permission to view the HR dashboard.', true, 1, '2025-11-18 13:34:54.416097+05:30', NULL, NULL, 12);
+INSERT INTO public."Permissions" VALUES (61, 'dashboard.view.executive', 'Permission to view the executive dashboard.', true, 1, '2025-11-18 13:36:12.828048+05:30', NULL, NULL, 12);
+INSERT INTO public."Permissions" VALUES (62, 'global.masters.manage.employeetypes', 'Gets or sets the identifier or configuration value for managing employee type masters.', true, 1, '2025-12-05 17:59:16.857896+05:30', NULL, NULL, 13);
+INSERT INTO public."Permissions" VALUES (63, 'global.masters.manage.employeegrades', 'Gets or sets the identifier or configuration value for managing employee grade masters', true, 1, '2025-12-05 17:42:17.639546+05:30', NULL, NULL, 13);
+INSERT INTO public."Permissions" VALUES (64, 'global.masters.manage.employeebands', 'Gets or sets the identifier or configuration value for managing employee band masters.', true, 1, '2025-12-05 18:11:43.913591+05:30', NULL, NULL, 13);
+INSERT INTO public."Permissions" VALUES (65, 'global.masters.manage.leavetypes', 'Gets or sets the identifier or configuration value for managing leave type masters.', true, 1, '2025-11-21 16:18:37.645812+05:30', NULL, NULL, 13);
+INSERT INTO public."Permissions" VALUES (66, 'template.types.view', 'Allows the user to view template types', true, 1, '2025-11-24 19:50:15.566252+05:30', NULL, NULL, 15);
+INSERT INTO public."Permissions" VALUES (67, 'template.types.manage', 'Allows the user to create, update, activate or delete template types', true, 1, '2025-11-24 19:50:39.250138+05:30', NULL, NULL, 15);
+INSERT INTO public."Permissions" VALUES (68, 'template.masters.view', 'Allows the user to view template masters', true, 1, '2025-11-24 19:50:46.902871+05:30', NULL, NULL, 15);
+INSERT INTO public."Permissions" VALUES (69, 'template.masters.manage', 'Allows the user to create, update, activate or delete template masters', true, 1, '2025-11-24 19:50:54.131486+05:30', NULL, NULL, 15);
+INSERT INTO public."Permissions" VALUES (71, 'holiday.hr.manage', 'Permission for posting and updating the holidays', true, 1, '2025-10-07 10:51:41.496943+05:30', NULL, NULL, 16);
+INSERT INTO public."Permissions" VALUES (72, 'holiday.admin.manage', 'Permission for posting and updating the holidays', true, 1, '2025-10-07 10:51:54.680395+05:30', NULL, NULL, 16);
+INSERT INTO public."Permissions" VALUES (73, 'cost.center.manage', 'Permission for View the CostCenter', true, 1, '2025-09-23 15:57:39.350903+05:30', NULL, NULL, 17);
+INSERT INTO public."Permissions" VALUES (74, 'cost.center.finance', 'Permission for posting, updating and Viewing the CostCenter by Finance', true, 1, '2025-09-23 15:57:39.350903+05:30', NULL, NULL, 17);
+INSERT INTO public."Permissions" VALUES (75, 'talent.mrf.ceo', 'Approval of MRF in TA module from CEO', true, 1, '2025-10-03 11:43:14.235822+05:30', NULL, NULL, 4);
+INSERT INTO public."Permissions" VALUES (76, 'event.view', 'to view the events', true, 1, '2025-12-22 17:42:33.096635+05:30', NULL, NULL, 18);
+INSERT INTO public."Permissions" VALUES (77, 'usermanagement.users.view.reportinghead', 'User shall view their reporting head', true, 1, '2025-12-22 17:45:07.314178+05:30', NULL, NULL, 2);
+INSERT INTO public."Permissions" VALUES (78, 'attendance.view.self', 'User can view their own attendance', true, 1, '2025-12-22 17:49:20.231052+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (79, 'usermanagement.users.view.team.list', 'Allows viewing the list of team members with basic details', true, 1, '2025-12-22 17:50:40.525798+05:30', NULL, NULL, 2);
+INSERT INTO public."Permissions" VALUES (80, 'usermanagement.users.view.team.details', 'Allows viewing detailed profile of a team member', true, 1, '2025-12-22 17:51:22.785965+05:30', NULL, NULL, 2);
+INSERT INTO public."Permissions" VALUES (81, 'leave.holidays.view', 'Allows viewing upcoming holidays', true, 1, '2025-12-22 18:15:04.489917+05:30', NULL, NULL, 10);
+INSERT INTO public."Permissions" VALUES (82, 'attendance.compoff.view.self', 'Allows viewing own compensatory off records', true, 1, '2025-12-22 18:16:38.165681+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (83, 'leave.withdraw.self', 'Allows withdrawing self leave requests', true, 1, '2025-12-22 18:20:01.357339+05:30', NULL, NULL, 10);
+INSERT INTO public."Permissions" VALUES (84, 'attendance.regularization.approve.team', 'Allows User to approve/bulk approving team regularization requests', true, 1, '2025-12-22 18:21:37.123886+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (85, 'attendance.regularization.reject.team', 'Allows Users to reject/bulk reject team regularization requests', true, 1, '2025-12-22 18:23:31.940647+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (86, 'wfh.action.reject', 'Allows reject/bulk reject team WFH requests', true, 1, '2025-12-22 18:27:16.321889+05:30', NULL, NULL, 11);
+INSERT INTO public."Permissions" VALUES (87, 'attendance.compoff.view.team', 'Allows viewing team compensatory off requests', true, 1, '2025-12-22 18:29:23.542121+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (88, 'attendance.compoff.team.approve', 'Allows approving team compensatory off requests', true, 1, '2025-12-22 18:30:12.381617+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (89, 'attendance.compoff.team. reject', 'Allows rejecting team compensatory off requests', true, 1, '2025-12-22 18:30:50.231532+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (98, 'event.announcement.view', 'Allow user to view announcements', true, 1, '2025-12-22 18:40:09.269147+05:30', NULL, NULL, 18);
+INSERT INTO public."Permissions" VALUES (99, 'usermanagement.users.view.organization.list', 'Allows viewing the list of organization members with basic details', true, 1, '2025-12-22 18:41:30.502671+05:30', NULL, NULL, 2);
+INSERT INTO public."Permissions" VALUES (100, 'holiday.create', 'Permission for posting the holidays.', true, 1, '2025-12-23 15:37:40.296326+05:30', NULL, NULL, 16);
+INSERT INTO public."Permissions" VALUES (101, 'holiday.update', 'Permission for Updating the holidays.', true, 1, '2025-12-23 15:38:28.560594+05:30', NULL, NULL, 16);
+INSERT INTO public."Permissions" VALUES (102, 'holiday.get', 'Permission for getting the holidays.', true, 1, '2025-12-23 15:40:05.572855+05:30', NULL, NULL, 16);
+INSERT INTO public."Permissions" VALUES (103, 'holiday.delete', 'Permission for deleting the holidays.', true, 1, '2025-12-23 15:40:05.572855+05:30', NULL, NULL, NULL);
+INSERT INTO public."Permissions" VALUES (90, 'leave.action.reject', 'Allows rejecting and bulk rejecting team leave requests', true, 1, '2025-12-22 18:32:49.62915+05:30', 1, '2025-12-24 15:55:54.172826+05:30', 10);
+INSERT INTO public."Permissions" VALUES (93, 'talent.mrf.approve', 'Allow user to approve MRFs', true, 1, '2025-12-22 18:35:47.145248+05:30', 1, '2025-12-24 16:00:13.252526+05:30', 4);
+INSERT INTO public."Permissions" VALUES (96, 'talent.mrf.assign', 'Allow user to assign MRFs', true, 1, '2025-12-22 18:37:23.713259+05:30', 1, '2025-12-24 16:01:08.658931+05:30', 4);
+INSERT INTO public."Permissions" VALUES (92, 'talent.mrf.delete', 'Allow user to delete MRFs', true, 1, '2025-12-22 18:35:16.683717+05:30', 1, '2025-12-24 16:02:07.583983+05:30', 4);
+INSERT INTO public."Permissions" VALUES (95, 'talent.mrf.onhold', 'Allow user to onhold MRFs', true, 1, '2025-12-22 18:36:54.233399+05:30', 1, '2025-12-24 16:02:41.929227+05:30', 4);
+INSERT INTO public."Permissions" VALUES (97, 'talent.mrf.reassign', 'Allow user to reassign MRFs', true, 1, '2025-12-22 18:38:30.212502+05:30', 1, '2025-12-24 16:03:47.147904+05:30', 4);
+INSERT INTO public."Permissions" VALUES (94, 'talent.mrf.reject', 'Allow user to reject MRFs', true, 1, '2025-12-22 18:36:10.884839+05:30', 1, '2025-12-24 16:05:19.428159+05:30', 4);
+INSERT INTO public."Permissions" VALUES (91, 'talent.mrf.view.self', 'Allows user to view mrf created by them', true, 1, '2025-12-22 18:34:18.305736+05:30', 1, '2025-12-24 16:08:23.663804+05:30', 4);
+INSERT INTO public."Permissions" VALUES (104, 'wfh.withdraw.self', 'Allows the user to withdraw the applied WFH', true, 1, '2025-12-24 16:26:41.864025+05:30', NULL, NULL, 11);
+INSERT INTO public."Permissions" VALUES (105, 'attendance.punches.use', 'Allows punch in/out actions', true, 1, '2025-12-26 12:55:04.051248+05:30', NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (106, 'attendance.punches.view', 'Allows viewing punch records', true, 1, '2025-12-26 12:55:43.920422+05:30', NULL, NULL, 1);
+
+
+--
+-- TOC entry 6768 (class 0 OID 85283)
+-- Dependencies: 408
+-- Data for Name: PersonalData; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."PersonalData" OVERRIDING SYSTEM VALUE VALUES (1, 7, 'Muralitharan', NULL, '1985-06-02 05:30:00+05:30', 'muralitharan.s@kryptosinfosys.com', 'muralitharan.me@gmail.com', 'Indian', 'Tamil Nadu', 'Chennai', 'ME', false, 'Hindu', 7, 1, '2025-12-09 15:36:03.955658+05:30', '2025-12-23 18:01:51.243749+05:30', 94913, true, '+91 95669 16276', '+91 63801 27041', 'Selvaraj', '+91 98428 70823');
+INSERT INTO public."PersonalData" OVERRIDING SYSTEM VALUE VALUES (3, 9, 'Mobile Manager', NULL, '2002-12-24 05:30:00+05:30', 'mobilemanager@gmail.com', 'mobilemanager@gmail.com', 'India', 'Tamil Nadu', 'Ramnad', 'BE', false, 'Hindhu', 1, NULL, '2025-12-24 15:13:02.13846+05:30', NULL, 97784, true, '+91 1234 567 890', '+91 1234 567 890', 'mobilemanagergmailcom', '+91 1234 567 890');
+INSERT INTO public."PersonalData" OVERRIDING SYSTEM VALUE VALUES (4, 60, 'HrTrainee', NULL, '1998-12-24 05:30:00+05:30', 'muralitharan.me22@gmail.com', 'muralitharan.mess11@gmail.com', 'Indian', 'Tamil Nadu', 'Chennai', 'ME', false, 'Hindu', 1, NULL, '2025-12-24 19:57:56.413595+05:30', NULL, 99005, true, '+91 3236 575 777', '+91 4574 675 686', 'Muralitharan Selvaraj', '+91 5646 858 679');
+INSERT INTO public."PersonalData" OVERRIDING SYSTEM VALUE VALUES (5, 62, 'TraineeUser', NULL, '1989-12-24 05:30:00+05:30', 'muralitharan.me222@gmail.com', 'muralit2haran.me222@gmail.com', 'indian', 'Tamil Nadu', 'chennai', 'be', false, '', 1, NULL, '2025-12-24 20:02:44.434462+05:30', NULL, 99007, true, '+91 6457 446 868', '+91 4576 857 967', 'Muralitharan Selvaraj', '+91 44 5748 5656');
+INSERT INTO public."PersonalData" OVERRIDING SYSTEM VALUE VALUES (2, 6, 'Jaswanth', NULL, '2000-12-27 05:30:00+05:30', 'jaswanth.r@kryptosinfosys.com', 'rjaswanth018@gmail.com', 'India', 'Tamil Nadu', 'Ramnad', 'BE', false, 'hindhu', 1, 1, '2025-12-24 10:39:50.061437+05:30', '2025-12-26 11:47:19.842625+05:30', 99168, true, '+91 90037 38138', '+91 90037 38138', 'Chandru', '+91 90037 38138');
+
+
+--
+-- TOC entry 6770 (class 0 OID 85293)
+-- Dependencies: 410
+-- Data for Name: PostofferApproval; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+
+
+--
+-- TOC entry 6772 (class 0 OID 85304)
+-- Dependencies: 412
+-- Data for Name: PostofferEmployeeDocuments; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+
+
+--
+-- TOC entry 6774 (class 0 OID 85315)
+-- Dependencies: 414
+-- Data for Name: PreofferApproval; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+
+
+--
+-- TOC entry 6776 (class 0 OID 85326)
+-- Dependencies: 416
+-- Data for Name: PreofferCompanyDocuments; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."PreofferCompanyDocuments" OVERRIDING SYSTEM VALUE VALUES (1, 1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, '2025-12-09 11:57:29.088798+05:30', NULL, '2025-12-09 11:57:29.129871+05:30', true, 99, true);
+INSERT INTO public."PreofferCompanyDocuments" OVERRIDING SYSTEM VALUE VALUES (2, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, '2025-12-09 11:57:29.177652+05:30', NULL, '2025-12-09 11:57:29.179611+05:30', true, 100, true);
+INSERT INTO public."PreofferCompanyDocuments" OVERRIDING SYSTEM VALUE VALUES (3, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, '2025-12-09 11:57:29.200708+05:30', NULL, '2025-12-09 11:57:29.201602+05:30', true, 101, true);
+INSERT INTO public."PreofferCompanyDocuments" OVERRIDING SYSTEM VALUE VALUES (4, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, '2025-12-09 11:57:29.221398+05:30', NULL, '2025-12-09 11:57:29.222527+05:30', true, 102, true);
+INSERT INTO public."PreofferCompanyDocuments" OVERRIDING SYSTEM VALUE VALUES (5, 8, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, '2025-12-09 11:57:29.240884+05:30', NULL, '2025-12-09 11:57:29.241692+05:30', true, 103, true);
+
+
+--
+-- TOC entry 6778 (class 0 OID 85335)
+-- Dependencies: 418
+-- Data for Name: PreofferEmployeeDetail; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+
+
+--
+-- TOC entry 6780 (class 0 OID 85343)
+-- Dependencies: 420
+-- Data for Name: PreofferEmployeeDocuments; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+
+
+--
+-- TOC entry 6782 (class 0 OID 85354)
+-- Dependencies: 422
+-- Data for Name: PreofferTemplate; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+
+
+--
+-- TOC entry 6784 (class 0 OID 85363)
+-- Dependencies: 424
+-- Data for Name: PreviousEmployment; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+
+
+--
+-- TOC entry 6786 (class 0 OID 85375)
+-- Dependencies: 426
+-- Data for Name: PunchModeMaster; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."PunchModeMaster" VALUES (1, 'WEB_PORTAL', 'Web Portal', true, 1, '2025-12-08 23:02:11.248038+05:30', NULL, NULL);
+INSERT INTO public."PunchModeMaster" VALUES (2, 'MOBILE_APP', 'Mobile App', true, 1, '2025-12-08 23:02:11.248038+05:30', NULL, NULL);
+INSERT INTO public."PunchModeMaster" VALUES (3, 'MANUAL_ENTRY', 'Manual Entry', true, 1, '2025-12-08 23:02:11.248038+05:30', NULL, NULL);
+INSERT INTO public."PunchModeMaster" VALUES (4, 'DEVICE_IMPORTS', 'Device Imports', true, 1, '2025-12-08 23:02:11.248038+05:30', 1, '2025-12-08 23:02:11.248038+05:30');
+
+
+--
+-- TOC entry 6788 (class 0 OID 85386)
+-- Dependencies: 428
+-- Data for Name: PunchTypeMaster; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."PunchTypeMaster" VALUES (1, 'CHECK_IN', 'Check In', true, 1, '2025-12-08 23:02:29.707801+05:30', NULL, NULL);
+INSERT INTO public."PunchTypeMaster" VALUES (2, 'BREAK_OUT', 'Break Out', true, 1, '2025-12-08 23:02:29.707801+05:30', NULL, NULL);
+INSERT INTO public."PunchTypeMaster" VALUES (3, 'BREAK_IN', 'Break In', true, 1, '2025-12-08 23:02:29.707801+05:30', NULL, NULL);
+INSERT INTO public."PunchTypeMaster" VALUES (4, 'CHECK_OUT', 'Check Out', true, 1, '2025-12-08 23:02:29.707801+05:30', NULL, NULL);
+
+
+--
+-- TOC entry 6790 (class 0 OID 85397)
+-- Dependencies: 430
+-- Data for Name: QuarterMaster; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."QuarterMaster" VALUES (1, 'Q1', 'Jul', 'Sep', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, '2025-12-08 22:56:47.007031+05:30', NULL);
+INSERT INTO public."QuarterMaster" VALUES (2, 'Q2', 'Oct', 'Dec', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, '2025-12-08 22:56:47.007031+05:30', NULL);
+INSERT INTO public."QuarterMaster" VALUES (3, 'Q3', 'Jan', 'Mar', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, '2025-12-08 22:56:47.007031+05:30', NULL);
+INSERT INTO public."QuarterMaster" VALUES (4, 'Q4', 'Apr', 'Jun', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, '2025-12-08 22:56:47.007031+05:30', NULL);
+
+
+--
+-- TOC entry 6792 (class 0 OID 85406)
+-- Dependencies: 432
+-- Data for Name: QuarterlyGoals; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."QuarterlyGoals" VALUES (1, 1, 'Q1 Goal [Jul 2025 - Sep 2025]', '2025', true, 1, NULL, '2025-12-17 17:16:32.581469+05:30', NULL);
+INSERT INTO public."QuarterlyGoals" VALUES (2, 2, 'Q2 Goal [Oct 2025 - Dec 2025]', '2025', true, 1, NULL, '2025-12-17 17:16:32.581469+05:30', NULL);
+INSERT INTO public."QuarterlyGoals" VALUES (3, 3, 'Q3 Goal [Jan 2026 - Mar 2026]', '2026', true, 1, NULL, '2025-12-17 17:16:32.581469+05:30', NULL);
+INSERT INTO public."QuarterlyGoals" VALUES (4, 4, 'Q4 Goal [Apr 2026 - Jun 2026]', '2026', true, 1, NULL, '2025-12-17 17:16:32.581469+05:30', NULL);
+INSERT INTO public."QuarterlyGoals" VALUES (5, 1, 'Q1 Goal [Jul 2026 - Sep 2026]', '2026', true, 1, NULL, '2025-12-17 17:16:32.581469+05:30', NULL);
+
+
+--
+-- TOC entry 6842 (class 0 OID 96359)
+-- Dependencies: 483
+-- Data for Name: QuarterlyReviewOutcome; Type: TABLE DATA; Schema: public; Owner: KIS_Connect
+--
+
+
+
+--
+-- TOC entry 6840 (class 0 OID 96327)
+-- Dependencies: 481
+-- Data for Name: QuarterlyReviewPotentialInput; Type: TABLE DATA; Schema: public; Owner: KIS_Connect
+--
+
+
+
+--
+-- TOC entry 6794 (class 0 OID 85415)
+-- Dependencies: 434
+-- Data for Name: QuarterlyReviews; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."QuarterlyReviews" VALUES (1, 1, 'Q1 Review [Jul 2025 - Sep 2025]', '2025', true, 1, NULL, '2025-12-17 17:19:01.387381+05:30', NULL);
+INSERT INTO public."QuarterlyReviews" VALUES (2, 2, 'Q2 Review [Oct 2025 - Dec 2025]', '2025', true, 1, NULL, '2025-12-17 17:19:01.387381+05:30', NULL);
+INSERT INTO public."QuarterlyReviews" VALUES (3, 3, 'Q3 Review [Jan 2026 - Mar 2026]', '2026', true, 1, NULL, '2025-12-17 17:19:01.387381+05:30', NULL);
+INSERT INTO public."QuarterlyReviews" VALUES (4, 4, 'Q4 Review [Apr 2026 - Jun 2026]', '2026', true, 1, NULL, '2025-12-17 17:19:01.387381+05:30', NULL);
+INSERT INTO public."QuarterlyReviews" VALUES (5, 1, 'Q1 Review [Jul 2026 - Sep 2026]', '2026', true, 1, NULL, '2025-12-17 17:19:01.387381+05:30', NULL);
+
+
+
+
+--
+-- TOC entry 6822 (class 0 OID 85551)
+-- Dependencies: 462
+-- Data for Name: TemplateMaster; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."TemplateMaster" VALUES (1, 1, 'Jerin rex G- Mca.pdf', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'https://kryptosinfosyshrms.blob.core.windows.net/template-master/Jerin rex G- Mca.pdf', false, 1, '2025-12-08 23:03:57.272965+05:30', NULL, NULL);
+INSERT INTO public."TemplateMaster" VALUES (4, 2, 'Kryptos Info Systems Pvt. Ltd - Offer letter 31 Jul 2025 (1).docx', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'https://kryptosinfosyshrms.blob.core.windows.net/template-master/Kryptos Info Systems Pvt. Ltd - Offer letter 31 Jul 2025 %281%29.docx', true, 1, '2025-12-09 12:03:07.235406+05:30', NULL, NULL);
+INSERT INTO public."TemplateMaster" VALUES (5, 3, 'Trainee Appointment letter - Infosystems . (3).docx', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'https://kryptosinfosyshrms.blob.core.windows.net/template-master/Trainee Appointment letter - Infosystems . %283%29.docx', true, 1, '2025-12-09 12:03:16.042395+05:30', NULL, NULL);
+INSERT INTO public."TemplateMaster" VALUES (3, 1, 'Appointment', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'C:\\Documents\\Template\\Appoinment Letter.docx', false, 1, '2025-12-08 23:03:57.272965+05:30', 1, '2025-12-09 12:05:09.51352+05:30');
+INSERT INTO public."TemplateMaster" VALUES (2, 1, 'Kryptos Info Systems Pvt_Appoinment Letter.. (2) (2).docx', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'https://kryptosinfosyshrms.blob.core.windows.net/template-master/Kryptos Info Systems Pvt_Appoinment Letter.. %282%29 %282%29.docx', true, 1, '2025-12-08 23:03:57.272965+05:30', 1, '2025-12-09 12:06:07.438366+05:30');
+
+
+--
+-- TOC entry 6824 (class 0 OID 85562)
+-- Dependencies: 464
+-- Data for Name: TemplateTypeMaster; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."TemplateTypeMaster" VALUES (1, 'Appointment', true, 1, '2025-12-08 23:03:29.107957+05:30', NULL, NULL);
+INSERT INTO public."TemplateTypeMaster" VALUES (2, 'Offer', true, 1, '2025-12-09 12:02:18.327001+05:30', NULL, NULL);
+INSERT INTO public."TemplateTypeMaster" VALUES (3, 'Trainee', true, 1, '2025-12-09 12:02:28.563279+05:30', NULL, NULL);
+
+
+--
+-- TOC entry 6826 (class 0 OID 85571)
+-- Dependencies: 466
+-- Data for Name: UserDevices; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."UserDevices" VALUES (5, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 3, 'dLn43Y0kTPahtqcNJfYj8i:APA91bEPCe-eMS9etekfJALJ8udX4oCcyyaO5xkKgtX5XRmRiPFhYPsJTyhQV-GetGrdoVdIyEjFkqJR7M7gvj-eun6ZLrZKEgZuFgoImAF17-ITXOePH0o', true, '2025-12-26 11:50:33.372966+05:30', '2025-12-26 11:50:33.382013+05:30');
+INSERT INTO public."UserDevices" VALUES (6, 9, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 3, 'dLn43Y0kTPahtqcNJfYj8i:APA91bEPCe-eMS9etekfJALJ8udX4oCcyyaO5xkKgtX5XRmRiPFhYPsJTyhQV-GetGrdoVdIyEjFkqJR7M7gvj-eun6ZLrZKEgZuFgoImAF17-ITXOePH0o', true, '2025-12-26 11:50:33.372737+05:30', '2025-12-26 14:03:11.542076+05:30');
+INSERT INTO public."UserDevices" VALUES (1, 16, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 3, 'fM4vJzdkQeewh7Bbwdtga6:APA91bGsWyGYAJm5eBTCasbRwiOXapw0KHdJwo9bLLi64aNOgHDvmQIG0jc2tvLshWRf4V80mFc9OxKZRMLX7_0fRCeqM0hIN8Na-9GjgL8e6k2C7zeUOyE', true, '2025-12-26 11:44:24.122798+05:30', '2025-12-26 15:55:10.101334+05:30');
+
+
+--------------------------------------
+-- SET NEXT VALs for insert record
+--------------------------------------
 
 
 
