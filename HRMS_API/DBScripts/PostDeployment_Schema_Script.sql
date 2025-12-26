@@ -4893,9 +4893,6 @@ CREATE TABLE IF NOT EXISTS public."QuarterlyReviewOutcome" (
     CONSTRAINT "QuarterlyReviewOutcome_PotentialLevel_check" CHECK ((("PotentialLevel" >= 1) AND ("PotentialLevel" <= 3)))
 );
 
-
-ALTER TABLE public."QuarterlyReviewOutcome" OWNER TO "KIS_Connect";
-
 --
 -- TOC entry 482 (class 1259 OID 96358)
 -- Name: QuarterlyReviewOutcome_OutcomeId_seq; Type: SEQUENCE; Schema: public;
