@@ -39,5 +39,10 @@
         /// Gets or sets the personal contact number of the employee.
         /// </summary>
         public long PersonalNumber { get; set; }
+
+        /// <summary>
+        /// Gets or sets the requested end date for employment by the employee.
+        /// </summary>
+        public DateOnly? RequestedEndDate { get; set; }
     }
 }
