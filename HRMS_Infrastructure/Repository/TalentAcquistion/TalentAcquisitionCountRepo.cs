@@ -73,33 +73,37 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
     int userId,
     CancellationToken ct)
         {
-            var status = await _statusRepository.GetStatusByAction(StatusConstants.Approved, ct);
-            int statusId = status?.StatusId
+            var status = await _statusRepository
+                .GetStatusByAction(StatusConstants.Approved, ct)
                 ?? throw new Exception("Approved status not found.");
 
             var ceoRoleIds = await GetCEORoleIdsAsync(companyId, ct);
 
-            // STEP 1: Get latest status per MRF (SQL-safe)
-            var latestStatuses = await _context.MrfstatusHistories
-                .Where(m => m.Mrf.CompanyId == companyId
-                            && m.Mrf.CreatedBy == userId)
+            // STEP 1: get latest status per MRF (scalar projection only)
+            var latestStatusIds = _context.MrfstatusHistories
+                .Where(m =>
+                    m.Mrf.CompanyId == companyId &&
+                    m.Mrf.CreatedBy == userId)
                 .GroupBy(m => m.Mrfid)
-                .Select(g => g.Max(x => x.CreatedAt))
-                .ToListAsync(ct);
+                .Select(g => g
+                    .OrderByDescending(x => x.CreatedAt)
+                    .Select(x => x.HistoryId)
+                    .First());
 
-            // STEP 2: Count matching latest records
+            // STEP 2: filter latest records only
             var count = await _context.MrfstatusHistories
-                .Where(m => latestStatuses.Contains(m.CreatedAt))
-                .Where(m => m.StatusId == statusId)
-                .Where(m => m.ApprovedByNavigation != null
-                            && m.ApprovedByNavigation.Role != null
-                            && ceoRoleIds.Contains(m.ApprovedByNavigation.Role.RoleId))
-                .Select(m => m.Mrfid)
-                .Distinct()
+                .Where(m => latestStatusIds.Contains(m.HistoryId))
+                .Where(m =>
+                    m.StatusId == status.StatusId &&
+                    m.ApprovedBy != null &&
+                    ceoRoleIds.Contains(
+                        m.ApprovedByNavigation.Role.RoleId
+                    ))
                 .CountAsync(ct);
 
             return count;
         }
+
 
 
         public async Task<List<short>> GetCEORoleIdsAsync(Guid companyId, CancellationToken ct = default)
