@@ -877,6 +877,8 @@ namespace HRMS_Application.Services.MRF
             var hrRoleIds = await _repo.GetHRRoleIdsAsync(_user.CompanyId(), ct);
             var ceoRoleId = await _repo.GetCEORoleIdsAsync(_user.CompanyId(), ct);
 
+            var rejectstatus = await _statusRepository.GetStatusByAction(StatusConstants.Rejected, ct);
+            int rejectstatusId = rejectstatus?.StatusId ?? throw new Exception("Rejected status not found in the system.");
 
             var dtoList = mrfs.Items.Select(mrf =>
             {
@@ -915,7 +917,7 @@ namespace HRMS_Application.Services.MRF
 
                
                 var addedCandidates = mrf.CandidateScreenings?
-                    .Count(c => c.IsActive && c.IsAddCandidate == true && c.StatusId != 5) ?? 0;
+                    .Count(c => c.IsActive && c.IsAddCandidate == true && c.StatusId != rejectstatusId) ?? 0;
 
                 var remainingPositions = mrf.NoOfPositions - addedCandidates;
 

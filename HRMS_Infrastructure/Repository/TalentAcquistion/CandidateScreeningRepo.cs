@@ -328,8 +328,8 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         }
         public async Task<int> GetActiveCandidateCountByMrfIdAsync(int mrfId, CancellationToken ct = default)
         {
-           
-            int rejectedStatusId = 5;
+            var rejectStatus= await _dbContext.Statuses.FirstOrDefaultAsync(s => s.StatusAction == StatusConstants.Rejected && s.IsActive == true, ct);
+            int rejectedStatusId = rejectStatus?.StatusId ?? throw new Exception("Rejected status not found in the system.");
 
             return await _dbContext.CandidateScreenings
                 .AsNoTracking() // Avoid EF tracking issues
