@@ -115,42 +115,108 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
 
 
 
+        //    public async Task<int> GetHRAssignMRFCountAsync(
+        //Guid companyId,
+        //int userId, int branchId,
+        //CancellationToken ct)
+        //    {
+        //        var status = await _statusRepository
+        //            .GetStatusByAction(StatusConstants.Approved, ct)
+        //            ?? throw new Exception("Approved status not found.");
+
+        //        var ceoRoleIds = await GetCEORoleIdsAsync(companyId, ct);
+        //        var hrRoleIds = await GetHRRoleIdsAsync(companyId, ct);
+        //        // STEP 1: get latest status per MRF (scalar projection only)
+        //        var latestStatusIds = _context.MrfstatusHistories
+        //            .Where(m =>
+        //                m.Mrf.CompanyId == companyId && m.Mrf.CreatedByNavigation.BranchId == branchId)
+        //            .GroupBy(m => m.Mrfid)
+        //            .Select(g => g
+        //                .OrderByDescending(x => x.CreatedAt)
+        //                .Select(x => x.HistoryId)
+        //                .First());
+
+        //        // STEP 2: filter latest records only
+        //        var count = await _context.MrfstatusHistories
+        //            .Where(m => latestStatusIds.Contains(m.HistoryId))
+        //            .Where(m => m.Mrf.CompanyId == companyId && m.Mrf.CreatedByNavigation.BranchId == branchId &&
+        //                m.StatusId == status.StatusId &&
+        //                m.ApprovedBy != null &&
+        //                ceoRoleIds.Contains(
+        //                    m.ApprovedByNavigation.Role.RoleId
+        //                ) &&
+        //                    !hrRoleIds.Contains(m.ApprovedByNavigation.Role.RoleId))
+        //            .CountAsync(ct);
+
+        //        return count;
+        //    }
+
+        //    public async Task<int> GetHRAssignMRFCountAsync(
+        //Guid companyId,
+        //int userId,
+        //int branchId,
+        //CancellationToken ct)
+        //    {
+        //        var approvedStatus = await _statusRepository
+        //            .GetStatusByAction(StatusConstants.Approved, ct)
+        //            ?? throw new Exception("Approved status not found.");
+
+        //        var ceoRoleIds = await GetCEORoleIdsAsync(companyId, ct);
+
+        //        var count = await _context.MrfstatusHistories
+        //            .Where(h =>
+        //                h.IsActive &&
+        //                h.Mrf.CompanyId == companyId &&
+        //                h.Mrf.CreatedByNavigation.BranchId == branchId &&
+        //                h.StatusId == approvedStatus.StatusId &&
+        //                h.ApprovedBy != null &&
+        //                h.ApprovedByNavigation != null &&
+        //                h.ApprovedByNavigation.Role != null &&
+        //                ceoRoleIds.Contains(h.ApprovedByNavigation.Role.RoleId) &&
+        //                !_context.MrfstatusHistories.Any(h2 =>
+        //                    h2.Mrfid == h.Mrfid &&
+        //                    h2.CreatedAt > h.CreatedAt))
+        //            .Select(h => h.Mrfid)
+        //            .Distinct()
+        //            .CountAsync(ct);
+
+        //        return count;
+        //    }
+
         public async Task<int> GetHRAssignMRFCountAsync(
-    Guid companyId,
-    int userId,
+    Guid companyId, int userId,
+    int branchId,
     CancellationToken ct)
         {
-            var status = await _statusRepository
+            var approvedStatus = await _statusRepository
                 .GetStatusByAction(StatusConstants.Approved, ct)
                 ?? throw new Exception("Approved status not found.");
 
             var ceoRoleIds = await GetCEORoleIdsAsync(companyId, ct);
 
-            // STEP 1: get latest status per MRF (scalar projection only)
-            var latestStatusIds = _context.MrfstatusHistories
-                .Where(m =>
-                    m.Mrf.CompanyId == companyId)
-                .GroupBy(m => m.Mrfid)
-                .Select(g => g
-                    .OrderByDescending(x => x.CreatedAt)
-                    .Select(x => x.HistoryId)
-                    .First());
-
-            // STEP 2: filter latest records only
             var count = await _context.MrfstatusHistories
-                .Where(m => latestStatusIds.Contains(m.HistoryId))
-                .Where(m =>
-                    m.StatusId == status.StatusId &&
-                    m.ApprovedBy != null &&
-                    ceoRoleIds.Contains(
-                        m.ApprovedByNavigation.Role.RoleId
-                    ))
+                .Where(h =>
+                    h.IsActive &&
+                    h.Mrf.IsActive &&
+                    h.Mrf.CompanyId == companyId &&
+                    h.Mrf.BranchId == branchId &&
+                    h.StatusId == approvedStatus.StatusId &&
+                    h.ApprovedBy != null &&
+                    h.ApprovedByNavigation != null &&
+                    h.ApprovedByNavigation.Role != null &&
+                    ceoRoleIds.Contains(h.ApprovedByNavigation.Role.RoleId) &&
+
+                    // CRITICAL CONDITION
+                    !_context.MrfstatusHistories.Any(h2 =>
+                        h2.Mrfid == h.Mrfid &&
+                        h2.CreatedAt > h.CreatedAt)
+                )
+                .Select(h => h.Mrfid)
+                .Distinct()
                 .CountAsync(ct);
 
             return count;
         }
-
-
 
         public async Task<List<short>> GetCEORoleIdsAsync(Guid companyId, CancellationToken ct = default)
         {
@@ -192,6 +258,21 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Where(m => m.Mrf.CreatedBy == userId && m.StatusId == statusId)
                 .CountAsync(ct);
             return count;
+        }
+        public async Task<List<short>> GetHRRoleIdsAsync(Guid companyId, CancellationToken ct = default)
+        {
+            return await _context.RolePermissions
+                .AsNoTracking()
+                .Include(rp => rp.Role)
+                .Include(rp => rp.Permission)
+                .Where(rp =>
+                    rp.Role.CompanyId == companyId &&
+                    rp.Permission.PermissionName == _permissions.UserManagement.ManageHr &&
+                    rp.Role.IsActive &&
+                    rp.Permission.IsActive)
+                .Select(rp => rp.RoleId)
+                .Distinct()
+                .ToListAsync(ct);
         }
     }
 }
