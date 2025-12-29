@@ -249,7 +249,7 @@ DECLARE
     error_hint TEXT;
 BEGIN
     -- If we reach here without errors, log success
-    RAISE NOTICE '02 Data seeding completed successfully';
+    RAISE NOTICE '03 Data seeding completed successfully';
     RAISE NOTICE 'All records has beencreated/updated';
     RAISE NOTICE 'Timestamp: %', NOW();
     
