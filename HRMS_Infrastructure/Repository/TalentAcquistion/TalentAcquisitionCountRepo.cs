@@ -129,8 +129,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             // STEP 1: get latest status per MRF (scalar projection only)
             var latestStatusIds = _context.MrfstatusHistories
                 .Where(m =>
-                    m.Mrf.CompanyId == companyId &&
-                    m.Mrf.CreatedBy == userId)
+                    m.Mrf.CompanyId == companyId)
                 .GroupBy(m => m.Mrfid)
                 .Select(g => g
                     .OrderByDescending(x => x.CreatedAt)
