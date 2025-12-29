@@ -483,7 +483,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
 
                 // Check Gender restriction in Leave Policy
-                if (leavePolicy.Gender != null)
+                if (!string.IsNullOrEmpty(leavePolicy?.Gender) && string.IsNullOrWhiteSpace(leavePolicy.Gender))
                 {
                     var employeeGender = employee.Gender ?? string.Empty;
                     if (string.IsNullOrWhiteSpace(employeeGender) || !leavePolicy.Gender.Contains(employeeGender))
