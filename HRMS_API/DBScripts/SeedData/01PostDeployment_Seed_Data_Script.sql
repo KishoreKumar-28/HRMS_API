@@ -26,16 +26,6 @@ BEGIN;
 INSERT INTO public."BranchAddress" OVERRIDING SYSTEM VALUE VALUES (1, 'Velachery', 1, 23, 76, 60042, 1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, 1,  CURRENT_TIMESTAMP, NULL, NULL);
 
 
---
--- TOC entry 6669 (class 0 OID 84785)
--- Dependencies: 309
--- Data for Name: EmployeePrefixMaster; Type: TABLE DATA; Schema: public; Owner: postgres
---
-
-INSERT INTO public."EmployeePrefixMaster" VALUES (1, 'KI', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 5, 5, true, 1, 1,  CURRENT_TIMESTAMP, NULL, 0);
-INSERT INTO public."EmployeePrefixMaster" VALUES (2, 'KIT', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 5, 5, true, 1, 1,  CURRENT_TIMESTAMP,  CURRENT_TIMESTAMP, 0);
-
---
 -- TOC entry 6675 (class 0 OID 84818)
 -- Dependencies: 315
 -- Data for Name: EmployeeTypes; Type: TABLE DATA; Schema: public; Owner: postgres
@@ -48,6 +38,17 @@ INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (4, 'Full Time
 INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (5, 'Temp Users', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
 INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (6, 'Trainee', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
 INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (7, 'Consultant', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+
+
+
+--
+-- TOC entry 6669 (class 0 OID 84785)
+-- Dependencies: 309
+-- Data for Name: EmployeePrefixMaster; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."EmployeePrefixMaster" VALUES (1, 'KI', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 4, 5, true, 1, 1,  CURRENT_TIMESTAMP, NULL, 0);
+INSERT INTO public."EmployeePrefixMaster" VALUES (2, 'KIT', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 6, 5, true, 1, 1,  CURRENT_TIMESTAMP,  CURRENT_TIMESTAMP, 0);
 
 
 --
