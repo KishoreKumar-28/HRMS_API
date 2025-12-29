@@ -224,9 +224,10 @@ namespace HRMS_API.Controllers.MRF
         public async Task<IActionResult> GetHRUsersAsync(CancellationToken ct = default)
         {
             var companyId = _user.CompanyId();
+            var branchId = (short)_user.BranchId();
             if (companyId == Guid.Empty)
                 return BadRequest("CompanyId is required.");
-            var hrUsers = await _service.GetHRUsersAsync(companyId, ct);
+            var hrUsers = await _service.GetHRUsersAsync(companyId, branchId, ct);
                 return Ok(hrUsers);
            
         }
