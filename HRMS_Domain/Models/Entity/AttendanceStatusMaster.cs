@@ -21,13 +21,19 @@ public partial class AttendanceStatusMaster
 
     public DateTime? EditedAt { get; set; }
 
+    public string ShortCode { get; set; } = null!;
+
     public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
 
     public virtual ICollection<CompOffMaster> CompOffMasters { get; set; } = new List<CompOffMaster>();
 
     public virtual User CreatedByNavigation { get; set; } = null!;
 
-    public virtual ICollection<DailyAttendance> DailyAttendances { get; set; } = new List<DailyAttendance>();
+    public virtual ICollection<DailyAttendance> DailyAttendanceAttendanceStatuses { get; set; } = new List<DailyAttendance>();
+
+    public virtual ICollection<DailyAttendance> DailyAttendanceFirstHalfStatuses { get; set; } = new List<DailyAttendance>();
+
+    public virtual ICollection<DailyAttendance> DailyAttendanceSecondHalfStatuses { get; set; } = new List<DailyAttendance>();
 
     public virtual User? EditedByNavigation { get; set; }
 }
