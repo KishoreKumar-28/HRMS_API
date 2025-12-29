@@ -334,6 +334,47 @@ INSERT INTO public."TemplateTypeMaster" VALUES (3, 'Trainee', true, 1, CURRENT_T
 --------------------------------------
 -- SET NEXT VALs for insert record
 --------------------------------------
+DO $$
+DECLARE
+    r RECORD;
+    v_max BIGINT;
+BEGIN
+    FOR r IN
+        SELECT
+            n.nspname AS schema_name,
+            c.relname AS table_name,
+            a.attname AS column_name,
+            pg_get_serial_sequence(
+                format('%I.%I', n.nspname, c.relname),
+                a.attname
+            ) AS seq_name
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        JOIN pg_attribute a ON a.attrelid = c.oid
+        WHERE c.relkind = 'r'
+          AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+          AND a.attnum > 0
+          AND NOT a.attisdropped
+          AND pg_get_serial_sequence(
+                format('%I.%I', n.nspname, c.relname),
+                a.attname
+              ) IS NOT NULL
+    LOOP
+        EXECUTE format(
+            'SELECT MAX(%I) FROM %I.%I',
+            r.column_name,
+            r.schema_name,
+            r.table_name
+        )
+        INTO v_max;
+
+        EXECUTE format(
+            'SELECT setval(%L, %s, true)',
+            r.seq_name,
+            COALESCE(v_max, 1)
+        );
+    END LOOP;
+END $$;
 
 
 
