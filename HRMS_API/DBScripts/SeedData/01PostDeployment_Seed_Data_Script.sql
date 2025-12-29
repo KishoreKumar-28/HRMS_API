@@ -5,7 +5,7 @@ BEGIN
     SET client_encoding = 'UTF8';
     SET timezone = 'UTC';
     
-    RAISE NOTICE 'Starting HRMS Data Seeding Script';
+    RAISE NOTICE 'Starting HRMS Data Seeding Script 01';
     RAISE NOTICE 'Timestamp: %', NOW();
 END $$;
 
@@ -18,15 +18,14 @@ BEGIN;
 ----------------------------------------------------------
 
 --
--- TOC entry 6669 (class 0 OID 84785)
--- Dependencies: 309
--- Data for Name: EmployeePrefixMaster; Type: TABLE DATA; Schema: public; Owner: postgres
+-- TOC entry 6602 (class 0 OID 84457)
+-- Dependencies: 242
+-- Data for Name: BranchAddress; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-INSERT INTO public."EmployeePrefixMaster" VALUES (1, 'KI', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 5, 5, true, 1, 1,  CURRENT_TIMESTAMP, NULL, 0);
-INSERT INTO public."EmployeePrefixMaster" VALUES (2, 'KIT', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 5, 5, true, 1, 1,  CURRENT_TIMESTAMP,  CURRENT_TIMESTAMP, 0);
+INSERT INTO public."BranchAddress" OVERRIDING SYSTEM VALUE VALUES (1, 'Velachery', 1, 23, 76, 60042, 1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, 1,  CURRENT_TIMESTAMP, NULL, NULL);
 
---
+
 -- TOC entry 6675 (class 0 OID 84818)
 -- Dependencies: 315
 -- Data for Name: EmployeeTypes; Type: TABLE DATA; Schema: public; Owner: postgres
@@ -36,9 +35,20 @@ INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (1, 'Intern', 
 INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (2, 'Contractor', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
 INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (3, 'Part Time', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
 INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (4, 'Full Time', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
-INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (6, 'Temp Users', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
-INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (7, 'Trainee', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
-INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (8, 'Consultant', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (5, 'Temp Users', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (6, 'Trainee', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (7, 'Consultant', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+
+
+
+--
+-- TOC entry 6669 (class 0 OID 84785)
+-- Dependencies: 309
+-- Data for Name: EmployeePrefixMaster; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."EmployeePrefixMaster" VALUES (1, 'KI', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 4, 5, true, 1, 1,  CURRENT_TIMESTAMP, NULL, 0);
+INSERT INTO public."EmployeePrefixMaster" VALUES (2, 'KIT', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 6, 5, true, 1, 1,  CURRENT_TIMESTAMP,  CURRENT_TIMESTAMP, 0);
 
 
 --
@@ -167,7 +177,7 @@ INSERT INTO public."LeaveTypes" OVERRIDING SYSTEM VALUE VALUES (8, 'Bereavement 
 
 -- IMPORTANT SCRIPT TO MARK ATTENDANCE LOCATION CONFIG
 
-INSERT INTO public."AttendanceLocations" VALUES (1, 'Kryptos Infosys Location', 12.974829, 80.222055, 250, true, true, 1, '2025-12-11 11:12:11.866745+05:30', NULL, NULL);
+INSERT INTO public."AttendanceLocations" VALUES (1, 'Kryptos Infosys Location', 12.974829, 80.222055, 250, true, true, 1, CURRENT_TIMESTAMP, NULL, NULL);
 
 --  AttendanceStatusMaster
 INSERT INTO public."AttendanceStatusMaster" VALUES (1, 'PRESENT', 'Present', true, 1,  CURRENT_TIMESTAMP, NULL, NULL);
@@ -303,17 +313,17 @@ INSERT INTO public."DocumentTypeMaster" OVERRIDING SYSTEM VALUE VALUES (3, 'Post
 -- Data for Name: DocumentType; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (1, 1, '10th Mark Sheet', 1,  CURRENT_TIMESTAMP , NULL, NULL, true, 88);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (2, 1, '12th Mark Sheet', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, 89);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (3, 1, 'UG Mark Sheet/Consolidated Mark Sheets', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, 90);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (4, 1, 'PG Mark Sheet/Consolidated Mark Sheets', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, 91);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (5, 1, 'PG Provisional/Degree Certificate', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, 92);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (6, 2, 'Relieving Letter', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, 93);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (7, 2, 'Pay Slip', 1, CURRENT_TIMESTAMP, NULL, NULL, true, 94);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (8, 2, 'Pan Card', 1,CURRENT_TIMESTAMP, NULL, NULL, true, 95);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (9, 2, 'Aadhar Card', 1, CURRENT_TIMESTAMP, NULL, NULL, true, 96);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (10, 3, 'ID Card Details', 1, CURRENT_TIMESTAMP, NULL, NULL, true, 97);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (11, 3, 'PF Nomination Form', 1, CURRENT_TIMESTAMP, NULL, NULL, true, 98);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (1, 1, '10th Mark Sheet', 1,  CURRENT_TIMESTAMP , NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (2, 1, '12th Mark Sheet', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (3, 1, 'UG Mark Sheet/Consolidated Mark Sheets', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (4, 1, 'PG Mark Sheet/Consolidated Mark Sheets', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (5, 1, 'PG Provisional/Degree Certificate', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (6, 2, 'Relieving Letter', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (7, 2, 'Pay Slip', 1, CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (8, 2, 'Pan Card', 1,CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (9, 2, 'Aadhar Card', 1, CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (10, 3, 'ID Card Details', 1, CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (11, 3, 'PF Nomination Form', 1, CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
 
 
 --
@@ -334,6 +344,47 @@ INSERT INTO public."TemplateTypeMaster" VALUES (3, 'Trainee', true, 1, CURRENT_T
 --------------------------------------
 -- SET NEXT VALs for insert record
 --------------------------------------
+DO $$
+DECLARE
+    r RECORD;
+    v_max BIGINT;
+BEGIN
+    FOR r IN
+        SELECT
+            n.nspname AS schema_name,
+            c.relname AS table_name,
+            a.attname AS column_name,
+            pg_get_serial_sequence(
+                format('%I.%I', n.nspname, c.relname),
+                a.attname
+            ) AS seq_name
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        JOIN pg_attribute a ON a.attrelid = c.oid
+        WHERE c.relkind = 'r'
+          AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+          AND a.attnum > 0
+          AND NOT a.attisdropped
+          AND pg_get_serial_sequence(
+                format('%I.%I', n.nspname, c.relname),
+                a.attname
+              ) IS NOT NULL
+    LOOP
+        EXECUTE format(
+            'SELECT MAX(%I) FROM %I.%I',
+            r.column_name,
+            r.schema_name,
+            r.table_name
+        )
+        INTO v_max;
+
+        EXECUTE format(
+            'SELECT setval(%L, %s, true)',
+            r.seq_name,
+            COALESCE(v_max, 1)
+        );
+    END LOOP;
+END $$;
 
 
 
@@ -352,7 +403,7 @@ DECLARE
     error_hint TEXT;
 BEGIN
     -- If we reach here without errors, log success
-    RAISE NOTICE 'Data seeding completed successfully';
+    RAISE NOTICE '01 Data seeding completed successfully';
     RAISE NOTICE 'All records has beencreated/updated';
     RAISE NOTICE 'Timestamp: %', NOW();
     
@@ -366,7 +417,7 @@ EXCEPTION
         
         -- Log comprehensive error information
         RAISE WARNING '========================================';
-        RAISE WARNING 'DATA SEEDING FAILED';
+        RAISE WARNING '01 DATA SEEDING FAILED ';
         RAISE WARNING '========================================';
         RAISE WARNING 'Error Message: %', error_message;
         RAISE WARNING 'Error Detail: %', COALESCE(error_detail, 'No additional details');
@@ -389,7 +440,7 @@ COMMIT;
 DO $$
 BEGIN
     RAISE NOTICE '========================================';
-    RAISE NOTICE 'DATA SEEDING SUCCESSFUL';
+    RAISE NOTICE '01 DATA SEEDING SUCCESSFUL';
     RAISE NOTICE '========================================';
     RAISE NOTICE 'Transaction committed successfully';
     RAISE NOTICE 'All changes have been applied to the database';
