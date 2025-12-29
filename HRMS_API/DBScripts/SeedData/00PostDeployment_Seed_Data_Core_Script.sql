@@ -16,7 +16,7 @@ BEGIN;
 ----------------------------------------------------------
 
 --------------------------------------
-- ADMIN USER 
+-- ADMIN USER 
 -------------------------------------
 
 INSERT INTO public."Users" OVERRIDING SYSTEM VALUE 
@@ -35,16 +35,6 @@ INSERT INTO public."Company" VALUES ('b875bb95-e2c6-4415-bdd0-da6d8b659123', 'Kr
 --
 
 INSERT INTO public."Branch" OVERRIDING SYSTEM VALUE VALUES (1, 'KRYPTOS QA', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL);
-
---
--- TOC entry 6602 (class 0 OID 84457)
--- Dependencies: 242
--- Data for Name: BranchAddress; Type: TABLE DATA; Schema: public; Owner: postgres
---
-
-INSERT INTO public."BranchAddress" OVERRIDING SYSTEM VALUE VALUES (1, 'Velachery', 1, 23, 76, 60042, 1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, 1,  CURRENT_TIMESTAMP, NULL, NULL);
-
-
 
 --
 --IntervalsTokens; Type: TABLE DATA; Schema: public; Owner: postgres
@@ -383,17 +373,6 @@ INSERT INTO public."City" OVERRIDING SYSTEM VALUE VALUES (3, 'Coimbatore', true,
 INSERT INTO public."City" OVERRIDING SYSTEM VALUE VALUES (4, 'Bangalore', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, 75, 11);
 
 
-
---
--- TOC entry 6806 (class 0 OID 85471)
--- Dependencies: 446
--- Data for Name: Shift; Type: TABLE DATA; Schema: public; Owner: postgres
---
-
-INSERT INTO public."Shift" OVERRIDING SYSTEM VALUE VALUES (1, 'GEN', 'General Shift', 9.50, 18.50, false, true, 1, 1, CURRENT_TIMESTAMP, NULL, 0, 1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
-INSERT INTO public."Shift" OVERRIDING SYSTEM VALUE VALUES (2, 'WO', 'Week Off', 0.00, 24.00, false, true, 1, 5,  CURRENT_TIMESTAMP, NULL, 0, 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
-
-
 --
 -- TOC entry 6812 (class 0 OID 85501)
 -- Dependencies: 452
@@ -401,7 +380,17 @@ INSERT INTO public."Shift" OVERRIDING SYSTEM VALUE VALUES (2, 'WO', 'Week Off', 
 --
 
 INSERT INTO public."ShiftType" VALUES (1, 'General Shift', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL);
-INSERT INTO public."ShiftType" VALUES (2, 'Night Shift', true, 1, 1,  CURRENT_TIMESTAMP, NULL, NULL);
+INSERT INTO public."ShiftType" VALUES (2, 'Night Shift', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL);
+
+
+--
+-- TOC entry 6806 (class 0 OID 85471)
+-- Dependencies: 446
+-- Data for Name: Shift; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."Shift" OVERRIDING SYSTEM VALUE VALUES (1, 'GEN', 'General Shift', 9.50, 18.50, false, true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."Shift" OVERRIDING SYSTEM VALUE VALUES (2, 'WO', 'Week Off', 0.00, 24.00, false, true, 1, NULL,  CURRENT_TIMESTAMP, NULL, 0, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
 
 
 
@@ -413,7 +402,7 @@ INSERT INTO public."ShiftType" VALUES (2, 'Night Shift', true, 1, 1,  CURRENT_TI
 
 INSERT INTO public."Language" OVERRIDING SYSTEM VALUE VALUES (1, 'English', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, 44);
 INSERT INTO public."Language" OVERRIDING SYSTEM VALUE VALUES (2, 'Tamil', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, 45);
-INSERT INTO public."Language" OVERRIDING SYSTEM VALUE VALUES (3, 'Telugu', true, 1, NULL,  CURRENT_TIMESTAMP NULL, 46);
+INSERT INTO public."Language" OVERRIDING SYSTEM VALUE VALUES (3, 'Telugu', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, 46);
 INSERT INTO public."Language" OVERRIDING SYSTEM VALUE VALUES (4, 'Hindi', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, 46);
 
 
@@ -464,23 +453,23 @@ INSERT INTO public."Teams" OVERRIDING SYSTEM VALUE VALUES (12, 'DELIVERY', true,
 --
 
 
-INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (1, 'Lead Software Engineer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123'),
-INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (2, 'Senior Manager', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123'),
-INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (3, 'Technical Manager-Cloud & DevOps', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123'),
-INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (4, 'Director – Digital Solution', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123'),
-INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (5, 'Associate Project Manager - Technical', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123'),
-INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (6, 'Lead - Recruitment', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123'),
-INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (7, 'Software Engineer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123'),
-INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (8, 'Lead QA Engineer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123'),
-INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (9, 'Team Lead', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123'),
-INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (10, 'DevOps Engineer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123'),
-INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (11, 'Data Engineer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123'),
-INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (12, 'Data Analyst', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123'),
-INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (13, 'Business Development Executive', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123'),
-INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (14, 'Vice President', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123'),
-INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (15, 'Junior Software Engineer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123'),
-INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (16, 'Junior Data Engineer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123'),
-INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (17, 'Mobile Application Developer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123'),
+INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (1, 'Lead Software Engineer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (2, 'Senior Manager', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (3, 'Technical Manager-Cloud & DevOps', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (4, 'Director – Digital Solution', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (5, 'Associate Project Manager - Technical', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (6, 'Lead - Recruitment', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (7, 'Software Engineer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (8, 'Lead QA Engineer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (9, 'Team Lead', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (10, 'DevOps Engineer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (11, 'Data Engineer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (12, 'Data Analyst', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (13, 'Business Development Executive', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (14, 'Vice President', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (15, 'Junior Software Engineer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (16, 'Junior Data Engineer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
+INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (17, 'Mobile Application Developer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
 INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (18, 'QA Engineer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
 INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (19, 'Technical Trainer', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');
 INSERT INTO public."Designation" OVERRIDING SYSTEM VALUE VALUES  (20, 'Career Counsellor', true, 1, NULL, CURRENT_TIMESTAMP, NULL, 0, 'b875bb95-e2c6-4415-bdd0-da6d8b659123');

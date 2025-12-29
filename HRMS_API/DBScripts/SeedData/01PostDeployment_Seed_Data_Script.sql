@@ -18,6 +18,15 @@ BEGIN;
 ----------------------------------------------------------
 
 --
+-- TOC entry 6602 (class 0 OID 84457)
+-- Dependencies: 242
+-- Data for Name: BranchAddress; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."BranchAddress" OVERRIDING SYSTEM VALUE VALUES (1, 'Velachery', 1, 23, 76, 60042, 1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, 1,  CURRENT_TIMESTAMP, NULL, NULL);
+
+
+--
 -- TOC entry 6669 (class 0 OID 84785)
 -- Dependencies: 309
 -- Data for Name: EmployeePrefixMaster; Type: TABLE DATA; Schema: public; Owner: postgres
