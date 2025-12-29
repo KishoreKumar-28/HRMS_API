@@ -20,7 +20,11 @@ BEGIN;
 -------------------------------------
 
 INSERT INTO public."Users" OVERRIDING SYSTEM VALUE 
-VALUES (1, 'Portal Admin', 'portaladmin@kryptosinfosys.com', 'Welcome@123', 'KI1000', 1, NULL, NULL, NULL, NULL, NULL, NULL, true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL, false, true, '2022-12-18', NULL, NULL, '2022-06-30', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 5, 'https://kryptosinfosyshrms.blob.core.windows.net/profile1/image 5.png', 'Male', 'dprasana@outlook.com', false, 0, NULL);
+VALUES (1, 'Portal Admin', 'portaladmin@kryptosinfosys.com', '$2a$12$ocBOedxdtKtjRloasY4p7.xlIByxa..u3Dvvcrs8rFEWm6O4gRgem', 'KI0001', 1, NULL, NULL, NULL, NULL, NULL, NULL, true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL, false, true, '2022-12-18', NULL, NULL, '2022-06-30', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'https://kryptosinfosyshrms.blob.core.windows.net/profile1/image 5.png', 'Male', 'padmin@outlook.com', false, 0, NULL);
+
+INSERT INTO public."Users" OVERRIDING SYSTEM VALUE 
+VALUES (2, 'Company Admin', 'companyadmin@kryptosinfosys.com', '$2a$12$ocBOedxdtKtjRloasY4p7.xlIByxa..u3Dvvcrs8rFEWm6O4gRgem', 'KI0002', 2, NULL, NULL, NULL, NULL, NULL, NULL, true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL, false, true, '2022-12-18', NULL, NULL, '2022-06-30', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 1, 'https://kryptosinfosyshrms.blob.core.windows.net/profile1/image 5.png', 'Male', 'cadmin@outlook.com', false, 0, NULL);
+
 
 
 
