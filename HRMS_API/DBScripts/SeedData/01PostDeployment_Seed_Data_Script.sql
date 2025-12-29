@@ -303,9 +303,9 @@ INSERT INTO public."CostCenter" VALUES (1, 'Finance Operations', 'b875bb95-e2c6-
 -- Data for Name: DocumentTypeMaster; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-INSERT INTO public."DocumentTypeMaster" OVERRIDING SYSTEM VALUE VALUES (1, 'Educational details', 1, CURRENT_TIMESTAMP, NULL, NULL, true, NULL, 'Pre-offer');
-INSERT INTO public."DocumentTypeMaster" OVERRIDING SYSTEM VALUE VALUES (2, 'Pre offer documents', 1, CURRENT_TIMESTAMP, NULL, NULL, true, NULL, 'Pre-offer');
-INSERT INTO public."DocumentTypeMaster" OVERRIDING SYSTEM VALUE VALUES (3, 'Post offer documents', 1, CURRENT_TIMESTAMP, NULL,NULL, true, NULL, 'Post-offer');
+--INSERT INTO public."DocumentTypeMaster" OVERRIDING SYSTEM VALUE VALUES (1, 'Educational details', 1, CURRENT_TIMESTAMP, NULL, NULL, true, NULL, 'Pre-offer');
+--INSERT INTO public."DocumentTypeMaster" OVERRIDING SYSTEM VALUE VALUES (2, 'Pre offer documents', 1, CURRENT_TIMESTAMP, NULL, NULL, true, NULL, 'Pre-offer');
+--INSERT INTO public."DocumentTypeMaster" OVERRIDING SYSTEM VALUE VALUES (3, 'Post offer documents', 1, CURRENT_TIMESTAMP, NULL,NULL, true, NULL, 'Post-offer');
 
 --
 -- TOC entry 6643 (class 0 OID 84655)
