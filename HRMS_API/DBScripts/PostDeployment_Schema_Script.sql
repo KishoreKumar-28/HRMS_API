@@ -1454,7 +1454,7 @@ CREATE TABLE IF NOT EXISTS public."DocumentType" (
     "CreatedBy" integer,
     "CreatedAt" timestamp with time zone DEFAULT now() NOT NULL,
     "EditedBy" integer,
-    "EditedAt" timestamp with time zone DEFAULT now() NOT NULL,
+    "EditedAt" timestamp with time zone DEFAULT now() NULL,
     "IsActive" boolean DEFAULT true NOT NULL,
     "ReasonId" bigint
 );

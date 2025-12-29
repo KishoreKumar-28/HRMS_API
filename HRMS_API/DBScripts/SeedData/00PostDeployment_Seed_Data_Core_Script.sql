@@ -5,7 +5,7 @@ BEGIN
     SET client_encoding = 'UTF8';
     SET timezone = 'UTC';
     
-    RAISE NOTICE 'Starting HRMS Data Seeding Script';
+    RAISE NOTICE 'Starting HRMS Data Seeding Script 00';
     RAISE NOTICE 'Timestamp: %', NOW();
 END $$;
 
@@ -556,7 +556,7 @@ DECLARE
     error_hint TEXT;
 BEGIN
     -- If we reach here without errors, log success
-    RAISE NOTICE 'Data seeding completed successfully';
+    RAISE NOTICE '00 Data seeding completed successfully';
     RAISE NOTICE 'All records has beencreated/updated';
     RAISE NOTICE 'Timestamp: %', NOW();
     
@@ -570,7 +570,7 @@ EXCEPTION
         
         -- Log comprehensive error information
         RAISE WARNING '========================================';
-        RAISE WARNING 'DATA SEEDING FAILED';
+        RAISE WARNING '00 DATA SEEDING FAILED';
         RAISE WARNING '========================================';
         RAISE WARNING 'Error Message: %', error_message;
         RAISE WARNING 'Error Detail: %', COALESCE(error_detail, 'No additional details');
@@ -593,7 +593,7 @@ COMMIT;
 DO $$
 BEGIN
     RAISE NOTICE '========================================';
-    RAISE NOTICE 'DATA SEEDING SUCCESSFUL';
+    RAISE NOTICE '00 DATA SEEDING SUCCESSFUL';
     RAISE NOTICE '========================================';
     RAISE NOTICE 'Transaction committed successfully';
     RAISE NOTICE 'All changes have been applied to the database';

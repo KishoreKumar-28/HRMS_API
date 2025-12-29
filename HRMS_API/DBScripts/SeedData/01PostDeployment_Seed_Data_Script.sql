@@ -5,7 +5,7 @@ BEGIN
     SET client_encoding = 'UTF8';
     SET timezone = 'UTC';
     
-    RAISE NOTICE 'Starting HRMS Data Seeding Script';
+    RAISE NOTICE 'Starting HRMS Data Seeding Script 01';
     RAISE NOTICE 'Timestamp: %', NOW();
 END $$;
 
@@ -303,9 +303,9 @@ INSERT INTO public."CostCenter" VALUES (1, 'Finance Operations', 'b875bb95-e2c6-
 -- Data for Name: DocumentTypeMaster; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
---INSERT INTO public."DocumentTypeMaster" OVERRIDING SYSTEM VALUE VALUES (1, 'Educational details', 1, CURRENT_TIMESTAMP, NULL, NULL, true, NULL, 'Pre-offer');
---INSERT INTO public."DocumentTypeMaster" OVERRIDING SYSTEM VALUE VALUES (2, 'Pre offer documents', 1, CURRENT_TIMESTAMP, NULL, NULL, true, NULL, 'Pre-offer');
---INSERT INTO public."DocumentTypeMaster" OVERRIDING SYSTEM VALUE VALUES (3, 'Post offer documents', 1, CURRENT_TIMESTAMP, NULL,NULL, true, NULL, 'Post-offer');
+INSERT INTO public."DocumentTypeMaster" OVERRIDING SYSTEM VALUE VALUES (1, 'Educational details', 1, CURRENT_TIMESTAMP, NULL, NULL, true, NULL, 'Pre-offer');
+INSERT INTO public."DocumentTypeMaster" OVERRIDING SYSTEM VALUE VALUES (2, 'Pre offer documents', 1, CURRENT_TIMESTAMP, NULL, NULL, true, NULL, 'Pre-offer');
+INSERT INTO public."DocumentTypeMaster" OVERRIDING SYSTEM VALUE VALUES (3, 'Post offer documents', 1, CURRENT_TIMESTAMP, NULL,NULL, true, NULL, 'Post-offer');
 
 --
 -- TOC entry 6643 (class 0 OID 84655)
@@ -313,17 +313,17 @@ INSERT INTO public."CostCenter" VALUES (1, 'Finance Operations', 'b875bb95-e2c6-
 -- Data for Name: DocumentType; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (1, 1, '10th Mark Sheet', 1,  CURRENT_TIMESTAMP , NULL, NULL, true, 88);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (2, 1, '12th Mark Sheet', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, 89);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (3, 1, 'UG Mark Sheet/Consolidated Mark Sheets', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, 90);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (4, 1, 'PG Mark Sheet/Consolidated Mark Sheets', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, 91);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (5, 1, 'PG Provisional/Degree Certificate', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, 92);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (6, 2, 'Relieving Letter', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, 93);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (7, 2, 'Pay Slip', 1, CURRENT_TIMESTAMP, NULL, NULL, true, 94);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (8, 2, 'Pan Card', 1,CURRENT_TIMESTAMP, NULL, NULL, true, 95);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (9, 2, 'Aadhar Card', 1, CURRENT_TIMESTAMP, NULL, NULL, true, 96);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (10, 3, 'ID Card Details', 1, CURRENT_TIMESTAMP, NULL, NULL, true, 97);
-INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (11, 3, 'PF Nomination Form', 1, CURRENT_TIMESTAMP, NULL, NULL, true, 98);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (1, 1, '10th Mark Sheet', 1,  CURRENT_TIMESTAMP , NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (2, 1, '12th Mark Sheet', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (3, 1, 'UG Mark Sheet/Consolidated Mark Sheets', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (4, 1, 'PG Mark Sheet/Consolidated Mark Sheets', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (5, 1, 'PG Provisional/Degree Certificate', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (6, 2, 'Relieving Letter', 1,  CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (7, 2, 'Pay Slip', 1, CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (8, 2, 'Pan Card', 1,CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (9, 2, 'Aadhar Card', 1, CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (10, 3, 'ID Card Details', 1, CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
+INSERT INTO public."DocumentType" OVERRIDING SYSTEM VALUE VALUES (11, 3, 'PF Nomination Form', 1, CURRENT_TIMESTAMP, NULL, NULL, true, NULL);
 
 
 --
@@ -403,7 +403,7 @@ DECLARE
     error_hint TEXT;
 BEGIN
     -- If we reach here without errors, log success
-    RAISE NOTICE 'Data seeding completed successfully';
+    RAISE NOTICE '01 Data seeding completed successfully';
     RAISE NOTICE 'All records has beencreated/updated';
     RAISE NOTICE 'Timestamp: %', NOW();
     
@@ -417,7 +417,7 @@ EXCEPTION
         
         -- Log comprehensive error information
         RAISE WARNING '========================================';
-        RAISE WARNING 'DATA SEEDING FAILED';
+        RAISE WARNING '01 DATA SEEDING FAILED ';
         RAISE WARNING '========================================';
         RAISE WARNING 'Error Message: %', error_message;
         RAISE WARNING 'Error Detail: %', COALESCE(error_detail, 'No additional details');
@@ -440,7 +440,7 @@ COMMIT;
 DO $$
 BEGIN
     RAISE NOTICE '========================================';
-    RAISE NOTICE 'DATA SEEDING SUCCESSFUL';
+    RAISE NOTICE '01 DATA SEEDING SUCCESSFUL';
     RAISE NOTICE '========================================';
     RAISE NOTICE 'Transaction committed successfully';
     RAISE NOTICE 'All changes have been applied to the database';
