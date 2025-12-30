@@ -134,7 +134,7 @@ namespace HRMS_Application.Services.Template
                     throw new InvalidOperationException("Active template with same name already exists for this company.");
                 if (dto.IsActive)
                 {
-                    bool existsActive = await _repo.ExistsActiveTemplateForTypeAsync(dto.TemplateTypeId, companyId, null, ct);
+                    bool existsActive = await _repo.ExistsActiveTemplateForTypeAsync(dto.TemplateTypeId, companyId, (short)branchId, null, ct);
                     if (existsActive)
                         throw new InvalidOperationException("Only one active template is allowed per template type for this company.");
                 }
@@ -219,6 +219,7 @@ namespace HRMS_Application.Services.Template
                     bool existsOtherActive = await _repo.ExistsActiveTemplateForTypeAsync(
                         entity.TemplateTypeId,
                         entity.CompanyId,
+                        (short)entity.BranchId,
                         entity.TemplateId, // exclude self
                         ct);
 
@@ -257,6 +258,7 @@ namespace HRMS_Application.Services.Template
                     bool existsOtherActive = await _repo.ExistsActiveTemplateForTypeAsync(
                         entity.TemplateTypeId,
                         entity.CompanyId,
+                        (short)entity.BranchId,
                         entity.TemplateTypeId,
                         ct);
 
