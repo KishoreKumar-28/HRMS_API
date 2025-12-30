@@ -177,6 +177,10 @@ namespace HRMS_Domain.Models.DTOs.Attendance
 
         public string ShiftName { get; set; } = string.Empty;
         public string AttendanceStatus { get; set; } = string.Empty;
+        public string FirstHalfAttendanceStatus { get; set; } = string.Empty;
+        public string SecondHalfAttendanceStatus { get; set; } = string.Empty;
+        public string AttendanceStatusCode { get; set; } = string.Empty;
+
         public string RegularizationStatus { get; set; } = string.Empty;
         public string LeaveStatus { get; set; } = string.Empty;
 

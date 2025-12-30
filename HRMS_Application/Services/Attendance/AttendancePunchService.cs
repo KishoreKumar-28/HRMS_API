@@ -323,8 +323,9 @@ namespace HRMS_Application.Services.Attendance
 
                         decimal halfMin =
                             TimeConversionHelper.DecimalHHmmToMinutes(policy.HalfDayThresholdHours);
+                        decimal graceMinutes = policy.GracePeriodMinutes;
 
-                        if (workMinutes >= fullMin)
+                        if (workMinutes + graceMinutes >= fullMin)
                         {
                             fhStatusId = presentId;
                             shStatusId = presentId;
