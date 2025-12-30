@@ -78,7 +78,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     })
                     .ToListAsync();
 
-                // Get permanent user records for these temp users
+                // Get permanent user records for these temp users (including employee code in single query)
                 var tempUserIds = candidatesList.Select(c => c.TempUser.TempUserId).ToList();
                 var permanentUsers = await _context.Users
                     .Where(u => tempUserIds.Contains(u.TempUserId ?? 0) && u.IsActive == true)
@@ -87,7 +87,8 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                         u.TempUserId,
                         u.UserId,
                         u.CreatedAt,
-                        u.CreatedBy
+                        u.CreatedBy,
+                        u.EmployeeCode
                     })
                     .ToListAsync();
 
@@ -105,7 +106,8 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                         IsWorkforceCreated = permanentUser != null,
                         WorkforceId = permanentUser?.UserId,
                         WorkforceCreatedAt = permanentUser?.CreatedAt,
-                        WorkforceCreatedBy = permanentUser?.CreatedBy
+                        WorkforceCreatedBy = permanentUser?.CreatedBy,
+                        WorkforceEmployeeCode = permanentUser?.EmployeeCode
                     };
                 }).ToList();
 
