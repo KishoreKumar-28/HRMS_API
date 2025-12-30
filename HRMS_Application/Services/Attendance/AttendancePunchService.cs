@@ -230,11 +230,18 @@ namespace HRMS_Application.Services.Attendance
             int wfhId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.WorkFromHome, ct);
             int holidayId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Holiday, ct);
             int weekOffId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.WeekOff, ct);
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
             for (var d = fromDate; d <= toDate; d = d.AddDays(1))
             {
                 try
                 {
+                    if (d >= today)
+                    {
+                        AppLogger.Info(
+                            $"[Recalc][SKIP] Non-past date | User={userId} Date={d}");
+                        continue;
+                    }
                     AppLogger.Info($"[Recalc][DAY] User={userId} | Date={d}");
 
                     var shift = await _repo.GetAssignedShiftAsync(userId, d, ct);
@@ -934,9 +941,16 @@ namespace HRMS_Application.Services.Attendance
             int wfhId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.WorkFromHome, ct);
             int holidayId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Holiday, ct);
             int weekOffId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.WeekOffCode, ct);
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
             foreach (var d in dates.OrderBy(x => x))
             {
+                if (d >= today)
+                {
+                    AppLogger.Info(
+                        $"[Recalc][SKIP] Non-past date | User={userId} Date={d}");
+                    continue;
+                }
                 try
                 {
                     AppLogger.Info($"[RecalcShift] Processing | User={userId} | Date={d}");
