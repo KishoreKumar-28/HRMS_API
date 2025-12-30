@@ -27,7 +27,7 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         Task UpdateAsync(CandidateScreening entity, CancellationToken ct = default);
 
         Task DeleteAsync(CandidateScreening entity, CancellationToken ct = default);
-        Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsyncs(
+        Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsyncs(int userId,
       Guid companyId,
       short branchId,
       int? candidateId = null,

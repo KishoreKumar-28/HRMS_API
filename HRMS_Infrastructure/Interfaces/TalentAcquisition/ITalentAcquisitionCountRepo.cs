@@ -10,7 +10,7 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
     {
         Task<int> GetCEOPendingMRFCountAsync(Guid companyId, CancellationToken ct);
         Task<int> GetHRAssignmentsCountAsync(int userId, CancellationToken ct);
-        Task<int> GetHRAssignMRFCountAsync(Guid companyId, CancellationToken ct);
+        Task<int> GetHRAssignMRFCountAsync(Guid companyId,int userId, CancellationToken ct);
         Task<int> GetInterviewPendingCountAsync(int userId, CancellationToken ct);
         Task<int> GetManagerCandidatePendingCountAsync(int userId, CancellationToken ct);
         Task<int> GetMRFPendingCountAsync(int userId, CancellationToken ct);

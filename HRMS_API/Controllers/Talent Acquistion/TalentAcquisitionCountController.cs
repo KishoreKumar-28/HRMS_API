@@ -34,22 +34,22 @@ namespace HRMS_API.Controllers.Talent_Acquistion
         private readonly IUserPermissionValidator _permissionValidator = permissionValidator;
         private readonly IUserManagementService _userManagementService = userManagementService;
 
-        /// <summary>
-        /// Gets the count of pending MRF (Manpower Requisition Form) items for the current user.
-        /// </summary>
-        /// <param name="ct">Cancellation token for the async operation.</param>
-        /// <returns>The count of pending MRF items if the user has permission; otherwise, an error response.</returns>
-        [HttpGet("mrf-pending-count")]
-        public async Task<IActionResult> GetMRFPendingCount(CancellationToken ct)
-        {
-            var userId = _user.UserIdInt();
-            if (userId <= 0)
-                return Unauthorized("Invalid user information in token.");
+        ///// <summary>
+        ///// Gets the count of pending MRF (Manpower Requisition Form) items for the current user.
+        ///// </summary>
+        ///// <param name="ct">Cancellation token for the async operation.</param>
+        ///// <returns>The count of pending MRF items if the user has permission; otherwise, an error response.</returns>
+        //[HttpGet("candidate-process-pending-count")]
+        //public async Task<IActionResult> GetMRFPendingCount(CancellationToken ct)
+        //{
+        //    var userId = _user.UserIdInt();
+        //    if (userId <= 0)
+        //        return Unauthorized("Invalid user information in token.");
            
-                var count = await _talentAcquisitionCountService.GetMRFPendingCountAsync(userId, ct);
-                return Ok(count);
+        //        var count = await _talentAcquisitionCountService.GetMRFPendingCountAsync(userId, ct);
+        //        return Ok(count);
            
-        }
+        //}
         /// <summary>
         /// Gets the count of pending interview items for the current user.
         /// </summary>
@@ -107,7 +107,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
 
             if (await _user.HasPermissionAsync(userId, _options.MRFPermissions.MRFManage, ct) || await _user.HasPermissionAsync(userId, _options.MRFPermissions.MRFViewHR, ct))
             {
-                var count = await _talentAcquisitionCountService.GetHRAssignMRFCountAsync(companyId, ct);
+                var count = await _talentAcquisitionCountService.GetHRAssignMRFCountAsync(companyId, userId, ct);
            
                 return Ok(count);
             }

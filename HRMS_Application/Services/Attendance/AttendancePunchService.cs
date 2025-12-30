@@ -205,7 +205,10 @@ namespace HRMS_Application.Services.Attendance
 
         /// <inheritdoc />
         public async Task<bool> RecalculateAttendanceAsync(
-            int userId, DateOnly fromDate, DateOnly toDate, CancellationToken ct)
+            int userId,
+            DateOnly fromDate,
+            DateOnly toDate,
+            CancellationToken ct)
         {
             AppLogger.Info($"[Recalc][START] User={userId} | Range={fromDate} → {toDate}");
 
@@ -213,328 +216,312 @@ namespace HRMS_Application.Services.Attendance
             if (fromDate > toDate)
                 throw new ArgumentException("FromDate cannot be later than ToDate.");
 
-            // Fetch employee once
-            AppLogger.Info($"[Recalc] Fetching employee record for user {userId}");
-            var users = await _userManagementService.GetUserListAsync(userId: userId);
-            var emp = users.FirstOrDefault();
-            if (emp == null)
-            {
-                AppLogger.Error($"[Recalc] Employee not found | User={userId}");
-                throw new InvalidOperationException("Employee not found for recalculation.");
-            }
-            string empCode = emp.EmployeeCode ?? "";
-            AppLogger.Info($"[Recalc] Employee resolved | EmpCode={empCode} | Company={emp.CompanyId} | Branch={emp.BranchId}");
+            var emp = (await _userManagementService.GetUserListAsync(userId: userId))
+                .FirstOrDefault()
+                ?? throw new InvalidOperationException("Employee not found.");
 
-            // Loop dates
+            string empCode = emp.EmployeeCode ?? "";
+
+            // -------- CACHE STATUS IDS --------
+            int presentId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Present, ct);
+            int absentId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Absent, ct);
+            int leaveId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Leave, ct);
+            int halfDayId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.HalfDay, ct);
+            int wfhId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.WorkFromHome, ct);
+            int holidayId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Holiday, ct);
+            int weekOffId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.WeekOff, ct);
+
             for (var d = fromDate; d <= toDate; d = d.AddDays(1))
             {
-                AppLogger.Info("--------------------------------------------------------------");
-                AppLogger.Info($"[Recalc][DAY-START] User={userId} | Date={d}");
-                AppLogger.Info("--------------------------------------------------------------");
-
                 try
                 {
-                    // SHIFT
+                    AppLogger.Info($"[Recalc][DAY] User={userId} | Date={d}");
+
                     var shift = await _repo.GetAssignedShiftAsync(userId, d, ct);
-                    if(shift == null)
+                    if (shift == null)
                     {
-                        AppLogger.Warn("[Recalc] No shift assigned → Skipping recalculation for this date.");
+                        AppLogger.Warn("[Recalc] No shift assigned → skipping day");
                         continue;
                     }
-                    bool crossMidnight = shift?.CrossMidnight ?? false;
-                    AppLogger.Info($"[Recalc] ShiftId={shift?.ShiftId} | Start={shift?.StartTime} | End={shift?.EndTime} | CrossMidnight={crossMidnight}");
 
-                    var (windowStart, windowEnd) = GetShiftWindow(d, crossMidnight);
-                    AppLogger.Info($"[Recalc] Shift Window Start={windowStart} End={windowEnd}");
+                    bool isHoliday = await _repo.IsHolidayAsync(userId, d, ct);
+                    bool isWeekOff = await _repo.IsWeeklyOffAsync(userId, d, ct);
+                    bool hasWfh = await _repo.HasApprovedWfhAsync(userId, d, ct);
 
-                    // WEB PUNCHES (all then filter)
+                    // ============================================================
+                    // 1️⃣ PUNCHES → HOURS (ALWAYS)
+                    // ============================================================
+                    var (windowStart, windowEnd) = GetShiftWindow(d, shift.CrossMidnight);
+
                     var webPunches = await _repo.ListPunchesBetweenAsync(userId, windowStart, windowEnd, ct);
-                    AppLogger.Info($"[Recalc] Web Punches In Window={webPunches.Count}");
-
-                    foreach (var p in webPunches) AppLogger.Info($"[Recalc][WebPunch] {p.PunchDateTime} | Type={p.PunchType}");
-
-                    // BIOMETRIC PUNCHES
                     var bioPunches = await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
-                    // HARD SAFETY: enforce window again (defensive)
+
                     bioPunches = bioPunches
                         .Where(p => p.LogDate >= windowStart && p.LogDate <= windowEnd)
                         .OrderBy(p => p.LogDate)
                         .ToList();
 
-                    // HARD SAFETY: reject absurd biometric spans
-                    if (bioPunches.Count > 1)
+                    if (bioPunches.Count > 1 &&
+                        (bioPunches.Last().LogDate - bioPunches.First().LogDate).TotalMinutes > 1440)
                     {
-                        var spanMinutes =
-                            (bioPunches.Last().LogDate - bioPunches.First().LogDate).TotalMinutes;
-
-                        if (spanMinutes > 24 * 60)
-                        {
-                            AppLogger.Error(
-                                $"[Recalc] Invalid biometric span {spanMinutes} mins | User={userId} Date={d} → skipping day");
-                            continue;
-                        }
+                        AppLogger.Warn("[Recalc] Invalid biometric span → skipping day");
+                        continue;
                     }
-                    AppLogger.Info($"[Recalc] Biometric Punches In Window={bioPunches.Count}");
-                    foreach (var p in bioPunches) AppLogger.Info($"[Recalc][BioPunch] {p.LogDate}");
 
-                    // MERGE (local timestamps)
                     var events = MergePunchEvents(webPunches, bioPunches);
-                    AppLogger.Info($"[Recalc] Total Unified Events={events.Count}");
-                    foreach (var ev in events) AppLogger.Info($"[Recalc][Event] {ev.Timestamp} | Type={ev.Type}");
-                    bool isWeekOff = await _repo.IsWeeklyOffAsync(userId, d, ct);
-                    bool isHoliday = await _repo.IsHolidayAsync(userId, d, ct);
 
-                    // ZERO punches => Absent
-                    if (events.Count == 0)
-                    {
-                        if (isHoliday || isWeekOff)
-                        {
-                            AppLogger.Info(
-                                $"[Recalc] {d} is {(isHoliday ? "HOLIDAY" : "WEEKOFF")} with no punches → skipping DailyAttendance");
-                            // No comp-off possible without punches
-                            continue;
-                        }
+                    var inEvents = events.Where(e => e.Type == AttendanceConstants.PTCheckIn).Select(e => e.Timestamp).ToList();
+                    var outEvents = events.Where(e => e.Type == AttendanceConstants.PTCheckOut).Select(e => e.Timestamp).ToList();
 
-                        AppLogger.Info("[Recalc] ZERO punches → Marking ABSENT");
+                    DateTime? firstIn = inEvents.Any() ? inEvents.Min() : null;
+                    DateTime? lastOut = outEvents.Any() ? outEvents.Max() : null;
 
-                        var absent = await _repo.GetDailyAsync(userId, d, ct) ?? new DailyAttendance
-                        {
-                            UserId = userId,
-                            AttendanceDate = d,
-                            CreatedBy = userId,
-                            IsActive = true
-                        };
-
-                        var absentStatusId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Absent, ct);
-                        absent.AttendanceStatusId = absentStatusId;
-                        absent.TotalHours = 0;
-                        absent.WorkingHours = 0;
-                        absent.BreakHours = 0;
-
-                        await _repo.UpsertDailyAsync(absent, ct);
-                        AppLogger.Info("[Recalc] ABSENT updated successfully.");
-                        continue;
-                    }
-
-                    // IN / OUT detection (LOCAL)
-                    DateTime? firstIn = events
-                        .Where(e => e.Type == AttendanceConstants.PTCheckIn)
-                        .Select(e => (DateTime?)e.Timestamp)
-                        .FirstOrDefault();
-                    DateTime? lastOut = events
-                        .Where(e => e.Type == AttendanceConstants.PTCheckOut)
-                        .Select(e => (DateTime?)e.Timestamp)
-                        .LastOrDefault();
-
-                    if (firstIn == DateTime.MinValue)
-                        firstIn = null;
-
-                    AppLogger.Info($"[Recalc] FirstIn={firstIn} | LastOut={lastOut}");
-
-                    if (!firstIn.HasValue)
-                    {
-                        if (isHoliday || isWeekOff)
-                        {
-                            AppLogger.Info(
-                                $"[Recalc] {d} is {(isHoliday ? "HOLIDAY" : "WEEKOFF")} with no CHECK-IN → skipping DailyAttendance");
-                            // No comp-off possible without punches
-                            continue;
-                        }
-
-                        AppLogger.Warn(
-                            $"[Recalc] No CHECK-IN found | User={userId} Date={d} → Marking ABSENT");
-
-                        var absent = await _repo.GetDailyAsync(userId, d, ct) ?? new DailyAttendance
-                        {
-                            UserId = userId,
-                            AttendanceDate = d,
-                            CreatedBy = userId,
-                            IsActive = true
-                        };
-
-                        absent.AttendanceStatusId =
-                            await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Absent, ct);
-                        absent.TotalHours = 0;
-                        absent.WorkingHours = 0;
-                        absent.BreakHours = 0;
-
-                        await _repo.UpsertDailyAsync(absent, ct);
-                        continue;
-                    }
-
-                    // BREAKS calculation
-                    var breakPairs = new List<(DateTime start, DateTime end)>();
-                    DateTime? openOut = null;
-                    foreach (var ev in events)
-                    {
-                        if (ev.Type == AttendanceConstants.PTCheckOut && openOut is null)
-                        {
-                            openOut = ev.Timestamp;
-                        }
-                        else if (ev.Type == AttendanceConstants.PTCheckIn && openOut is not null)
-                        {
-                            breakPairs.Add((openOut.Value, ev.Timestamp));
-                            AppLogger.Info($"[Recalc][Break] OUT→IN pair: {openOut} → {ev.Timestamp}");
-                            openOut = null;
-                        }
-                    }
-
-                    decimal breakMinutes = (decimal)breakPairs.Sum(b => (b.end - b.start).TotalMinutes);
-
-                    // WORKING / TOTAL minutes (LOCAL)
-                    decimal workMinutes = 0m;
                     decimal totalMinutes = 0m;
-                    decimal? workingHours = 0m;
-                    decimal? totalHours = 0m;
+                    decimal breakMinutes = 0m;
+                    decimal workMinutes = 0m;
 
                     if (firstIn.HasValue && lastOut.HasValue)
                     {
                         var end = lastOut.Value;
-                        if (end < firstIn.Value) end = end.AddDays(1);
+                        if (shift.CrossMidnight && end < firstIn.Value)
+                            end = end.AddDays(1);
 
-                        totalMinutes = (decimal)(end - firstIn.Value).TotalMinutes;
-                        if (totalMinutes < 0) totalMinutes = 0m;
+                        if (end > firstIn.Value)
+                        {
+                            totalMinutes = (decimal)(end - firstIn.Value).TotalMinutes;
 
-                        workMinutes = totalMinutes - breakMinutes;
-                        if (workMinutes < 0) workMinutes = 0m;
-                        // HARD CLAMP – never allow more than 24h
-                        workMinutes = Math.Min(workMinutes, 24 * 60);
-                        totalMinutes = Math.Min(totalMinutes, 24 * 60);
-
-                        totalHours = TimeConversionHelper.MinutesToDecimalHHmm(totalMinutes);
-                        workingHours = TimeConversionHelper.MinutesToDecimalHHmm(workMinutes);
-
-                        AppLogger.Info($"[Recalc] TotalMin={totalMinutes} | WorkMin={workMinutes} | Work(HH.mm)={workingHours}");
+                            DateTime? openOut = null;
+                            foreach (var ev in events)
+                            {
+                                if (ev.Type == AttendanceConstants.PTCheckOut && openOut == null)
+                                    openOut = ev.Timestamp;
+                                else if (ev.Type == AttendanceConstants.PTCheckIn && openOut != null)
+                                {
+                                    breakMinutes += (decimal)(ev.Timestamp - openOut.Value).TotalMinutes;
+                                    openOut = null;
+                                }
+                            }
+                        }
                     }
-                    else
+
+                    totalMinutes = Math.Clamp(totalMinutes, 0, 1440);
+                    breakMinutes = Math.Clamp(breakMinutes, 0, 1440);
+                    workMinutes = Math.Max(0, totalMinutes - breakMinutes);
+
+                    // ============================================================
+                    // 2️⃣ BASE STATUS FROM WORK HOURS
+                    // ============================================================
+                    int fhStatusId = absentId;
+                    int shStatusId = absentId;
+
+                    var policy = await _repo.GetPolicyConfigForUserOnDateAsync(userId, d, ct);
+
+                    if (policy != null && workMinutes > 0)
                     {
-                        AppLogger.Warn("[Recalc] Missing IN or OUT → No working calculation.");
-                        workMinutes = 0m;
-                        totalHours = 0m;
-                        workingHours = 0m;
+                        decimal fullMin =
+                            TimeConversionHelper.DecimalHHmmToMinutes(policy.MinWorkingHours);
+
+                        decimal halfMin =
+                            TimeConversionHelper.DecimalHHmmToMinutes(policy.HalfDayThresholdHours);
+
+                        if (workMinutes >= fullMin)
+                        {
+                            fhStatusId = presentId;
+                            shStatusId = presentId;
+                        }
+                        else if (workMinutes >= halfMin)
+                        {
+                            var shiftStart = d.ToDateTime(TimeOnly.FromTimeSpan(shift.StartTime));
+                            var shiftEnd = d.ToDateTime(TimeOnly.FromTimeSpan(shift.EndTime));
+                            if (shift.CrossMidnight || shiftEnd <= shiftStart)
+                                shiftEnd = shiftEnd.AddDays(1);
+
+                            var mid = shiftStart + (shiftEnd - shiftStart) / 2;
+
+                            if (lastOut.HasValue && lastOut.Value <= mid)
+                                fhStatusId = presentId;
+                            else
+                                shStatusId = presentId;
+                        }
                     }
-                    // ----------------------------------------------------------
-                    // AUTO COMP-OFF CREATION (Using policy.MinWorkingHours)
-                    // ----------------------------------------------------------
+
+                    // ============================================================
+                    // 3️⃣ LEAVE OVERRIDE
+                    // ============================================================
+                    var leaves = await _repo.GetLeavesForUserOnDateAsync(userId, d, ct);
+                    var leave = leaves.FirstOrDefault(l => l.LeaveStatus == LeaveStatusConstants.Approved);
+
+                    if (leave != null)
+                    {
+                        int leaveStatusId =
+                            await _repo.GetStatusIdByShortCodeAsync(leave.LeaveType.ShortCode, ct);
+
+                        if (leave.FromDate == leave.ToDate &&
+                            leave.FromLeaveDayPart == LeaveDayPartConstants.FullDay)
+                        {
+                            fhStatusId = leaveStatusId;
+                            shStatusId = leaveStatusId;
+                        }
+                        else
+                        {
+                            if (leave.FromDate == d)
+                            {
+                                if (leave.FromLeaveDayPart == LeaveDayPartConstants.FirstHalf)
+                                    fhStatusId = leaveStatusId;
+                                else if (leave.FromLeaveDayPart == LeaveDayPartConstants.SecondHalf)
+                                    shStatusId = leaveStatusId;
+                            }
+
+                            if (leave.ToDate == d && leave.ToLeaveDayPart.HasValue)
+                            {
+                                if (leave.ToLeaveDayPart == LeaveDayPartConstants.FirstHalf)
+                                    fhStatusId = leaveStatusId;
+                                else if (leave.ToLeaveDayPart == LeaveDayPartConstants.SecondHalf)
+                                    shStatusId = leaveStatusId;
+                            }
+                        }
+                    }
+
+                    // ============================================================
+                    // 4️⃣ HOLIDAY / WEEKOFF OVERRIDE (STATUS ONLY)
+                    // ============================================================
                     if (isHoliday || isWeekOff)
                     {
-                        AppLogger.Info($"[Recalc][AUTO-COMPOFF] {d}: {(isHoliday ? "HOLIDAY" : "WEEKOFF")}");
-
-                        try
-                        {
-                            // Get attendance policy for that date
-                            var policy = await _repo.GetPolicyConfigForUserOnDateAsync(userId, d, ct);
-
-                            if (policy == null)
-                            {
-                                AppLogger.Warn("[Recalc][AUTO-COMPOFF] No policy found → skipping comp-off creation");
-                            }
-                            else
-                            {
-                                decimal minHoursDecimal = policy.MinWorkingHours;              // HH.mm
-                                decimal graceMinutes = policy.GracePeriodMinutes;             // minutes
-
-                                // Convert hours → minutes
-                                decimal minRequiredMinutes =
-                                    TimeConversionHelper.DecimalHHmmToMinutes(minHoursDecimal);
-
-                                // Reduce grace minutes
-                                decimal effectiveRequiredMinutes =
-                                    Math.Max(0, minRequiredMinutes - graceMinutes);
-
-                                // Convert worked hours → minutes
-                                decimal workedMinutes =
-                                    TimeConversionHelper.DecimalHHmmToMinutes(workingHours ?? 0m);
-                                decimal requiredHours = TimeConversionHelper.MinutesToDecimalHHmm(effectiveRequiredMinutes);
-
-                                AppLogger.Info(
-                                    $"[Recalc][AUTO-COMPOFF] RequiredMin={effectiveRequiredMinutes} | WorkedMin={workedMinutes}"
-                                );
-
-                                if (workedMinutes <= 0 || workedMinutes > 24 * 60)
-                                {
-                                    AppLogger.Warn(
-                                        $"[AUTO-COMPOFF] Invalid workedMinutes={workedMinutes} → skipping comp-off");
-                                    continue;
-                                }
-
-                                if (workedMinutes >= effectiveRequiredMinutes)
-                                {
-                                    var existing = await _compOffRepository.GetByUserAndDateAsync(userId, d, ct);
-
-                                    if (existing == null)
-                                    {
-                                        var entity = new CompOffMaster
-                                        {
-                                            UserId = userId,
-                                            WorkDate = d,
-                                            CompanyId = emp.CompanyId,
-                                            BranchId = emp.BranchId ?? 0,
-                                            WorkedHours = workingHours ?? 0m,
-                                            RequiredHours = requiredHours,
-                                            CreatedBy = userId,
-                                            CreatedAt = DateTime.UtcNow,
-                                            StatusId = await _compOffRepository.GetStatusIdByCodeAsync(AttendanceConstants.Pending, ct),
-                                            IsActive = true
-                                        };
-
-                                        await _compOffRepository.CreateAsync(entity,
-                                            "Auto-generated from attendance recalculation",
-                                            userId,
-                                            ct);
-                                        AppLogger.Info($"[Recalc][AUTO-COMPOFF] Created CompOff Record for userId {userId}");
-                                    }
-                                    else
-                                    {
-                                        AppLogger.Info("[Recalc][AUTO-COMPOFF] Already exists → Skipped");
-                                    }
-                                }
-                                else
-                                {
-                                    AppLogger.Info("[Recalc][AUTO-COMPOFF] Working hours insufficient → No Comp-Off");
-                                }
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            AppLogger.Error($"[Recalc][AUTO-COMPOFF-ERROR] {ex.Message}");
-                        }
-                        continue;
+                        int sid = isHoliday ? holidayId : weekOffId;
+                        fhStatusId = sid;
+                        shStatusId = sid;
                     }
 
-                    // STATUS DECISION (minutes-based)
-                    AppLogger.Info($"[Recalc] Fetching policy for {d}");
-                    string statusCode = await DetermineStatusCodeForRecalc(userId, d, shift, firstIn, lastOut, workMinutes, ct);
-                    AppLogger.Info($"[Recalc] StatusCode={statusCode}");
-                    var statusId = await _repo.GetStatusIdByCodeAsync(statusCode, ct);
-
-                    // UPSERT Daily (store UTC timestamps)
-                    var daily = await _repo.GetDailyAsync(userId, d, ct) ?? new DailyAttendance
+                    // ============================================================
+                    // 5️⃣ WFH OVERRIDE (STATUS ONLY)
+                    // ============================================================
+                    if (hasWfh)
                     {
-                        UserId = userId,
-                        AttendanceDate = d,
-                        CreatedBy = userId,
-                        IsActive = true
-                    };
+                        fhStatusId = wfhId;
+                        shStatusId = wfhId;
+                    }
+
+                    // ============================================================
+                    // 6️⃣ FINAL STATUS
+                    // ============================================================
+                    int finalStatusId;
+
+                    // 1️⃣ Holiday
+                    if (fhStatusId == holidayId && shStatusId == holidayId)
+                    {
+                        finalStatusId = holidayId;
+                    }
+                    // 2️⃣ WeekOff
+                    else if (fhStatusId == weekOffId && shStatusId == weekOffId)
+                    {
+                        finalStatusId = weekOffId;
+                    }
+                    // 3️⃣ WFH
+                    else if (fhStatusId == wfhId && shStatusId == wfhId)
+                    {
+                        finalStatusId = wfhId;
+                    }
+                    // 4️⃣ Full Present
+                    else if (fhStatusId == presentId && shStatusId == presentId)
+                    {
+                        finalStatusId = presentId;
+                    }
+                    // 5️⃣ Full Absent
+                    else if (fhStatusId == absentId && shStatusId == absentId)
+                    {
+                        finalStatusId = absentId;
+                    }
+                    // 6️⃣ Full Leave (CL+CL, SL+SL, etc.)
+                    else if (fhStatusId == shStatusId &&
+                             fhStatusId != presentId &&
+                             fhStatusId != absentId)
+                    {
+                        finalStatusId = leaveId;
+                    }
+                    // 7️⃣ EVERYTHING ELSE → Half Day (STANDARD)
+                    else
+                    {
+                        finalStatusId = halfDayId;
+                    }
+
+
+                    // ============================================================
+                    // 7️⃣ AUTO COMP-OFF (HOLIDAY / WEEKOFF WORK)
+                    // ============================================================
+                    if ((isHoliday || isWeekOff) && workMinutes > 0 && policy != null)
+                    {
+                        decimal minReq =
+                            TimeConversionHelper.DecimalHHmmToMinutes(policy.MinWorkingHours)
+                            - policy.GracePeriodMinutes;
+
+                        if (minReq < 0) minReq = 0;
+
+                        if (workMinutes >= minReq)
+                        {
+                            var existing =
+                                await _compOffRepository.GetByUserAndDateAsync(userId, d, ct);
+
+                            if (existing == null)
+                            {
+                                await _compOffRepository.CreateAsync(
+                                    new CompOffMaster
+                                    {
+                                        UserId = userId,
+                                        WorkDate = d,
+                                        CompanyId = emp.CompanyId,
+                                        BranchId = emp.BranchId ?? 0,
+                                        WorkedHours =
+                                            TimeConversionHelper.MinutesToDecimalHHmm(workMinutes),
+                                        RequiredHours =
+                                            TimeConversionHelper.MinutesToDecimalHHmm(minReq),
+                                        CreatedBy = userId,
+                                        CreatedAt = DateTime.UtcNow,
+                                        StatusId =
+                                            await _compOffRepository.GetStatusIdByCodeAsync(
+                                                AttendanceConstants.Pending, ct),
+                                        IsActive = true
+                                    },
+                                    "Auto-generated from attendance recalculation",
+                                    userId,
+                                    ct);
+                            }
+                        }
+                    }
+
+                    // ============================================================
+                    // 8️⃣ UPSERT DAILY
+                    // ============================================================
+                    var daily = await _repo.GetDailyAsync(userId, d, ct)
+                        ?? new DailyAttendance
+                        {
+                            UserId = userId,
+                            AttendanceDate = d,
+                            CreatedBy = userId,
+                            IsActive = true
+                        };
 
                     daily.CheckInTime = firstIn.HasValue ? TimeConversionHelper.ToUtcFromLocal(firstIn.Value) : null;
                     daily.CheckOutTime = lastOut.HasValue ? TimeConversionHelper.ToUtcFromLocal(lastOut.Value) : null;
-                    daily.TotalHours = totalHours;
-                    daily.WorkingHours = workingHours;
-                    daily.BreakHours = ConvertMinutesToHHmm(breakMinutes);
-                    daily.AttendanceStatusId = statusId;
+                    daily.TotalHours = TimeConversionHelper.MinutesToDecimalHHmm(totalMinutes);
+                    daily.WorkingHours = TimeConversionHelper.MinutesToDecimalHHmm(workMinutes);
+                    daily.BreakHours = TimeConversionHelper.MinutesToDecimalHHmm(breakMinutes);
+                    daily.FirstHalfStatusId = fhStatusId;
+                    daily.SecondHalfStatusId = shStatusId;
+                    daily.AttendanceStatusId = finalStatusId;
+
+                    string fhCode = await _repo.GetStatusShortCodeByIdAsync(fhStatusId, ct);
+                    string shCode = await _repo.GetStatusShortCodeByIdAsync(shStatusId, ct);
+                    daily.AttendanceStatusCode = $"{fhCode}{shCode}";
 
                     await _repo.UpsertDailyAsync(daily, ct);
-
-                    AppLogger.Info($"[Recalc][DAY-END] Saved | WorkHr={workingHours} | Status={statusCode}");
                 }
                 catch (Exception ex)
                 {
-                    AppLogger.Error($"[Recalc][DAY-ERROR] User={userId} | Date={d} | {ex}");
+                    AppLogger.Error($"[Recalc][ERROR] User={userId} | Date={d}", ex);
                 }
             }
 
-            AppLogger.Info($"[Recalc][COMPLETE] Completed | User={userId}");
+            AppLogger.Info($"[Recalc][COMPLETE] User={userId}");
             return true;
         }
 
@@ -901,259 +888,287 @@ namespace HRMS_Application.Services.Attendance
             if (dates == null || dates.Count == 0)
                 throw new ArgumentException("Date list cannot be empty.");
 
-            AppLogger.Info($"[RecalcShift] Starting assigned-shift attendance recalculation | User={userId} | Dates={dates.Count}");
+            AppLogger.Info($"[RecalcShift] Start | User={userId} | Dates={dates.Count}");
 
-            var users = await _userManagementService.GetUserListAsync(userId: userId);
-            var emp = users.FirstOrDefault();
-            if (emp == null) throw new InvalidOperationException("Employee not found.");
+            var emp = (await _userManagementService.GetUserListAsync(userId: userId))
+                .FirstOrDefault()
+                ?? throw new InvalidOperationException("Employee not found.");
 
             string empCode = emp.EmployeeCode ?? "";
+
+            // -------- CACHE STATUS IDS --------
+            int presentId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Present, ct);
+            int absentId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Absent, ct);
+            int leaveId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Leave, ct);
+            int halfDayId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.HalfDay, ct);
+            int wfhId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.WorkFromHome, ct);
+            int holidayId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Holiday, ct);
+            int weekOffId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.WeekOffCode, ct);
+
             foreach (var d in dates.OrderBy(x => x))
             {
                 try
                 {
-                    AppLogger.Info($"[RecalcShift] Processing | User={userId} Date={d}");
+                    AppLogger.Info($"[RecalcShift] Processing | User={userId} | Date={d}");
 
                     var shift = await _repo.GetAssignedShiftAsync(userId, d, ct);
-                    bool crossMidnight = shift?.CrossMidnight ?? false;
+                    if (shift == null)
+                    {
+                        AppLogger.Warn("[RecalcShift] No shift → skipping");
+                        continue;
+                    }
 
-                    var (windowStart, windowEnd) = GetShiftWindow(d, crossMidnight);
+                    bool isHoliday = await _repo.IsHolidayAsync(userId, d, ct);
+                    bool isWeekOff = await _repo.IsWeeklyOffAsync(userId, d, ct);
+                    bool hasWfh = await _repo.HasApprovedWfhAsync(userId, d, ct);
 
-                    // filter web punches by local timestamp in window
+                    // ============================================================
+                    // 1️⃣ PUNCHES → HOURS (ALWAYS)
+                    // ============================================================
+                    var (windowStart, windowEnd) = GetShiftWindow(d, shift.CrossMidnight);
+
                     var webPunches = await _repo.ListPunchesBetweenAsync(userId, windowStart, windowEnd, ct);
-
                     var bioPunches = await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
-                    // HARD SAFETY: enforce window again (defensive)
+
                     bioPunches = bioPunches
                         .Where(p => p.LogDate >= windowStart && p.LogDate <= windowEnd)
                         .OrderBy(p => p.LogDate)
                         .ToList();
 
-                    // HARD SAFETY: reject absurd biometric spans
-                    if (bioPunches.Count > 1)
+                    if (bioPunches.Count > 1 &&
+                        (bioPunches.Last().LogDate - bioPunches.First().LogDate).TotalMinutes > 1440)
                     {
-                        var spanMinutes =
-                            (bioPunches.Last().LogDate - bioPunches.First().LogDate).TotalMinutes;
-
-                        if (spanMinutes > 24 * 60)
-                        {
-                            AppLogger.Error(
-                                $"[Recalc] Invalid biometric span {spanMinutes} mins | User={userId} Date={d} → skipping day");
-                            continue;
-                        }
+                        AppLogger.Warn("[RecalcShift] Invalid biometric span → skip");
+                        continue;
                     }
 
                     var events = MergePunchEvents(webPunches, bioPunches);
 
-                    // ZERO punches => Absent
-                    if (events.Count == 0)
-                    {
-                        var absent = await _repo.GetDailyAsync(userId, d, ct) ?? new DailyAttendance
-                        {
-                            UserId = userId,
-                            AttendanceDate = d,
-                            CreatedBy = userId,
-                            IsActive = true
-                        };
+                    var inEvents = events.Where(e => e.Type == AttendanceConstants.PTCheckIn)
+                                          .Select(e => e.Timestamp).ToList();
+                    var outEvents = events.Where(e => e.Type == AttendanceConstants.PTCheckOut)
+                                          .Select(e => e.Timestamp).ToList();
 
-                        var absentStatusId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Absent, ct);
-                        absent.AttendanceStatusId = absentStatusId;
-                        absent.TotalHours = 0;
-                        absent.WorkingHours = 0;
-                        absent.BreakHours = 0;
-                        await _repo.UpsertDailyAsync(absent, ct);
+                    DateTime? firstIn = inEvents.Any() ? inEvents.Min() : null;
+                    DateTime? lastOut = outEvents.Any() ? outEvents.Max() : null;
 
-                        AppLogger.Info($"[RecalcShift] Absent | User={userId} | Date={d}");
-                        continue;
-                    }
-
-                    // Extract proper IN and OUT punch events
-                    var inEvents = events
-                        .Where(x => x.Type == AttendanceConstants.PTCheckIn)
-                        .OrderBy(x => x.Timestamp)
-                        .ToList();
-
-                    var outEvents = events
-                        .Where(x => x.Type == AttendanceConstants.PTCheckOut)
-                        .OrderBy(x => x.Timestamp)
-                        .ToList();
-
-                    // VALIDATION: ensure a proper IN and OUT exist
-                    if (inEvents.Count == 0 || outEvents.Count == 0)
-                    {
-                        AppLogger.Info($"[RecalcShift] Missing IN/OUT | User={userId} | Date={d} → Marking Absent");
-
-                        var absent = await _repo.GetDailyAsync(userId, d, ct) ?? new DailyAttendance
-                        {
-                            UserId = userId,
-                            AttendanceDate = d,
-                            CreatedBy = userId,
-                            IsActive = true
-                        };
-
-                        var absentStatusId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Absent, ct);
-                        absent.AttendanceStatusId = absentStatusId;
-                        absent.TotalHours = 0;
-                        absent.WorkingHours = 0;
-                        absent.BreakHours = 0;
-
-                        await _repo.UpsertDailyAsync(absent, ct);
-                        continue;
-                    }
-
-                    // KEEP THEM AS NULLABLE TYPES
-                    DateTime? firstIn = inEvents.First().Timestamp;
-                    DateTime? lastOut = outEvents.Last().Timestamp;
-
-                    // Cross-midnight fix
-                    if (lastOut < firstIn)
-                        lastOut = lastOut.Value.AddDays(1);
-
-
-                    // Breaks
-                    var breakPairs = new List<(DateTime start, DateTime end)>();
-                    DateTime? openOut = null;
-                    foreach (var ev in events)
-                    {
-                        if (ev.Type == AttendanceConstants.PTCheckOut && openOut == null)
-                            openOut = ev.Timestamp;
-                        else if (ev.Type == AttendanceConstants.PTCheckIn && openOut != null)
-                        {
-                            breakPairs.Add((openOut.Value, ev.Timestamp));
-                            openOut = null;
-                        }
-                    }
-
-                    decimal breakMinutes = (decimal)breakPairs.Sum(x => (x.end - x.start).TotalMinutes);
-
-                    // working / total minutes
-                    decimal workMinutes = 0m;
                     decimal totalMinutes = 0m;
-                    decimal? workingHours = 0m;
-                    decimal? totalHours = 0m;
+                    decimal breakMinutes = 0m;
+                    decimal workMinutes = 0m;
 
                     if (firstIn.HasValue && lastOut.HasValue)
                     {
                         var end = lastOut.Value;
-                        if (end < firstIn.Value) end = end.AddDays(1);
+                        if (shift.CrossMidnight && end < firstIn.Value)
+                            end = end.AddDays(1);
 
-                        totalMinutes = (decimal)(end - firstIn.Value).TotalMinutes;
-                        if (totalMinutes < 0) totalMinutes = 0m;
+                        if (end > firstIn.Value)
+                        {
+                            totalMinutes = (decimal)(end - firstIn.Value).TotalMinutes;
 
-                        workMinutes = totalMinutes - breakMinutes;
-                        if (workMinutes < 0) workMinutes = 0m;
-
-                        // HARD CLAMP – never allow more than 24h
-                        workMinutes = Math.Min(workMinutes, 24 * 60);
-                        totalMinutes = Math.Min(totalMinutes, 24 * 60);
-
-                        totalHours = TimeConversionHelper.MinutesToDecimalHHmm(totalMinutes);
-                        workingHours = TimeConversionHelper.MinutesToDecimalHHmm(workMinutes);
-
-                        AppLogger.Info($"[RecalcShift] IN={firstIn} OUT={lastOut} TotalMin={totalMinutes} BreakMin={breakMinutes} Working(HH.mm)={workingHours}");
-                    }
-                    else
-                    {
-                        workMinutes = 0m;
-                        workingHours = 0m;
-                        totalHours = 0m;
+                            DateTime? openOut = null;
+                            foreach (var ev in events)
+                            {
+                                if (ev.Type == AttendanceConstants.PTCheckOut && openOut == null)
+                                    openOut = ev.Timestamp;
+                                else if (ev.Type == AttendanceConstants.PTCheckIn && openOut != null)
+                                {
+                                    breakMinutes += (decimal)(ev.Timestamp - openOut.Value).TotalMinutes;
+                                    openOut = null;
+                                }
+                            }
+                        }
                     }
 
-                    // Determine status
-                    string statusCode = await DetermineStatusCodeForRecalc(userId, d, shift, firstIn, lastOut, workMinutes, ct);
-                    var statusId = await _repo.GetStatusIdByCodeAsync(statusCode, ct);
+                    totalMinutes = Math.Clamp(totalMinutes, 0, 1440);
+                    breakMinutes = Math.Clamp(breakMinutes, 0, 1440);
+                    workMinutes = Math.Max(0, totalMinutes - breakMinutes);
 
-                    // Upsert daily (store UTC times)
-                    var daily = await _repo.GetDailyAsync(userId, d, ct) ?? new DailyAttendance
+                    // ============================================================
+                    // 2️⃣ BASE STATUS FROM WORKING HOURS
+                    // ============================================================
+                    int fhStatusId = absentId;
+                    int shStatusId = absentId;
+
+                    var policy = await _repo.GetPolicyConfigForUserOnDateAsync(userId, d, ct);
+
+                    if (policy != null && workMinutes > 0)
                     {
-                        UserId = userId,
-                        AttendanceDate = d,
-                        CreatedBy = userId,
-                        IsActive = true
-                    };
+                        decimal fullMin =
+                            TimeConversionHelper.DecimalHHmmToMinutes(policy.MinWorkingHours);
+
+                        decimal halfMin =
+                            TimeConversionHelper.DecimalHHmmToMinutes(policy.HalfDayThresholdHours);
+
+                        if (workMinutes >= fullMin)
+                        {
+                            fhStatusId = presentId;
+                            shStatusId = presentId;
+                        }
+                        else if (workMinutes >= halfMin)
+                        {
+                            var shiftStart = d.ToDateTime(TimeOnly.FromTimeSpan(shift.StartTime));
+                            var shiftEnd = d.ToDateTime(TimeOnly.FromTimeSpan(shift.EndTime));
+                            if (shift.CrossMidnight || shiftEnd <= shiftStart)
+                                shiftEnd = shiftEnd.AddDays(1);
+
+                            var mid = shiftStart + (shiftEnd - shiftStart) / 2;
+
+                            if (lastOut.HasValue && lastOut.Value <= mid)
+                                fhStatusId = presentId;
+                            else
+                                shStatusId = presentId;
+                        }
+                    }
+
+                    // ============================================================
+                    // 3️⃣ LEAVE OVERRIDE
+                    // ============================================================
+                    var leaves = await _repo.GetLeavesForUserOnDateAsync(userId, d, ct);
+                    var leave = leaves.FirstOrDefault(l => l.LeaveStatus == LeaveStatusConstants.Approved);
+
+                    if (leave != null)
+                    {
+                        int leaveStatusId =
+                            await _repo.GetStatusIdByShortCodeAsync(
+                                leave.LeaveType.ShortCode, ct);
+
+                        if (leave.FromDate == leave.ToDate &&
+                            leave.FromLeaveDayPart == LeaveDayPartConstants.FullDay)
+                        {
+                            fhStatusId = leaveStatusId;
+                            shStatusId = leaveStatusId;
+                        }
+                        else
+                        {
+                            if (leave.FromDate == d)
+                            {
+                                if (leave.FromLeaveDayPart == LeaveDayPartConstants.FirstHalf)
+                                    fhStatusId = leaveStatusId;
+                                else if (leave.FromLeaveDayPart == LeaveDayPartConstants.SecondHalf)
+                                    shStatusId = leaveStatusId;
+                            }
+
+                            if (leave.ToDate == d && leave.ToLeaveDayPart.HasValue)
+                            {
+                                if (leave.ToLeaveDayPart == LeaveDayPartConstants.FirstHalf)
+                                    fhStatusId = leaveStatusId;
+                                else if (leave.ToLeaveDayPart == LeaveDayPartConstants.SecondHalf)
+                                    shStatusId = leaveStatusId;
+                            }
+                        }
+                    }
+
+                    // ============================================================
+                    // 4️⃣ HOLIDAY / WEEKOFF OVERRIDE (STATUS ONLY)
+                    // ============================================================
+                    if (isHoliday || isWeekOff)
+                    {
+                        int sid = isHoliday ? holidayId : weekOffId;
+                        fhStatusId = sid;
+                        shStatusId = sid;
+                    }
+
+                    // ============================================================
+                    // 5️⃣ WFH OVERRIDE
+                    // ============================================================
+                    if (hasWfh)
+                    {
+                        fhStatusId = wfhId;
+                        shStatusId = wfhId;
+                    }
+
+                    // ============================================================
+                    // 6️⃣ FINAL STATUS ID (NO MIXED)
+                    // ============================================================
+                    int finalStatusId =
+                        fhStatusId == presentId && shStatusId == presentId ? presentId :
+                        fhStatusId == absentId && shStatusId == absentId ? absentId :
+                        fhStatusId == shStatusId &&
+                        fhStatusId != presentId &&
+                        fhStatusId != absentId ? leaveId :
+                        halfDayId;
+
+                    // ============================================================
+                    // 7️⃣ AUTO COMP-OFF (HOLIDAY / WEEKOFF)
+                    // ============================================================
+                    if ((isHoliday || isWeekOff) && workMinutes > 0 && policy != null)
+                    {
+                        decimal minReq =
+                            TimeConversionHelper.DecimalHHmmToMinutes(policy.MinWorkingHours)
+                            - policy.GracePeriodMinutes;
+
+                        if (minReq < 0) minReq = 0;
+
+                        if (workMinutes >= minReq)
+                        {
+                            var existing =
+                                await _compOffRepository.GetByUserAndDateAsync(userId, d, ct);
+
+                            if (existing == null)
+                            {
+                                await _compOffRepository.CreateAsync(
+                                    new CompOffMaster
+                                    {
+                                        UserId = userId,
+                                        WorkDate = d,
+                                        CompanyId = emp.CompanyId,
+                                        BranchId = emp.BranchId ?? 0,
+                                        WorkedHours =
+                                            TimeConversionHelper.MinutesToDecimalHHmm(workMinutes),
+                                        RequiredHours =
+                                            TimeConversionHelper.MinutesToDecimalHHmm(minReq),
+                                        CreatedBy = userId,
+                                        CreatedAt = DateTime.UtcNow,
+                                        StatusId =
+                                            await _compOffRepository.GetStatusIdByCodeAsync(
+                                                AttendanceConstants.Pending, ct),
+                                        IsActive = true
+                                    },
+                                    "Auto-generated from shift reassignment",
+                                    userId,
+                                    ct);
+                            }
+                        }
+                    }
+
+                    // ============================================================
+                    // 8️⃣ UPSERT DAILY
+                    // ============================================================
+                    var daily = await _repo.GetDailyAsync(userId, d, ct)
+                        ?? new DailyAttendance
+                        {
+                            UserId = userId,
+                            AttendanceDate = d,
+                            CreatedBy = userId,
+                            IsActive = true
+                        };
 
                     daily.CheckInTime = firstIn.HasValue ? TimeConversionHelper.ToUtcFromLocal(firstIn.Value) : null;
                     daily.CheckOutTime = lastOut.HasValue ? TimeConversionHelper.ToUtcFromLocal(lastOut.Value) : null;
-                    daily.TotalHours = totalHours;
-                    daily.WorkingHours = workingHours;
-                    daily.BreakHours = ConvertMinutesToHHmm(breakMinutes);
-                    daily.AttendanceStatusId = statusId;
+                    daily.TotalHours = TimeConversionHelper.MinutesToDecimalHHmm(totalMinutes);
+                    daily.WorkingHours = TimeConversionHelper.MinutesToDecimalHHmm(workMinutes);
+                    daily.BreakHours = TimeConversionHelper.MinutesToDecimalHHmm(breakMinutes);
+                    daily.FirstHalfStatusId = fhStatusId;
+                    daily.SecondHalfStatusId = shStatusId;
+                    daily.AttendanceStatusId = finalStatusId;
+
+                    string fhCode = await _repo.GetStatusShortCodeByIdAsync(fhStatusId, ct);
+                    string shCode = await _repo.GetStatusShortCodeByIdAsync(shStatusId, ct);
+                    daily.AttendanceStatusCode = $"{fhCode}{shCode}";
 
                     await _repo.UpsertDailyAsync(daily, ct);
-                    AppLogger.Info($"[RecalcShift] Updated | User={userId} | Date={d} | WorkHr={workingHours} | Status={statusCode}");
                 }
                 catch (Exception ex)
                 {
-                    AppLogger.Error($"[RecalcShift] Error processing {userId} on {d}: {ex}");
+                    AppLogger.Error($"[RecalcShift][ERROR] User={userId} | Date={d}", ex);
                 }
             }
 
-            AppLogger.Info($"[RecalcShift] Completed attendance recalculation | User={userId}");
+            AppLogger.Info($"[RecalcShift] Completed | User={userId}");
             return true;
         }
 
-        private async Task<string> DetermineStatusCodeForRecalc(
-            int uid, DateOnly date, AssignedShiftDto? shift,
-            DateTime? checkInLocal, DateTime? checkOutLocal,
-            decimal? workingMinutesNullable, CancellationToken ct)
-        {
-            // workingMinutesNullable is in minutes
-            if (!checkInLocal.HasValue || !checkOutLocal.HasValue || workingMinutesNullable is null || workingMinutesNullable <= 0m)
-                return AttendanceConstants.Absent;
-
-            // FETCH POLICY
-            var policyCfg = await _repo.GetPolicyConfigForUserOnDateAsync(uid, date, ct);
-
-            // Policy min working hours stored as decimal HH.mm -> convert to minutes
-            decimal minFullDayHoursDecimal = policyCfg?.MinWorkingHours ?? _rules.DefaultRequiredHours;
-            decimal minFullDayMinutes = TimeConversionHelper.DecimalHHmmToMinutes(minFullDayHoursDecimal);
-
-            // Grace minutes
-            decimal graceMinutes = policyCfg?.GracePeriodMinutes ?? _rules.GraceMinutes;
-
-            // Half-day threshold (HH.mm -> minutes)
-            decimal halfDayThresholdHoursDecimal = policyCfg?.HalfDayThresholdHours ?? _rules.MinHalfDayHours;
-            decimal halfDayThresholdMinutes = TimeConversionHelper.DecimalHHmmToMinutes(halfDayThresholdHoursDecimal);
-
-            decimal workingMinutes = workingMinutesNullable.Value;
-
-            // FULL DAY: working + grace >= required
-            if (workingMinutes + graceMinutes >= minFullDayMinutes)
-                return AttendanceConstants.Present;
-
-            // HALF DAY: only if workingMinutes >= halfDayThresholdMinutes
-            if (workingMinutes >= halfDayThresholdMinutes)
-            {
-                // half-day calculation requires a shift to determine mid-point
-                if (shift is null)
-                    return AttendanceConstants.Absent; // cannot determine FH/SH without shift
-
-                // Build local shift start/end using TimeSpan from shift
-                var startLocal = TimeConversionHelper.CombineLocal(date, shift.StartTime);
-                var endLocal = TimeConversionHelper.CombineLocal(date, shift.EndTime);
-                if (shift.CrossMidnight || endLocal <= startLocal) endLocal = endLocal.AddDays(1);
-
-                // midpoint local
-                var mid = startLocal + TimeSpan.FromTicks((endLocal - startLocal).Ticks / 2);
-
-                // grace as TimeSpan
-                var grace = TimeSpan.FromMinutes((double)graceMinutes);
-
-                // FIRST HALF: OUT before (mid + grace)
-                if (checkOutLocal.Value <= mid + grace)
-                    return AttendanceConstants.FirstHalf;
-
-                // SECOND HALF: IN after (mid - grace)
-                if (checkInLocal.Value >= mid - grace)
-                    return AttendanceConstants.SecondHalf;
-
-                // doesn't align -> absent
-                return AttendanceConstants.Absent;
-            }
-
-            // less than half-day threshold -> absent
-            return AttendanceConstants.Absent;
-        }
         private static DateTime ToUtc(DateTime dt)
         {
             if (dt.Kind == DateTimeKind.Utc) return dt;
@@ -1161,17 +1176,6 @@ namespace HRMS_Application.Services.Attendance
             return dt.ToUniversalTime();
         }
 
-        /// <summary>
-        /// Converts total minutes to HH.mm clock-style decimal (e.g., 7h30m → 7.30).
-        /// </summary>
-        private static decimal ConvertMinutesToHHmm(decimal totalMinutes)
-        {
-            if (totalMinutes <= 0) return 0m;
-            int hours = (int)(totalMinutes / 60);
-            int minutes = (int)(totalMinutes % 60);
-            decimal formatted = hours + (minutes / 100m);
-            return Math.Round(formatted, 2, MidpointRounding.AwayFromZero);
-        }
         private static double HaversineMeters(double lat1, double lon1, double lat2, double lon2)
         {
             const double R = 6371000.0; // meters

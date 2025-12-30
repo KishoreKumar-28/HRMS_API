@@ -2,9 +2,8 @@
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-
+using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.DTOs.Attendance;
 namespace HRMS_Domain.Context;
 
 public partial class HRMSDbContext : DbContext
@@ -294,8 +293,12 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
 
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder
+            .HasPostgresExtension("pgcrypto")
+            .HasPostgresExtension("uuid-ossp");
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AttendanceSummaryDto>(entity =>
         {
@@ -305,11 +308,6 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
-
-        modelBuilder
-            .HasPostgresExtension("pgcrypto")
-            .HasPostgresExtension("uuid-ossp");
-
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");

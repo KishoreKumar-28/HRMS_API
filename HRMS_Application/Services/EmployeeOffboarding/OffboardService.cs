@@ -52,11 +52,12 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 EmpId = request.EmpId,
                 CompanyId = request.CompanyId,
                 ResignationDate = currentDate,
-                ReasonForResignation = request.ReasonForResignation,
+                ExitTypeId = request.ExitTypeId,
+                ExitReasonId = request.ExitReasonId,
                 EmployeeRemarks = request.EmployeeRemarks,
                 PersonalEmail = request.PersonalEmail,
                 PersonalNumber = request.PersonalNumber,
-                RequestedEndDate = null,
+                RequestedEndDate = request.RequestedEndDate,
                 NoticeDays = noticePeriod.NoticeDays,
                 EmploymentEndDate = EmploymentEndDate,
                 OffboardingStatus = OffboardConstants.StateInitiated,
@@ -67,7 +68,25 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
             var createdRecord = await _repository.CreateEmployeeOffboardAsync(offboard);
 
-            // TODO: Notify Reporting Manager, HR
+            // Get Employee Reporting Manager Id
+            var reportingManagerId = await _repository.GetEmployeeReportingManagerIdAsync(request.EmpId);
+
+            // Get Employee HR ID
+            var hrId = await _repository.GetEmployeeHrIdAsync(request.EmpId);
+
+            // Validate that both reporting manager and HR are available
+            if (!reportingManagerId.HasValue || !hrId.HasValue)
+            {
+                throw new InvalidOperationException("Employee must have a reporting manager and HR allocated to proceed with resignation.");
+            }
+
+            // Trigger offboard approval process
+            await _offboardApprovalService.CreateApprovalWorkflowAsync(
+                createdRecord.OffboardId, 
+                reportingManagerId.Value, 
+                hrId.Value, 
+                createdBy);
+
             return createdRecord;
         }
 
@@ -120,7 +139,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             if (offboard.OffboardingStatus == OffboardConstants.StateInProgress)
             {
                 offboard.OffboardingStatus = OffboardConstants.StateCompleted;
-                offboard.ExitInterviewRemarks = remarks;
                 offboard.EditedBy = hrUserId;
                 offboard.UpdatedAt = DateTime.UtcNow;
 

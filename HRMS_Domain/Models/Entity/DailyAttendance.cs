@@ -37,6 +37,8 @@ public partial class DailyAttendance
 
     public int? SecondHalfStatusId { get; set; }
 
+    public string AttendanceStatusCode { get; set; } = null!;
+
     public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
 
     public virtual AttendanceStatusMaster AttendanceStatus { get; set; } = null!;

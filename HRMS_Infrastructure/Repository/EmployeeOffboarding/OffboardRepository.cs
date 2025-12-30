@@ -26,18 +26,21 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                                      EmpId = eo.EmpId,
                                      CompanyId = eo.CompanyId,
                                      ResignationDate = eo.ResignationDate,
-                                     ReasonForResignation = eo.ReasonForResignation,
+                                     ExitTypeId = eo.ExitTypeId,
+                                     ExitReasonId = eo.ExitReasonId,
                                      EmployeeRemarks = eo.EmployeeRemarks,
                                      PersonalEmail = eo.PersonalEmail,
                                      PersonalNumber = eo.PersonalNumber,
                                      RequestedEndDate = eo.RequestedEndDate,
                                      NoticeDays = eo.NoticeDays,
                                      EmploymentEndDate = eo.EmploymentEndDate,
+                                     EmploymentEndDateChangedBy = eo.EmploymentEndDateChangedBy,
                                      IsNoticeWaived = eo.IsNoticeWaived,
-                                     Remarks = eo.Remarks,
-                                     ExitInterviewRemarks = eo.ExitInterviewRemarks,
+                                     IsNoticeWaivedChangedBy = eo.IsNoticeWaivedChangedBy,
                                      OffboardingStatus = eo.OffboardingStatus,
+                                     RelievingLetterUrl = eo.RelievingLetterUrl,
                                      RelievingLetterSentAt = eo.RelievingLetterSentAt,
+                                     RelievingLetterSentBy = eo.RelievingLetterSentBy,
                                      IsActive = eo.IsActive,
                                      CreatedBy = eo.CreatedBy,
                                      EditedBy = eo.EditedBy,
@@ -66,18 +69,21 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     EmpId = eo.EmpId,
                     CompanyId = eo.CompanyId,
                     ResignationDate = eo.ResignationDate,
-                    ReasonForResignation = eo.ReasonForResignation,
+                    ExitTypeId = eo.ExitTypeId,
+                    ExitReasonId = eo.ExitReasonId,
                     EmployeeRemarks = eo.EmployeeRemarks,
                     PersonalEmail = eo.PersonalEmail,
                     PersonalNumber = eo.PersonalNumber,
                     RequestedEndDate = eo.RequestedEndDate,
                     NoticeDays = eo.NoticeDays,
                     EmploymentEndDate = eo.EmploymentEndDate,
+                    EmploymentEndDateChangedBy = eo.EmploymentEndDateChangedBy,
                     IsNoticeWaived = eo.IsNoticeWaived,
-                    Remarks = eo.Remarks,
-                    ExitInterviewRemarks = eo.ExitInterviewRemarks,
+                    IsNoticeWaivedChangedBy = eo.IsNoticeWaivedChangedBy,
                     OffboardingStatus = eo.OffboardingStatus,
+                    RelievingLetterUrl = eo.RelievingLetterUrl,
                     RelievingLetterSentAt = eo.RelievingLetterSentAt,
+                    RelievingLetterSentBy = eo.RelievingLetterSentBy,
                     IsActive = eo.IsActive,
                     CreatedBy = eo.CreatedBy,
                     EditedBy = eo.EditedBy,
@@ -98,18 +104,21 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     EmpId = employeeOffboardDto.EmpId,
                     CompanyId = employeeOffboardDto.CompanyId,
                     ResignationDate = employeeOffboardDto.ResignationDate,
-                    ReasonForResignation = employeeOffboardDto.ReasonForResignation,
+                    ExitTypeId = employeeOffboardDto.ExitTypeId,
+                    ExitReasonId = employeeOffboardDto.ExitReasonId,
                     EmployeeRemarks = employeeOffboardDto.EmployeeRemarks,
                     PersonalEmail = employeeOffboardDto.PersonalEmail,
                     PersonalNumber = employeeOffboardDto.PersonalNumber,
                     RequestedEndDate = employeeOffboardDto.RequestedEndDate,
                     NoticeDays = employeeOffboardDto.NoticeDays,
                     EmploymentEndDate = employeeOffboardDto.EmploymentEndDate,
+                    EmploymentEndDateChangedBy = employeeOffboardDto.EmploymentEndDateChangedBy,
                     IsNoticeWaived = employeeOffboardDto.IsNoticeWaived,
-                    Remarks = employeeOffboardDto.Remarks,
-                    ExitInterviewRemarks = employeeOffboardDto.ExitInterviewRemarks,
+                    IsNoticeWaivedChangedBy = employeeOffboardDto.IsNoticeWaivedChangedBy,
                     OffboardingStatus = employeeOffboardDto.OffboardingStatus,
+                    RelievingLetterUrl = employeeOffboardDto.RelievingLetterUrl,
                     RelievingLetterSentAt = employeeOffboardDto.RelievingLetterSentAt,
+                    RelievingLetterSentBy = employeeOffboardDto.RelievingLetterSentBy,
                     IsActive = employeeOffboardDto.IsActive,
                     CreatedBy = employeeOffboardDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
@@ -177,21 +186,20 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     EditedAt = DateTime.UtcNow
                 };
 
-                employeeOffboard.EmpId = employeeOffboardDto.EmpId;
-                employeeOffboard.CompanyId = employeeOffboardDto.CompanyId;
                 employeeOffboard.ResignationDate = employeeOffboardDto.ResignationDate;
-                employeeOffboard.ReasonForResignation = employeeOffboardDto.ReasonForResignation;
-                employeeOffboard.EmployeeRemarks = employeeOffboardDto.EmployeeRemarks;
+                employeeOffboard.ExitTypeId = employeeOffboardDto.ExitTypeId;
+                employeeOffboard.ExitReasonId = employeeOffboardDto.ExitReasonId;
                 employeeOffboard.PersonalEmail = employeeOffboardDto.PersonalEmail;
                 employeeOffboard.PersonalNumber = employeeOffboardDto.PersonalNumber;
-                employeeOffboard.RequestedEndDate = employeeOffboardDto.RequestedEndDate;
                 employeeOffboard.NoticeDays = employeeOffboardDto.NoticeDays;
                 employeeOffboard.EmploymentEndDate = employeeOffboardDto.EmploymentEndDate;
+                employeeOffboard.EmploymentEndDateChangedBy = employeeOffboardDto.EmploymentEndDateChangedBy;
                 employeeOffboard.IsNoticeWaived = employeeOffboardDto.IsNoticeWaived;
-                employeeOffboard.Remarks = employeeOffboardDto.Remarks;
-                employeeOffboard.ExitInterviewRemarks = employeeOffboardDto.ExitInterviewRemarks;
+                employeeOffboard.IsNoticeWaivedChangedBy = employeeOffboardDto.IsNoticeWaivedChangedBy;
                 employeeOffboard.OffboardingStatus = employeeOffboardDto.OffboardingStatus;
+                employeeOffboard.RelievingLetterUrl = employeeOffboardDto.RelievingLetterUrl;
                 employeeOffboard.RelievingLetterSentAt = employeeOffboardDto.RelievingLetterSentAt;
+                employeeOffboard.RelievingLetterSentBy = employeeOffboardDto.RelievingLetterSentBy;
                 employeeOffboard.IsActive = employeeOffboardDto.IsActive;
                 employeeOffboard.UpdatedAt = DateTime.UtcNow;
                 employeeOffboard.AuditId = auditLog.AuditId;
@@ -220,6 +228,37 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 // TODO: log error
                 throw;
             }
+        }
+
+        public async Task<int?> GetEmployeeReportingManagerIdAsync(int empId)
+        {
+            var employee = await _context.Users
+                .Where(u => u.UserId == empId)
+                .Select(u => u.ReportingTo)
+                .FirstOrDefaultAsync();
+
+            return employee;
+        }
+
+        public async Task<int?> GetEmployeeHrIdAsync(int empId)
+        {
+            var employee = await _context.Users
+                .Where(u => u.UserId == empId)
+                .Select(u => new { u.CompanyId, u.BranchId })
+                .FirstOrDefaultAsync();
+
+            if (employee == null)
+                return null;
+
+            var hrAllocation = await _context.Hrallocations
+                .Where(h => h.CompanyId == employee.CompanyId 
+                    && (h.BranchId == employee.BranchId || h.BranchId == null)
+                    && h.IsActive)
+                .OrderByDescending(h => h.BranchId)
+                .Select(h => h.AllocatedTo)
+                .FirstOrDefaultAsync();
+
+            return hrAllocation != 0 ? hrAllocation : null;
         }
     }
 }
