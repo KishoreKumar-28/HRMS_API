@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.DTOs.Attendance;
+﻿using HRMS_Domain.Constants;
+using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using System;
 using System.Collections.Generic;
@@ -46,5 +47,9 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
     DateOnly date,
     CancellationToken ct);
         Task<string> GetStatusShortCodeByIdAsync(int statusId, CancellationToken ct);
+        Task<AttendanceRegularization?> GetApprovedRegularizationAsync(
+    int userId,
+    DateOnly date,
+    CancellationToken ct);
     }
 }

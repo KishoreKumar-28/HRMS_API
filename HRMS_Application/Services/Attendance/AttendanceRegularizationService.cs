@@ -307,7 +307,7 @@ namespace HRMS_Application.Services.Attendance
                 {
                     UserId = createdBy,
                     AttendanceDate = dto.AttendanceDate,
-                    AttendanceStatusId = absentId,
+                    AttendanceStatusId = absentId.StatusId,
                     IsActive = true,
                     CreatedBy = createdBy,
                     CreatedAt = DateTime.UtcNow
@@ -322,7 +322,7 @@ namespace HRMS_Application.Services.Attendance
                 UserId = createdBy,
                 RegularizationTypeId = dto.RegularizationTypeId,
                 Remarks = dto.Remarks,
-                StatusId = pendingId,
+                StatusId = pendingId.StatusId,
                 ReviewerUserId = reviewerId,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow,
@@ -412,7 +412,8 @@ namespace HRMS_Application.Services.Attendance
                 throw new UnauthorizedAccessException("You can only review your team’s requests.");
 
             var newStatus = dto.Approve ? AttendanceConstants.Approved : AttendanceConstants.Rejected;
-            entity.StatusId = await _repo.GetStatusIdAsync(newStatus, ct);
+            var newStatusId = await _repo.GetStatusIdAsync(newStatus, ct);
+            entity.StatusId = newStatusId.StatusId;
             entity.ReviewerUserId = reviewerUserId;
             entity.ReviewerComments = dto.ReviewerComments;
             entity.ReviewedAt = DateTime.UtcNow;
@@ -514,7 +515,7 @@ namespace HRMS_Application.Services.Attendance
 
             foreach (var e in items)
             {
-                e.StatusId = newStatusId;
+                e.StatusId = newStatusId.StatusId;
                 e.ReviewerUserId = reviewerUserId;
                 e.ReviewerComments = dto.ReviewerComments;
                 e.ReviewedAt = DateTime.UtcNow;
@@ -805,7 +806,7 @@ namespace HRMS_Application.Services.Attendance
             var rawData = await _repo.LoadAllAttendanceInputsForDateAsync(date, ct);
             var result = new List<PendingRegularizationRowDto>();
 
-            int absentId = await _repo.GetStatusIdAsync(AttendanceConstants.Absent, ct);
+            var absentId = await _repo.GetStatusIdAsync(AttendanceConstants.Absent, ct);
 
             foreach (var row in rawData)
             {
@@ -822,8 +823,8 @@ namespace HRMS_Application.Services.Attendance
                 // -------------------------------------------------
                 // 2. READ HALF STATUS (SOURCE OF TRUTH)
                 // -------------------------------------------------
-                bool fhAbsent = att.FirstHalfStatusId == absentId;
-                bool shAbsent = att.SecondHalfStatusId == absentId;
+                bool fhAbsent = att.FirstHalfStatusId == absentId.StatusId;
+                bool shAbsent = att.SecondHalfStatusId == absentId.StatusId;
 
                 // No absent half → no regularization
                 if (!fhAbsent && !shAbsent)
