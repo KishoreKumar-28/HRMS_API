@@ -350,5 +350,13 @@ namespace HRMS_Infrastructure.Repository.Attendance
         }
 
         #endregion
+        public async Task<IReadOnlyList<AttendanceStatusMaster>> GetAttendanceStatusMastersAsync(
+    CancellationToken ct)
+        {
+            return await _db.AttendanceStatusMasters
+                .AsNoTracking()
+                .Where(x => x.IsActive)
+                .ToListAsync(ct);
+        }
     }
 }

@@ -243,11 +243,13 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public Task<DailyAttendance?> GetDailyAsync(int userId, DateOnly date, CancellationToken ct)
         {
             return _db.DailyAttendances
+                .Include(x => x.AttendanceStatus)
                 .FirstOrDefaultAsync(d => d.UserId == userId && d.AttendanceDate == date, ct);
         }
         public Task<DailyAttendance?> GetDailyAsync(long attendanceId, CancellationToken ct)
         {
             return _db.DailyAttendances
+                .Include(x => x.AttendanceStatus)
                 .FirstOrDefaultAsync(d => d.AttendanceId == attendanceId, ct);
         }
         public async Task<bool> ExistsAsync(int userId, DateOnly attendanceDate, CancellationToken ct)
