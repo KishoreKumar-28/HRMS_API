@@ -101,13 +101,13 @@ namespace HRMS_API.Controllers.Talent_Acquistion
         {
             var userId = _user.UserIdInt();
             var companyId = _user.CompanyId();
-
+            var branchId = _user.BranchId();
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
             if (await _user.HasPermissionAsync(userId, _options.MRFPermissions.MRFManage, ct) || await _user.HasPermissionAsync(userId, _options.MRFPermissions.MRFViewHR, ct))
             {
-                var count = await _talentAcquisitionCountService.GetHRAssignMRFCountAsync(companyId, userId, ct);
+                var count = await _talentAcquisitionCountService.GetHRAssignMRFCountAsync(companyId, userId,branchId, ct);
            
                 return Ok(count);
             }

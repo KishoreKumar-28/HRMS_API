@@ -458,7 +458,7 @@ ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
                 .ToListAsync(ct);
         }
 
-        public async Task<IList<User>> GetHRUsersAsync(Guid companyId, CancellationToken ct = default)
+        public async Task<IList<User>> GetHRUsersAsync(Guid companyId,short branchId, CancellationToken ct = default)
         {
             //        var roles = await _context.Roles
             //.Include(r => r.RolePermissions)
@@ -473,7 +473,7 @@ ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
         .Include(u => u.Role)
             .ThenInclude(r => r.RolePermissions)
                 .ThenInclude(rp => rp.Permission)
-        .Where(u => u.CompanyId == companyId
+        .Where(u => u.CompanyId == companyId && u.BranchId== branchId
                     && u.IsActive==true
                     && u.Role != null
                     && u.Role.RolePermissions.Any(rp => rp.Permission.PermissionName == _permissions.UserManagement.ManageHr))

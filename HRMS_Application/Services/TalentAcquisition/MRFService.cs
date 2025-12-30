@@ -546,7 +546,7 @@ namespace HRMS_Application.Services.MRF
 
             var hrManagerEmail = await _repo.GetHrManagerEmailAsync((Guid)mrf.CompanyId, ct);
             var hrManagerId = await _repo.GetUserIdByEmailAsync(hrManagerEmail, ct);
-            var users = await _repo.GetHRUsersAsync((Guid)mrf.CompanyId, ct);
+            var users = await _repo.GetHRUsersAsync((Guid)mrf.CompanyId,(short)mrf.BranchId, ct);
             List<int> hrManagerIds = new List<int>();
             foreach (var user in users)
                 hrManagerIds.Add(user.UserId);
@@ -1070,12 +1070,12 @@ ceoRoleId.Contains((short)(h.ApprovedByNavigation?.Role?.RoleId)))
 
 
 
-        public async Task<List<MrfUserDto>> GetHRUsersAsync(Guid companyId, CancellationToken ct = default)
+        public async Task<List<MrfUserDto>> GetHRUsersAsync(Guid companyId,short branchId, CancellationToken ct = default)
         {
             if (companyId == Guid.Empty)
                 throw new ArgumentException("CompanyId is required.", nameof(companyId));
 
-            var users = await _repo.GetHRUsersAsync(companyId, ct);
+            var users = await _repo.GetHRUsersAsync(companyId, branchId, ct);
 
             if (users == null || users.Count == 0)
                 return new List<MrfUserDto>();
