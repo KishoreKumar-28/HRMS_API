@@ -42,7 +42,7 @@
                 Rejected => "REJECTED",
                 Revoked => "REVOKED",
                 Withdrawn => "WITHDRAWN",
-                _ => "UNKNOWN"
+                _ => "NA"
             };
         }
     }

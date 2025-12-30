@@ -693,7 +693,44 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
 
             if (!hasSelfReview)
             {
-                return (goal, new List<GoalKrareview>(), null, new List<GoalKraoverallComment>(), null);
+                var quarterlyGoal = await _context.QuarterlyGoals
+                    .AsNoTracking()
+                    .Where(g =>
+                    g.Qid == goal.Qid &&
+                    g.CreatedBy == userId &&
+                    g.IsActive == true)
+                    .Select(g => g.GoalId)
+                    .FirstOrDefaultAsync(ct);
+
+                if (quarterlyGoal == 0)
+                {
+                    return (goal, new List<GoalKrareview>(), null, new List<GoalKraoverallComment>(), null);
+                }
+
+                var emptyReviews = await _context.GoalKras.AsNoTracking().Where(k => k.GoalId == quarterlyGoal && k.UserId == userId && k.IsActive == true)
+                                    .OrderBy(k => k.CreatedAt).Select(k => new GoalKrareview
+                                    {
+                                        ReviewId = 0,
+                                        QuarterlyReviewId = quarterlyReviewId,
+                                        Kraid = k.Kraid,
+                                        Kra = new GoalKra
+                                        {
+                                            Kraid = k.Kraid,
+                                            KraTitle = k.KraTitle,
+                                            WeightagePercent = k.WeightagePercent,
+                                            KpiDescription = k.KpiDescription,
+                                            StartDate = k.StartDate,
+                                            EndDate = k.EndDate
+                                        },
+                                        EvaluationType = TableConstants.Workforce,
+                                        RatingId = 0,
+                                        SummaryComment = null,
+                                        Status = null,
+                                        GoalKrareviewComments = new List<GoalKrareviewComment>()
+                                    }).ToListAsync(ct);
+
+
+                return (goal, emptyReviews, null, new List<GoalKraoverallComment>(), null);
             }
 
             var reviews = await _context.GoalKrareviews
