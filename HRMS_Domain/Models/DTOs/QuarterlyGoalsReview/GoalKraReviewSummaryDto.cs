@@ -25,6 +25,8 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public string KraTitle { get; set; } = string.Empty;
         public decimal WeightagePercent { get; set; }
         public string? KpiDescription { get; set; }
+        public DateOnly StartDate { get; set; }
+        public DateOnly EndDate { get; set; }
         public string? EvaluationType { get; set; }
         public short RatingId { get; set; }
         public string RatingName { get; set; } = string.Empty;
@@ -55,5 +57,5 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public string CommentText { get; set; } = string.Empty;
         public int CreatedBy { get; set; }
         public DateTime? CreatedAt { get; set; }
-    }
+    } 
 }
