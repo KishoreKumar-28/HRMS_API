@@ -46,7 +46,16 @@ namespace HRMS_Infrastructure.Repository.Attendance
             if (id == 0) throw new InvalidOperationException($"Attendance status '{statusCode}' not found/active.");
             return id;
         }
+        public async Task<int> GetStatusIdByShortCodeAsync(string statusCode, CancellationToken ct = default)
+        {
+            var id = await _db.AttendanceStatusMasters
+                .Where(s => s.ShortCode == statusCode && s.IsActive)
+                .Select(s => s.StatusId)
+                .FirstOrDefaultAsync(ct);
 
+            if (id == 0) throw new InvalidOperationException($"Attendance status '{statusCode}' not found/active.");
+            return id;
+        }
         public async Task<AttendancePunch> InsertPunchAsync(AttendancePunch entity, CancellationToken ct = default)
         {
             _db.AttendancePunches.Add(entity);
@@ -410,6 +419,88 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Select(s => s.UserId)
                 .Distinct()
                 .ToListAsync(ct);
+        }
+        public async Task<(string? fh, string? sh)> GetLeaveShortCodesForDateAsync(
+    int userId,
+    DateOnly date,
+    CancellationToken ct)
+        {
+            var leave = await _db.LeaveTransactions
+                .Include(l => l.LeaveType)
+                .AsNoTracking()
+                .Where(l =>
+                    l.EmpId == userId &&
+                    l.IsActive &&
+                    l.LeaveStatus == LeaveStatusConstants.Approved &&
+                    l.FromDate <= date &&
+                    l.ToDate >= date)
+                .FirstOrDefaultAsync(ct);
+
+            if (leave == null)
+                return (null, null);
+
+            string code = leave.LeaveType.ShortCode; // CL / SL / etc.
+
+            bool singleDay = leave.FromDate == leave.ToDate;
+
+            if (singleDay)
+            {
+                return leave.FromLeaveDayPart switch
+                {
+                    LeaveDayPartConstants.FullDay => (code, code),
+                    LeaveDayPartConstants.FirstHalf => (code, null),
+                    LeaveDayPartConstants.SecondHalf => (null, code),
+                    _ => (null, null)
+                };
+            }
+
+            if (date == leave.FromDate)
+            {
+                return leave.FromLeaveDayPart switch
+                {
+                    LeaveDayPartConstants.FirstHalf => (code, null),
+                    LeaveDayPartConstants.FullDay => (code, code),
+                    _ => (null, null)
+                };
+            }
+
+            if (date == leave.ToDate)
+            {
+                return leave.ToLeaveDayPart switch
+                {
+                    LeaveDayPartConstants.SecondHalf => (null, code),
+                    LeaveDayPartConstants.FullDay => (code, code),
+                    _ => (null, null)
+                };
+            }
+
+            // middle day → full day leave
+            return (code, code);
+        }
+        public async Task<List<LeaveTransaction>> GetLeavesForUserOnDateAsync(
+    int userId, DateOnly date, CancellationToken ct)
+        {
+            return await _db.LeaveTransactions
+                .Include(l => l.LeaveType)
+                .AsNoTracking()
+                .Where(l =>
+                    l.EmpId == userId &&
+                    l.IsActive &&
+                    l.FromDate <= date &&
+                    l.ToDate >= date)
+                .ToListAsync(ct);
+        }
+        public async Task<string> GetStatusShortCodeByIdAsync(int statusId, CancellationToken ct)
+        {
+            var code = await _db.AttendanceStatusMasters
+                .Where(s => s.StatusId == statusId && s.IsActive)
+                .Select(s => s.ShortCode)
+                .FirstOrDefaultAsync(ct);
+
+            if (string.IsNullOrWhiteSpace(code))
+                throw new InvalidOperationException($"Status code not found for StatusId={statusId}");
+
+            return code;
         }
     }
 }

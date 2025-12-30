@@ -33,6 +33,12 @@ public partial class DailyAttendance
 
     public DateTime? EditedAt { get; set; }
 
+    public int? FirstHalfStatusId { get; set; }
+
+    public int? SecondHalfStatusId { get; set; }
+
+    public string AttendanceStatusCode { get; set; } = null!;
+
     public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
 
     public virtual AttendanceStatusMaster AttendanceStatus { get; set; } = null!;
@@ -40,6 +46,10 @@ public partial class DailyAttendance
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
+
+    public virtual AttendanceStatusMaster? FirstHalfStatus { get; set; }
+
+    public virtual AttendanceStatusMaster? SecondHalfStatus { get; set; }
 
     public virtual User User { get; set; } = null!;
 }

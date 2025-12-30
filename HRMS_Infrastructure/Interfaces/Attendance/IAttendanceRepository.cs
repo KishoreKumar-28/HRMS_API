@@ -82,6 +82,8 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
             DateOnly to,
             List<int?> userIds,
             CancellationToken ct);
+        Task<IReadOnlyList<AttendanceStatusMaster>> GetAttendanceStatusMastersAsync(
+            CancellationToken ct);
     }
 
 }

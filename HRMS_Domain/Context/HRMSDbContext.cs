@@ -1,9 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using HRMS_Domain.Models.DTOs.UserManagement;
-using HRMS_Domain.Models.DTOs.Attendance;
+using System;
+using System.Collections.Generic;
+
 namespace HRMS_Domain.Context;
 
 public partial class HRMSDbContext : DbContext
@@ -12,7 +13,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
+    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -292,22 +293,22 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<WfhTransaction> WfhTransactions { get; set; }
 
     public virtual DbSet<WorkforceSignOffComment> WorkforceSignOffComments { get; set; }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder
-            .HasPostgresExtension("pgcrypto")
-            .HasPostgresExtension("uuid-ossp");
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<AttendanceSummaryDto>(entity =>
         {
             entity.HasNoKey();
         });
-
         modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
         {
             entity.HasNoKey();
         });
+        modelBuilder
+            .HasPostgresExtension("pgcrypto")
+            .HasPostgresExtension("uuid-ossp");
+
         modelBuilder.Entity<AchievementType>(entity =>
         {
             entity.HasKey(e => e.AchievementTypeId).HasName("AchievementTypes_pkey");
@@ -586,8 +587,21 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.EditedBy, "IX_AttendanceStatusMaster_EditedBy");
 
+            entity.HasIndex(e => e.ShortCode, "uq_attendance_status_shortcode").IsUnique();
+
+            entity.Property(e => e.CountsAsPaid).HasDefaultValue(true);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsAbsent).HasDefaultValue(false);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsHoliday).HasDefaultValue(false);
+            entity.Property(e => e.IsLeave).HasDefaultValue(false);
+            entity.Property(e => e.IsLossOfPay).HasDefaultValue(false);
+            entity.Property(e => e.IsPresent).HasDefaultValue(false);
+            entity.Property(e => e.IsWeekOff).HasDefaultValue(false);
+            entity.Property(e => e.IsWfh)
+                .HasDefaultValue(false)
+                .HasColumnName("IsWFH");
+            entity.Property(e => e.ShortCode).HasMaxLength(10);
             entity.Property(e => e.StatusCode).HasMaxLength(30);
             entity.Property(e => e.StatusName).HasMaxLength(100);
 
@@ -1220,13 +1234,20 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => new { e.UserId, e.AttendanceDate }, "UQ_User_Date").IsUnique();
 
+            entity.HasIndex(e => e.FirstHalfStatusId, "idx_dailyattendance_firsthalf_status");
+
+            entity.HasIndex(e => e.SecondHalfStatusId, "idx_dailyattendance_secondhalf_status");
+
+            entity.Property(e => e.AttendanceStatusCode)
+                .HasMaxLength(10)
+                .HasDefaultValueSql("''::character varying");
             entity.Property(e => e.BreakHours).HasPrecision(5, 2);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.TotalHours).HasPrecision(5, 2);
             entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
 
-            entity.HasOne(d => d.AttendanceStatus).WithMany(p => p.DailyAttendances)
+            entity.HasOne(d => d.AttendanceStatus).WithMany(p => p.DailyAttendanceAttendanceStatuses)
                 .HasForeignKey(d => d.AttendanceStatusId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_Daily_Status");
@@ -1238,6 +1259,14 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.DailyAttendanceEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("FK_DailyAttendance_EditedBy_User");
+
+            entity.HasOne(d => d.FirstHalfStatus).WithMany(p => p.DailyAttendanceFirstHalfStatuses)
+                .HasForeignKey(d => d.FirstHalfStatusId)
+                .HasConstraintName("fk_dailyattendance_firsthalf_status");
+
+            entity.HasOne(d => d.SecondHalfStatus).WithMany(p => p.DailyAttendanceSecondHalfStatuses)
+                .HasForeignKey(d => d.SecondHalfStatusId)
+                .HasConstraintName("fk_dailyattendance_secondhalf_status");
 
             entity.HasOne(d => d.User).WithMany(p => p.DailyAttendanceUsers)
                 .HasForeignKey(d => d.UserId)
@@ -4625,6 +4654,7 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.AssignedShiftName).HasMaxLength(100);
             entity.Property(e => e.AttendanceStatus).HasMaxLength(30);
+            entity.Property(e => e.AttendanceStatusCode).HasMaxLength(10);
             entity.Property(e => e.BranchName).HasMaxLength(50);
             entity.Property(e => e.BreakHours).HasPrecision(5, 2);
             entity.Property(e => e.CompanyName).HasMaxLength(50);
@@ -4635,12 +4665,14 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Email).HasMaxLength(200);
             entity.Property(e => e.EmpTypeName).HasMaxLength(50);
             entity.Property(e => e.EmployeeCode).HasMaxLength(10);
+            entity.Property(e => e.FirstHalfStatusCode).HasMaxLength(30);
             entity.Property(e => e.Gender).HasMaxLength(10);
             entity.Property(e => e.LeaveTypeName).HasMaxLength(50);
             entity.Property(e => e.PersonalEmail).HasMaxLength(200);
             entity.Property(e => e.RegularizationStatus).HasColumnType("character varying");
             entity.Property(e => e.ReportingManager).HasMaxLength(200);
             entity.Property(e => e.RoleName).HasMaxLength(50);
+            entity.Property(e => e.SecondHalfStatusCode).HasMaxLength(30);
             entity.Property(e => e.TotalHours).HasPrecision(5, 2);
             entity.Property(e => e.UserName).HasMaxLength(200);
             entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
