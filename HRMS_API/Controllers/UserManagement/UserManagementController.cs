@@ -27,6 +27,7 @@ namespace HRMS_API.Controllers.UserManagement
     /// All endpoints require authentication and return standard HTTP status codes:
     /// 200 for success, 201 for creation, 400 for bad requests, 404 for not found, and 500 for internal errors.
     /// </remarks>
+    [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
     [Authorize]
     [Route("api/user-management")]
     [ApiController]
@@ -66,6 +67,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK with user list, 404 NotFound if no users match criteria.
         /// </returns>
         [HttpGet("get-user-list")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         public async Task<IActionResult> GetUserListAsync(CancellationToken ct,Guid? companyId=null, int? branchId = null, int? userId = null, string? userName = null, int? departmentId = null, int? teamId = null, int? reportingToId = null, bool? isActive = null)
         {
             var loggedUserId = _user.UserIdInt();
@@ -113,6 +115,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 201 Created on success, 500 InternalServerError on failure.
         /// </returns>
         [HttpPost("create")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> CreateUser([FromBody] UserInDto dto, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
@@ -166,6 +169,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// </returns>
 
         [HttpPut("update")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> UpdateUser([FromBody] UserUpdateInDto dto, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
@@ -209,6 +213,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK on success, 500 InternalServerError on failure.
         /// </returns>
         [HttpDelete("delete/{userId}")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<IActionResult> DeleteUser(int userId, [FromQuery] string reason, CancellationToken ct)
         {
             var loggedUserId = _user.UserIdInt();
@@ -256,6 +261,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// <param name="branchId"></param>
         /// <returns>Returns a paginated list of users matching the filter criteria.</returns>
         [HttpGet("paged")]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         public async Task<IActionResult> GetUserListPaged(
      CancellationToken ct,
      Guid? companyId = null,
@@ -300,6 +306,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK with reporting-to user list, 400 BadRequest if companyId is empty, 404 NotFound if no users match criteria.
         /// </returns>
         [HttpGet("get-reporting-to")]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         public async Task<IActionResult> GetReportListAsync(
     [FromQuery] Guid companyId,
     CancellationToken ct)
@@ -357,6 +364,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// - 403 Forbidden if the user does not have the required permissions.
         /// </returns>
         [HttpGet("get-reporting-to-users")]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         public async Task<IActionResult> GetUsersReportListAsync(
   [FromQuery] Guid companyId,
   int? branchId,  
@@ -473,6 +481,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// <response code="404">No details found for the provided user ID.</response>
         /// <response code="500">An unexpected error occurred.</response>
         [HttpGet("user-contact-family/{userId}")]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(typeof(UserContactFamilyDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -538,6 +547,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// </list>
         /// </returns>
         [HttpGet("user-skill-profile/{userId}")]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         [ProducesResponseType(typeof(UserSkillProfileDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -607,6 +617,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// <response code="403">Access denied due to insufficient permissions.</response>
         /// <response code="404">User not found.</response>
         [HttpGet("view-user-personal-info/{userId}")]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         public async Task<IActionResult> ViewUserInfo(int userId, CancellationToken ct)
         {
             var loggedUserId = _user.UserIdInt();
@@ -822,6 +833,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// <response code="403">If the logged-in user lacks permission to access the portfolio.</response>
         /// <response code="404">If the specified user ID is not found.</response>
         [HttpGet("{userId:int}/portfolio")]
+        [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
         public async Task<IActionResult> GetPortfolio(int userId, CancellationToken ct)
         {
             var logUserId = _user.UserIdInt();

@@ -546,7 +546,7 @@ namespace HRMS_Application.Services.MRF
 
             var hrManagerEmail = await _repo.GetHrManagerEmailAsync((Guid)mrf.CompanyId, ct);
             var hrManagerId = await _repo.GetUserIdByEmailAsync(hrManagerEmail, ct);
-            var users = await _repo.GetHRUsersAsync((Guid)mrf.CompanyId, ct);
+            var users = await _repo.GetHRUsersAsync((Guid)mrf.CompanyId,(short)mrf.BranchId, ct);
             List<int> hrManagerIds = new List<int>();
             foreach (var user in users)
                 hrManagerIds.Add(user.UserId);
@@ -877,6 +877,8 @@ namespace HRMS_Application.Services.MRF
             var hrRoleIds = await _repo.GetHRRoleIdsAsync(_user.CompanyId(), ct);
             var ceoRoleId = await _repo.GetCEORoleIdsAsync(_user.CompanyId(), ct);
 
+            var rejectstatus = await _statusRepository.GetStatusByAction(StatusConstants.Rejected, ct);
+            int rejectstatusId = rejectstatus?.StatusId ?? throw new Exception("Rejected status not found in the system.");
 
             var dtoList = mrfs.Items.Select(mrf =>
             {
@@ -915,7 +917,7 @@ namespace HRMS_Application.Services.MRF
 
                
                 var addedCandidates = mrf.CandidateScreenings?
-                    .Count(c => c.IsActive && c.IsAddCandidate == true && c.StatusId != 5) ?? 0;
+                    .Count(c => c.IsActive && c.IsAddCandidate == true && c.StatusId != rejectstatusId) ?? 0;
 
                 var remainingPositions = mrf.NoOfPositions - addedCandidates;
 
@@ -1068,12 +1070,12 @@ ceoRoleId.Contains((short)(h.ApprovedByNavigation?.Role?.RoleId)))
 
 
 
-        public async Task<List<MrfUserDto>> GetHRUsersAsync(Guid companyId, CancellationToken ct = default)
+        public async Task<List<MrfUserDto>> GetHRUsersAsync(Guid companyId,short branchId, CancellationToken ct = default)
         {
             if (companyId == Guid.Empty)
                 throw new ArgumentException("CompanyId is required.", nameof(companyId));
 
-            var users = await _repo.GetHRUsersAsync(companyId, ct);
+            var users = await _repo.GetHRUsersAsync(companyId, branchId, ct);
 
             if (users == null || users.Count == 0)
                 return new List<MrfUserDto>();

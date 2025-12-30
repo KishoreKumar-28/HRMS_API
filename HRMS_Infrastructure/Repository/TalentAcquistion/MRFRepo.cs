@@ -385,8 +385,7 @@ ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
       .Include(m => m.MrfstatusHistories.Where(h => h.IsActive && h.StatusId == statusId.Value))
           .ThenInclude(h => h.Status);
 
-               
-
+             
 
                 if (statusId == approvedStatusId || statusId == rejectedStatusId)
                 {
@@ -401,30 +400,20 @@ ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
                             .Select(h => h.StatusId)
                             .FirstOrDefault() == statusId.Value);
                 }
-                else
+                else if (statusId == pendingStatusId)
                 {
                     query = query.Where(m =>
-     //// Latest CEO-approved status is NOT equal to the requested status
-     //m.MrfstatusHistories
-     //    .Where(h =>
-     //        h.IsActive &&
-     //        h.ApprovedByNavigation != null &&
-     //        h.ApprovedByNavigation.Role != null &&
-     //        ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId))
-     //    .OrderByDescending(h => h.CreatedAt)
-     //    .Select(h => h.StatusId)
-     //    .FirstOrDefault() != statusId.Value
-
-     //||
-
-     // OR there is no CEO-approved history at all
-     !m.MrfstatusHistories.Any(h =>
-         h.IsActive &&
-         h.ApprovedByNavigation != null &&
-         h.ApprovedByNavigation.Role != null &&
-         ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId))
- );
+                        m.MrfstatusHistories.Any(h =>
+                            h.IsActive &&
+                            h.StatusId == pendingStatusId &&
+                            h.ApprovedBy == null &&
+                            !_context.MrfstatusHistories.Any(h2 =>
+                                h2.Mrfid == h.Mrfid &&
+                                h2.CreatedAt > h.CreatedAt)
+                        ));
                 }
+
+
             }
 
 
@@ -469,7 +458,7 @@ ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
                 .ToListAsync(ct);
         }
 
-        public async Task<IList<User>> GetHRUsersAsync(Guid companyId, CancellationToken ct = default)
+        public async Task<IList<User>> GetHRUsersAsync(Guid companyId,short branchId, CancellationToken ct = default)
         {
             //        var roles = await _context.Roles
             //.Include(r => r.RolePermissions)
@@ -484,7 +473,7 @@ ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
         .Include(u => u.Role)
             .ThenInclude(r => r.RolePermissions)
                 .ThenInclude(rp => rp.Permission)
-        .Where(u => u.CompanyId == companyId
+        .Where(u => u.CompanyId == companyId && u.BranchId== branchId
                     && u.IsActive==true
                     && u.Role != null
                     && u.Role.RolePermissions.Any(rp => rp.Permission.PermissionName == _permissions.UserManagement.ManageHr))
