@@ -382,6 +382,21 @@ namespace HRMS_Application.Services.Attendance
                             }
                         }
                     }
+                    // ============================================================
+                    // 3️⃣.5 REGULARIZATION OVERRIDE (APPROVED)
+                    // ============================================================
+                    var regularization =
+                        await _repo.GetApprovedRegularizationAsync(userId, d, ct);
+
+                    if (regularization != null)
+                    {
+                        // Full day regularization → force PRESENT
+                        fhStatusId = presentId;
+                        shStatusId = presentId;
+
+                        AppLogger.Info(
+                            $"[Recalc] Regularization approved → Marking PRESENT | User={userId} Date={d}");
+                    }
 
                     // ============================================================
                     // 4️⃣ HOLIDAY / WEEKOFF OVERRIDE (STATUS ONLY)
@@ -1000,8 +1015,8 @@ namespace HRMS_Application.Services.Attendance
 
                         decimal halfMin =
                             TimeConversionHelper.DecimalHHmmToMinutes(policy.HalfDayThresholdHours);
-
-                        if (workMinutes >= fullMin)
+                        decimal graceMinutes = policy.GracePeriodMinutes;
+                        if (workMinutes + graceMinutes >= fullMin)
                         {
                             fhStatusId = presentId;
                             shStatusId = presentId;
@@ -1058,6 +1073,22 @@ namespace HRMS_Application.Services.Attendance
                                     shStatusId = leaveStatusId;
                             }
                         }
+                    }
+
+                    // ============================================================
+                    // 3️⃣.5 REGULARIZATION OVERRIDE (APPROVED)
+                    // ============================================================
+                    var regularization =
+                        await _repo.GetApprovedRegularizationAsync(userId, d, ct);
+
+                    if (regularization != null)
+                    {
+                        // Full day regularization → force PRESENT
+                        fhStatusId = presentId;
+                        shStatusId = presentId;
+
+                        AppLogger.Info(
+                            $"[Recalc] Regularization approved → Marking PRESENT | User={userId} Date={d}");
                     }
 
                     // ============================================================
