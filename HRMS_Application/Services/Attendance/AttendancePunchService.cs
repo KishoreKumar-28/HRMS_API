@@ -354,8 +354,22 @@ namespace HRMS_Application.Services.Attendance
 
                     if (leave != null)
                     {
-                        int leaveStatusId =
-                            await _repo.GetStatusIdByShortCodeAsync(leave.LeaveType.ShortCode, ct);
+                        int leaveStatusId;
+                        try
+                        {
+                            leaveStatusId =
+                                await _repo.GetStatusIdByShortCodeAsync(
+                                    leave.LeaveType.ShortCode, ct);
+                        }
+                        catch (InvalidOperationException ex)
+                        {
+                            AppLogger.Error(
+                                $"[Recalc] Leave ShortCode missing in AttendanceStatusMaster | " +
+                                $"User={userId} Date={d} Code={leave.LeaveType.ShortCode}", ex);
+
+                            // fallback → mark as Absent or skip leave override
+                            leaveStatusId = absentId;
+                        }
 
                         if (leave.FromDate == leave.ToDate &&
                             leave.FromLeaveDayPart == LeaveDayPartConstants.FullDay)
@@ -1045,9 +1059,23 @@ namespace HRMS_Application.Services.Attendance
 
                     if (leave != null)
                     {
-                        int leaveStatusId =
-                            await _repo.GetStatusIdByShortCodeAsync(
-                                leave.LeaveType.ShortCode, ct);
+                        int leaveStatusId;
+                        try
+                        {
+                            leaveStatusId =
+                                await _repo.GetStatusIdByShortCodeAsync(
+                                    leave.LeaveType.ShortCode, ct);
+                        }
+                        catch (InvalidOperationException ex)
+                        {
+                            AppLogger.Error(
+                                $"[Recalc] Leave ShortCode missing in AttendanceStatusMaster | " +
+                                $"User={userId} Date={d} Code={leave.LeaveType.ShortCode}", ex);
+
+                            // fallback → mark as Absent or skip leave override
+                            leaveStatusId = absentId;
+                        }
+
 
                         if (leave.FromDate == leave.ToDate &&
                             leave.FromLeaveDayPart == LeaveDayPartConstants.FullDay)
