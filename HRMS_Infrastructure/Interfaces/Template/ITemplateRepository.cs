@@ -53,7 +53,7 @@ namespace HRMS_Infrastructure.Interfaces.Template
         /// <param name="ct">The cancellation token.</param>
         /// <returns>True if a matching template exists; otherwise, false.</returns>
         Task<bool> ExistsByNameAsync(string name, int? excludeId, Guid companyId, CancellationToken ct);
-        Task<bool> ExistsActiveTemplateForTypeAsync(int templateTypeId, Guid companyId, int? excludeId, CancellationToken ct = default);
+        Task<bool> ExistsActiveTemplateForTypeAsync(int templateTypeId, Guid companyId,short branchId, int? excludeId, CancellationToken ct = default);
         /// <summary>
         /// Creates a new template.
         /// </summary>

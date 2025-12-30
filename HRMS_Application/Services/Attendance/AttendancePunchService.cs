@@ -230,11 +230,18 @@ namespace HRMS_Application.Services.Attendance
             int wfhId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.WorkFromHome, ct);
             int holidayId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Holiday, ct);
             int weekOffId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.WeekOff, ct);
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
             for (var d = fromDate; d <= toDate; d = d.AddDays(1))
             {
                 try
                 {
+                    if (d >= today)
+                    {
+                        AppLogger.Info(
+                            $"[Recalc][SKIP] Non-past date | User={userId} Date={d}");
+                        continue;
+                    }
                     AppLogger.Info($"[Recalc][DAY] User={userId} | Date={d}");
 
                     var shift = await _repo.GetAssignedShiftAsync(userId, d, ct);
@@ -354,8 +361,22 @@ namespace HRMS_Application.Services.Attendance
 
                     if (leave != null)
                     {
-                        int leaveStatusId =
-                            await _repo.GetStatusIdByShortCodeAsync(leave.LeaveType.ShortCode, ct);
+                        int leaveStatusId;
+                        try
+                        {
+                            leaveStatusId =
+                                await _repo.GetStatusIdByShortCodeAsync(
+                                    leave.LeaveType.ShortCode, ct);
+                        }
+                        catch (InvalidOperationException ex)
+                        {
+                            AppLogger.Error(
+                                $"[Recalc] Leave ShortCode missing in AttendanceStatusMaster | " +
+                                $"User={userId} Date={d} Code={leave.LeaveType.ShortCode}", ex);
+
+                            // fallback → mark as Absent or skip leave override
+                            leaveStatusId = absentId;
+                        }
 
                         if (leave.FromDate == leave.ToDate &&
                             leave.FromLeaveDayPart == LeaveDayPartConstants.FullDay)
@@ -381,6 +402,21 @@ namespace HRMS_Application.Services.Attendance
                                     shStatusId = leaveStatusId;
                             }
                         }
+                    }
+                    // ============================================================
+                    // 3️⃣.5 REGULARIZATION OVERRIDE (APPROVED)
+                    // ============================================================
+                    var regularization =
+                        await _repo.GetApprovedRegularizationAsync(userId, d, ct);
+
+                    if (regularization != null)
+                    {
+                        // Full day regularization → force PRESENT
+                        fhStatusId = presentId;
+                        shStatusId = presentId;
+
+                        AppLogger.Info(
+                            $"[Recalc] Regularization approved → Marking PRESENT | User={userId} Date={d}");
                     }
 
                     // ============================================================
@@ -905,9 +941,16 @@ namespace HRMS_Application.Services.Attendance
             int wfhId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.WorkFromHome, ct);
             int holidayId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Holiday, ct);
             int weekOffId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.WeekOffCode, ct);
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
             foreach (var d in dates.OrderBy(x => x))
             {
+                if (d >= today)
+                {
+                    AppLogger.Info(
+                        $"[Recalc][SKIP] Non-past date | User={userId} Date={d}");
+                    continue;
+                }
                 try
                 {
                     AppLogger.Info($"[RecalcShift] Processing | User={userId} | Date={d}");
@@ -1000,8 +1043,8 @@ namespace HRMS_Application.Services.Attendance
 
                         decimal halfMin =
                             TimeConversionHelper.DecimalHHmmToMinutes(policy.HalfDayThresholdHours);
-
-                        if (workMinutes >= fullMin)
+                        decimal graceMinutes = policy.GracePeriodMinutes;
+                        if (workMinutes + graceMinutes >= fullMin)
                         {
                             fhStatusId = presentId;
                             shStatusId = presentId;
@@ -1030,9 +1073,23 @@ namespace HRMS_Application.Services.Attendance
 
                     if (leave != null)
                     {
-                        int leaveStatusId =
-                            await _repo.GetStatusIdByShortCodeAsync(
-                                leave.LeaveType.ShortCode, ct);
+                        int leaveStatusId;
+                        try
+                        {
+                            leaveStatusId =
+                                await _repo.GetStatusIdByShortCodeAsync(
+                                    leave.LeaveType.ShortCode, ct);
+                        }
+                        catch (InvalidOperationException ex)
+                        {
+                            AppLogger.Error(
+                                $"[Recalc] Leave ShortCode missing in AttendanceStatusMaster | " +
+                                $"User={userId} Date={d} Code={leave.LeaveType.ShortCode}", ex);
+
+                            // fallback → mark as Absent or skip leave override
+                            leaveStatusId = absentId;
+                        }
+
 
                         if (leave.FromDate == leave.ToDate &&
                             leave.FromLeaveDayPart == LeaveDayPartConstants.FullDay)
@@ -1058,6 +1115,22 @@ namespace HRMS_Application.Services.Attendance
                                     shStatusId = leaveStatusId;
                             }
                         }
+                    }
+
+                    // ============================================================
+                    // 3️⃣.5 REGULARIZATION OVERRIDE (APPROVED)
+                    // ============================================================
+                    var regularization =
+                        await _repo.GetApprovedRegularizationAsync(userId, d, ct);
+
+                    if (regularization != null)
+                    {
+                        // Full day regularization → force PRESENT
+                        fhStatusId = presentId;
+                        shStatusId = presentId;
+
+                        AppLogger.Info(
+                            $"[Recalc] Regularization approved → Marking PRESENT | User={userId} Date={d}");
                     }
 
                     // ============================================================

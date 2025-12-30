@@ -191,7 +191,7 @@ namespace HRMS_Application.Services.UserOnboarding
             var recruiterName = string.Empty;
             var recruiter = await _preofferEmployeeDetail.GetByIdAsync(tempUser.CreatedBy, ct);
             recruiterName= recruiter != null ? $"{recruiter.Name} {recruiter.ShortName}" : string.Empty;
-            /*
+            
            // var template = await _preOfferRepo.GetActiveTemplateAsync(tempUser.CompanyId, (short)tempUser.BranchId, ct);
            var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Offer, ct);
               var templateMst = await _templateService.PagedListAsync(templateType.TemplateTypeId,true,null,1,10,false,tempUser.CompanyId,(short)tempUser.BranchId,ct);
@@ -220,12 +220,12 @@ namespace HRMS_Application.Services.UserOnboarding
               
             };
           
-            byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Preoffer.docx");
-            string folderPath = @"C:\Documents\SavedTemplates";
-            string localfileName = $"offer_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
-            string filePath = Path.Combine(folderPath, localfileName);
+            //byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Preoffer.docx");
+            //string folderPath = @"C:\Documents\SavedTemplates";
+            //string localfileName = $"offer_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
+            //string filePath = Path.Combine(folderPath, localfileName);
 
-           // byte[] fileBytes = GetBlobBytesFromUrlAsync(template.TemplateUrl).Result;
+           byte[] fileBytes = GetBlobBytesFromUrlAsync(template.TemplateUrl).Result;
 
             WordEditResult wordEditResult = new WordEditResult();
             GemBoxWordDocProcessor gemBoxWordDocProcessor = new GemBoxWordDocProcessor();
@@ -233,9 +233,9 @@ namespace HRMS_Application.Services.UserOnboarding
 
 
 
-            //// Create folder if not exists
-            Directory.CreateDirectory(folderPath);
-            await File.WriteAllBytesAsync(filePath, wordEditResult.UpdatedPdf);
+            ////// Create folder if not exists
+            //Directory.CreateDirectory(folderPath);
+            //await File.WriteAllBytesAsync(filePath, wordEditResult.UpdatedPdf);
 
 
             var base64Pdf = Convert.ToBase64String(wordEditResult.UpdatedPdf);
@@ -248,11 +248,11 @@ namespace HRMS_Application.Services.UserOnboarding
             
             string uploadedDocUrl = string.Empty;
             
-        //   uploadedDocUrl = await _fileUploadService.UploadBase64FileAsync(base64Pdf, fileName, companyName, branchName, empCode, folderName);
+           uploadedDocUrl = await _fileUploadService.UploadBase64FileAsync(base64Pdf, fileName, companyName, branchName, empCode, folderName);
             
             var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(dto.TempUserId, ct);
             var oldObject= ToAuditObject(oldpreofferEmployeeDetail);
-            oldpreofferEmployeeDetail.OfferUrl = uploadedDocUrl;
+            oldpreofferEmployeeDetail.PreOfferUrl = uploadedDocUrl;
             
             await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
 
@@ -275,14 +275,14 @@ namespace HRMS_Application.Services.UserOnboarding
                    candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"),dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"),recruiterName,tempUser.TempUserId, url,dto.Doj.ToString("dd-MM-yyyy"));
                 await _emailSender.SendEmail(primaryToEmail: "muralitharan.s@kryptosinfosys.com", subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
             }
-            */
-            string url = $"{_resetOpt.BaseUrl}";
-            if (tempUser != null)
-            {
-                var emailBody = EmailTemplates.BuildOfferLetterEmail(
-                   candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"), dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url,dto.Doj.ToString("dd-MM-yyyy"));
-                await _emailSender.SendEmail(primaryToEmail: candidate.EmailId, subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody);
-            }
+           
+            //string url = $"{_resetOpt.BaseUrl}";
+            //if (tempUser != null)
+            //{
+            //    var emailBody = EmailTemplates.BuildOfferLetterEmail(
+            //       candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"), dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url,dto.Doj.ToString("dd-MM-yyyy"));
+            //    await _emailSender.SendEmail(primaryToEmail: candidate.EmailId, subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody);
+            //}
             await _candidateService.UpdateCandidateIsOfferReleasedAsync(_currentUser.UserIdInt(),candidate.CandidateId, ct);
             return true;
         }

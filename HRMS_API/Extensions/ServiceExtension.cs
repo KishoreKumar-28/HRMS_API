@@ -281,6 +281,17 @@ namespace HRMS_API.Extensions
                 var opt = sp.GetRequiredService<IOptions<SendGridOptions>>().Value;
                 return new EmailSender(opt.ApiKey, opt.FromEmail, opt.FromName);
             });
+            services.AddScoped<IAcsEmailSender>(sp =>
+            {
+                var config = sp.GetRequiredService<IConfiguration>();
+
+                return new AcsEmailSender(
+                    config["AzureCommunicationService:Endpoint"],
+                    config["AzureCommunicationService:AccessKey"],
+                    config["AzureCommunicationService:FromEmail"],
+                    config["AzureCommunicationService:FromName"]
+                );
+            });
             services.AddScoped<ILeavePolicyRepository, LeavePolicyRepository>();
             services.AddScoped<ILeavePolicyService, LeavePolicyService>();
             services.AddScoped<ILeaveEntitlementRepository, LeaveEntitlementRepository>();

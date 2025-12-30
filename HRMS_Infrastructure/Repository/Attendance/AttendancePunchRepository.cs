@@ -502,5 +502,20 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             return code;
         }
+        public async Task<AttendanceRegularization?> GetApprovedRegularizationAsync(
+    int userId,
+    DateOnly date,
+    CancellationToken ct)
+        {
+            var approvedStatusId = await GetStatusIdByCodeAsync(AttendanceConstants.Approved, ct);
+            return await _db.AttendanceRegularizations
+                .AsNoTracking()
+                .Where(r =>
+                    r.UserId == userId &&
+                    r.AttendanceDate == date &&
+                    r.StatusId == approvedStatusId &&
+                    r.IsActive)
+                .FirstOrDefaultAsync(ct);
+        }
     }
 }
