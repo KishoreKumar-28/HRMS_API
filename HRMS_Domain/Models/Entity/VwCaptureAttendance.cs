@@ -86,4 +86,14 @@ public partial class VwCaptureAttendance
     public int? ToLeaveDayPart { get; set; }
 
     public string? AssignedShiftName { get; set; }
+
+    public string? AttendanceStatusCode { get; set; }
+
+    public int? FirstHalfStatusId { get; set; }
+
+    public string? FirstHalfStatusCode { get; set; }
+
+    public int? SecondHalfStatusId { get; set; }
+
+    public string? SecondHalfStatusCode { get; set; }
 }

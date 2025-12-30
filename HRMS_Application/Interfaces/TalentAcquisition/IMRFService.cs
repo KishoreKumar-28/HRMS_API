@@ -43,6 +43,6 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
       int pageNo,
       int pageSize,
       CancellationToken ct = default);
-        Task<List<MrfUserDto>> GetHRUsersAsync(Guid companyId, CancellationToken ct = default);
+        Task<List<MrfUserDto>> GetHRUsersAsync(Guid companyId, short branchId, CancellationToken ct = default);
     }
 }
