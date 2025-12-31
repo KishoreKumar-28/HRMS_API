@@ -28,7 +28,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
         }
 
         /// <inheritdoc/>
-        public async Task<PagedResult<CandidateMrfDto>> GetAllCandidatesForOnboardingAsync(Guid companyId, PaginationQuery query)
+        public async Task<PagedResult<CandidateMrfDto>> GetAllCandidatesForOnboardingAsync(Guid companyId, PaginationQuery query, int? branchId = null)
         {
             try
             {
@@ -51,13 +51,21 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                 }
 
                 // Get all TempUsers with accepted post-offers for the company
-                var candidatesQuery = await _context.TempUsers
+                var candidatesQuery = _context.TempUsers
                     .Include(tu => tu.Candidate)
                         .ThenInclude(cs => cs.Mrf)
                     .Include(tu => tu.PreofferEmployeeDetails)
                     .Where(tu => tu.CompanyId == companyId
                               && tu.IsActive
-                              && tu.PreofferEmployeeDetails.Any(ped => ped.IsActive == true && ped.PostofferStatusId == acceptedStatus))
+                              && tu.PreofferEmployeeDetails.Any(ped => ped.IsActive == true && ped.PostofferStatusId == acceptedStatus));
+
+                // Apply branchId filter if provided
+                if (branchId.HasValue)
+                {
+                    candidatesQuery = candidatesQuery.Where(tu => tu.BranchId == branchId.Value);
+                }
+
+                var candidatesList = await candidatesQuery
                     .Select(tu => new
                     {
                         TempUser = tu,
@@ -70,8 +78,8 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     })
                     .ToListAsync();
 
-                // Get permanent user records for these temp users
-                var tempUserIds = candidatesQuery.Select(c => c.TempUser.TempUserId).ToList();
+                // Get permanent user records for these temp users (including employee code in single query)
+                var tempUserIds = candidatesList.Select(c => c.TempUser.TempUserId).ToList();
                 var permanentUsers = await _context.Users
                     .Where(u => tempUserIds.Contains(u.TempUserId ?? 0) && u.IsActive == true)
                     .Select(u => new
@@ -79,11 +87,12 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                         u.TempUserId,
                         u.UserId,
                         u.CreatedAt,
-                        u.CreatedBy
+                        u.CreatedBy,
+                        u.EmployeeCode
                     })
                     .ToListAsync();
 
-                var candidateMrfList = candidatesQuery.Select(c =>
+                var candidateMrfList = candidatesList.Select(c =>
                 {
                     var permanentUser = permanentUsers.FirstOrDefault(pu => pu.TempUserId == c.TempUser.TempUserId);
                     return new CandidateMrfDto
@@ -97,7 +106,8 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                         IsWorkforceCreated = permanentUser != null,
                         WorkforceId = permanentUser?.UserId,
                         WorkforceCreatedAt = permanentUser?.CreatedAt,
-                        WorkforceCreatedBy = permanentUser?.CreatedBy
+                        WorkforceCreatedBy = permanentUser?.CreatedBy,
+                        WorkforceEmployeeCode = permanentUser?.EmployeeCode
                     };
                 }).ToList();
 
@@ -107,7 +117,8 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     .Take(query.PageSize)
                     .ToList();
 
-                AppLogger.Info($"Retrieved {totalCount} candidates for onboarding. Page {query.PageNumber} of {(totalCount + query.PageSize - 1) / query.PageSize}");
+                var branchFilter = branchId.HasValue ? $" with BranchId: {branchId.Value}" : string.Empty;
+                AppLogger.Info($"Retrieved {totalCount} candidates for onboarding{branchFilter}. Page {query.PageNumber} of {(totalCount + query.PageSize - 1) / query.PageSize}");
 
                 return new PagedResult<CandidateMrfDto>
                 {

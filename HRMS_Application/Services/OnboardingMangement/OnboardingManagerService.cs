@@ -43,9 +43,9 @@ namespace HRMS_Application.Services.OnboardingMangement
         }
 
         /// <inheritdoc />
-        public async Task<PagedResult<CandidateMrfDto>> GetOnboardingUsers(Guid companyId, PaginationQuery query)
+        public async Task<PagedResult<CandidateMrfDto>> GetOnboardingUsers(Guid companyId, PaginationQuery query, int? branchId = null)
         {
-            var candidatesToOnboard = await _onboardingManagerRepository.GetAllCandidatesForOnboardingAsync(companyId, query);
+            var candidatesToOnboard = await _onboardingManagerRepository.GetAllCandidatesForOnboardingAsync(companyId, query, branchId);
             return candidatesToOnboard;
         }
 
