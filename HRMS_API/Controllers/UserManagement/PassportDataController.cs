@@ -24,7 +24,7 @@ namespace HRMS_API.Controllers.UserManagement
     /// All endpoints require authentication and return standard HTTP status codes:
     /// 200 for success, 201 for creation, 400 for bad requests, 404 for not found, and 500 for internal errors.
     /// </remarks>
-    [EnableRateLimiting(PolicyNames.FixedPerUserOrIp)]
+    
     [Authorize]
     [Route("api/passport-data")]
     [ApiController]
