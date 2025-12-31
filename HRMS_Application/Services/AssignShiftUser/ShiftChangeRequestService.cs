@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces;
+using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.Notifications;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.AssignShift;
@@ -10,6 +11,7 @@ using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.UserManagement;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,9 +28,8 @@ namespace HRMS_Application.Services
         private readonly IAuditRepository _audit;
         private readonly INotificationService _notification;
         private readonly CurrentUserAccessor _userAccessor;
-
-        private const string APPROVE_REJECT_BASE_URL =
-            "https://kryptosportal-brgsgphsfng0edga.centralindia-01.azurewebsites.net/en/leave-tracker/my-team";
+        private readonly IAttendancePunchService _attendanceService;
+        private readonly string? APPROVE_REJECT_BASE_URL;
 
         public ShiftChangeRequestService(
             IShiftChangeRequestRepo repo,
@@ -36,7 +37,9 @@ namespace HRMS_Application.Services
             IUserManagement userRepo,
             IAuditRepository audit,
             INotificationService notification,
-            CurrentUserAccessor userAccessor)
+            CurrentUserAccessor userAccessor,
+            IAttendancePunchService attendanceService,
+             IConfiguration config)
         {
             _repo = repo;
             _emailSender = emailSender;
@@ -44,6 +47,8 @@ namespace HRMS_Application.Services
             _audit = audit;
             _notification = notification;
             _userAccessor = userAccessor;
+            _attendanceService = attendanceService;
+            APPROVE_REJECT_BASE_URL = config.GetValue<string>("Portal:ShiftApprovalUrl");
         }
 
 
@@ -216,9 +221,16 @@ namespace HRMS_Application.Services
 
             // Update AssignShift first
             await _repo.UpdateAssignShiftAsync(requestId, currentUserId, cancellationToken);
+            await _attendanceService.RecalculateAttendanceAsync(
+       request.UserId,
+       request.ShiftDate,
+       request.ShiftDate,
+       cancellationToken);
 
             // Update request status
             await _repo.UpdateAsync(request, cancellationToken);
+            AppLogger.Info(
+       $"[ShiftChange][Approved] User={request.UserId} Date={request.ShiftDate} → Attendance recalculated");
         }
 
 

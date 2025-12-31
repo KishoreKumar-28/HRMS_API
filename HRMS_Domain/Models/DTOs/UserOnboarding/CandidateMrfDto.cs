@@ -44,6 +44,12 @@
         /// Gets or sets the permanent workforce (User) ID if the candidate has been onboarded.
         /// </summary>
         public int? WorkforceId { get; set; }
+        
+        /// <summary>
+        /// Gets or sets the unique employee code assigned to the workforce member.
+        /// </summary>
+
+        public string? WorkforceEmployeeCode { get; set; }
 
         /// <summary>
         /// Gets or sets the date and time when the permanent workforce record was created.

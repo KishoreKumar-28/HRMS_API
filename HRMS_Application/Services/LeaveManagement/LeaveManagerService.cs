@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.AssignShiftUser;
+using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Masters;
@@ -42,6 +43,8 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IConflictResolutionService _conflictResolutionService;
         private readonly IEmployeeGradeService _employeeGradeService;
         private readonly IEmployeeTypeService _employeeTypeService;
+        private readonly IAttendancePunchService _attendancePunchService;
+
 
         public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService,
             ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
@@ -49,7 +52,7 @@ namespace HRMS_Application.Services.LeaveManagement
             IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions,
             IMaritalStatusMasterService maritalStatusMasterService, ICompOffRepository compOffRepository,
             ILeaveNotificationService leaveNotificationService, IConflictResolutionService conflictResolutionService,
-            IEmployeeGradeService employeeGradeService, IEmployeeTypeService employeeTypeService)
+            IEmployeeGradeService employeeGradeService, IEmployeeTypeService employeeTypeService, IAttendancePunchService attendancePunchService)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -69,6 +72,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _conflictResolutionService = conflictResolutionService ?? throw new ArgumentNullException(nameof(conflictResolutionService));
             _employeeGradeService = employeeGradeService ?? throw new ArgumentNullException(nameof(employeeGradeService));
             _employeeTypeService = employeeTypeService ?? throw new ArgumentNullException(nameof(employeeTypeService));
+            _attendancePunchService = attendancePunchService ?? throw new ArgumentNullException(nameof(attendancePunchService));
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -920,6 +924,13 @@ namespace HRMS_Application.Services.LeaveManagement
 
                             var updatedLeaveTransactionReqPlusLop = await _leaveTransactionService.UpdateLeaveTransactionAsync(lopTransaction);
 
+                            // Recalculate attendance for the LOP leave transaction
+                            await RecalculateAttendanceIfRequiredAsync(
+                            leaveTransaction.LeaveTransactionId,
+                            leaveTransaction.EmpId,
+                            leaveTransaction.FromDate,
+                            leaveTransaction.ToDate);
+
                             // Notify the employee on the leave application approval. ( LOP )
                             await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransactionReqPlusLop);
                             await _leaveEmailService.SendLeaveResponse(updatedLeaveTransactionReqPlusLop);
@@ -944,6 +955,13 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.EditedBy = loggedInUserId;
                     leaveTransaction.IsRead = true;
                     var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
+                    // Recalculate attendance for the approved leave period
+                    await RecalculateAttendanceIfRequiredAsync(
+                    leaveTransaction.LeaveTransactionId,
+                    leaveTransaction.EmpId,
+                    leaveTransaction.FromDate,
+                    leaveTransaction.ToDate);
 
                     // Notify the employee on the leave application approval. ( Requested Leave )
                     await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransaction);
@@ -1053,6 +1071,13 @@ namespace HRMS_Application.Services.LeaveManagement
                         entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
                         await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
                     }
+
+                    // Recalculate attendance for the revoked leave period
+                    await RecalculateAttendanceIfRequiredAsync(
+                    leaveTransaction.LeaveTransactionId,
+                    leaveTransaction.EmpId,
+                    leaveTransaction.FromDate,
+                    leaveTransaction.ToDate);
 
                     AppLogger.Info($"RevokeLeave completed for LeaveTransactionId: {LeaveTransactionId}");
                     return true;
@@ -1604,5 +1629,34 @@ namespace HRMS_Application.Services.LeaveManagement
             public int MonthsConsidered { get; set; }
             public bool IsProRated { get; set; }
         }
+        /// <summary>
+        /// Private method for triggering recalculation of attendance records if required.
+        /// </summary>
+        private async Task RecalculateAttendanceIfRequiredAsync(
+        long leaveTransactionId,
+        int empId,
+        DateOnly fromDate,
+        DateOnly toDate)
+        {
+            try
+            {
+                AppLogger.Info(
+                    $"[LEAVE][RecalcTrigger] Txn={leaveTransactionId} User={empId} " +
+                    $"Range={fromDate} → {toDate}");
+
+                await _attendancePunchService.RecalculateAttendanceAsync(
+                    empId,
+                    fromDate,
+                    toDate,
+                    CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                // ❗ Never block leave workflow
+                AppLogger.Error(
+                    $"[LEAVE][RecalcFailed] Txn={leaveTransactionId} User={empId}", ex);
+            }
+        }
+
     }
 }
