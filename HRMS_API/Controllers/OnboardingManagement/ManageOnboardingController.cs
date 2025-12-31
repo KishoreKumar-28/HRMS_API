@@ -169,7 +169,8 @@ namespace HRMS_API.Controllers.OnboardingManagement
         {
             var userId = _currentUserAccessor.UserIdInt();
             var companyId = _currentUserAccessor.CompanyId();
-            var result = await _onboardingManagerService.GetOnboardingUsers(companyId, paginationQuery);
+            var branchId = _currentUserAccessor.BranchId();
+            var result = await _onboardingManagerService.GetOnboardingUsers(companyId, paginationQuery, branchId);
             return Ok(result);
         }
 
