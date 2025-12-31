@@ -17,6 +17,7 @@ namespace HRMS_Application.Services.WFHManagement
         private readonly IPersonalDataService _personalDataService;
         private readonly IEmailConfigurationService _emailConfigurationService;
         private readonly string _wfhBaseUrl;
+        private readonly string _portalBaseUrl;
 
         public WfhEmailService(
             IEmailSender emailSender,
@@ -30,6 +31,7 @@ namespace HRMS_Application.Services.WFHManagement
             _personalDataService = personalDataService;
             _emailConfigurationService = emailConfigurationService;
             _wfhBaseUrl = configuration["WFHManagement:ApproverBasePath"] ?? string.Empty;
+            _portalBaseUrl = configuration["Portal:BaseUrl"] ?? string.Empty;
         }
 
         public async Task<bool> SendForApproval(WfhTransactionDto wfhTransactionDto)
@@ -61,12 +63,13 @@ namespace HRMS_Application.Services.WFHManagement
             var employeeName = empData.Name ?? employeeDetails.UserName;
             var wfhDates = FormatWfhDates(wfhTransactionDto.FromDate, wfhTransactionDto.ToDate);
             var encodedId = Convert.ToBase64String(BitConverter.GetBytes(wfhTransactionDto.WfhTransactionId));
-            var approvalUrl = $"{_wfhBaseUrl}?transactionId={encodedId}";
+            var approvalUrl = $"{_portalBaseUrl.TrimEnd('/')}{_wfhBaseUrl}?transactionId={encodedId}";
 
             var bodyHtmlEmailConfig = wfhApprovalTemplate.Body
                 .Replace("{{ManagerName}}", managerName)
                 .Replace("{{EmployeeName}}", employeeName)
-                .Replace("{{WFHDates}}", wfhDates)
+                .Replace("{{FromDate}}", wfhTransactionDto.FromDate.ToString("dd-MMM-yyyy"))
+                .Replace("{{ToDate}}", wfhTransactionDto.ToDate.ToString("dd-MMM-yyyy"))
                 .Replace("{{ApprovalUrl}}", approvalUrl)
                 .Replace("{{WFHReason}}", wfhTransactionDto.WfhReason);
 
@@ -112,7 +115,8 @@ namespace HRMS_Application.Services.WFHManagement
 
             var bodyHtmlEmailConfig = wfhResponseTemplate.Body
                 .Replace("{{UserName}}", toEmployeeName)
-                .Replace("{{WFHDates}}", wfhDates)
+                .Replace("{{FromDate}}", wfhTransactionDto.FromDate.ToString("dd-MMM-yyyy"))
+                .Replace("{{ToDate}}", wfhTransactionDto.ToDate.ToString("dd-MMM-yyyy"))
                 .Replace("{{WFHStatus}}", statusText)
                 .Replace("{{WFHReason}}", wfhTransactionDto.WfhReason);
 
