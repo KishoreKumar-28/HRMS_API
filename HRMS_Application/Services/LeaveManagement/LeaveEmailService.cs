@@ -88,7 +88,7 @@ namespace HRMS_Application.Services.LeaveManagement
                                     .Replace("{{LeaveStatus}}", leaveStatus)
                                     .Replace("{{FromDate}}", fromDateFormatted)
                                     .Replace("{{ToDate}}", toDateFormatted)
-                                    .Replace("{{PortalUrl}}", _leavebaseUrl);
+                                    .Replace("{{PortalUrl}}", $"{_portalBaseUrl.TrimEnd('/')}{_leavebaseUrl}");
 
             if (string.IsNullOrWhiteSpace(toEmail))
                 return false;

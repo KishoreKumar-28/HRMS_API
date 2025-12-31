@@ -940,7 +940,7 @@ namespace HRMS_Application.Services.Attendance
             int halfDayId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.HalfDay, ct);
             int wfhId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.WorkFromHome, ct);
             int holidayId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.Holiday, ct);
-            int weekOffId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.WeekOffCode, ct);
+            int weekOffId = await _repo.GetStatusIdByCodeAsync(AttendanceConstants.WeekOff, ct);
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
             foreach (var d in dates.OrderBy(x => x))
