@@ -1306,10 +1306,10 @@ namespace HRMS_Application.Services.TalentAcquisition
            
             int APPROVED_STATUS_ID = approvedStatusId;
 
-            if (candidate.OverallStatusId == APPROVED_STATUS_ID)
-            {
-                throw new InvalidOperationException("This candidate has already been selected and cannot be selected again.");
-            }
+            //if (candidate.OverallStatusId == APPROVED_STATUS_ID)
+            //{
+            //    throw new InvalidOperationException("This candidate has already been selected and cannot be selected again.");
+            //}
 
             var oldData = new
             {
@@ -1394,7 +1394,15 @@ namespace HRMS_Application.Services.TalentAcquisition
             short branchId = (short)loggedInUser.BranchId;
 
             int nextTempUserId = await _candidateRepo.GetNextTempUserIdAsync();
-            string employeeCode = $"KITMP{nextTempUserId:D3}";
+
+            var existPrefix = await _employeePrefixRepo.GetPrefixesAsync(companyId, 7);
+            if (!existPrefix.Any())
+                throw new ArgumentException($"No active prefix configured for Company & Employee type");
+            var prefix = existPrefix.FirstOrDefault();
+            if (prefix == null)
+                throw new InvalidOperationException("Prefix configuration not found. Cannot generate Employee Code.");
+
+            string employeeCode = $"{prefix.Prefix}{nextTempUserId:D3}";
 
             string plainPassword = Guid.NewGuid().ToString().Substring(0, 8);
             string hashedPassword = BCrypt.Net.BCrypt.HashPassword(plainPassword);
@@ -1418,18 +1426,18 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             await _candidateRepo.AddCandidate(tempUser, ct);
 
-            await SendTempUserEmailAsync(candidate, employeeCode, employeeCode, plainPassword, ct);
+            await SendTempUserEmailAsync(candidate, employeeCode, employeeCode, plainPassword, companyId,branchId, ct);
         }
         private async Task SendTempUserEmailAsync(
     CandidateScreening candidate,
     string employeeCode,
     string loginUserName,
-    string plainPassword,
+    string plainPassword,Guid companyId,int branchId,
     CancellationToken ct)
         {
             var emailConfig = await _currentUser.GetEmailConfigurationAsync(
-                _currentUser.CompanyId(),
-                (short?)_currentUser.BranchId(),
+                companyId,
+                (short)branchId,
                 ModuleConstants.TempUserCreationModule,
                 ModuleConstants.TempUserCreationSubModule,
                 ct);

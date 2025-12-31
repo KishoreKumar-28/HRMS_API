@@ -185,8 +185,10 @@ namespace HRMS_Application.Services.Attendance
         }
 
         public async Task<IReadOnlyList<PendingRegularizationDto>> ListPendingAttendancesAsync(
-            CurrentUserAccessor me, CancellationToken ct,
-            DateOnly? from = null, DateOnly? to = null)
+            CurrentUserAccessor me,
+            CancellationToken ct,
+            DateOnly? from = null,
+            DateOnly? to = null)
         {
             int userId = me.UserIdInt();
             Guard.Positive(userId, nameof(userId));
@@ -195,7 +197,7 @@ namespace HRMS_Application.Services.Attendance
 
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-            // If user DID NOT supply date range → apply defaults
+            // ---------------- DATE RANGE ----------------
             DateOnly rangeFrom;
             DateOnly rangeTo;
 
@@ -210,197 +212,82 @@ namespace HRMS_Application.Services.Attendance
                 rangeTo = to ?? today;
             }
 
-            // Keep within valid range but DO NOT push December into November
             var employee = await _repo.GetUserDetailsAsync(userId, ct);
-            var dateOfJoining = employee?.JoiningDate ?? today;
+            var doj = employee?.JoiningDate ?? today;
 
-            if (rangeFrom < dateOfJoining)
-                rangeFrom = dateOfJoining;
+            if (rangeFrom < doj)
+                rangeFrom = doj;
 
-            // DO NOT reduce user-selected `to` unless it exceeds today
             if (rangeTo > today)
                 rangeTo = today;
 
             if (rangeFrom > rangeTo)
                 (rangeFrom, rangeTo) = (rangeTo, rangeFrom);
 
+            // ---------------- LOAD DATA ----------------
+            var attendanceRows =
+                await _repo.GetAttendancesForUserRangeAsync(userId, rangeFrom, rangeTo, ct);
 
-            // 1. Load ALL attendance rows
-            var attendanceRows = await _repo.GetAttendancesForUserRangeAsync(
-                userId, rangeFrom, rangeTo, ct);
+            int absentStatusId =
+                await _attendancePunchRepository.GetStatusIdByCodeAsync(AttendanceConstants.Absent, ct);
 
-            // 2. Load policy once
             var policy = await _repo.GetPolicyByUserIdAsync(userId, ct);
-
-            // Convert POLICY → MINUTES
             decimal minHoursDecimal = policy?.Policy?.MinWorkingHours ?? 0m;
-            decimal minFullDayMinutes = TimeConversionHelper.DecimalHHmmToMinutes(minHoursDecimal);
 
-            decimal graceMinutes = policy?.Policy?.GracePeriodMinutes ?? 0m;
-
-            decimal halfDayDecimal = policy?.Policy?.HalfDayThresholdHours ?? 0m;
-            decimal halfDayMinutes = TimeConversionHelper.DecimalHHmmToMinutes(halfDayDecimal);
-
-            var finalList = new List<PendingRegularizationDto>();
+            var result = new List<PendingRegularizationDto>();
 
             foreach (var att in attendanceRows)
             {
-                DateOnly date = att.AttendanceDate;
+                var date = att.AttendanceDate;
 
-                // Load leaves
-                var leavesForDate = await _repo.GetLeavesForUserOnDateAsync(userId, date, ct);
-
-                // Load shift
-                var shift = await _repo.GetShiftForDateAsync(userId, date, ct);
-                bool crossMidnight = shift?.CrossMidnight ?? false;
-
-                // Window
-                var (windowStart, windowEnd) =
-                    AttendanceMergeHelper.GetShiftWindowStatic(date, crossMidnight);
-
-                // Web punches
-                var empCode = await _repo.GetEmployeeCodeAsync(userId, ct);
-                var webPunches = await _attendancePunchRepository.ListDayPunchesAsync(
-                    userId, date, crossMidnight, shift?.StartTime, shift?.EndTime, ct);
-
-                // Bio punches
-                List<BiometricPunchDto> bioPunches;
-                try
-                {
-                    bioPunches = !string.IsNullOrWhiteSpace(empCode)
-                        ? await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct)
-                        : new List<BiometricPunchDto>();
-                }
-                catch
-                {
-                    bioPunches = new List<BiometricPunchDto>();
-                }
-
-                // Merge punches
-                var events = AttendanceMergeHelper.MergePunchEvents(webPunches, bioPunches)
-                    .Where(e => e.Timestamp.Year > 2000 && e.Timestamp < DateTime.UtcNow.AddDays(2))
-                    .OrderBy(e => e.Timestamp)
-                    .ToList();
-
-                // Compute WORKING MINUTES
-                decimal workingMinutes = 0m;
-
-                var firstIn = events.FirstOrDefault(e => e.Type == AttendanceConstants.PTCheckIn)?.Timestamp;
-                var lastOut = events.LastOrDefault(e => e.Type == AttendanceConstants.PTCheckOut)?.Timestamp;
-
-                if (firstIn == null || lastOut == null)
-                {
-                    workingMinutes = att.WorkingHours.HasValue
-                        ? TimeConversionHelper.DecimalHHmmToMinutes(att.WorkingHours.Value)
-                        : 0m;
-                }
-                else
-                {
-                    if (lastOut < firstIn)
-                        lastOut = lastOut.Value.AddDays(1);
-
-                    decimal totalMin = (decimal)(lastOut.Value - firstIn.Value).TotalMinutes;
-
-                    // Compute breaks
-                    var breakPairs = new List<(DateTime start, DateTime end)>();
-                    DateTime? openOut = null;
-
-                    foreach (var ev in events)
-                    {
-                        if (ev.Type == AttendanceConstants.PTCheckOut && openOut == null)
-                            openOut = ev.Timestamp;
-                        else if (ev.Type == AttendanceConstants.PTCheckIn && openOut != null)
-                        {
-                            breakPairs.Add((openOut.Value, ev.Timestamp));
-                            openOut = null;
-                        }
-                    }
-
-                    decimal breakMin = (decimal)breakPairs.Sum(b => (b.end - b.start).TotalMinutes);
-                    workingMinutes = totalMin - breakMin;
-                    if (workingMinutes < 0) workingMinutes = 0m;
-                }
-
-                // Convert minutes → HH.mm for returning
-                decimal workingHoursHHmm = TimeConversionHelper.MinutesToDecimalHHmm(workingMinutes);
-
-                // Current status
-                string status = att.AttendanceStatus?.StatusCode ?? AttendanceConstants.Absent;
-
-                bool isFH = status == AttendanceConstants.FirstHalf;
-                bool isSH = status == AttendanceConstants.SecondHalf;
-                bool isAbsent = status == AttendanceConstants.Absent;
-
-                // PREVENT duplicate regularization
+                // Prevent duplicate regularization
                 if (await _repo.ExistsAsync(userId, date, ct))
                     continue;
 
-                // ------------------------- HALF DAY --------------------------
-                if (isFH || isSH)
-                {
-                    int absentHalf = isFH ?
-                        LeaveDayPartConstants.SecondHalf :
-                        LeaveDayPartConstants.FirstHalf;
+                int fhStatusId = att.FirstHalfStatusId ?? 0;
+                int shStatusId = att.SecondHalfStatusId ?? 0;
 
-                    var coveringLeaves = leavesForDate
-                        .Where(l => IsHalfCoveredByLeave(l, date, absentHalf))
-                        .ToList();
-
-                    if (!coveringLeaves.Any(l => l.LeaveStatus == LeaveStatusConstants.Approved) &&
-                        !coveringLeaves.Any(l => l.LeaveStatus == LeaveStatusConstants.Pending))
-                    {
-                        finalList.Add(new PendingRegularizationDto
-                        {
-                            AttendanceId = att.AttendanceId,
-                            AttendanceDate = date,
-                            WorkingHours = workingHoursHHmm,
-                            PolicyMinHours = minHoursDecimal,
-                            AttendanceStatus = status
-                        });
-                    }
-
+                // If neither half is Absent → skip
+                if (fhStatusId != absentStatusId && shStatusId != absentStatusId)
                     continue;
-                }
 
-                // ------------------------- ABSENT --------------------------
-                if (isAbsent)
-                {
-                    bool approved = leavesForDate.Any(l => l.LeaveStatus == LeaveStatusConstants.Approved);
-                    bool pending = leavesForDate.Any(l => l.LeaveStatus == LeaveStatusConstants.Pending);
+                // Load leaves for date
+                var leaves = await _repo.GetLeavesForUserOnDateAsync(userId, date, ct);
 
-                    if (!approved && !pending)
-                    {
-                        finalList.Add(new PendingRegularizationDto
-                        {
-                            AttendanceId = att.AttendanceId,
-                            AttendanceDate = date,
-                            WorkingHours = workingHoursHHmm,
-                            PolicyMinHours = minHoursDecimal,
-                            AttendanceStatus = status
-                        });
-                    }
+                bool fhCoveredByLeave =
+                    fhStatusId == absentStatusId &&
+                    leaves.Any(l =>
+                        (l.LeaveStatus == LeaveStatusConstants.Approved ||
+                         l.LeaveStatus == LeaveStatusConstants.Pending) &&
+                        IsHalfCoveredByLeave(l, date, LeaveDayPartConstants.FirstHalf));
 
+                bool shCoveredByLeave =
+                    shStatusId == absentStatusId &&
+                    leaves.Any(l =>
+                        (l.LeaveStatus == LeaveStatusConstants.Approved ||
+                         l.LeaveStatus == LeaveStatusConstants.Pending) &&
+                        IsHalfCoveredByLeave(l, date, LeaveDayPartConstants.SecondHalf));
+
+                // If all absent halves are covered by leave → skip
+                if ((fhStatusId != absentStatusId || fhCoveredByLeave) &&
+                    (shStatusId != absentStatusId || shCoveredByLeave))
                     continue;
-                }
 
-                // ------------------------- PRESENT BUT LOW HOURS --------------------------
-                decimal effectiveMinutes = workingMinutes + graceMinutes;
-
-                if (effectiveMinutes < minFullDayMinutes)
+                result.Add(new PendingRegularizationDto
                 {
-                    finalList.Add(new PendingRegularizationDto
-                    {
-                        AttendanceId = att.AttendanceId,
-                        AttendanceDate = date,
-                        WorkingHours = workingHoursHHmm,
-                        PolicyMinHours = minHoursDecimal,
-                        AttendanceStatus = status
-                    });
-                }
+                    AttendanceId = att.AttendanceId,
+                    AttendanceDate = date,
+                    WorkingHours = att.WorkingHours ?? 0m,
+                    PolicyMinHours = minHoursDecimal,
+                    AttendanceStatus = att.AttendanceStatusCode
+                });
             }
 
-            return finalList.OrderBy(x => x.AttendanceDate).ToList();
+            return result
+                .OrderBy(x => x.AttendanceDate)
+                .ToList();
         }
+
         public async Task<AttendanceRegularizationDto> ApplyAsync(
             AttendanceRegularizationCreateDto dto, int createdBy, CancellationToken ct)
         {
@@ -420,7 +307,7 @@ namespace HRMS_Application.Services.Attendance
                 {
                     UserId = createdBy,
                     AttendanceDate = dto.AttendanceDate,
-                    AttendanceStatusId = absentId,
+                    AttendanceStatusId = absentId.StatusId,
                     IsActive = true,
                     CreatedBy = createdBy,
                     CreatedAt = DateTime.UtcNow
@@ -435,7 +322,7 @@ namespace HRMS_Application.Services.Attendance
                 UserId = createdBy,
                 RegularizationTypeId = dto.RegularizationTypeId,
                 Remarks = dto.Remarks,
-                StatusId = pendingId,
+                StatusId = pendingId.StatusId,
                 ReviewerUserId = reviewerId,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow,
@@ -525,7 +412,8 @@ namespace HRMS_Application.Services.Attendance
                 throw new UnauthorizedAccessException("You can only review your team’s requests.");
 
             var newStatus = dto.Approve ? AttendanceConstants.Approved : AttendanceConstants.Rejected;
-            entity.StatusId = await _repo.GetStatusIdAsync(newStatus, ct);
+            var newStatusId = await _repo.GetStatusIdAsync(newStatus, ct);
+            entity.StatusId = newStatusId.StatusId;
             entity.ReviewerUserId = reviewerUserId;
             entity.ReviewerComments = dto.ReviewerComments;
             entity.ReviewedAt = DateTime.UtcNow;
@@ -627,7 +515,7 @@ namespace HRMS_Application.Services.Attendance
 
             foreach (var e in items)
             {
-                e.StatusId = newStatusId;
+                e.StatusId = newStatusId.StatusId;
                 e.ReviewerUserId = reviewerUserId;
                 e.ReviewerComments = dto.ReviewerComments;
                 e.ReviewedAt = DateTime.UtcNow;
@@ -779,8 +667,12 @@ namespace HRMS_Application.Services.Attendance
             DateOnly attendanceDate,
             CancellationToken ct)
         {
-            // ----------------- 1. Load or create pseudo DailyAttendance -----------------
-            DailyAttendance? att = null;
+            Guard.Positive(userId, nameof(userId));
+
+            // ------------------------------------------------------------
+            // 1. Load DailyAttendance (source of truth)
+            // ------------------------------------------------------------
+            DailyAttendance? att;
 
             if (attendanceId > 0)
             {
@@ -789,91 +681,72 @@ namespace HRMS_Application.Services.Attendance
             else
             {
                 att = await _repo.GetDailyAsync(userId, attendanceDate, ct);
-
-                if (att == null)
-                {
-                    att = new DailyAttendance
-                    {
-                        UserId = userId,
-                        AttendanceDate = attendanceDate,
-                        AttendanceStatusId = await _repo.GetStatusIdAsync(AttendanceConstants.Absent, ct),
-                        CheckInTime = null,
-                        CheckOutTime = null,
-                        WorkingHours = null,
-                        BreakHours = null
-                    };
-                }
             }
 
-            // ----------------- 2. Load policy (MinHours + GraceMinutes) -----------------
-            var policy = await _repo.GetPolicyByUserIdAsync(userId, ct);
-            decimal minHours = policy?.Policy?.MinWorkingHours ?? 0;
-            decimal graceMinutes = policy?.Policy?.GracePeriodMinutes ?? 0;
-            decimal graceHours = Math.Round(graceMinutes / 60m, 2);
-
-            // ----------------- 3. Load shift (TimeSpan) -----------------
-            var shift = await _repo.GetShiftForDateAsync(userId, att?.AttendanceDate ?? attendanceDate, ct);
-            bool crossMidnight = shift?.CrossMidnight ?? false;
-
-            // ----------------- 4. Load employee code -----------------
-            var empCode = await _repo.GetEmployeeCodeAsync(userId, ct);
-
-            // ----------------- 5. Determine punch window -----------------
-            var (windowStart, windowEnd) =
-                AttendanceMergeHelper.GetShiftWindowStatic(att?.AttendanceDate ?? attendanceDate, crossMidnight);
-
-            // ----------------- 6. Load Web Punches -----------------
-            var webPunches = await _attendancePunchRepository.ListDayPunchesAsync(
-                userId,
-                att?.AttendanceDate ?? attendanceDate,
-                crossMidnight,
-                shift?.StartTime,    // TimeSpan OK
-                shift?.EndTime,      // TimeSpan OK
-                ct
-            );
-
-            // ----------------- 7. Load Biometric Punches -----------------
-            var bioPunches = !string.IsNullOrWhiteSpace(empCode)
-                ? await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct)
-                : new List<BiometricPunchDto>();
-
-            // ----------------- 8. Merge events -----------------
-            var events = AttendanceMergeHelper.MergePunchEvents(webPunches, bioPunches);
-
-            DateTime? firstIn = events
-                .FirstOrDefault(e => e.Type == AttendanceConstants.PTCheckIn)
-                ?.Timestamp;
-
-            DateTime? lastOut = events
-                .LastOrDefault(e => e.Type == AttendanceConstants.PTCheckOut)
-                ?.Timestamp;
-
-            // ----------------- 9. Compute working hours -----------------
-            decimal? workingHours = null;
-
-            if (firstIn != null && lastOut != null)
+            // If still not found → pseudo ABSENT record (for UI only)
+            if (att == null)
             {
-                if (lastOut < firstIn)
-                    lastOut = lastOut.Value.AddDays(1);
+                var absentId = await _attendancePunchRepository.GetStatusIdByCodeAsync(
+                    AttendanceConstants.Absent, ct);
 
-                decimal totalMinutes = (decimal)(lastOut.Value - firstIn.Value).TotalMinutes;
-                workingHours = Math.Round(totalMinutes / 60m, 2);
+                return new PendingRegularizationDetailDto
+                {
+                    AttendanceId = 0,
+                    AttendanceDate = attendanceDate,
+                    CheckInTime = null,
+                    CheckOutTime = null,
+                    WorkingHours = 0m,
+                    MinWorkingHoursRequired = 0m,
+                    AttendanceStatus = AttendanceConstants.Absent
+                };
             }
 
-            // ----------------- 10. Return DTO -----------------
+            // ------------------------------------------------------------
+            // 2. Load policy (display-only)
+            // ------------------------------------------------------------
+            var policy = await _repo.GetPolicyByUserIdAsync(userId, ct);
+            decimal minHours = policy?.Policy?.MinWorkingHours ?? 0m;
+
+            // ------------------------------------------------------------
+            // 3. Resolve status code (already computed & stored)
+            // ------------------------------------------------------------
+            string statusCode;
+
+            if (!string.IsNullOrWhiteSpace(att.AttendanceStatusCode))
+            {
+                statusCode = att.AttendanceStatus.StatusCode;
+            }
+            else if (att.AttendanceStatusId > 0)
+            {
+                statusCode = await _repo.GetStatusCodeByIdAsync(
+                    att.AttendanceStatusId, ct);
+            }
+            else
+            {
+                statusCode = AttendanceConstants.Absent;
+            }
+
+            // ------------------------------------------------------------
+            // 4. Return DTO (NO RECALCULATION)
+            // ------------------------------------------------------------
             return new PendingRegularizationDetailDto
             {
                 AttendanceId = att.AttendanceId,
                 AttendanceDate = att.AttendanceDate,
-                CheckInTime = firstIn ?? att.CheckInTime,
-                CheckOutTime = lastOut ?? att.CheckOutTime,
-                WorkingHours = workingHours ?? att.WorkingHours,
+
+                // Already stored by recalculation
+                CheckInTime = att.CheckInTime,
+                CheckOutTime = att.CheckOutTime,
+
+                // Stored HH.MM (do NOT recompute)
+                WorkingHours = att.WorkingHours ?? 0m,
+
                 MinWorkingHoursRequired = minHours,
-                AttendanceStatus = att.AttendanceStatusId > 0
-                    ? await _repo.GetStatusCodeByIdAsync(att.AttendanceStatusId, ct)
-                    : AttendanceConstants.Absent
+
+                AttendanceStatus = statusCode
             };
         }
+
         // shared filters
         private static async Task<PagedResult<RegularizationListItemDto>> ApplyFiltersAsync(IQueryable<AttendanceRegularization> qry, RegularizationListRequestDto req, CancellationToken ct)
         {
@@ -933,137 +806,67 @@ namespace HRMS_Application.Services.Attendance
             var rawData = await _repo.LoadAllAttendanceInputsForDateAsync(date, ct);
             var result = new List<PendingRegularizationRowDto>();
 
+            var absentId = await _repo.GetStatusIdAsync(AttendanceConstants.Absent, ct);
+
             foreach (var row in rawData)
             {
-                // Skip if already regularized or non-working
+                // -------------------------------------------------
+                // 1. HARD SKIPS
+                // -------------------------------------------------
                 if (row.IsHoliday || row.IsWeekOff || row.ExistingRegularization != null)
                     continue;
 
-                var user = row.User;
                 var att = row.Attendance;
-                var leaves = row.Leaves;
-                string? attStatus = att?.AttendanceStatus?.StatusCode;
+                if (att == null)
+                    continue; // defensive (should not happen after recalc)
 
-                bool needsReg = false;
-                string reason = "";
+                // -------------------------------------------------
+                // 2. READ HALF STATUS (SOURCE OF TRUTH)
+                // -------------------------------------------------
+                bool fhAbsent = att.FirstHalfStatusId == absentId.StatusId;
+                bool shAbsent = att.SecondHalfStatusId == absentId.StatusId;
 
-                // 1. FULL-DAY LEAVE (approved) → skip
-                bool fullDayApproved = leaves.Any(l =>
-                    l.LeaveStatus == LeaveStatusConstants.Approved &&
-                    l.FromLeaveDayPart == LeaveDayPartConstants.FullDay &&
-                    l.ToLeaveDayPart == LeaveDayPartConstants.FullDay);
-
-                if (fullDayApproved)
+                // No absent half → no regularization
+                if (!fhAbsent && !shAbsent)
                     continue;
 
-                // 2. HALF-DAY ATTENDANCE LOGIC
-                if (attStatus == AttendanceConstants.FirstHalf ||
-                    attStatus == AttendanceConstants.SecondHalf)
-                {
-                    // Determine which half the employee is ABSENT in
-                    int absentHalf =
-                        attStatus == AttendanceConstants.FirstHalf
-                            ? LeaveDayPartConstants.SecondHalf      // Present FH → Absent SH
-                            : LeaveDayPartConstants.FirstHalf;      // Present SH → Absent FH
+                // -------------------------------------------------
+                // 3. CHECK LEAVE COVERAGE
+                // -------------------------------------------------
+                bool fhCoveredByLeave = fhAbsent &&
+                    row.Leaves.Any(l =>
+                        (l.LeaveStatus == LeaveStatusConstants.Approved ||
+                         l.LeaveStatus == LeaveStatusConstants.Pending) &&
+                        IsHalfCoveredByLeave(l, date, LeaveDayPartConstants.FirstHalf)
+                    );
 
-                    // Leaves that cover this absent half
-                    var coveringLeaves = leaves.Where(l => IsHalfCoveredByLeave(l, date, absentHalf)).ToList();
+                bool shCoveredByLeave = shAbsent &&
+                    row.Leaves.Any(l =>
+                        (l.LeaveStatus == LeaveStatusConstants.Approved ||
+                         l.LeaveStatus == LeaveStatusConstants.Pending) &&
+                        IsHalfCoveredByLeave(l, date, LeaveDayPartConstants.SecondHalf)
+                    );
 
-                    if (coveringLeaves.Any())
-                    {
-                        // Approved → no regularization
-                        if (coveringLeaves.Any(l => l.LeaveStatus == LeaveStatusConstants.Approved))
-                            continue;
 
-                        // Pending → user already applied, skip
-                        if (coveringLeaves.Any(l => l.LeaveStatus == LeaveStatusConstants.Pending))
-                            continue;
-
-                        // Rejected leave → must regularize
-                        if (coveringLeaves.Any(l => l.LeaveStatus == LeaveStatusConstants.Rejected))
-                        {
-                            needsReg = true;
-                            reason = $"Half-day leave rejected";
-                        }
-                    }
-                    else
-                    {
-                        // No leave covers that half → must regularize
-                        needsReg = true;
-                        reason = $"No half-day leave applied for absent half";
-                    }
-
-                    if (needsReg)
-                    {
-                        result.Add(BuildDto(row, reason, date));
-                        continue;
-                    }
-
-                    continue;   // FH/SH covered by approved/pending leave
-                }
-
-                // 3. ABSENT LOGIC
-                if (attStatus == AttendanceConstants.Absent)
-                {
-                    var coveringLeaves = leaves;
-
-                    if (!coveringLeaves.Any())
-                    {
-                        needsReg = true;
-                        reason = "Absent - No leave applied";
-                        result.Add(BuildDto(row, reason, date));
-                        continue;
-                    }
-
-                    bool anyApproved = coveringLeaves.Any(l => l.LeaveStatus == LeaveStatusConstants.Approved);
-                    bool anyPending = coveringLeaves.Any(l => l.LeaveStatus == LeaveStatusConstants.Pending);
-
-                    if (!anyApproved && !anyPending)
-                    {
-                        needsReg = true;
-                        reason = "Absent - Leave rejected/not approved";
-                        result.Add(BuildDto(row, reason, date));
-                        continue;
-                    }
-
-                    continue; // absence covered by approved/pending leave
-                }
-
-                // 4. PUNCH LOGIC (fallback for PRESENT)
-                var events = AttendanceMergeHelper.MergePunchEvents(row.WebPunches, row.BioPunches);
-
-                if (!events.Any())
-                {
-                    result.Add(BuildDto(row, "No attendance captured", date));
+                // If all absent halves are covered by leave → skip
+                if ((fhAbsent && fhCoveredByLeave) &&
+                    (shAbsent && shCoveredByLeave))
                     continue;
-                }
 
-                var firstIn = events.FirstOrDefault(e => e.Type == AttendanceConstants.PTCheckIn)?.Timestamp;
-                var lastOut = events.LastOrDefault(e => e.Type == AttendanceConstants.PTCheckOut)?.Timestamp;
-
-                if (firstIn == null || lastOut == null)
-                {
-                    result.Add(BuildDto(row, "Incomplete In/Out punches", date));
-                    continue;
-                }
-
-                if (lastOut < firstIn)
-                    lastOut = lastOut.Value.AddDays(1);
-
-                decimal workMinutes = (decimal)(lastOut.Value - firstIn.Value).TotalMinutes;
-                decimal workHours = Math.Round(workMinutes / 60m, 2);
-
-                var policy = await _repo.GetPolicyByUserIdAsync(user.UserId, ct);
-                decimal minHours = policy?.Policy?.MinWorkingHours ?? 0;
-
-                if (workHours < minHours)
-                {
-                    result.Add(BuildDto(row, $"Working hours {workHours} < required {minHours}", date));
-                    continue;
-                }
+                // -------------------------------------------------
+                // 4. ADD TO REGULARIZATION LIST
+                // -------------------------------------------------
+                result.Add(BuildDto(
+                    row,
+                    reason: fhAbsent && shAbsent
+                        ? "Absent for full day"
+                        : "Absent for half day",
+                    date));
             }
 
-            return result.OrderBy(r => r.UserId).ToList();
+            return result
+                .OrderBy(r => r.UserId)
+                .ToList();
         }
         private bool IsHalfCoveredByLeave(LeaveTransaction leave, DateOnly date, int absentHalf)
         {

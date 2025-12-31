@@ -60,11 +60,10 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await _db.SaveChangesAsync(ct);
         }
 
-        public async Task<int> GetStatusIdAsync(string statusCode, CancellationToken ct)
+        public async Task<AttendanceStatusMaster> GetStatusIdAsync(string statusCode, CancellationToken ct)
         {
             return await _db.AttendanceStatusMasters
                 .Where(s => s.StatusCode == statusCode.ToUpper())
-                .Select(s => s.StatusId)
                 .FirstOrDefaultAsync(ct);
         }
 
@@ -81,7 +80,10 @@ namespace HRMS_Infrastructure.Repository.Attendance
             var att = await _db.DailyAttendances.FirstAsync(a => a.AttendanceId == attendanceId, ct);
             var presentId = await GetStatusIdAsync(AttendanceConstants.Present, ct);
 
-            att.AttendanceStatusId = presentId;
+            att.AttendanceStatusId = presentId.StatusId;
+            att.FirstHalfStatusId = presentId.StatusId;
+            att.SecondHalfStatusId = presentId.StatusId;
+            att.AttendanceStatusCode = $"{presentId.ShortCode}{presentId.ShortCode}";
             att.EditedBy = updatedBy;
             att.EditedAt = DateTime.UtcNow;
 
@@ -243,11 +245,13 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public Task<DailyAttendance?> GetDailyAsync(int userId, DateOnly date, CancellationToken ct)
         {
             return _db.DailyAttendances
+                .Include(x => x.AttendanceStatus)
                 .FirstOrDefaultAsync(d => d.UserId == userId && d.AttendanceDate == date, ct);
         }
         public Task<DailyAttendance?> GetDailyAsync(long attendanceId, CancellationToken ct)
         {
             return _db.DailyAttendances
+                .Include(x => x.AttendanceStatus)
                 .FirstOrDefaultAsync(d => d.AttendanceId == attendanceId, ct);
         }
         public async Task<bool> ExistsAsync(int userId, DateOnly attendanceDate, CancellationToken ct)

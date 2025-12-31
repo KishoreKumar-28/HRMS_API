@@ -9,6 +9,7 @@ using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Utilities.API;
+using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.ExceptionHandling;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.RateLimiting;
@@ -65,7 +66,6 @@ builder.Services.AddSingleton(sp =>
 
     return FirebaseApp.Create(options);
 });
-
 
 builder.Services.AddMasterRepository();
 // Register service layer

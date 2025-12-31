@@ -48,7 +48,35 @@ INSERT INTO public."EmployeeTypes" OVERRIDING SYSTEM VALUE VALUES (7, 'Consultan
 --
 
 INSERT INTO public."EmployeePrefixMaster" VALUES (1, 'KI', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 4, 5, true, 1, 1,  CURRENT_TIMESTAMP, NULL, 0);
-INSERT INTO public."EmployeePrefixMaster" VALUES (2, 'KIT', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 6, 5, true, 1, 1,  CURRENT_TIMESTAMP,  CURRENT_TIMESTAMP, 0);
+INSERT INTO public."EmployeePrefixMaster" VALUES (2, 'KIT', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 6, 5, true, 1, 1,  CURRENT_TIMESTAMP,  NULL, 0);
+
+
+--
+-- TOC entry 5392 (class 0 OID 83889)
+-- Dependencies: 471
+-- Data for Name: EmployeeBand; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+INSERT INTO public."EmployeeBand" OVERRIDING SYSTEM VALUE VALUES (1, 'Band A', 'A', 'This is the band A', NULL, NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL);
+INSERT INTO public."EmployeeBand" OVERRIDING SYSTEM VALUE VALUES (2, 'Band B', 'B', 'This is the band B', NULL, NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL);
+INSERT INTO public."EmployeeBand" OVERRIDING SYSTEM VALUE VALUES (3, 'Band C', 'C', 'This is the band C', NULL, NULL, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL);
+
+--
+-- TOC entry 5390 (class 0 OID 75352)
+-- Dependencies: 443
+-- Data for Name: EmployeeGrades; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (1, 'A1', 'Junior Analyst Trainee', 'Junior Analyst Trainee', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (2, 'A2', 'Junior Analyst', 'Junior Analyst', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (3, 'A3', 'Analyst', 'Analyst', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (4, 'A4', 'Senior Analyst', 'Senior Analyst', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (5, 'B1', 'Associate', 'Associate', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (6, 'B2', 'Senior Associate', 'Senior Associate', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (7, 'B3', 'Manager', 'Manager', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (8, 'C1', 'Senior Manager', 'Senior Manager', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (9, 'C2', 'Director', 'Director', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL, NULL);
+INSERT INTO public."EmployeeGrades" OVERRIDING SYSTEM VALUE VALUES (10, 'C3', 'Executive', 'Executive', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL, NULL);
+
 
 
 --
@@ -88,8 +116,8 @@ INSERT INTO public."Status" OVERRIDING SYSTEM VALUE VALUES (21, 'Expired',  CURR
 
 INSERT INTO public."MaritalStatusMaster" OVERRIDING SYSTEM VALUE VALUES (1, 'Single', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL);
 INSERT INTO public."MaritalStatusMaster" OVERRIDING SYSTEM VALUE VALUES (2, 'Married', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL);
-INSERT INTO public."MaritalStatusMaster" OVERRIDING SYSTEM VALUE VALUES (3, 'WIDOWED', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL);
-INSERT INTO public."MaritalStatusMaster" OVERRIDING SYSTEM VALUE VALUES (4, 'SPINSTER', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL);
+INSERT INTO public."MaritalStatusMaster" OVERRIDING SYSTEM VALUE VALUES (3, 'Widowed', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL);
+INSERT INTO public."MaritalStatusMaster" OVERRIDING SYSTEM VALUE VALUES (4, 'Spinster', true, 1, NULL,  CURRENT_TIMESTAMP, NULL, NULL);
 
 
 --
@@ -114,8 +142,6 @@ INSERT INTO public."EventTemplate" VALUES (1, 1, 'b875bb95-e2c6-4415-bdd0-da6d8b
 INSERT INTO public."EventTemplate" VALUES (2, 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 'New Joinee',  CURRENT_TIMESTAMP, NULL, 1, NULL, true, 'https://t4.ftcdn.net/jpg/04/82/41/11/360_F_482411142_GAkqjw21UYxcyhxIwvJTbqhWqf4fmbSd.jpg', NULL);
 INSERT INTO public."EventTemplate" VALUES (3, 3, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 'Wedding Anniversary',  CURRENT_TIMESTAMP, NULL, 1, NULL, true, 'https://kryptosinfosyshrms.blob.core.windows.net/hrms/Kryptos/Kryptos Infosys/KI2075/eventtemplates/anniversary_wish.jpg', NULL);
 INSERT INTO public."EventTemplate" VALUES (4, 5, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', 'Joining Anniversary',  CURRENT_TIMESTAMP, NULL, 1, NULL, true, 'https://www.quoteswishesmsg.com/wp-content/uploads/2021/08/work-anniversary-messages-min.jpg', NULL);
-
-
 
 
 --
