@@ -57,7 +57,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     .Include(tu => tu.PreofferEmployeeDetails)
                     .Where(tu => tu.CompanyId == companyId
                               && tu.IsActive
-                              && tu.PreofferEmployeeDetails.Any(ped => ped.IsActive == true && ped.PostofferStatusId == acceptedStatus));
+                              && tu.PreofferEmployeeDetails.Any(ped => ped.IsActive == true && ped.PreofferStatusId == acceptedStatus));
 
                 // Apply branchId filter if provided
                 if (branchId.HasValue)
