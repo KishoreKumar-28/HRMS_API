@@ -152,7 +152,7 @@ namespace HRMS_Application.Services.LeaveManagement
                             {
                                 // Update existing entitlement
                                 entitlement.TotalAllocated += policy.MonthlyCredit ?? 0.0m;
-                                entitlement.MonthAllocation = (entitlement.MonthAllocation ?? 0.0m) + (policy.MonthlyCredit ?? 0.0m);
+                                entitlement.MonthAllocation = policy.MonthlyCredit;
                                 entitlement.LastCreditedMonth = month;
                                 entitlement.EditedBy = 1; // System user ID
                                 entitlement.UpdatedAt = DateTime.UtcNow;
