@@ -815,6 +815,13 @@ namespace HRMS_Application.Services.LeaveManagement
 
                         var updatedLeaveTransactionLop = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
+                        // Recalculate attendance 
+                        await RecalculateAttendanceIfRequiredAsync(
+                        leaveTransaction.LeaveTransactionId,
+                        leaveTransaction.EmpId,
+                        leaveTransaction.FromDate,
+                        leaveTransaction.ToDate);
+
                         // Notify the employee on the leave application approval. ( LOP )
                         await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransactionLop);
                         await _leaveEmailService.SendLeaveResponse(updatedLeaveTransactionLop);
@@ -879,6 +886,13 @@ namespace HRMS_Application.Services.LeaveManagement
                         leaveTransaction.IsRead = true;
 
                         var updatedLeaveTransactionReqLeave = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
+                        // Recalculate attendance 
+                        await RecalculateAttendanceIfRequiredAsync(
+                        leaveTransaction.LeaveTransactionId,
+                        leaveTransaction.EmpId,
+                        leaveTransaction.FromDate,
+                        leaveTransaction.ToDate);
 
                         // Notify the employee on the leave application approval.( Requested Leave )
                         await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransactionReqLeave);
