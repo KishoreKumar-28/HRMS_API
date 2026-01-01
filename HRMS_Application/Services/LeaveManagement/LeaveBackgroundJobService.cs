@@ -1,4 +1,5 @@
 using HRMS_Application.Interfaces.LeaveManagement;
+using HRMS_Application.Interfaces.Shared;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
@@ -15,15 +16,18 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IUserManagementService _userManagementService;
         private readonly ILeavePolicyService _leavePolicyService;
         private readonly ILeaveEntitlementService _leaveEntitlementService;
+        private readonly IMaritalDataService _maritalDataService;
 
         public LeaveBackgroundJobService(
             IUserManagementService userManagementService,
             ILeavePolicyService leavePolicyService,
-            ILeaveEntitlementService leaveEntitlementService)
+            ILeaveEntitlementService leaveEntitlementService,
+            IMaritalDataService maritalDataService)
         {
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _leavePolicyService = leavePolicyService ?? throw new ArgumentNullException(nameof(leavePolicyService));
             _leaveEntitlementService = leaveEntitlementService ?? throw new ArgumentNullException(nameof(leaveEntitlementService));
+            _maritalDataService = maritalDataService ?? throw new ArgumentNullException(nameof(maritalDataService));
         }
 
         /// <inheritdoc/>
@@ -495,6 +499,26 @@ namespace HRMS_Application.Services.LeaveManagement
                         // Process each leave policy
                         foreach (var policy in applicablePolicies)
                         {
+                            // Skip if the policy is for a different employee type
+                            if (employee.EmpTypeId.HasValue && policy.EmpTypeId != employee.EmpTypeId.Value)
+                                continue;
+
+                            // Skip if the policy has gender restrictions and doesn't match the employee's gender
+                            if (!string.IsNullOrEmpty(policy.Gender) && policy.Gender != employee.Gender)
+                                continue;
+
+                            // Skip if the policy has marital status restrictions and doesn't match the employee's marital status
+                            var maritalStatusList = policy.MaritalStatusIds;
+                            if (maritalStatusList != null && maritalStatusList.Count > 0)
+                            {
+                                // Get employee's marital status
+                                var maritalStatusData = await _maritalDataService.GetMaritalDataListAsync(userId: employee.UserId);
+                                var maritalData = maritalStatusData?.FirstOrDefault();
+                                
+                                if (maritalData == null || !maritalStatusList.Contains(maritalData.MaritalStatusId))
+                                    continue;
+                            }
+
                             // Check if entitlement already exists for this year (idempotency check)
                             var existingEntitlement = currentEntitlements?.FirstOrDefault(e =>
                                 e.LeaveTypeId == policy.LeaveTypeId &&
@@ -509,7 +533,19 @@ namespace HRMS_Application.Services.LeaveManagement
                             }
 
                             // Calculate fresh allocation
-                            decimal freshAllocation = policy.YearlyLeaveLimit;
+                            // For monthly credit policies, only allocate for the first month (January)
+                            // ProcessMonthlyAccrualCreditsAsync will credit subsequent months
+                            decimal freshAllocation;
+                            if (policy.IsMonthlyCredit && policy.MonthlyCredit.HasValue)
+                            {
+                                // For monthly accrual, start with 1 month's credit (January)
+                                freshAllocation = policy.MonthlyCredit.Value;
+                            }
+                            else
+                            {
+                                // For non-monthly policies, allocate the full yearly limit
+                                freshAllocation = policy.YearlyLeaveLimit;
+                            }
 
                             // Get previous year's entitlement for carry forward calculation
                             int previousYear = year - 1;
