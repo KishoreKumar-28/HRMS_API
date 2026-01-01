@@ -279,22 +279,35 @@ namespace HRMS_Application.Services.LeaveManagement
 
                                     var currentEntitlement = currentEntitlements?.FirstOrDefault();
 
+                                    // Idempotency check: Skip if carry forward already processed for this year
+                                    if (currentEntitlement != null && currentEntitlement.CarryForward.HasValue && currentEntitlement.CarryForward.Value > 0)
+                                    {
+                                        AppLogger.Info($"Carry forward already processed for EmpId={employee.UserId}, LeaveTypeId={policy.LeaveTypeId}, Year={year}. Skipping.");
+                                        continue;
+                                    }
+
+                                    // Calculate carry forward expiry from January 1st of target year (not current date)
+                                    DateTime? carryForwardExpiry = null;
+                                    if (policy.CarryForwardExpiry.HasValue && policy.CarryForwardExpiry.Value > 0)
+                                    {
+                                        var yearStartDate = new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+                                        carryForwardExpiry = yearStartDate.AddDays((double)policy.CarryForwardExpiry.Value);
+                                    }
+
                                     if (currentEntitlement != null)
                                     {
-                                        // Add carried forward amount to current year's entitlement
-                                        currentEntitlement.CarryForward = (currentEntitlement.CarryForward ?? 0) + unusedLeave;
-
-                                        // Set carry forward expiry if specified in policy
-                                        if (policy.CarryForwardExpiry.HasValue)
-                                        {
-                                            currentEntitlement.CarryForwardExpiry = DateTime.UtcNow.AddDays((double)policy.CarryForwardExpiry.Value);
-                                        }
-
+                                        // Set carry forward amount (not accumulate)
+                                        currentEntitlement.CarryForward = unusedLeave;
+                                        currentEntitlement.CarryForwardExpiry = carryForwardExpiry;
+                                        currentEntitlement.IsCarryForwardExpired = false;
                                         currentEntitlement.EditedBy = 1; // System user ID
                                         currentEntitlement.UpdatedAt = DateTime.UtcNow;
                                         currentEntitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(currentEntitlement);
 
                                         await _leaveEntitlementService.UpdateLeaveEntitlementAsync(currentEntitlement);
+                                        
+                                        AppLogger.Info($"Updated carry forward for EmpId={employee.UserId}, LeaveTypeId={policy.LeaveTypeId}, " +
+                                            $"Year={year}, CarryForward={unusedLeave}, Expiry={carryForwardExpiry?.ToString("yyyy-MM-dd")}");
                                     }
                                     else
                                     {
@@ -307,9 +320,8 @@ namespace HRMS_Application.Services.LeaveManagement
                                             Year = (short)year,
                                             TotalAllocated = 0,
                                             CarryForward = unusedLeave,
-                                            CarryForwardExpiry = policy.CarryForwardExpiry.HasValue
-                                                ? DateTime.UtcNow.AddDays((double)policy.CarryForwardExpiry.Value)
-                                                : null,
+                                            CarryForwardExpiry = carryForwardExpiry,
+                                            IsCarryForwardExpired = false,
                                             TotalUsed = 0,
                                             Balance = unusedLeave,
                                             CreatedBy = 1, // System user ID
@@ -318,6 +330,9 @@ namespace HRMS_Application.Services.LeaveManagement
                                         };
 
                                         await _leaveEntitlementService.CreateLeaveEntitlementAsync(newEntitlement);
+                                        
+                                        AppLogger.Info($"Created new entitlement with carry forward for EmpId={employee.UserId}, LeaveTypeId={policy.LeaveTypeId}, " +
+                                            $"Year={year}, CarryForward={unusedLeave}, Expiry={carryForwardExpiry?.ToString("yyyy-MM-dd")}");
                                     }
 
                                     processedCount++;
