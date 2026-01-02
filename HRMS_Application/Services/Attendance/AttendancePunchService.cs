@@ -136,8 +136,16 @@ namespace HRMS_Application.Services.Attendance
 
             // web punches in window (uses repo helper that returns all user punches then filter)
             var webPunches = await _repo.ListPunchesBetweenAsync(userId,WindowStartIST,WindowEndIST, ct);
+            List<BiometricPunchDto>? bioPunches = new List<BiometricPunchDto>();
             // biometric punches in window
-            List<BiometricPunchDto>? bioPunches = await _biometricRepository.GetLogsBetween(empCode, WindowStartIST, WindowEndIST, ct);
+            try
+            {
+                bioPunches = await _biometricRepository.GetLogsBetween(empCode, WindowStartIST, WindowEndIST, ct);
+            }
+            catch
+            {
+                AppLogger.Error("Biometric database connection error");
+            }
             // HARD SAFETY: enforce window again (defensive)
             bioPunches = bioPunches
                 .Where(p => p.LogDate >= windowStart && p.LogDate <= windowEnd)
@@ -624,9 +632,16 @@ namespace HRMS_Application.Services.Attendance
                 var empCode = emp?.EmployeeCode;
                 if (!string.IsNullOrWhiteSpace(empCode))
                 {
-                    var hasBio = await _biometricRepository.HasCheckInAsync(empCode, today, ct);
-                    if (hasBio)
-                        throw new InvalidOperationException("Already checked-in (Biometric).");
+                    try
+                    {
+                        var hasBio = await _biometricRepository.HasCheckInAsync(empCode, today, ct);
+                        if (hasBio)
+                            throw new InvalidOperationException("Already checked-in (Biometric).");
+                    }
+                    catch
+                    {
+                        AppLogger.Error("Biometric database connection error so allowing to web checkin");
+                    }
                 }
             }
 
@@ -735,7 +750,14 @@ namespace HRMS_Application.Services.Attendance
 
             if (!string.IsNullOrWhiteSpace(empCode))
             {
-                hasBioIn = await _biometricRepository.HasCheckInAsync(empCode, date, ct);
+                try
+                {
+                    hasBioIn = await _biometricRepository.HasCheckInAsync(empCode, date, ct);
+                }
+                catch
+                {
+                    AppLogger.Error("Biometric database connection error so allowing to web checkin");
+                }
             }
 
             // Combined check-in (web or biometric)
