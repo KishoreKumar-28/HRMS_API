@@ -136,8 +136,16 @@ namespace HRMS_Application.Services.Attendance
 
             // web punches in window (uses repo helper that returns all user punches then filter)
             var webPunches = await _repo.ListPunchesBetweenAsync(userId,WindowStartIST,WindowEndIST, ct);
+            List<BiometricPunchDto>? bioPunches = new List<BiometricPunchDto>();
             // biometric punches in window
-            List<BiometricPunchDto>? bioPunches = await _biometricRepository.GetLogsBetween(empCode, WindowStartIST, WindowEndIST, ct);
+            try
+            {
+                bioPunches = await _biometricRepository.GetLogsBetween(empCode, WindowStartIST, WindowEndIST, ct);
+            }
+            catch
+            {
+                AppLogger.Error("Biometric database connection error");
+            }
             // HARD SAFETY: enforce window again (defensive)
             bioPunches = bioPunches
                 .Where(p => p.LogDate >= windowStart && p.LogDate <= windowEnd)
