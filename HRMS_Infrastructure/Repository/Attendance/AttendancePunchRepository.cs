@@ -207,7 +207,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .FirstOrDefaultAsync(ct);
 
             return await _db.Holidays
-                .AnyAsync(h => h.CompanyId == companyId && h.Date == date && h.IsActive == true, ct);
+                .AnyAsync(h => h.CompanyId == companyId && h.Date == date && h.HolidayType == HolidayTypeConstants.RegionalHoliday && h.IsActive == true, ct);
         }
 
         public async Task<bool> IsWeeklyOffAsync(int userId, DateOnly date, CancellationToken ct)

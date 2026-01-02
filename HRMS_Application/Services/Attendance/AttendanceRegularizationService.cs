@@ -38,7 +38,6 @@ namespace HRMS_Application.Services.Attendance
         private readonly IEmailSender _emailSender;
         private readonly CurrentUserAccessor _me;
         private readonly string? _portalBaseUrl;
-        private readonly IBiometricRepository _biometricRepository;
         private readonly IAttendancePunchRepository _attendancePunchRepository;
 
 
@@ -49,8 +48,7 @@ namespace HRMS_Application.Services.Attendance
             INotificationService notification,
             IEmailSender emailSender,
             CurrentUserAccessor me,
-            IConfiguration config,
-            IBiometricRepository biometricRepository,           
+            IConfiguration config,         
             IAttendancePunchRepository attendancePunchRepository
         )
         {
@@ -61,9 +59,7 @@ namespace HRMS_Application.Services.Attendance
             _emailSender = emailSender;
             _me = me;
             _portalBaseUrl = config.GetValue<string>("Portal:BaseUrl")
-                               ?? config.GetValue<string>("PasswordReset:BaseUrl");
-
-            _biometricRepository = biometricRepository;            
+                               ?? config.GetValue<string>("PasswordReset:BaseUrl");         
             _attendancePunchRepository = attendancePunchRepository;
         }
 

@@ -42,9 +42,6 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Gets all Leave Policies.
         /// </summary>
-        /// <remarks>
-        /// Requires permission: <c>LeaveManagement.ManageLeavePolicies</c>
-        /// </remarks>
         /// <returns>HTTP 200 with collection of leave policies.</returns>
         /// <response code="200">Returns the collection of leave policies</response>
         /// <response code="401">If user is not authenticated</response>
@@ -55,16 +52,6 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Get()
         {
-            // Get the current user's ID
-            var userId = _user.UserIdInt();
-
-            var canView = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
-
-            if (!canView)
-            {
-                return Forbid();
-            }
-
             var leavePolicies = await _service.GetAllLeavePolicyAsync();
             return Ok(leavePolicies);
         }
@@ -72,9 +59,6 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// <summary>
         /// Gets a specific leave policy by ID.
         /// </summary>
-        /// <remarks>
-        /// Requires permission: <c>LeaveManagement.ManageLeavePolicies</c>
-        /// </remarks>
         /// <param name="id">Leave Policy ID.</param>
         /// <returns>HTTP 200 with LeavePolicyDto if found, otherwise HTTP 404.</returns>
         /// <response code="200">Returns the leave policy with the specified ID</response>
@@ -88,15 +72,6 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetById(long id)
         {
-            // Get the current user's ID
-            var userId = _user.UserIdInt();
-
-            var canView = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
-            if (!canView)
-            {
-                return Forbid();
-            }
-
             var leavePolicy = await _service.GetLeavePolicyByIdAsync(id);
             if (leavePolicy == null)
                 return NotFound(new { message = $"Leave policy with ID {id} not found" });
@@ -133,15 +108,6 @@ namespace HRMS_API.Controllers.LeaveManagement
                                                           [FromQuery] int? leaveTypeId,
                                                           [FromQuery] long? gradeId)
         {
-            // Get the current user's ID
-            var userId = _user.UserIdInt();
-
-            var canView = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
-            if (!canView)
-            {
-                return Forbid();
-            }
-
             if (!companyId.HasValue && !branchId.HasValue && !employeeTypeId.HasValue && !leaveTypeId.HasValue && !gradeId.HasValue)
                 return BadRequest(new { message = "At least one filter parameter (companyId, branchId, employeeTypeId, leaveTypeId, or gradeId) must be provided." });
 
@@ -188,7 +154,7 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             var createdDto = await _service.CreateLeavePolicyAsync(leavePolicyDto);
             if (createdDto == null)
-                return StatusCode(StatusCodes.Status500InternalServerError, 
+                return StatusCode(StatusCodes.Status500InternalServerError,
                     new { message = "A problem happened while handling your request." });
 
             return CreatedAtAction(nameof(GetById), new { id = createdDto.LeavePolicyId }, createdDto);
@@ -227,7 +193,7 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             if (leavePolicyDto == null)
                 return BadRequest(new { message = "Leave policy data cannot be null" });
-                
+
             if (id != leavePolicyDto.LeavePolicyId)
                 return BadRequest(new { message = "ID in route must match ID in request body" });
 
