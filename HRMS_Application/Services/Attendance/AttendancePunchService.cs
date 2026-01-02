@@ -188,7 +188,7 @@ namespace HRMS_Application.Services.Attendance
                 unified.Add(new PunchOutDto(
                     0,
                     userId,
-                    ToUtc(bio.LogDate),
+                    DateTime.SpecifyKind(bio.LogDate, DateTimeKind.Utc),
                     code,
                     "BIOMETRIC"
                 ));

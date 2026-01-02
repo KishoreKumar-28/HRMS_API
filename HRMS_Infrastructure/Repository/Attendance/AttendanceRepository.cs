@@ -132,6 +132,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Where(h => h.Date >= from && h.Date <= to &&
                             h.CompanyId == companyId &&
                             h.BranchId == branchId &&
+                            h.HolidayType == HolidayTypeConstants.RegionalHoliday &&
                             h.IsActive == true)
                 .ToListAsync(ct);
         }
