@@ -1213,6 +1213,10 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     leaveBalance = 0.0m;
                 }
+                else
+                {
+                    leaveBalance = await _leaveEntitlementService.GetLeaveBalance(leaveEntitlement);
+                }
 
                 // Countings
                 var empShiftsData = empShifts.Items.FirstOrDefault();
@@ -1263,12 +1267,6 @@ namespace HRMS_Application.Services.LeaveManagement
                         totalLeaveDays = (days - 2) + firstDay + lastDay;
                     else
                         totalLeaveDays = firstDay + lastDay;
-                }
-
-                // Fetch the leave balance once (handle null entitlement as 0 balance)
-                if (leaveEntitlement != null)
-                {
-                    leaveBalance = await _leaveEntitlementService.GetLeaveBalance(leaveEntitlement);
                 }
 
                 // Validate that totalLeaveDays is non-negative
