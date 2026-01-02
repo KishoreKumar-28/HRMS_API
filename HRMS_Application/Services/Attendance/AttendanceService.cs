@@ -114,15 +114,21 @@ namespace HRMS_Application.Services.Attendance
                 .Where(x => !string.IsNullOrWhiteSpace(x))
                 .Distinct()
                 .ToList();
-
-            var bioLogs = empCodes.Any()
+            var bioLogs = new List<BiometricPunchDto>();
+            try
+            {
+                bioLogs = empCodes.Any()
                 ? await _bioRepo.GetBiometricLogsForEmployeeCodesAsync(
                     empCodes,
                     from.ToDateTime(TimeOnly.MinValue),
                     to.ToDateTime(new TimeOnly(23, 59, 59)),
                     ct)
                 : new List<BiometricPunchDto>();
-
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("Error fetching biometric logs", ex);
+            }
             var bioLogsByEmp = bioLogs
                 .GroupBy(b => b.EmployeeCode)
                 .ToDictionary(g => g.Key, g => g.OrderBy(x => x.LogDate).ToList());
@@ -662,7 +668,15 @@ namespace HRMS_Application.Services.Attendance
                     // 3. BIO punches (stored in IST local time) → convert to UTC
                     var emp = await _repo.GetUserBasicAsync(userId, ct);
                     var empCode = emp?.EmployeeCode ?? "";
-                    var bio = await _bioRepo.GetLogsBetween(empCode, winStart, winEnd, ct);
+                    var bio = new List<BiometricPunchDto>();
+                    try
+                    {
+                        bio = await _bioRepo.GetLogsBetween(empCode, winStart, winEnd, ct);
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error("Error fetching biometric logs for calendar roster", ex);
+                    }
 
                     var bioAsUtc = bio
                         .Select(b =>
