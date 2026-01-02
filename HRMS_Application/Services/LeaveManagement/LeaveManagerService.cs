@@ -1573,8 +1573,24 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Calculate the number of months for pro-rata
                 int startMonth = calculationStartDate.Month;
                 int startYear = calculationStartDate.Year;
-                int endMonth = calculationEndDate.Month;
-                int endYear = calculationEndDate.Year;
+                
+                // For monthly accrual policies, we need to calculate completed months up to current month
+                // For other policies, we can allocate for the full period
+                DateOnly effectiveEndDate = calculationEndDate;
+                
+                // For monthly credit (accrual) policies, only credit up to current month, not the full year
+                if (policy.IsMonthlyCredit && policy.MonthlyCredit.HasValue)
+                {
+                    // Use current date as the end date for monthly accrual calculation
+                    // This ensures we only credit leaves that have accrued so far
+                    if (currentDateOnly < calculationEndDate)
+                    {
+                        effectiveEndDate = currentDateOnly;
+                    }
+                }
+                
+                int endMonth = effectiveEndDate.Month;
+                int endYear = effectiveEndDate.Year;
 
                 // Calculate total months considering the year difference
                 int totalMonths = ((endYear - startYear) * 12) + (endMonth - startMonth) + 1;
@@ -1595,7 +1611,8 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 if (policy.IsMonthlyCredit && policy.MonthlyCredit.HasValue)
                 {
-                    // For monthly credit policies, multiply monthly credit by the number of months
+                    // For monthly accrual policies, credit only the months that have completed/accrued
+                    // Example: In January, credit 1 day; In February, total would be 2 days, etc.
                     totalAllocated = policy.MonthlyCredit.Value * totalMonths;
 
                     // Ensure it doesn't exceed yearly limit
