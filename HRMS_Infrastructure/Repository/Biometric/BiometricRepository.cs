@@ -43,7 +43,7 @@ namespace HRMS_Infrastructure.Services.Biometric
             try
             {
                 using var conn = new SqlConnection(_connStr);
-                string table = $"DeviceLogs_{date.Month:00}_{date.Year}";
+                string table = $"DeviceLogs_{date.Month}_{date.Year}";
 
                 string sql = $@"
                     SELECT MIN(LogDate) AS InTime, MAX(LogDate) AS OutTime
@@ -135,7 +135,7 @@ namespace HRMS_Infrastructure.Services.Biometric
             {
                 using var conn = new SqlConnection(_connStr);
 
-                string table = $"DeviceLogs_{start.Month:00}_{start.Year}";
+                string table = $"DeviceLogs_{start.Month}_{start.Year}";
                 string sql = $@"
                     SELECT LogDate, Direction
                     FROM [{table}]
@@ -188,7 +188,7 @@ namespace HRMS_Infrastructure.Services.Biometric
 
             foreach (var m in months)
             {
-                string table = $"DeviceLogs_{m.Month:00}_{m.Year}";
+                string table = $"DeviceLogs_{m.Month}_{m.Year}";
                 string sql = $@"
                                 SELECT 
                                     UserId AS EmployeeCode,
