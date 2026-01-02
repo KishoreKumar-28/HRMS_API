@@ -624,9 +624,16 @@ namespace HRMS_Application.Services.Attendance
                 var empCode = emp?.EmployeeCode;
                 if (!string.IsNullOrWhiteSpace(empCode))
                 {
-                    var hasBio = await _biometricRepository.HasCheckInAsync(empCode, today, ct);
-                    if (hasBio)
-                        throw new InvalidOperationException("Already checked-in (Biometric).");
+                    try
+                    {
+                        var hasBio = await _biometricRepository.HasCheckInAsync(empCode, today, ct);
+                        if (hasBio)
+                            throw new InvalidOperationException("Already checked-in (Biometric).");
+                    }
+                    catch
+                    {
+                        AppLogger.Error("Biometric database connection error so allowing to web checkin");
+                    }
                 }
             }
 
@@ -735,7 +742,14 @@ namespace HRMS_Application.Services.Attendance
 
             if (!string.IsNullOrWhiteSpace(empCode))
             {
-                hasBioIn = await _biometricRepository.HasCheckInAsync(empCode, date, ct);
+                try
+                {
+                    hasBioIn = await _biometricRepository.HasCheckInAsync(empCode, date, ct);
+                }
+                catch
+                {
+                    AppLogger.Error("Biometric database connection error so allowing to web checkin");
+                }
             }
 
             // Combined check-in (web or biometric)
