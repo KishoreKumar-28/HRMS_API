@@ -15,7 +15,6 @@ using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Repository.Attendance;
 using HRMS_Infrastructure.Services.Biometric;
 using Microsoft.Extensions.Options;
-using Org.BouncyCastle.Utilities.Collections;
 using SixLabors.ImageSharp.Drawing;
 using System.Net;
 
@@ -119,8 +118,8 @@ namespace HRMS_Application.Services.Attendance
                 var endLocal = d.ToDateTime(new TimeOnly(23, 59, 59));
 
                 // Convert to UTC because PunchDateTime is stored in UTC
-                windowStart = ToUtcFromIst(startLocal);
-                windowEnd = ToUtcFromIst(endLocal);
+                windowStart = ToUtc(startLocal);
+                windowEnd = ToUtc(endLocal);
                 WindowStartIST = startLocal;
                 WindowEndIST = endLocal;
             }
@@ -136,28 +135,22 @@ namespace HRMS_Application.Services.Attendance
                 $"[TimelineWindow] User={userId} | Local={WindowStartIST}->{WindowEndIST} | UTC={windowStart}->{windowEnd}");
 
             // web punches in window (uses repo helper that returns all user punches then filter)
-            var webPunches = await _repo.ListPunchesBetweenAsync(userId,WindowStartIST,WindowEndIST, ct);
-            List<BiometricPunchDto>? bioPunches = new List<BiometricPunchDto>();
+            var webPunches = await _repo.ListPunchesBetweenAsync(userId, WindowStartIST, WindowEndIST, ct);
             // biometric punches in window
+            List<BiometricPunchDto>? bioPunches = new List<BiometricPunchDto>();
             try
             {
                 bioPunches = await _biometricRepository.GetLogsBetween(empCode, WindowStartIST, WindowEndIST, ct);
             }
-            catch
+            catch (Exception ex)
             {
-                AppLogger.Error("Biometric database connection error");
+                AppLogger.Error($"[Timeline] Biometric fetch error | User={userId} | {ex.Message}", ex);
             }
             // HARD SAFETY: enforce window again (defensive)
             bioPunches = bioPunches
-               .Select(b =>
-               {
-                   b.LogDate = ToUtcFromIst(b.LogDate);
-                   return b;
-               })
-               .Where(b => b.LogDate >= windowStart && b.LogDate <= windowEnd)
-               .OrderBy(b => b.LogDate)
-               .ToList();
-
+                .Where(p => p.LogDate >= windowStart && p.LogDate <= windowEnd)
+                .OrderBy(p => p.LogDate)
+                .ToList();
 
             // HARD SAFETY: reject absurd biometric spans
             if (bioPunches.Count > 1)
@@ -180,7 +173,7 @@ namespace HRMS_Application.Services.Attendance
                 unified.Add(new PunchOutDto(
                     p.PunchId,
                     p.UserId,
-                    EnsureUtc(p.PunchDateTime),
+                    ToUtc(p.PunchDateTime),
                     p.PunchType!.PunchTypeCode,
                     p.PunchMode!.PunchModeCode
                 ));
@@ -195,7 +188,7 @@ namespace HRMS_Application.Services.Attendance
                 unified.Add(new PunchOutDto(
                     0,
                     userId,
-                    bio.LogDate,
+                    ToUtc(bio.LogDate),
                     code,
                     "BIOMETRIC"
                 ));
@@ -273,24 +266,22 @@ namespace HRMS_Application.Services.Attendance
                     // ============================================================
                     // 1️⃣ PUNCHES → HOURS (ALWAYS)
                     // ============================================================
-                    var (windowStartLocal, windowEndLocal) = GetShiftWindow(d, shift.CrossMidnight);
-
-                    var windowStart = ToUtcFromIst(windowStartLocal);
-                    var windowEnd = ToUtcFromIst(windowEndLocal);
+                    var (windowStart, windowEnd) = GetShiftWindow(d, shift.CrossMidnight);
 
                     var webPunches = await _repo.ListPunchesBetweenAsync(userId, windowStart, windowEnd, ct);
-                    var bioPunches = await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
-
+                    var bioPunches = new List<BiometricPunchDto>();
+                    try
+                    {
+                        bioPunches = await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"[Recalc] Biometric fetch error | User={userId} | {ex.Message}", ex);
+                    }
                     bioPunches = bioPunches
-                        .Select(b =>
-                        {
-                            b.LogDate = ToUtcFromIst(b.LogDate);
-                            return b;
-                        })
-                        .Where(b => b.LogDate >= windowStart && b.LogDate <= windowEnd)
-                        .OrderBy(b => b.LogDate)
+                        .Where(p => p.LogDate >= windowStart && p.LogDate <= windowEnd)
+                        .OrderBy(p => p.LogDate)
                         .ToList();
-
 
                     if (bioPunches.Count > 1 &&
                         (bioPunches.Last().LogDate - bioPunches.First().LogDate).TotalMinutes > 1440)
@@ -725,7 +716,7 @@ namespace HRMS_Application.Services.Attendance
             {
                 UserId = uid,
                 PunchDate = today,
-                PunchDateTime = EnsureUtc(nowUtc),
+                PunchDateTime = ToUtc(nowUtc),
                 PunchTypeId = typeId,
                 PunchModeId = modeId,
                 LocationId = resolvedLocId,
@@ -742,8 +733,8 @@ namespace HRMS_Application.Services.Attendance
             AppLogger.Info($"PunchAndProcessAsync completed | User={uid} PunchId={entity.PunchId}");
 
             return new PunchResultDto(
-                new PunchOutDto(entity.PunchId, entity.UserId, EnsureUtc(entity.PunchDateTime), punchTypeCode, AttendanceConstants.ModeWeb),
-                new DailySummaryDto(DateOnly.FromDateTime(DateTime.UtcNow), null, null, null,null,null,0)
+                new PunchOutDto(entity.PunchId, entity.UserId, ToUtc(entity.PunchDateTime), punchTypeCode, AttendanceConstants.ModeWeb),
+                new DailySummaryDto(DateOnly.FromDateTime(DateTime.UtcNow), null, null, null, null, null, 0)
             );
         }
 
@@ -860,7 +851,7 @@ namespace HRMS_Application.Services.Attendance
             var list = new List<PunchEvent>();
             // Defensive: biometric must already be window-filtered
             bioPunches = bioPunches
-                .Where(b => b.LogDate.Year >= 2000 && b.LogDate <= DateTime.UtcNow.AddDays(1))
+                .Where(b => b.LogDate.Year >= 2000 && b.LogDate <= DateTime.Now.AddDays(1))
                 .ToList();
 
             // Convert web punches (stored UTC) to LOCAL for calculation
@@ -896,7 +887,7 @@ namespace HRMS_Application.Services.Attendance
         private (DateTime start, DateTime end) GetShiftWindow(DateOnly d, bool crossMidnight)
         {
             // Use local "now" to pick noon boundary logic for cross-midnight shifts.
-            DateTime nowLocal = d.ToDateTime(new TimeOnly(12, 0));
+            DateTime nowLocal = DateTime.Now;
 
             if (crossMidnight)
             {
@@ -1007,24 +998,23 @@ namespace HRMS_Application.Services.Attendance
                     // ============================================================
                     // 1️⃣ PUNCHES → HOURS (ALWAYS)
                     // ============================================================
-                    var (windowStartLocal, windowEndLocal) = GetShiftWindow(d, shift.CrossMidnight);
-
-                    var windowStart = ToUtcFromIst(windowStartLocal);
-                    var windowEnd = ToUtcFromIst(windowEndLocal);
+                    var (windowStart, windowEnd) = GetShiftWindow(d, shift.CrossMidnight);
 
                     var webPunches = await _repo.ListPunchesBetweenAsync(userId, windowStart, windowEnd, ct);
-                    var bioPunches = await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
+                    var bioPunches = new List<BiometricPunchDto>();
+                    try
+                    {
+                        bioPunches = await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error("[RecalcShift] Biometric DB error → assuming no biometric logs", ex);
+                    }
 
                     bioPunches = bioPunches
-                        .Select(b =>
-                        {
-                            b.LogDate = ToUtcFromIst(b.LogDate);
-                            return b;
-                        })
-                        .Where(b => b.LogDate >= windowStart && b.LogDate <= windowEnd)
-                        .OrderBy(b => b.LogDate)
+                        .Where(p => p.LogDate >= windowStart && p.LogDate <= windowEnd)
+                        .OrderBy(p => p.LogDate)
                         .ToList();
-
 
                     if (bioPunches.Count > 1 &&
                         (bioPunches.Last().LogDate - bioPunches.First().LogDate).TotalMinutes > 1440)
@@ -1290,27 +1280,12 @@ namespace HRMS_Application.Services.Attendance
             return true;
         }
 
-        public static DateTime EnsureUtc(DateTime dt)
+        private static DateTime ToUtc(DateTime dt)
         {
-            return dt.Kind == DateTimeKind.Utc
-                ? dt
-                : DateTime.SpecifyKind(dt, DateTimeKind.Utc);
-        }
-        private static readonly TimeZoneInfo IstZone =
-    TimeZoneInfo.FindSystemTimeZoneById(
-        OperatingSystem.IsWindows()
-            ? "India Standard Time"
-            : "Asia/Kolkata");
-
-        public static DateTime ToUtcFromIst(DateTime dt)
-        {
-            if (dt.Kind == DateTimeKind.Unspecified)
-                return TimeZoneInfo.ConvertTimeToUtc(dt, IstZone);
-
+            if (dt.Kind == DateTimeKind.Utc) return dt;
+            if (dt.Kind == DateTimeKind.Unspecified) return DateTime.SpecifyKind(dt, DateTimeKind.Local).ToUniversalTime();
             return dt.ToUniversalTime();
         }
-
-
 
         private static double HaversineMeters(double lat1, double lon1, double lat2, double lon2)
         {
