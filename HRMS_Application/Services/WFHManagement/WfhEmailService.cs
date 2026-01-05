@@ -57,20 +57,21 @@ namespace HRMS_Application.Services.WFHManagement
             if (wfhApprovalTemplate == null)
                 return false;
 
-            var subjectEmailConfig = wfhApprovalTemplate.Subject;
             var toEmail = managerDetails.Email;
             var managerName = managerDetails.UserName;
             var employeeName = empData.Name ?? employeeDetails.UserName;
             var wfhDates = FormatWfhDates(wfhTransactionDto.FromDate, wfhTransactionDto.ToDate);
-            var encodedId = Convert.ToBase64String(BitConverter.GetBytes(wfhTransactionDto.WfhTransactionId));
-            var approvalUrl = $"{_portalBaseUrl.TrimEnd('/')}{_wfhBaseUrl}?transactionId={encodedId}";
+            var portalUrl = _portalBaseUrl.TrimEnd('/');
+
+            var subjectEmailConfig = wfhApprovalTemplate.Subject
+                .Replace("{{EmployeeName}}", employeeName);
 
             var bodyHtmlEmailConfig = wfhApprovalTemplate.Body
                 .Replace("{{ManagerName}}", managerName)
                 .Replace("{{EmployeeName}}", employeeName)
                 .Replace("{{FromDate}}", wfhTransactionDto.FromDate.ToString("dd-MMM-yyyy"))
                 .Replace("{{ToDate}}", wfhTransactionDto.ToDate.ToString("dd-MMM-yyyy"))
-                .Replace("{{ApprovalUrl}}", approvalUrl)
+                .Replace("{{PortalUrl}}", portalUrl)
                 .Replace("{{WFHReason}}", wfhTransactionDto.WfhReason);
 
             if (string.IsNullOrWhiteSpace(toEmail))
