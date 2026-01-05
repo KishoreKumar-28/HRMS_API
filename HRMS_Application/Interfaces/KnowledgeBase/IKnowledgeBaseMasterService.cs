@@ -11,9 +11,9 @@ namespace HRMS_Application.Interfaces.KnowledgeBase
 {
     public interface IKnowledgeBaseMasterService
     {
-        Task<List<KnowledgeBaseMasterGridDto>> GetAllKnowledgeBaseMastersAsync(string? searchText = null, int? parentId = null, bool? isActive = true, string? sortOrder = "asc", CancellationToken ct = default);
-        Task<KnowledgeBaseMasterDto> GetKnowledgeBaseMasterByIdAsync(int kbId, CancellationToken ct);
-        Task<bool> CreateKnowledgeBaseMasterAsync(KnowledgeBaseMasterCreateDto dto, CancellationToken ct);
-        Task<bool> UpdateKnowledgeBaseMasterAsync(KnowledgeBaseMasterUpdateDto dto, CancellationToken ct);
+        Task<List<KnowledgeBaseMasterGridDto>> GetAllKnowledgeBaseMastersAsync(Guid companyId, string? searchText = null, int? parentId = null, bool? isActive = true, string? sortOrder = "asc", CancellationToken ct = default);
+        Task<KnowledgeBaseMasterDto> GetKnowledgeBaseMasterByIdAsync(int kbId, Guid companyId, CancellationToken ct);
+        Task<bool> CreateKnowledgeBaseMasterAsync(KnowledgeBaseMasterCreateDto dto,Guid companyId, CancellationToken ct);
+        Task<bool> UpdateKnowledgeBaseMasterAsync(KnowledgeBaseMasterUpdateDto dto, Guid companyId, CancellationToken ct);
     }
 }
