@@ -1,9 +1,9 @@
-﻿using HRMS_Domain.Models.DTOs.Attendance;
-using HRMS_Domain.Models.DTOs.UserManagement;
-using HRMS_Domain.Models.Entity;
-using Microsoft.EntityFrameworkCore;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.DTOs.Attendance;
 using System;
 using System.Collections.Generic;
+using HRMS_Domain.Models.Entity;
+using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Domain.Context;
 
@@ -301,10 +301,12 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
+
         modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
         {
             entity.HasNoKey();
         });
+
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -2540,7 +2542,9 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.EditedBy, "fki_fk_kbdata_editedby");
 
-            entity.HasIndex(e => e.KbconfigId, "idx_kbdata_kbconfig");
+            entity.HasIndex(e => e.Kbid, "fki_fk_kbdata_kbid");
+
+            entity.HasIndex(e => e.Kbid, "idx_kbdata_kbconfig");
 
             entity.Property(e => e.KbdataId)
                 .UseIdentityAlwaysColumn()
@@ -2548,7 +2552,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.FileName).HasMaxLength(255);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.KbconfigId).HasColumnName("KBConfigId");
+            entity.Property(e => e.Kbid).HasColumnName("KBId");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.KnowledgeBaseDatumCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -2559,9 +2563,10 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_kbdata_editedby");
 
-            entity.HasOne(d => d.Kbconfig).WithMany(p => p.KnowledgeBaseData)
-                .HasForeignKey(d => d.KbconfigId)
-                .HasConstraintName("fk_kbdata_kbconfig");
+            entity.HasOne(d => d.Kb).WithMany(p => p.KnowledgeBaseData)
+                .HasForeignKey(d => d.Kbid)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_kbdata_kbid");
         });
 
         modelBuilder.Entity<KnowledgeBaseMaster>(entity =>
@@ -2569,6 +2574,8 @@ public partial class HRMSDbContext : DbContext
             entity.HasKey(e => e.Kbid).HasName("KnowledgeBaseMaster_pkey");
 
             entity.ToTable("KnowledgeBaseMaster");
+
+            entity.HasIndex(e => e.CompanyId, "fki_fk_kbmaster_company");
 
             entity.HasIndex(e => e.CreatedBy, "fki_fk_kbmaster_createdby");
 
@@ -2578,6 +2585,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.ModuleName).HasMaxLength(200);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.KnowledgeBaseMasters)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_kbmaster_company");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.KnowledgeBaseMasterCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)

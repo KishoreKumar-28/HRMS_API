@@ -7,7 +7,7 @@ public partial class KnowledgeBaseDatum
 {
     public long KbdataId { get; set; }
 
-    public long KbconfigId { get; set; }
+    public int Kbid { get; set; }
 
     public string FileName { get; set; } = null!;
 
@@ -29,5 +29,5 @@ public partial class KnowledgeBaseDatum
 
     public virtual User? EditedByNavigation { get; set; }
 
-    public virtual KnowledgeBaseConfig Kbconfig { get; set; } = null!;
+    public virtual KnowledgeBaseMaster Kb { get; set; } = null!;
 }
