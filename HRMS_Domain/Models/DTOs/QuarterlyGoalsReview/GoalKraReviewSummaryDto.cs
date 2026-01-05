@@ -12,6 +12,7 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public string ReviewTitle { get; set; } = string.Empty;
         public string YearRange { get; set; } = string.Empty;
         public string? StatusText { get; set; }
+        public int GoalId { get; set; }
         public List<GoalKraReviewItemDto> Reviews { get; set; } = new();
         public WorkforceSignOffGetDto? SignOffComment { get; set; }
         public List<GoalKraOverallCommentGetDto> OverallComments { get; set; } = new();
