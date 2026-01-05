@@ -44,6 +44,7 @@ builder.Services.AddHostedService<LogSyncService>();
 
 builder.Services.Configure<AttendanceRulesOptions>(builder.Configuration.GetSection("AttendanceRules"));
 builder.Services.Configure<PasswordResetOptions>(builder.Configuration.GetSection("PasswordReset"));
+builder.Services.Configure<EmailConfigOptions>(builder.Configuration.GetSection("EmailConfig"));
 builder.Services.Configure<SendGridOptions>(builder.Configuration.GetSection("SendGrid"));
 builder.Services.Configure<PermissionSettings>(builder.Configuration.GetSection("Permissions"));
 builder.Services.Configure<IntervalsApiSettings>(builder.Configuration.GetSection("IntervalsApi"));
