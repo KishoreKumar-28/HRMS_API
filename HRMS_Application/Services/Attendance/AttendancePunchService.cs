@@ -116,10 +116,6 @@ namespace HRMS_Application.Services.Attendance
                 // Local date boundaries
                 var startLocal = d.ToDateTime(new TimeOnly(0, 0));
                 var endLocal = d.ToDateTime(new TimeOnly(23, 59, 59));
-
-                // Convert to UTC because PunchDateTime is stored in UTC
-                windowStart = ToUtc(startLocal);
-                windowEnd = ToUtc(endLocal);
                 WindowStartIST = startLocal;
                 WindowEndIST = endLocal;
             }
@@ -132,15 +128,23 @@ namespace HRMS_Application.Services.Attendance
             }
 
             AppLogger.Info(
-                $"[TimelineWindow] User={userId} | Local={WindowStartIST}->{WindowEndIST} | UTC={windowStart}->{windowEnd}");
+                $"[TimelineWindow] User={userId} | Local={WindowStartIST}->{WindowEndIST}");
 
             // web punches in window (uses repo helper that returns all user punches then filter)
-            var webPunches = await _repo.ListPunchesBetweenAsync(userId,WindowStartIST,WindowEndIST, ct);
+            var webPunches = await _repo.ListPunchesBetweenAsync(userId, WindowStartIST, WindowEndIST, ct);
             // biometric punches in window
-            List<BiometricPunchDto>? bioPunches = await _biometricRepository.GetLogsBetween(empCode, WindowStartIST, WindowEndIST, ct);
+            List<BiometricPunchDto>? bioPunches = new List<BiometricPunchDto>();
+            try
+            {
+                bioPunches = await _biometricRepository.GetLogsBetween(empCode, WindowStartIST, WindowEndIST, ct);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[Timeline] Biometric fetch error | User={userId} | {ex.Message}", ex);
+            }
             // HARD SAFETY: enforce window again (defensive)
             bioPunches = bioPunches
-                .Where(p => p.LogDate >= windowStart && p.LogDate <= windowEnd)
+                .Where(p => p.LogDate >= WindowStartIST && p.LogDate <= WindowEndIST)
                 .OrderBy(p => p.LogDate)
                 .ToList();
 
@@ -188,7 +192,7 @@ namespace HRMS_Application.Services.Attendance
 
             if (!unified.Any())
             {
-                AppLogger.Info($"[Timeline] No punches found | User={userId} | Window={windowStart}->{windowEnd}");
+                AppLogger.Info($"[Timeline] No punches found | User={userId} | Window={WindowStartIST}->{WindowEndIST}");
                 return Array.Empty<PunchOutDto>();
             }
 
@@ -261,8 +265,15 @@ namespace HRMS_Application.Services.Attendance
                     var (windowStart, windowEnd) = GetShiftWindow(d, shift.CrossMidnight);
 
                     var webPunches = await _repo.ListPunchesBetweenAsync(userId, windowStart, windowEnd, ct);
-                    var bioPunches = await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
-
+                    var bioPunches = new List<BiometricPunchDto>();
+                    try
+                    {
+                        bioPunches = await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"[Recalc] Biometric fetch error | User={userId} | {ex.Message}", ex);
+                    }
                     bioPunches = bioPunches
                         .Where(p => p.LogDate >= windowStart && p.LogDate <= windowEnd)
                         .OrderBy(p => p.LogDate)
@@ -624,9 +635,16 @@ namespace HRMS_Application.Services.Attendance
                 var empCode = emp?.EmployeeCode;
                 if (!string.IsNullOrWhiteSpace(empCode))
                 {
-                    var hasBio = await _biometricRepository.HasCheckInAsync(empCode, today, ct);
-                    if (hasBio)
-                        throw new InvalidOperationException("Already checked-in (Biometric).");
+                    try
+                    {
+                        var hasBio = await _biometricRepository.HasCheckInAsync(empCode, today, ct);
+                        if (hasBio)
+                            throw new InvalidOperationException("Already checked-in (Biometric).");
+                    }
+                    catch
+                    {
+                        AppLogger.Error("Biometric database connection error so allowing to web checkin");
+                    }
                 }
             }
 
@@ -712,7 +730,7 @@ namespace HRMS_Application.Services.Attendance
 
             return new PunchResultDto(
                 new PunchOutDto(entity.PunchId, entity.UserId, ToUtc(entity.PunchDateTime), punchTypeCode, AttendanceConstants.ModeWeb),
-                new DailySummaryDto(DateOnly.FromDateTime(DateTime.UtcNow), null, null, null,null,null,0)
+                new DailySummaryDto(DateOnly.FromDateTime(DateTime.UtcNow), null, null, null, null, null, 0)
             );
         }
 
@@ -735,7 +753,14 @@ namespace HRMS_Application.Services.Attendance
 
             if (!string.IsNullOrWhiteSpace(empCode))
             {
-                hasBioIn = await _biometricRepository.HasCheckInAsync(empCode, date, ct);
+                try
+                {
+                    hasBioIn = await _biometricRepository.HasCheckInAsync(empCode, date, ct);
+                }
+                catch
+                {
+                    AppLogger.Error("Biometric database connection error so allowing to web checkin");
+                }
             }
 
             // Combined check-in (web or biometric)
@@ -972,7 +997,15 @@ namespace HRMS_Application.Services.Attendance
                     var (windowStart, windowEnd) = GetShiftWindow(d, shift.CrossMidnight);
 
                     var webPunches = await _repo.ListPunchesBetweenAsync(userId, windowStart, windowEnd, ct);
-                    var bioPunches = await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
+                    var bioPunches = new List<BiometricPunchDto>();
+                    try
+                    {
+                        bioPunches = await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error("[RecalcShift] Biometric DB error → assuming no biometric logs", ex);
+                    }
 
                     bioPunches = bioPunches
                         .Where(p => p.LogDate >= windowStart && p.LogDate <= windowEnd)
