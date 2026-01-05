@@ -62,7 +62,7 @@ namespace HRMS_API.Controllers.KnowledgeBase
         /// <param name="dto">List of knowledge base data to be updated</param>
         /// <param name="ct">Cancellation token</param>
         /// <returns>Success status</returns>
-        [HttpPut("update")]
+        [HttpPost("update")]
         public async Task<IActionResult> UpdateAsync(
             [FromBody] List<KnowledgeBaseDataUpdateDto> dto,
             CancellationToken ct = default)
@@ -80,33 +80,7 @@ namespace HRMS_API.Controllers.KnowledgeBase
             throw new ForbiddenException("You do not have permission to update knowledge base data record.");
         }
 
-        /// <summary>
-        /// Retrieves all knowledge base data with optional filters.
-        /// </summary>
-        /// <param name="companyId">Optional company Id filter</param>
-        /// <param name="isActive">Optional active status filter</param>
-        /// <param name="sortOrder">Sort order (asc/desc)</param>
-        /// <param name="ct">Cancellation token</param>
-        /// <returns>List of knowledge base data</returns>
-        [HttpGet("all-company")]
-        public async Task<IActionResult> GetAllAsync(
-            [FromQuery] Guid? companyId,
-            [FromQuery] bool? isActive,
-            [FromQuery] string? sortOrder,
-            CancellationToken ct = default)
-        {
-            var userId = _user.UserIdInt();
-            if (userId <= 0)
-                return Unauthorized("Invalid user information in token.");
-            var isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, ct);
-            if (isSuperAdmin)
-            {
-                var result = await _knowledgeBaseDataService
-                .GetAllKnowledgeBaseDataAsync(companyId, isActive, sortOrder, ct);
-                return Ok(result);
-            }
-            throw new ForbiddenException("You do not have permission to view knowledge base data record.");
-        }
+       
         /// <summary>
         /// Retrieves all knowledge base data with optional filters.
         /// </summary>  

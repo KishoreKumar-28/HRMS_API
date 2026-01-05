@@ -73,6 +73,8 @@ public partial class Company
 
     public virtual ICollection<KnowledgeBaseConfig> KnowledgeBaseConfigs { get; set; } = new List<KnowledgeBaseConfig>();
 
+    public virtual ICollection<KnowledgeBaseMaster> KnowledgeBaseMasters { get; set; } = new List<KnowledgeBaseMaster>();
+
     public virtual ICollection<LocalConveyance> LocalConveyances { get; set; } = new List<LocalConveyance>();
 
     public virtual ICollection<MobileBillReimbursement> MobileBillReimbursements { get; set; } = new List<MobileBillReimbursement>();

@@ -12,13 +12,13 @@ namespace HRMS_Domain.Models.DTOs.KnowledgeBase
 
     public class KnowledgeBaseDataCreateDto
     {
-        public long KBCofigId { get; set; }
+        public int KBId { get; set; }
         public string FileName { get; set; } = null!;
         public string FileUrl { get; set; } = null!;
     }
     public class KnowledgeBaseDataUpdateDto
     {
-        public long KBCofigId { get; set; }
+        public int KBId { get; set; }
         public string FileName { get; set; } = null!;
         public string FileUrl { get; set; } = null!;
         public string ReasonToEdit { get; set; } = null!;
@@ -27,7 +27,6 @@ namespace HRMS_Domain.Models.DTOs.KnowledgeBase
     public class KnowledgeBaseDataGridDto
     {
         public int KBId { get; set; }
-        public long KBCofigId { get; set; }
         public string ModuleName { get; set; } = null!;
         public string? Description { get; set; }
         public string ParentModuleName { get; set; } = null!;

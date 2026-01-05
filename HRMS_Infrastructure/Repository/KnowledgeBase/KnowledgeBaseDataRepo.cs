@@ -32,129 +32,97 @@ namespace HRMS_Infrastructure.Repository.KnowledgeBase
 
         }
         public async Task<List<KnowledgeBaseDataGridDto>> GetAllKnowledgeBaseDataAsync(
-     Guid? companyId = null,
+     Guid companyId,
      bool? isActive = true,
      string? sortOrder = "asc",
      CancellationToken ct = default)
         {
-            // 1. Load KB Master hierarchy
-            var masterQuery = GetKnowledgeBaseMasterQueryable(null, null, isActive, sortOrder, ct);
-            var allMasters = await masterQuery.ToListAsync(ct);
+            // 1. Load KB Master hierarchy mapped to company
+            var masterQuery = GetKnowledgeBaseMasterQueryable(
+                companyId, null, null, isActive, sortOrder, ct);
 
-            // 2. Load company configs & KB data ONLY when companyId is provided
-            List<KnowledgeBaseConfig> companyConfigs = new();
-            List<KnowledgeBaseDatum> kbData = new();
+            var allMasters = await masterQuery
+                .AsNoTracking()
+                .ToListAsync(ct);
 
-            if (companyId.HasValue)
-            {
-                companyConfigs = await _context.KnowledgeBaseConfigs
-                    .AsNoTracking()
-                    .Include(c => c.CreatedByNavigation)
-                    .Include(c => c.EditedByNavigation)
-                    .Include(c => c.Company)
-                    .Where(c => c.CompanyId == companyId.Value)
-                    .ToListAsync(ct);
+            // 2. Load KB data for company
+            var kbData = await _context.KnowledgeBaseData
+                .AsNoTracking()
+                .Include(d => d.CreatedByNavigation)
+                .Include(d => d.EditedByNavigation)
+                .Include(d => d.Kb)
+                    .ThenInclude(c => c.Company)
+                .Where(d => d.Kb.CompanyId == companyId)
+                .ToListAsync(ct);
 
-                kbData = await _context.KnowledgeBaseData
-                    .AsNoTracking()
-                    .Include(d => d.CreatedByNavigation)
-                    .Include(d => d.EditedByNavigation)
-                    .Include(d => d.Kbconfig)
-                        .ThenInclude(c => c.Company)
-                    .Where(d => d.Kbconfig.CompanyId == companyId.Value)
-                    .ToListAsync(ct);
-            }
-
-            // 3. Determine allowed KB IDs
-            var allowedKbIds = companyId.HasValue
-                ? companyConfigs.Select(c => c.Kbid).Distinct().ToHashSet()
-                : allMasters.Select(m => m.Kbid).ToHashSet();
-
-            // 4. Filter masters
-            var filteredMasters = allMasters
-                .Where(m => allowedKbIds.Contains(m.Kbid))
-                .ToList();
-
-            // 5. Build lookups
-            var masterLookup = filteredMasters
+            // 3. Build lookups
+            var masterLookup = allMasters
                 .GroupBy(m => m.ParentId ?? 0)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
-            var configLookup = companyConfigs
-                .ToDictionary(c => c.Kbid, c => c);
+            var configLookup = allMasters
+                .ToDictionary(m => m.Kbid, m => m);
 
             var dataLookup = kbData
-                .GroupBy(d => d.KbconfigId)
+                .GroupBy(d => d.Kbid)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
-            // 6. Recursive hierarchy builder
+            // 4. Recursive hierarchy builder
             List<KnowledgeBaseDataGridDto> BuildHierarchy(int parentId)
             {
-                if (!masterLookup.ContainsKey(parentId))
+                if (!masterLookup.TryGetValue(parentId, out var masters))
                     return new List<KnowledgeBaseDataGridDto>();
 
-                return masterLookup[parentId]
-                    .Select(master =>
+                return masters.Select(master =>
+                {
+                    // Get KB data mapped to this KB
+                    var files = dataLookup.TryGetValue(master.Kbid, out var f)
+                        ? f
+                        : new List<KnowledgeBaseDatum>();
+
+                    var firstFile = files.FirstOrDefault();
+
+                    return new KnowledgeBaseDataGridDto
                     {
-                        var config = companyId.HasValue && configLookup.ContainsKey(master.Kbid)
-                            ? configLookup[master.Kbid]
-                            : null;
+                        KBId = master.Kbid,
+                        ModuleName = master.ModuleName,
+                        Description = master.Description,
+                        ParentId = master.ParentId,
+                        ParentModuleName = master.Parent?.ModuleName ?? "",
 
-                        List<KnowledgeBaseDatum> files = new();
-                        if (config != null && dataLookup.ContainsKey(config.KbconfigId))
-                            files = dataLookup[config.KbconfigId];
+                        CompanyId = master.CompanyId,
+                        CompanyName = master.Company?.Name,
 
-                        var firstFile = files.FirstOrDefault();
+                        FileName = firstFile?.FileName,
+                        FileUrl = firstFile?.FileUrl,
 
-                        return new KnowledgeBaseDataGridDto
-                        {
-                            KBId = master.Kbid,
-                            KBCofigId = config?.KbconfigId ?? 0,
-                            ModuleName = master.ModuleName,
-                            Description = master.Description,
-                            ParentId = master.ParentId,
-                            ParentModuleName = master.Parent?.ModuleName ?? "",
+                        CreatedByName =
+                            firstFile?.CreatedByNavigation?.UserName
+                            ?? master.CreatedByNavigation?.UserName
+                            ?? "",
 
-                            CompanyId = companyId.HasValue ? config?.CompanyId : null,
-                            CompanyName = companyId.HasValue ? config?.Company?.Name : null,
+                        CreatedAt =
+                            firstFile?.CreatedAt
+                            ?? master.CreatedAt,
 
-                            FileName = firstFile?.FileName,
-                            FileUrl = firstFile?.FileUrl,
+                        EditedByName =
+                            firstFile?.EditedByNavigation?.UserName,
 
-                            CreatedByName = companyId.HasValue
-                                ? firstFile?.CreatedByNavigation?.UserName
-                                  ?? config?.CreatedByNavigation?.UserName
-                                  ?? master.CreatedByNavigation?.UserName
-                                  ?? ""
-                                : master.CreatedByNavigation?.UserName ?? "",
+                        EditedAt =
+                            firstFile?.EditedAt,
 
-                            CreatedAt = companyId.HasValue
-                                ? firstFile?.CreatedAt
-                                  ?? config?.CreatedAt
-                                  ?? master.CreatedAt
-                                : master.CreatedAt,
-
-                            EditedByName = companyId.HasValue
-                                ? firstFile?.EditedByNavigation?.UserName
-                                : null,
-
-                            EditedAt = companyId.HasValue
-                                ? firstFile?.EditedAt
-                                : null,
-
-                            ChildKBDataDtos = BuildHierarchy(master.Kbid)
-                        };
-                    })
-                    .ToList();
+                        ChildKBDataDtos = BuildHierarchy(master.Kbid)
+                    };
+                }).ToList();
             }
 
-            // 7. Start hierarchy
+            // 5. Start from root
             return BuildHierarchy(0);
         }
 
 
 
-        public IQueryable<KnowledgeBaseMaster> GetKnowledgeBaseMasterQueryable(
+        public IQueryable<KnowledgeBaseMaster> GetKnowledgeBaseMasterQueryable(Guid companyId,
            string? searchText = null,
            int? parentId = null,
            bool? isActive = true,
@@ -162,11 +130,11 @@ namespace HRMS_Infrastructure.Repository.KnowledgeBase
            CancellationToken ct = default)
         {
             var query = _context.KnowledgeBaseMasters
-                .AsNoTracking()
                 .Include(d => d.CreatedByNavigation)
                 .Include(d => d.EditedByNavigation)
                 .AsQueryable();
 
+            query = query.Where(d => d.CompanyId == companyId);
             if (isActive.HasValue)
                 query = query.Where(d => d.IsActive == isActive.Value);
 
@@ -190,18 +158,26 @@ namespace HRMS_Infrastructure.Repository.KnowledgeBase
             return query;
         }
 
-        public async Task<KnowledgeBaseDatum?> GetByKbConfigId(long kbConfigId, CancellationToken ct)
+        public async Task<KnowledgeBaseDatum?> GetByKbConfigId(int kbId, CancellationToken ct)
         {
             return await _context.KnowledgeBaseData
-                .Where(c => c.KbconfigId == kbConfigId).FirstOrDefaultAsync(ct);
+                .Where(c => c.Kbid == kbId).FirstOrDefaultAsync(ct);
         }
 
-        public async Task<List<long>> GetActiveKbConfigIdsByCompanyIdAsync(Guid companyId, CancellationToken ct)
+        //public async Task<List<long>> GetActiveKbConfigIdsByCompanyIdAsync(Guid companyId, CancellationToken ct)
+        //{
+        //    return await _context.KnowledgeBaseConfigs
+        //        .AsNoTracking()
+        //        .Where(c => c.CompanyId == companyId)
+        //        .Select(c => c.KbconfigId)
+        //        .ToListAsync(ct);
+        //}
+
+        public async Task<List<int>> GetActiveKbConfigIdsByCompanyIdAsync(Guid companyId, CancellationToken ct)
         {
-            return await _context.KnowledgeBaseConfigs
-                .AsNoTracking()
+            return await _context.KnowledgeBaseMasters
                 .Where(c => c.CompanyId == companyId)
-                .Select(c => c.KbconfigId)
+                .Select(c => c.Kbid)
                 .ToListAsync(ct);
         }
     }
