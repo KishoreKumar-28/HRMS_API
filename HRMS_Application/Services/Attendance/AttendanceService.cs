@@ -66,8 +66,29 @@ namespace HRMS_Application.Services.Attendance
             var captureData = await _repo.GetCaptureAttendanceAsync(
                 companyId, branchId, from, to,
                 req.DepartmentId, req.DivisionId, req.DesignationId,
-                employeeIds, req.AttendanceStatus, req.RegularizationStatus,
-                req.LeaveStatus, req.SearchText, ct);
+                employeeIds, null, null,
+                null, req.SearchText, ct);
+            bool hasStatusFilter =!string.IsNullOrWhiteSpace(req.AttendanceStatus) ||
+                                    !string.IsNullOrWhiteSpace(req.RegularizationStatus) ||
+                                    req.LeaveStatus.HasValue;
+
+            HashSet<int>? eligibleUserIds = null;
+
+            if (hasStatusFilter)
+            {
+                eligibleUserIds = captureData
+                    .Where(x =>
+                        (string.IsNullOrWhiteSpace(req.AttendanceStatus) ||
+                            x.AttendanceStatus == req.AttendanceStatus) &&
+                        (string.IsNullOrWhiteSpace(req.RegularizationStatus) ||
+                            x.RegularizationStatus == req.RegularizationStatus) &&
+                        (!req.LeaveStatus.HasValue ||
+                            x.LeaveStatus == req.LeaveStatus)
+                    )
+                    .Select(x => (int)x.UserId)
+                    .Distinct()
+                    .ToHashSet();
+            }
 
             var statusMasters = await _repo.GetAttendanceStatusMastersAsync(ct);
             var statusById = statusMasters.ToDictionary(x => x.StatusId);
@@ -76,7 +97,9 @@ namespace HRMS_Application.Services.Attendance
                 .GroupBy(x => (x.UserId, x.AttendanceDate))
                 .ToDictionary(g => g.Key, g => g.First());
 
-            var userIds = captureData.Select(x => x.UserId).Distinct().ToList();
+            var userIds = eligibleUserIds != null
+                ? eligibleUserIds.Select(x => (int?)x).ToList()
+                : captureData.Select(x => x.UserId).Distinct().ToList();
 
             /* =====================================================
                SHIFTS + PUNCHES (OLD LOGIC — UNCHANGED)
@@ -817,12 +840,8 @@ namespace HRMS_Application.Services.Attendance
                 raw.EmployeeCode,
                 raw.EmployeeName,
                 DateOnly.FromDateTime(raw.AttendanceDate),
-                raw.CheckInTime.HasValue
-                    ? TimeOnly.FromTimeSpan(raw.CheckInTime.Value)
-                    : (TimeOnly?)null,
-                raw.CheckOutTime.HasValue
-                    ? TimeOnly.FromTimeSpan(raw.CheckOutTime.Value)
-                    : (TimeOnly?)null,
+                raw.CheckInTime,
+                raw.CheckOutTime,
                 raw.TotalHours,
                 raw.WorkingHours,
                 raw.AttendanceStatus,
@@ -853,26 +872,20 @@ namespace HRMS_Application.Services.Attendance
             decimal formatted = hours + (minutes / 100m);
             return Math.Round(formatted, 2, MidpointRounding.AwayFromZero);
         }
-        private static int HoursToMinutes(decimal? hours)
+        private static int HoursToMinutes(decimal? hhmm)
         {
-            if (hours == null || hours <= 0)
+            if (hhmm == null || hhmm <= 0)
                 return 0;
 
-            // Whole hours
-            int h = (int)Math.Floor(hours.Value);
+            int hours = (int)Math.Floor(hhmm.Value);
 
-            // Fractional part represents minutes
-            decimal fraction = hours.Value - h;
+            // HH.MM → minutes (base 100)
+            int minutes = (int)Math.Round((hhmm.Value - hours) * 100m);
 
-            // Convert fraction → minutes (base 60, NOT base 100)
-            int minutes = (int)Math.Round(fraction * 60m, MidpointRounding.AwayFromZero);
-
-            // Safety clamp
             if (minutes < 0) minutes = 0;
             if (minutes >= 60) minutes = 59;
 
-            return (h * 60) + minutes;
+            return (hours * 60) + minutes;
         }
-
     }
 }
