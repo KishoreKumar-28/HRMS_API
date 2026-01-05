@@ -34,11 +34,11 @@ builder.Services.AddDbContext<HRMSDbContext>(options =>
 builder.Services.AddJwtAuth(builder.Configuration);
 builder.Services.AddGlobalExceptionHandling();
 builder.Services.AddHrmsRateLimiting();
+builder.Services.AddHostedService<LogSyncService>();
 
 // Note: Background services moved to HRMS_Worker project
 // These services now run in a separate Worker Service for better scalability and fault tolerance
 // To enable, we should deploy and run the HRMS_Worker project
-// builder.Services.AddHostedService<LogSyncService>();
 // builder.Services.AddHostedService<DailyRegularizationReminderService>();
 // builder.Services.AddHostedService<AttendanceUnifiedScheduler>();
 
