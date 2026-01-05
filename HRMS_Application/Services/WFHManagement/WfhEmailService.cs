@@ -111,7 +111,7 @@ namespace HRMS_Application.Services.WFHManagement
 
             var statusText = wfhTransactionDto.StatusName ?? (wfhTransactionDto.Status == 1 ? "Approved" : "Rejected");
             var toEmail = employeeDetails.Email;
-            var toEmployeeName = empData.Name ?? employeeDetails.UserName;
+            var employeeName = empData.Name ?? employeeDetails.UserName;
 
             var fromDateFormatted = wfhTransactionDto.FromDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
             var toDateFormatted = wfhTransactionDto.ToDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
@@ -120,11 +120,11 @@ namespace HRMS_Application.Services.WFHManagement
                 .Replace("{{WFHStatus}}", statusText);
 
             var bodyHtmlEmailConfig = wfhResponseTemplate.Body
-                .Replace("{{UserName}}", toEmployeeName)
+                .Replace("{{EmployeeName}}", employeeName)
                 .Replace("{{FromDate}}", fromDateFormatted)
                 .Replace("{{ToDate}}", toDateFormatted)
                 .Replace("{{WFHStatus}}", statusText)
-                .Replace("{{WFHReason}}", wfhTransactionDto.WfhReason);
+                .Replace("{{PortalUrl}}", _portalBaseUrl);
 
             if (string.IsNullOrWhiteSpace(toEmail))
                 return false;
