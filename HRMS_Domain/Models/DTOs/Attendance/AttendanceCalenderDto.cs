@@ -108,8 +108,8 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public string EmployeeCode { get; set; } = string.Empty;
         public string EmployeeName { get; set; } = string.Empty;
         public DateTime AttendanceDate { get; set; }
-        public TimeSpan? CheckInTime { get; set; }
-        public TimeSpan? CheckOutTime { get; set; }
+        public DateTimeOffset? CheckInTime { get; set; }
+        public DateTimeOffset? CheckOutTime { get; set; }
         public decimal TotalHours { get; set; }
         public decimal WorkingHours { get; set; }
         public string AttendanceStatus { get; set; } = string.Empty;
@@ -129,8 +129,8 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         string EmployeeCode,
         string EmployeeName,
         DateOnly AttendanceDate,
-        TimeOnly? CheckInTime,
-        TimeOnly? CheckOutTime,
+        DateTimeOffset? CheckInTime,
+        DateTimeOffset? CheckOutTime,
         decimal TotalHours,
         decimal WorkingHours,
         string AttendanceStatus,

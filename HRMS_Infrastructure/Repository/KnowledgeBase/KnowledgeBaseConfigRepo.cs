@@ -32,35 +32,45 @@ namespace HRMS_Infrastructure.Repository.KnowledgeBase
 
         }
         public async Task<List<KnowledgeBaseConfigGridDto>> GetAllKnowledgeBaseConfigAsync(
-      Guid? companyId = null,
-      bool? isActive = true,
-      string? sortOrder = "asc",
-      CancellationToken ct = default)
+     Guid? companyId = null,
+     bool? isActive = true,
+     string? sortOrder = "asc",
+     CancellationToken ct = default)
         {
-            // 1. Load KB Master hierarchy items
+            // 1. Load KB Master data
             var masterQuery = GetKnowledgeBaseMasterQueryable(null, null, isActive, sortOrder, ct);
             var allMasters = await masterQuery.ToListAsync(ct);
 
-            // 2. Load company-level KB configuration (if company is provided)
-            var companyConfigs = await _context.KnowledgeBaseConfigs
-                .Include(c => c.CreatedByNavigation)
-                .Include(c => c.EditedByNavigation)
-                .Include(c => c.Company)
-                .Where(c => companyId == null || c.CompanyId == companyId)
-                .ToListAsync(ct);
+            // 2. Load company configs ONLY if companyId is provided
+            List<KnowledgeBaseConfig> companyConfigs = new();
 
-            // 3. Build dictionary for quick lookup
-            var configLookup = companyConfigs.ToDictionary(
-                c => c.KbconfigId,
-                c => c
-            );
+            if (companyId.HasValue)
+            {
+                companyConfigs = await _context.KnowledgeBaseConfigs
+                    .AsNoTracking()
+                    .Include(c => c.CreatedByNavigation)
+                    .Include(c => c.EditedByNavigation)
+                    .Include(c => c.Company)
+                    .Where(c => c.CompanyId == companyId.Value)
+                    .ToListAsync(ct);
+            }
 
-            // 4. Build KB Master lookup for hierarchy
-            var masterLookup = allMasters
+            // 3. Determine allowed KB IDs
+            var allowedKbIds = companyId.HasValue
+                ? companyConfigs.Select(c => c.Kbid).Distinct().ToHashSet()
+                : allMasters.Select(m => m.Kbid).ToHashSet();
+
+            // 4. Filter masters based on company mapping
+            var filteredMasters = allMasters
+                .Where(m => allowedKbIds.Contains(m.Kbid))
+                .ToList();
+
+            // 5. Build hierarchy lookup from filtered masters
+            var masterLookup = filteredMasters
                 .GroupBy(m => m.ParentId ?? 0)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
-            // 5. Recursive hierarchy mapping
+            // 6. Recursive hierarchy builder
             List<KnowledgeBaseConfigGridDto> BuildHierarchy(int parentId)
             {
                 if (!masterLookup.ContainsKey(parentId))
@@ -69,9 +79,9 @@ namespace HRMS_Infrastructure.Repository.KnowledgeBase
                 return masterLookup[parentId]
                     .Select(master =>
                     {
-                        // Find config record for this KBId & company
-                        var config = companyConfigs
-                            .FirstOrDefault(c => c.Kbid == master.Kbid);
+                        var config = companyId.HasValue
+                            ? companyConfigs.FirstOrDefault(c => c.Kbid == master.Kbid)
+                            : null;
 
                         return new KnowledgeBaseConfigGridDto
                         {
@@ -81,16 +91,26 @@ namespace HRMS_Infrastructure.Repository.KnowledgeBase
                             ParentId = master.ParentId,
                             ParentModuleName = master.Parent?.ModuleName ?? "",
 
-                            CompanyId = config?.CompanyId,
-                            CompanyName = config?.Company?.Name,
+                            CompanyId = companyId.HasValue ? config?.CompanyId : null,
+                            CompanyName = companyId.HasValue ? config?.Company?.Name : null,
 
-                            CreatedByName = config?.CreatedByNavigation?.UserName
-                                            ?? master.CreatedByNavigation?.UserName
-                                            ?? "",
-                            CreatedAt = config?.CreatedAt ?? master.CreatedAt,
+                            CreatedByName = companyId.HasValue
+                                ? config?.CreatedByNavigation?.UserName
+                                  ?? master.CreatedByNavigation?.UserName
+                                  ?? ""
+                                : master.CreatedByNavigation?.UserName ?? "",
 
-                            EditedByName = config?.EditedByNavigation?.UserName,
-                            EditedAt = config?.EditedAt,
+                            CreatedAt = companyId.HasValue
+                                ? config?.CreatedAt ?? master.CreatedAt
+                                : master.CreatedAt,
+
+                            EditedByName = companyId.HasValue
+                                ? config?.EditedByNavigation?.UserName
+                                : null,
+
+                            EditedAt = companyId.HasValue
+                                ? config?.EditedAt
+                                : null,
 
                             ChildKBMasterDtos = BuildHierarchy(master.Kbid)
                         };
@@ -98,9 +118,10 @@ namespace HRMS_Infrastructure.Repository.KnowledgeBase
                     .ToList();
             }
 
-            // Start from root (ParentId = null => mapped to 0)
+            // 7. Start hierarchy
             return BuildHierarchy(0);
         }
+
 
 
         public IQueryable<KnowledgeBaseMaster> GetKnowledgeBaseMasterQueryable(
