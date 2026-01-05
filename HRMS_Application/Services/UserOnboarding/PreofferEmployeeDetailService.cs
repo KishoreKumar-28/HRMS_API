@@ -7,6 +7,7 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Auth;
+using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
@@ -41,7 +42,7 @@ namespace HRMS_Application.Services.UserOnboarding
         private readonly IFileUploadService _fileUploadService;
         private readonly IEmailSender _emailSender;
         private readonly PasswordResetOptions _resetOpt;
-        private readonly EmailConfigOptions _emailConfig;
+        private readonly SendGridOptions _sendGridOptions;
         private readonly ITemplateTypeService _templateTypeService;
         private readonly ITemplateService _templateService;
         private readonly IServiceProvider _serviceProvider;
@@ -56,7 +57,7 @@ namespace HRMS_Application.Services.UserOnboarding
             , IFileUploadService fileUploadService
             , IEmailSender emailSender
             , IOptions<PasswordResetOptions> resetOpt
-            , IOptions<EmailConfigOptions> emailConfig
+            , IOptions<SendGridOptions> sendGridOptions
             , ITemplateTypeService templateTypeService
             , ITemplateService templateService
             ,ICandidateScreeningService candidateService
@@ -74,7 +75,7 @@ namespace HRMS_Application.Services.UserOnboarding
             _fileUploadService = fileUploadService;
             _emailSender = emailSender;
             _resetOpt = resetOpt.Value;
-            _emailConfig = emailConfig.Value;
+            _sendGridOptions = sendGridOptions.Value;
             _templateTypeService = templateTypeService;
             _templateService = templateService;
             _candidateService = candidateService;
@@ -261,7 +262,7 @@ namespace HRMS_Application.Services.UserOnboarding
             {
                 var emailBody = EmailTemplates.BuildOfferLetterEmail(
                    candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"),dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"),recruiterName,tempUser.TempUserId, url,dto.Doj.ToString("dd-MM-yyyy"));
-                await _emailSender.SendEmail(primaryToEmail: _emailConfig.FromUserMail, subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
+                await _emailSender.SendEmail(primaryToEmail: _sendGridOptions.FromEmail, subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
             }
            
             //string url = $"{_resetOpt.BaseUrl}";
@@ -626,7 +627,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 {
                     var emailBody = EmailTemplates.BuildAppointmentLetterEmail(
                        candidate.CandidateName, candidate.Mrf.PositionName, preofferEmployeeDetail.OfferDate.ToString("dd-MM-yyyy"), StatusConstants.Released, DateTime.UtcNow.ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url);
-                    await _emailSender.SendEmail(primaryToEmail: _emailConfig.FromUserMail, subject: "Your Official Trainee Appointment Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
+                    await _emailSender.SendEmail(primaryToEmail: _sendGridOptions.FromEmail, subject: "Your Official Trainee Appointment Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
                 }
             }
             else
@@ -725,7 +726,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 {
                     var emailBody = EmailTemplates.BuildAppointmentLetterEmail(
                        candidate.CandidateName, candidate.Mrf.PositionName, preofferEmployeeDetail.OfferDate.ToString("dd-MM-yyyy"), StatusConstants.Released, DateTime.UtcNow.ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url);
-                    await _emailSender.SendEmail(primaryToEmail: _emailConfig.FromUserMail, subject: "Your Official Appointment Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
+                    await _emailSender.SendEmail(primaryToEmail: _sendGridOptions.FromEmail, subject: "Your Official Appointment Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
                 }
             }
             return true;
