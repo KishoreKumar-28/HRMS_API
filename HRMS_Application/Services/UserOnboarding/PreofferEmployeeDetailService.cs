@@ -1,9 +1,5 @@
 ﻿using Azure.Storage.Blobs;
-using DocumentFormat.OpenXml.Math;
-using DocumentFormat.OpenXml.Office2010.Excel;
-using DocumentFormat.OpenXml.Spreadsheet;
 using HRMS_Application.Interfaces.FileUploadService;
-using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Interfaces.Template;
 using HRMS_Application.Interfaces.TemplateType;
@@ -11,10 +7,8 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Auth;
-using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
-using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.Helpers;
 using HRMS_Domain.Utilities.JWT;
@@ -25,20 +19,11 @@ using HRMS_Domain.Utilities.WordDocProcessor;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
-using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using HRMS_Infrastructure.Repository.WordDocProcessor;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using System;
-using System.Collections.Generic;
 using System.Data;
-using System.Linq;
-using System.Reflection.Metadata.Ecma335;
-using System.Text;
 using System.Text.Json;
-using System.Threading.Tasks;
-using static HRMS_Infrastructure.Repository.WordDocProcessor.GemBoxWordDocProcessor;
 
 namespace HRMS_Application.Services.UserOnboarding
 {
