@@ -222,7 +222,7 @@ namespace HRMS_Infrastructure.Repository.MRF
                     h.ApprovedByNavigation != null &&
             h.ApprovedByNavigation.Role != null &&
             ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&     
-                    h.Status.StatusAction == "Approved",
+                    h.Status.StatusAction == StatusConstants.Approved,
                     ct);
         }
 
@@ -271,7 +271,7 @@ namespace HRMS_Infrastructure.Repository.MRF
                     m.CompanyId == companyId &&
                     m.IsActive &&
                     m.MrfstatusHistories.Any(h =>
-                        h.Status.StatusAction == "Approved" &&
+                        h.Status.StatusAction == StatusConstants.Approved &&
                         h.ApprovedByNavigation != null &&
                        h.ApprovedByNavigation.Role != null &&
 ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
