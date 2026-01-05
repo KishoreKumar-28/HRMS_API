@@ -44,7 +44,7 @@ namespace HRMS_Application.Services.WFHManagement
 
             var empPersonalDetails = await _personalDataService.GetPersonalDataListAsync(wfhTransactionDto.EmpId);
             if (empPersonalDetails == null || !empPersonalDetails.Any()) return false;
-            var empData = empPersonalDetails.FirstOrDefault() ?? new PersonalDataDto();
+            var empData = empPersonalDetails.FirstOrDefault() ?? new();
 
             var managerDetails = (await _userService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
             if (managerDetails == null) return false;
@@ -53,15 +53,16 @@ namespace HRMS_Application.Services.WFHManagement
             if (emailConfig == null)
                 return false;
 
-            var wfhApprovalTemplate = emailConfig.FirstOrDefault(ec => ec.ModuleName == ModuleConstants.WFHManagement && ec.SubModuleName == ModuleConstants.WFHRequestReview);
+            var wfhApprovalTemplate = emailConfig.Where(ec => ec.ModuleName == ModuleConstants.WFHManagement && ec.SubModuleName == ModuleConstants.WFHRequestReview).FirstOrDefault();
             if (wfhApprovalTemplate == null)
                 return false;
 
             var toEmail = managerDetails.Email;
             var managerName = managerDetails.UserName;
             var employeeName = empData.Name ?? employeeDetails.UserName;
-            var wfhDates = FormatWfhDates(wfhTransactionDto.FromDate, wfhTransactionDto.ToDate);
-            var portalUrl = _portalBaseUrl.TrimEnd('/');
+
+            var fromDateFormatted = wfhTransactionDto.FromDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
+            var toDateFormatted = wfhTransactionDto.ToDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
 
             var subjectEmailConfig = wfhApprovalTemplate.Subject
                 .Replace("{{EmployeeName}}", employeeName);
@@ -69,9 +70,9 @@ namespace HRMS_Application.Services.WFHManagement
             var bodyHtmlEmailConfig = wfhApprovalTemplate.Body
                 .Replace("{{ManagerName}}", managerName)
                 .Replace("{{EmployeeName}}", employeeName)
-                .Replace("{{FromDate}}", wfhTransactionDto.FromDate.ToString("dd-MMM-yyyy"))
-                .Replace("{{ToDate}}", wfhTransactionDto.ToDate.ToString("dd-MMM-yyyy"))
-                .Replace("{{PortalUrl}}", portalUrl)
+                .Replace("{{FromDate}}", fromDateFormatted)
+                .Replace("{{ToDate}}", toDateFormatted)
+                .Replace("{{PortalUrl}}", _portalBaseUrl)
                 .Replace("{{WFHReason}}", wfhTransactionDto.WfhReason);
 
             if (string.IsNullOrWhiteSpace(toEmail))
@@ -82,7 +83,7 @@ namespace HRMS_Application.Services.WFHManagement
                 await _emailSender.SendEmail(toEmail, subjectEmailConfig, bodyHtmlEmailConfig, wfhApprovalTemplate.ToAddress, wfhApprovalTemplate.CcAddress, wfhApprovalTemplate.BccAddress);
                 return true;
             }
-            catch
+            catch (Exception)
             {
                 return false;
             }
@@ -98,26 +99,30 @@ namespace HRMS_Application.Services.WFHManagement
 
             var personalDataDetails = await _personalDataService.GetPersonalDataListAsync(wfhTransactionDto.EmpId);
             if (personalDataDetails == null || !personalDataDetails.Any()) return false;
-            var empData = personalDataDetails.FirstOrDefault() ?? new PersonalDataDto();
+            var empData = personalDataDetails.FirstOrDefault() ?? new();
 
             var emailConfig = await _emailConfigurationService.GetAsync(id: 0, companyId: employeeDetails.CompanyId, branchId: employeeDetails.BranchId, ct: CancellationToken.None);
             if (emailConfig == null)
                 return false;
 
-            var wfhResponseTemplate = emailConfig.FirstOrDefault(ec => ec.ModuleName == ModuleConstants.WFHManagement && ec.SubModuleName == ModuleConstants.WFHResponse);
+            var wfhResponseTemplate = emailConfig.Where(ec => ec.ModuleName == ModuleConstants.WFHManagement && ec.SubModuleName == ModuleConstants.WFHResponse).FirstOrDefault();
             if (wfhResponseTemplate == null)
                 return false;
 
             var statusText = wfhTransactionDto.StatusName ?? (wfhTransactionDto.Status == 1 ? "Approved" : "Rejected");
-            var subjectEmailConfig = wfhResponseTemplate.Subject.Replace("{{WFHStatus}}", statusText);
             var toEmail = employeeDetails.Email;
             var toEmployeeName = empData.Name ?? employeeDetails.UserName;
-            var wfhDates = FormatWfhDates(wfhTransactionDto.FromDate, wfhTransactionDto.ToDate);
+
+            var fromDateFormatted = wfhTransactionDto.FromDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
+            var toDateFormatted = wfhTransactionDto.ToDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
+
+            var subjectEmailConfig = wfhResponseTemplate.Subject
+                .Replace("{{WFHStatus}}", statusText);
 
             var bodyHtmlEmailConfig = wfhResponseTemplate.Body
                 .Replace("{{UserName}}", toEmployeeName)
-                .Replace("{{FromDate}}", wfhTransactionDto.FromDate.ToString("dd-MMM-yyyy"))
-                .Replace("{{ToDate}}", wfhTransactionDto.ToDate.ToString("dd-MMM-yyyy"))
+                .Replace("{{FromDate}}", fromDateFormatted)
+                .Replace("{{ToDate}}", toDateFormatted)
                 .Replace("{{WFHStatus}}", statusText)
                 .Replace("{{WFHReason}}", wfhTransactionDto.WfhReason);
 
@@ -129,7 +134,7 @@ namespace HRMS_Application.Services.WFHManagement
                 await _emailSender.SendEmail(toEmail, subjectEmailConfig, bodyHtmlEmailConfig, wfhResponseTemplate.ToAddress, wfhResponseTemplate.CcAddress, wfhResponseTemplate.BccAddress);
                 return true;
             }
-            catch
+            catch (Exception)
             {
                 return false;
             }
