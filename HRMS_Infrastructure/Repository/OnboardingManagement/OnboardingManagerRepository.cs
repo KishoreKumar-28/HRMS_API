@@ -50,36 +50,35 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     };
                 }
 
-                // Get all TempUsers with accepted post-offers for the company
-                var candidatesQuery = _context.TempUsers
-                    .Include(tu => tu.Candidate)
-                        .ThenInclude(cs => cs.Mrf)
-                    .Include(tu => tu.PreofferEmployeeDetails)
-                    .Where(tu => tu.CompanyId == companyId
-                              && tu.IsActive
-                              && tu.PreofferEmployeeDetails.Any(ped => ped.IsActive == true && ped.PreofferStatusId == acceptedStatus));
+                // Get all PreOfferEmployeeDetails with accepted post-offers for the company and branch
+                var preofferQuery = _context.PreofferEmployeeDetails
+                    .Include(ped => ped.TempUser)
+                        .ThenInclude(tu => tu.Candidate)
+                            .ThenInclude(c => c.Mrf)
+                    .Where(ped => ped.PreofferStatusId == acceptedStatus && ped.IsActive == true);
 
                 // Apply branchId filter if provided
                 if (branchId.HasValue)
                 {
-                    candidatesQuery = candidatesQuery.Where(tu => tu.BranchId == branchId.Value);
+                    preofferQuery = preofferQuery.Where(ped => ped.TempUser.BranchId == branchId.Value);
                 }
 
-                var candidatesList = await candidatesQuery
-                    .Select(tu => new
+                var preofferList = await preofferQuery
+                    .Select(ped => new
                     {
-                        TempUser = tu,
-                        CandidateId = tu.CandidateId,
-                        CandidateName = tu.Candidate.CandidateName,
-                        MrfId = tu.Candidate.Mrfid,
-                        MrfNumber = tu.Candidate.Mrf != null ? tu.Candidate.Mrf.MrfNumber : "N/A",
-                        Position = tu.Candidate.Mrf != null ? tu.Candidate.Mrf.PositionName : "N/A",
-                        HubLocation = tu.Candidate.Mrf != null ? tu.Candidate.Mrf.Location : "N/A"
+                        PreofferDetail = ped,
+                        CandidateId = ped.TempUser.CandidateId,
+                        CandidateName = ped.TempUser.Candidate.CandidateName,
+                        MrfId = ped.TempUser.Candidate.Mrfid,
+                        MrfNumber = ped.TempUser.Candidate.Mrf != null ? ped.TempUser.Candidate.Mrf.MrfNumber : "N/A",
+                        Position = ped.TempUser.Candidate.Mrf != null ? ped.TempUser.Candidate.Mrf.PositionName : "N/A",
+                        HubLocation = ped.TempUser.Candidate.Mrf != null ? ped.TempUser.Candidate.Mrf.Location : "N/A",
+                        TempUserId = ped.TempUserId
                     })
                     .ToListAsync();
 
                 // Get permanent user records for these temp users (including employee code in single query)
-                var tempUserIds = candidatesList.Select(c => c.TempUser.TempUserId).ToList();
+                var tempUserIds = preofferList.Select(p => p.TempUserId).Distinct().ToList();
                 var permanentUsers = await _context.Users
                     .Where(u => tempUserIds.Contains(u.TempUserId ?? 0) && u.IsActive == true)
                     .Select(u => new
@@ -92,17 +91,17 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     })
                     .ToListAsync();
 
-                var candidateMrfList = candidatesList.Select(c =>
+                var candidateMrfList = preofferList.Select(p =>
                 {
-                    var permanentUser = permanentUsers.FirstOrDefault(pu => pu.TempUserId == c.TempUser.TempUserId);
+                    var permanentUser = permanentUsers.FirstOrDefault(pu => pu.TempUserId == p.TempUserId);
                     return new CandidateMrfDto
                     {
-                        MrfId = c.MrfId.ToString(),
-                        MrfNumber = c.MrfNumber,
-                        Position = c.Position,
-                        HubLocation = c.HubLocation,
-                        CandidateId = c.CandidateId.ToString(),
-                        CandidateName = c.CandidateName,
+                        MrfId = p.MrfId.ToString(),
+                        MrfNumber = p.MrfNumber,
+                        Position = p.Position,
+                        HubLocation = p.HubLocation,
+                        CandidateId = p.CandidateId.ToString(),
+                        CandidateName = p.CandidateName,
                         IsWorkforceCreated = permanentUser != null,
                         WorkforceId = permanentUser?.UserId,
                         WorkforceCreatedAt = permanentUser?.CreatedAt,
