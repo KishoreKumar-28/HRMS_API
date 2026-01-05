@@ -562,7 +562,7 @@ namespace HRMS_Application.Services.UserOnboarding
                     ["«LetterDate»"] = preofferEmployeeDetail.OfferDate.ToString("dd-MMM-yyyy"),
                     ["«DOJ»"] = (preofferEmployeeDetail.Doj.ToString("dd-MMM-yyyy")),
                     ["«LevelName»"] = candidate.Mrf.PositionName,
-                    ["«EmployeeId»"] = createdWorkforce?.EmployeeCode ?? "",
+                    ["«EmpId»"] = createdWorkforce?.EmployeeCode ?? "",
                     ["«GradeName»"] = createdWorkforce?.Grade?.GradeName ?? ""
                 };
                 var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Trainee, ct);
