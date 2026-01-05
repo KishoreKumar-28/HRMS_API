@@ -21,7 +21,7 @@ namespace HRMS_Application.Services.KnowledgeBase
             _knowledgeBaseDataRepo = knowledgeBaseDataRepo;
         }
 
-        public async Task<List<KnowledgeBaseDataGridDto>> GetAllKnowledgeBaseDataAsync(Guid? companyId, bool? isActive, string? sortOrder, CancellationToken ct)
+        public async Task<List<KnowledgeBaseDataGridDto>> GetAllKnowledgeBaseDataAsync(Guid companyId, bool? isActive, string? sortOrder, CancellationToken ct)
         {
             return await _knowledgeBaseDataRepo.GetAllKnowledgeBaseDataAsync(companyId, isActive, sortOrder, ct);
         }
@@ -29,14 +29,14 @@ namespace HRMS_Application.Services.KnowledgeBase
         public async Task<bool> CreateKnowledgeBaseDataAsync(KnowledgeBaseDataCreateDto dto, CancellationToken ct)
         {
             ValidateKnowledgeBaseDataDto(dto);
-            var existing = await _knowledgeBaseDataRepo.GetByKbConfigId(dto.KBCofigId, ct);
+            var existing = await _knowledgeBaseDataRepo.GetByKbConfigId(dto.KBId, ct);
 
             if (existing != null && existing.IsActive)
                 return true; // Already exists, no action needed
 
             var entity = new KnowledgeBaseDatum
             {
-                KbconfigId = dto.KBCofigId,
+                Kbid = dto.KBId,
                 FileName = dto.FileName,
                 FileUrl = dto.FileUrl,
                 CreatedBy = _currentUser.UserIdInt(),
@@ -73,7 +73,7 @@ namespace HRMS_Application.Services.KnowledgeBase
 
             var loggedUserCompanyId = _currentUser.CompanyId();
             var companiesKbConfigIds = await _knowledgeBaseDataRepo.GetActiveKbConfigIdsByCompanyIdAsync(loggedUserCompanyId, ct);
-            var companyIds = dto.Select(d => d.KBCofigId).Distinct().ToList();
+            var companyIds = dto.Select(d => d.KBId).Distinct().ToList();
             var invalidKbConfigIds = companyIds.Except(companiesKbConfigIds).ToList();
             if (invalidKbConfigIds.Any())
                 throw new ArgumentException("One or more knowledge base config IDs are invalid for the current user's company.", nameof(dto));
@@ -84,7 +84,7 @@ namespace HRMS_Application.Services.KnowledgeBase
                 {
                     FileName = item.FileName,
                     FileUrl = item.FileUrl,
-                    KBCofigId = item.KBCofigId,
+                    KBId = item.KBId,
                 };
                 await CreateKnowledgeBaseDataAsync(entity, ct);
             }
@@ -94,13 +94,13 @@ namespace HRMS_Application.Services.KnowledgeBase
         public async Task<bool> UpdateKnowledgeBaseDataAsync(KnowledgeBaseDataUpdateDto dto, CancellationToken ct)
         {
             ValidateKnowledgeBaseDataDto(dto);
-            var existing = await _knowledgeBaseDataRepo.GetByKbConfigId(dto.KBCofigId, ct);
+            var existing = await _knowledgeBaseDataRepo.GetByKbConfigId(dto.KBId, ct);
 
             
             var entity = new KnowledgeBaseDatum
             {
                 KbdataId=existing != null ? existing.KbdataId : 0,
-                KbconfigId = dto.KBCofigId,
+                Kbid = dto.KBId,
                 FileName = dto.FileName,
                 FileUrl = dto.FileUrl,
                 CreatedBy = _currentUser.UserIdInt(),
@@ -133,7 +133,7 @@ namespace HRMS_Application.Services.KnowledgeBase
 
             var loggedUserCompanyId = _currentUser.CompanyId();
             var companiesKbConfigIds = await _knowledgeBaseDataRepo.GetActiveKbConfigIdsByCompanyIdAsync(loggedUserCompanyId, ct);
-            var companyIds = dto.Select(d => d.KBCofigId).Distinct().ToList();
+            var companyIds = dto.Select(d => d.KBId).Distinct().ToList();
             var invalidKbConfigIds = companyIds.Except(companiesKbConfigIds).ToList();
             if (invalidKbConfigIds.Any())
                 throw new ArgumentException("One or more knowledge base config IDs are invalid for the current user's company.", nameof(dto));
@@ -144,7 +144,7 @@ namespace HRMS_Application.Services.KnowledgeBase
                 {
                     FileName = item.FileName,
                     FileUrl = item.FileUrl,
-                    KBCofigId = item.KBCofigId,
+                    KBId = item.KBId,
                 };
                 await UpdateKnowledgeBaseDataAsync(entity, ct);
             }
@@ -160,8 +160,8 @@ namespace HRMS_Application.Services.KnowledgeBase
                 throw new ArgumentException("FileName is required.", nameof(dto.FileName));
             if (string.IsNullOrEmpty(dto.FileUrl))
                 throw new ArgumentException("FileUrl is required.", nameof(dto.FileUrl));
-            if (dto.KBCofigId <= 0)
-                throw new ArgumentException("Invalid knowledge base master information.", nameof(dto.KBCofigId));
+            if (dto.KBId <= 0)
+                throw new ArgumentException("Invalid knowledge base master information.", nameof(dto.KBId));
         }
         private static void ValidateKnowledgeBaseDataDto(KnowledgeBaseDataUpdateDto dto)
         {
@@ -172,15 +172,15 @@ namespace HRMS_Application.Services.KnowledgeBase
                 throw new ArgumentException("FileName is required.", nameof(dto.FileName));
             if (string.IsNullOrEmpty(dto.FileUrl))
                 throw new ArgumentException("FileUrl is required.", nameof(dto.FileUrl));
-            if (dto.KBCofigId <= 0)
-                throw new ArgumentException("Invalid knowledge base master information.", nameof(dto.KBCofigId));
+            if (dto.KBId <= 0)
+                throw new ArgumentException("Invalid knowledge base master information.", nameof(dto.KBId));
          
         }
         private KnowledgeBaseDataCreateDto ToAuditObject(KnowledgeBaseDatum entity)
         {
             return new KnowledgeBaseDataCreateDto
             {
-                KBCofigId = entity.KbconfigId,
+                KBId = entity.Kbid,
                 FileName = entity.FileName,
                 FileUrl = entity.FileUrl,
             };

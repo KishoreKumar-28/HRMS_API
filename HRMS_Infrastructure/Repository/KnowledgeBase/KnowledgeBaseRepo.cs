@@ -27,14 +27,14 @@ namespace HRMS_Infrastructure.Repository.KnowledgeBase
             return entity.Kbid;
         }
 
-        public async Task<List<KnowledgeBaseMasterGridDto>> GetAllKnowledgeBaseMastersAsync(
+        public async Task<List<KnowledgeBaseMasterGridDto>> GetAllKnowledgeBaseMastersAsync(Guid companyId,
       string? searchText = null,
       int? parentId = null,
       bool? isActive = true,
       string? sortOrder = "asc",
       CancellationToken ct = default)
         {
-            var query = GetKnowledgeBaseMasterQueryable(searchText, parentId, isActive, sortOrder, ct);
+            var query = GetKnowledgeBaseMasterQueryable(companyId,searchText, parentId, isActive, sortOrder, ct);
 
             var allItems = await query.ToListAsync(ct);
 
@@ -85,7 +85,7 @@ namespace HRMS_Infrastructure.Repository.KnowledgeBase
             await _context.SaveChangesAsync(ct);
         }
 
-        public IQueryable<KnowledgeBaseMaster> GetKnowledgeBaseMasterQueryable(
+        public IQueryable<KnowledgeBaseMaster> GetKnowledgeBaseMasterQueryable(Guid companyId,
             string? searchText = null,
             int? parentId = null,
             bool? isActive = true,
@@ -96,7 +96,9 @@ namespace HRMS_Infrastructure.Repository.KnowledgeBase
                 .AsNoTracking()
                 .Include(d => d.CreatedByNavigation)
                 .Include(d => d.EditedByNavigation)
+                .Include(d=>d.Company)
                 .AsQueryable();
+            query = query.Where(d => d.CompanyId == companyId);
 
             if (isActive.HasValue)
                 query = query.Where(d => d.IsActive == isActive.Value);
@@ -121,11 +123,24 @@ namespace HRMS_Infrastructure.Repository.KnowledgeBase
             return query;
         }
 
-        public async Task<KnowledgeBaseMaster?> GetByNameAsync(string name, CancellationToken ct)
+        public async Task<KnowledgeBaseMaster?> GetByNameAsync(
+     string name,
+     Guid companyId,
+     CancellationToken ct)
         {
             return await _context.KnowledgeBaseMasters
                 .AsNoTracking()
-                .FirstOrDefaultAsync(x => EF.Functions.ILike(x.ModuleName, name), ct);
+                .Where(m => EF.Functions.ILike(m.ModuleName, name))
+                .Join(
+                    _context.KnowledgeBaseConfigs.AsNoTracking(),
+                    m => m.Kbid,
+                    c => c.Kbid,
+                    (m, c) => new { Master = m, Config = c }
+                )
+                .Where(x => x.Config.CompanyId == companyId)
+                .Select(x => x.Master)
+                .FirstOrDefaultAsync(ct);
         }
+
     }
 }

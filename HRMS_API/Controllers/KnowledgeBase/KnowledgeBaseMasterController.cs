@@ -48,14 +48,15 @@ namespace HRMS_API.Controllers.KnowledgeBase
         public async Task<IActionResult> CreateAsync([FromBody] KnowledgeBaseMasterCreateDto dto, CancellationToken ct = default)
         {
             var userId = _user.UserIdInt();
+            var companyId = _user.CompanyId();
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
             if (dto == null)
                 return BadRequest("No knowledge base master details provided.");
-            var isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, ct);
-            if (isSuperAdmin)
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
-                var result = await _knowledgeBaseMasterService.CreateKnowledgeBaseMasterAsync(dto, ct);
+               
+                var result = await _knowledgeBaseMasterService.CreateKnowledgeBaseMasterAsync(dto, companyId, ct);
                 return result
                     ? StatusCode(StatusCodes.Status201Created,
                         "Knowledge base master created successfully.")
@@ -77,14 +78,15 @@ namespace HRMS_API.Controllers.KnowledgeBase
         public async Task<IActionResult> UpdateAsync([FromBody] KnowledgeBaseMasterUpdateDto dto, CancellationToken ct = default)
         {
             var userId = _user.UserIdInt();
+            var companyId = _user.CompanyId();
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
             if (dto == null)
                 return BadRequest("No knowledge base master details provided.");
-            var isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, ct);
-            if (isSuperAdmin)
-            {
-                var result = await _knowledgeBaseMasterService.UpdateKnowledgeBaseMasterAsync(dto, ct);
+         
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            { 
+                var result = await _knowledgeBaseMasterService.UpdateKnowledgeBaseMasterAsync(dto, companyId, ct);
                 return result
                     ? StatusCode(StatusCodes.Status200OK,
                         "Knowledge base master updated successfully.")
@@ -118,12 +120,13 @@ namespace HRMS_API.Controllers.KnowledgeBase
             CancellationToken ct)
         {
             var userId = _user.UserIdInt();
+            var companyId = _user.CompanyId();
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
-            var isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, ct);
-            if (isSuperAdmin)
+
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
-                var result = await _knowledgeBaseMasterService.GetAllKnowledgeBaseMastersAsync(
+                var result = await _knowledgeBaseMasterService.GetAllKnowledgeBaseMastersAsync(companyId,
                     searchText,
                     parentId,
                     isActive,
@@ -154,12 +157,12 @@ namespace HRMS_API.Controllers.KnowledgeBase
         public async Task<IActionResult> GetKnowledgeBaseMasterByIdAsync(int kbId, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
+            var companyId = _user.CompanyId();
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
-            var isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, ct);
-            if (isSuperAdmin)
+            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
             {
-                var dto = await _knowledgeBaseMasterService.GetKnowledgeBaseMasterByIdAsync(kbId, ct);
+                var dto = await _knowledgeBaseMasterService.GetKnowledgeBaseMasterByIdAsync(kbId, companyId, ct);
                 return Ok(dto);
             }
             throw new ForbiddenException("You do not have permission to view knowledge base master record.");
