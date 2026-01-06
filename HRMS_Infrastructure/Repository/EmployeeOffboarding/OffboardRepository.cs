@@ -260,5 +260,143 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 
             return hrAllocation != 0 ? hrAllocation : null;
         }
+
+        public async Task<EmployeeOffboardDto> CreateOffboardWithApprovalsAtomicallyAsync(
+            EmployeeOffboardDto employeeOffboardDto, 
+            int reportingManagerId, 
+            int hrId, 
+            int createdBy)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                // Step 1: Create the offboard record
+                var employeeOffboard = new EmployeeOffboard
+                {
+                    EmpId = employeeOffboardDto.EmpId,
+                    CompanyId = employeeOffboardDto.CompanyId,
+                    ResignationDate = employeeOffboardDto.ResignationDate,
+                    ExitTypeId = employeeOffboardDto.ExitTypeId,
+                    ExitReasonId = employeeOffboardDto.ExitReasonId,
+                    EmployeeRemarks = employeeOffboardDto.EmployeeRemarks,
+                    PersonalEmail = employeeOffboardDto.PersonalEmail,
+                    PersonalNumber = employeeOffboardDto.PersonalNumber,
+                    RequestedEndDate = employeeOffboardDto.RequestedEndDate,
+                    NoticeDays = employeeOffboardDto.NoticeDays,
+                    EmploymentEndDate = employeeOffboardDto.EmploymentEndDate,
+                    EmploymentEndDateChangedBy = employeeOffboardDto.EmploymentEndDateChangedBy,
+                    IsNoticeWaived = employeeOffboardDto.IsNoticeWaived,
+                    IsNoticeWaivedChangedBy = employeeOffboardDto.IsNoticeWaivedChangedBy,
+                    OffboardingStatus = "UnderApproval", // Directly set to UnderApproval
+                    RelievingLetterUrl = employeeOffboardDto.RelievingLetterUrl,
+                    RelievingLetterSentAt = employeeOffboardDto.RelievingLetterSentAt,
+                    RelievingLetterSentBy = employeeOffboardDto.RelievingLetterSentBy,
+                    IsActive = employeeOffboardDto.IsActive,
+                    CreatedBy = employeeOffboardDto.CreatedBy,
+                    CreatedAt = DateTime.UtcNow,
+                };
+
+                var offboardAuditLog = new AuditLog
+                {
+                    TableName = _context.Model.FindEntityType(typeof(EmployeeOffboard))?.GetTableName(),
+                    RecordId = employeeOffboard.OffboardId.ToString(),
+                    OldValue = null,
+                    NewValue = JsonSerializer.Serialize(employeeOffboard),
+                    AuditInfo = "Created Employee Offboard with Approval Workflow",
+                    EditBy = employeeOffboard.CreatedBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                _context.EmployeeOffboards.Add(employeeOffboard);
+                _context.AuditLogs.Add(offboardAuditLog);
+
+                await _context.SaveChangesAsync();
+
+                // Update with generated IDs
+                offboardAuditLog.RecordId = employeeOffboard.OffboardId.ToString();
+                employeeOffboard.AuditId = offboardAuditLog.AuditId;
+
+                _context.EmployeeOffboards.Update(employeeOffboard);
+                _context.AuditLogs.Update(offboardAuditLog);
+
+                // Step 2: Create Manager approval
+                var managerApproval = new OffboardApproval
+                {
+                    OffboardId = employeeOffboard.OffboardId,
+                    ApproverId = reportingManagerId,
+                    ApproverRole = "Manager",
+                    Decision = "Pending",
+                    IsActive = true,
+                    CreatedBy = createdBy,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                // Step 3: Create HR approval
+                var hrApproval = new OffboardApproval
+                {
+                    OffboardId = employeeOffboard.OffboardId,
+                    ApproverId = hrId,
+                    ApproverRole = "HR",
+                    Decision = "Pending",
+                    IsActive = true,
+                    CreatedBy = createdBy,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                var managerAuditLog = new AuditLog
+                {
+                    TableName = _context.Model.FindEntityType(typeof(OffboardApproval))?.GetTableName(),
+                    RecordId = managerApproval.ApprovalId.ToString(),
+                    OldValue = null,
+                    NewValue = JsonSerializer.Serialize(managerApproval),
+                    AuditInfo = "Created Manager Offboard Approval",
+                    EditBy = createdBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                var hrAuditLog = new AuditLog
+                {
+                    TableName = _context.Model.FindEntityType(typeof(OffboardApproval))?.GetTableName(),
+                    RecordId = hrApproval.ApprovalId.ToString(),
+                    OldValue = null,
+                    NewValue = JsonSerializer.Serialize(hrApproval),
+                    AuditInfo = "Created HR Offboard Approval",
+                    EditBy = createdBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                _context.OffboardApprovals.Add(managerApproval);
+                _context.OffboardApprovals.Add(hrApproval);
+                _context.AuditLogs.Add(managerAuditLog);
+                _context.AuditLogs.Add(hrAuditLog);
+
+                await _context.SaveChangesAsync();
+
+                // Update with generated IDs
+                managerAuditLog.RecordId = managerApproval.ApprovalId.ToString();
+                hrAuditLog.RecordId = hrApproval.ApprovalId.ToString();
+                managerApproval.AuditId = managerAuditLog.AuditId;
+                hrApproval.AuditId = hrAuditLog.AuditId;
+
+                _context.OffboardApprovals.Update(managerApproval);
+                _context.OffboardApprovals.Update(hrApproval);
+                _context.AuditLogs.Update(managerAuditLog);
+                _context.AuditLogs.Update(hrAuditLog);
+
+                await _context.SaveChangesAsync();
+
+                // Commit the entire transaction
+                await transaction.CommitAsync();
+
+                // Return the created offboard record
+                var createdDto = await GetByIdAsync(employeeOffboard.OffboardId);
+                return createdDto;
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
     }
 }
