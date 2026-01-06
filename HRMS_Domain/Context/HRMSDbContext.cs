@@ -60,6 +60,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Company> Companies { get; set; }
 
+    public virtual DbSet<CompanyConfig> CompanyConfigs { get; set; }
+
     public virtual DbSet<ContactAddress> ContactAddresses { get; set; }
 
     public virtual DbSet<CoreSkill> CoreSkills { get; set; }
@@ -1100,6 +1102,23 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_company_editedby");
         });
 
+        modelBuilder.Entity<CompanyConfig>(entity =>
+        {
+            entity.HasKey(e => e.CompanyId);
+
+            entity.ToTable("CompanyConfig");
+
+            entity.Property(e => e.CompanyId).ValueGeneratedNever();
+            entity.Property(e => e.AttendanceSource).HasDefaultValue((short)3);
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.PrimaryColor).HasMaxLength(20);
+            entity.Property(e => e.SecondaryColor).HasMaxLength(20);
+            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp without time zone");
+        });
+
         modelBuilder.Entity<ContactAddress>(entity =>
         {
             entity.HasKey(e => e.AddressId).HasName("ContactAddress_pkey");
@@ -1821,6 +1840,16 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.Emp).WithMany(p => p.EmployeeOffboards)
                 .HasForeignKey(d => d.EmpId)
                 .HasConstraintName("fk_employeeoffboards_user");
+
+            entity.HasOne(d => d.ExitReason).WithMany(p => p.EmployeeOffboards)
+                .HasForeignKey(d => d.ExitReasonId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_employeeoffboards_exitreason");
+
+            entity.HasOne(d => d.ExitType).WithMany(p => p.EmployeeOffboards)
+                .HasForeignKey(d => d.ExitTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_employeeoffboards_exittype");
         });
 
         modelBuilder.Entity<EmployeeOtherCourse>(entity =>
@@ -2528,10 +2557,6 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.KnowledgeBaseConfigEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_kbconfig_editedby");
-
-            entity.HasOne(d => d.Kb).WithMany(p => p.KnowledgeBaseConfigs)
-                .HasForeignKey(d => d.Kbid)
-                .HasConstraintName("fk_kbconfig_kb");
         });
 
         modelBuilder.Entity<KnowledgeBaseDatum>(entity =>
@@ -2758,6 +2783,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.EmergencyContact)
                 .HasMaxLength(50)
                 .HasDefaultValueSql("NULL::character varying");
+            entity.Property(e => e.EmployeeContactNumber).HasMaxLength(20);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsMedicalLeave).HasDefaultValue(false);
             entity.Property(e => e.IsRead).HasDefaultValue(false);

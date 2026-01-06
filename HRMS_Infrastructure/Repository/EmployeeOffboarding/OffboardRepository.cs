@@ -19,6 +19,9 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
         public async Task<EmployeeOffboardDto> GetByIdAsync(long offboardId)
         {
             return await _context.EmployeeOffboards
+                                 .Include(eo => eo.Emp)
+                            //     .Include(ex => ex.Exist)
+                            //     .Include(er => er.ExitReasons)
                                  .Where(eo => eo.OffboardId == offboardId)
                                  .Select(eo => new EmployeeOffboardDto
                                  {
@@ -46,14 +49,30 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                                      EditedBy = eo.EditedBy,
                                      CreatedAt = eo.CreatedAt,
                                      UpdatedAt = eo.UpdatedAt,
-                                     AuditId = eo.AuditId
+                                     AuditId = eo.AuditId,
+                                     // Navigation Properties
+                                     EmpName = eo.Emp != null ? eo.Emp.UserName : null,
+                                     ExitTypeName = _context.OffboardExitTypes
+                                         .Where(et => et.ExitTypeId == eo.ExitTypeId)
+                                         .Select(et => et.ExitTypeName)
+                                         .FirstOrDefault(),
+                                     ExitReasonName = _context.OffboardExitReasons
+                                         .Where(er => er.ExitReasonId == eo.ExitReasonId)
+                                         .Select(er => er.ExitReasonName)
+                                         .FirstOrDefault(),
+                                     CompanyName = _context.Companies
+                                         .Where(c => c.CompanyId == eo.CompanyId)
+                                         .Select(c => c.Name)
+                                         .FirstOrDefault()
                                  })
                                  .FirstOrDefaultAsync() ?? new();
         }
 
         public async Task<IEnumerable<EmployeeOffboardDto>> GetAllAsync(int? empId, string? state)
         {
-            var query = _context.EmployeeOffboards.AsQueryable();
+            var query = _context.EmployeeOffboards
+                .Include(eo => eo.Emp)
+                .AsQueryable();
 
             if (empId.HasValue)
                 query = query.Where(o => o.EmpId == empId.Value);
@@ -89,7 +108,21 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     EditedBy = eo.EditedBy,
                     CreatedAt = eo.CreatedAt,
                     UpdatedAt = eo.UpdatedAt,
-                    AuditId = eo.AuditId
+                    AuditId = eo.AuditId,
+                    // Navigation Properties
+                    EmpName = eo.Emp != null ? eo.Emp.UserName : null,
+                    ExitTypeName = _context.OffboardExitTypes
+                        .Where(et => et.ExitTypeId == eo.ExitTypeId)
+                        .Select(et => et.ExitTypeName)
+                        .FirstOrDefault(),
+                    ExitReasonName = _context.OffboardExitReasons
+                        .Where(er => er.ExitReasonId == eo.ExitReasonId)
+                        .Select(er => er.ExitReasonName)
+                        .FirstOrDefault(),
+                    CompanyName = _context.Companies
+                        .Where(c => c.CompanyId == eo.CompanyId)
+                        .Select(c => c.Name)
+                        .FirstOrDefault()
                 })
                 .ToListAsync();
         }

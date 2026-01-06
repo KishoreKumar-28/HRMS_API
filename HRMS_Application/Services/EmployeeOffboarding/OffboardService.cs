@@ -41,7 +41,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         /// <param name="request">The resignation initiation request containing employee and exit details.</param>
         /// <param name="createdBy">The user ID of the person initiating the resignation (typically the employee).</param>
         /// <returns>
-        /// The created offboarding record with status 'UnderApproval', or null if creation fails.
+        /// The created offboarding record with status 'UnderApproval', including populated navigation properties (EmpName, ExitTypeName, ExitReasonName, CompanyName).
+        /// Returns null if creation fails.
         /// </returns>
         public async Task<EmployeeOffboardDto?> InitiateResignationAsync(InitiateResignationRequestDto request, int createdBy)
         {
@@ -242,7 +243,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         /// </summary>
         /// <param name="empId">Optional employee ID to filter by. If null, returns all offboardings.</param>
         /// <param name="state">Optional offboarding status to filter by (e.g., 'Initiated', 'UnderApproval', 'Approved').</param>
-        /// <returns>A collection of offboarding records matching the filter criteria.</returns>
+        /// <returns>A collection of offboarding records matching the filter criteria, including navigation properties (EmpName, ExitTypeName, ExitReasonName, CompanyName).</returns>
         /// <remarks>
         /// <para>Filters can be combined or used independently:</para>
         /// <list type="bullet">
@@ -263,7 +264,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         /// </summary>
         /// <param name="offboardId">The unique identifier of the offboarding record.</param>
         /// <returns>
-        /// The offboarding record if found, or an empty DTO if not found.
+        /// The offboarding record if found (including navigation properties: EmpName, ExitTypeName, ExitReasonName, CompanyName), or an empty DTO if not found.
         /// </returns>
         /// <remarks>
         /// Returns an empty DTO (default values) rather than null when the record is not found.
