@@ -58,4 +58,8 @@ public partial class EmployeeOffboard
     public virtual AuditLog? Audit { get; set; }
 
     public virtual User Emp { get; set; } = null!;
+
+    public virtual OffboardExitReason ExitReason { get; set; } = null!;
+
+    public virtual OffboardExitType ExitType { get; set; } = null!;
 }

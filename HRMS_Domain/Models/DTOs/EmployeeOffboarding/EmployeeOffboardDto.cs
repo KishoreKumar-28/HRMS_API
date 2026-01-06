@@ -129,6 +129,27 @@
         /// Gets or sets the audit log identifier associated with this record.
         /// </summary>
         public long? AuditId { get; set; }
+
+        // Navigation Properties
+        /// <summary>
+        /// Gets or sets the employee name.
+        /// </summary>
+        public string? EmpName { get; set; }
+
+        /// <summary>
+        /// Gets or sets the exit type name.
+        /// </summary>
+        public string? ExitTypeName { get; set; }
+
+        /// <summary>
+        /// Gets or sets the exit reason name.
+        /// </summary>
+        public string? ExitReasonName { get; set; }
+
+        /// <summary>
+        /// Gets or sets the company name.
+        /// </summary>
+        public string? CompanyName { get; set; }
     }
 
 }
