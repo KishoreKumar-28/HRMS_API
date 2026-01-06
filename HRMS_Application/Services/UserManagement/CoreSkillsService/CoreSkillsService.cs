@@ -48,7 +48,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
 
 
             // Fetch Pending status dynamically
-            var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)
+            var pendingStatus = await _repo.GetStatusByActionAsync(StatusConstants.Pending, ct)
                                 ?? throw new InvalidOperationException("Pending status not configured in the database.");
 
             var entity = new CoreSkill
@@ -138,7 +138,7 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             entity.UserId = dto.UserId;
             entity.EditedAt = DateTime.UtcNow;
 
-            var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)
+            var pendingStatus = await _repo.GetStatusByActionAsync(StatusConstants.Pending, ct)
                         ?? throw new InvalidOperationException("Pending status not configured in the database.");
 
             entity.StatusId = pendingStatus.StatusId;
@@ -247,9 +247,9 @@ namespace HRMS_Application.Services.UserManagement.CoreSkillsService
             var newStatus = await _repo.GetStatusById(statusId, ct)
                 ?? throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
 
-            var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct);
-            var approvedStatus = await _repo.GetStatusByActionAsync("Approved", ct);
-            var rejectedStatus = await _repo.GetStatusByActionAsync("Rejected", ct);
+            var pendingStatus = await _repo.GetStatusByActionAsync(StatusConstants.Pending, ct);
+            var approvedStatus = await _repo.GetStatusByActionAsync(StatusConstants.Approved, ct);
+            var rejectedStatus = await _repo.GetStatusByActionAsync(StatusConstants.Rejected, ct);
 
             bool isValidTransition =
                 skill.StatusId == pendingStatus.StatusId &&

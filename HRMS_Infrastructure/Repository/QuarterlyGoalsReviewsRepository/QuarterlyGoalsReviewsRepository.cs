@@ -665,6 +665,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
         }
 
         public async Task<(QuarterlyReview? Review,
+                           int GoalId,
                            List<GoalKrareview> Reviews,
                            WorkforceSignOffComment? SignOff,
                            List<GoalKraoverallComment> OverallComments,
@@ -679,7 +680,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                     ct);
 
             if (goal == null)
-                return (null, new(), null, new(), null);
+                return (null, 0, new(), null, new(), null);
             
             bool hasSelfReview = await _context.GoalKrareviews
                 .AsNoTracking()
@@ -691,23 +692,31 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                     && r.IsActive == true,
                     ct);
 
+            int goalId = await _context.GoalKras
+                .AsNoTracking()
+                .Where(k =>
+                k.UserId == userId &&
+                k.IsActive == true)
+                .Select(k => k.GoalId)
+                .FirstOrDefaultAsync(ct);
+
             if (!hasSelfReview)
             {
-                var quarterlyGoal = await _context.QuarterlyGoals
-                    .AsNoTracking()
-                    .Where(g =>
-                    g.Qid == goal.Qid &&
-                    g.CreatedBy == userId &&
-                    g.IsActive == true)
-                    .Select(g => g.GoalId)
-                    .FirstOrDefaultAsync(ct);
+                //var quarterlyGoal = await _context.QuarterlyGoals
+                //    .AsNoTracking()
+                //    .Where(g =>
+                //    g.Qid == goal.Qid &&
+                //    g.CreatedBy == userId &&
+                //    g.IsActive == true)
+                //    .Select(g => g.GoalId)
+                //    .FirstOrDefaultAsync(ct);
 
-                if (quarterlyGoal == 0)
+                if (goalId == 0)
                 {
-                    return (goal, new List<GoalKrareview>(), null, new List<GoalKraoverallComment>(), null);
+                    return (goal, 0, new List<GoalKrareview>(), null, new List<GoalKraoverallComment>(), null);
                 }
 
-                var emptyReviews = await _context.GoalKras.AsNoTracking().Where(k => k.GoalId == quarterlyGoal && k.UserId == userId && k.IsActive == true)
+                var emptyReviews = await _context.GoalKras.AsNoTracking().Where(k => k.GoalId == goalId && k.UserId == userId && k.IsActive == true)
                                     .OrderBy(k => k.CreatedAt).Select(k => new GoalKrareview
                                     {
                                         ReviewId = 0,
@@ -730,7 +739,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                                     }).ToListAsync(ct);
 
 
-                return (goal, emptyReviews, null, new List<GoalKraoverallComment>(), null);
+                return (goal, goalId, emptyReviews, null, new List<GoalKraoverallComment>(), null);
             }
 
             var reviews = await _context.GoalKrareviews
@@ -781,7 +790,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                 o.IsActive == true,
                 ct);
 
-            return (goal, reviews, signOff, overallComments, outcome);
+            return (goal, goalId, reviews, signOff, overallComments, outcome);
         }
 
 
@@ -793,7 +802,8 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                    IEnumerable<WorkforceSignOffComment> SignOffComments,
                    IEnumerable<QuarterlyReviewOutcome> Outcomes,
                    string CompanyName,
-                   Guid CompanyId)>
+                   Guid CompanyId,
+                   int TotalCount)>
             GetManagerGoalKraReviewsAsync(
             int managerId,
             int quarterlyReviewId,
@@ -814,7 +824,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                         Enumerable.Empty<GoalKraoverallComment>(),
                         Enumerable.Empty<WorkforceSignOffComment>(),
                         Enumerable.Empty<QuarterlyReviewOutcome>(),
-                        string.Empty, Guid.Empty);
+                        string.Empty, Guid.Empty, 0);
 
             var companyId = manager.CompanyId;
             var companyName = manager.Company?.Name ?? string.Empty;
@@ -906,7 +916,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                 employeeIds.Contains(o.UserId))
                 .ToListAsync(ct);
 
-            return (reviews, employees, kraReviews, overallComments, signOffComments, outcomes, companyName, companyId);
+            return (reviews, employees, kraReviews, overallComments, signOffComments, outcomes, companyName, companyId, totalCount);
         }
 
         public async Task<List<GoalKrareview>> GetGoalKraReviewsByQuarterAndUserAsync(int quarterlyReviewId, int employeeUserId, int managerUserId, CancellationToken ct)

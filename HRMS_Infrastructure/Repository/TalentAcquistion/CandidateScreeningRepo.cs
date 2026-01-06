@@ -104,7 +104,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         {
            
             var status = await _dbContext.Statuses
-                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct);
+                .FirstOrDefaultAsync(x => x.StatusAction == StatusConstants.Pending, ct);
 
             if (status == null)
                 throw new Exception("Pending status not found in the database.");
@@ -205,7 +205,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                     a.ApprovedByNavigation != null &&
                     a.ApprovedByNavigation.Role != null &&
                     hrRoleIds.Contains(a.ApprovedByNavigation.Role.RoleId) &&
-                    a.Status.StatusAction == "Approved",   // or StatusConstants.Approved
+                    a.Status.StatusAction == StatusConstants.Approved,   // or StatusConstants.Approved
                     ct);
         }
 
