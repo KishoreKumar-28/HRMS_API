@@ -31,3 +31,19 @@ public partial class KnowledgeBaseDatum
 
     public virtual KnowledgeBaseMaster Kb { get; set; } = null!;
 }
+public class KnowledgeBaseDatumAuditDto
+{
+    public long KbdataId { get; set; }
+    public int Kbid { get; set; }
+    public string FileName { get; set; } = string.Empty;
+    public string FileUrl { get; set; } = string.Empty;
+    public bool IsActive { get; set; }
+
+    public int CreatedBy { get; set; }
+    public DateTime CreatedAt { get; set; }
+
+    public int? EditedBy { get; set; }
+    public DateTime? EditedAt { get; set; }
+
+    public int? ReasonId { get; set; }
+}
