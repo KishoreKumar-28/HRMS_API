@@ -12964,7 +12964,15 @@ ALTER TABLE ONLY public."WfhTransactions"
 ALTER TABLE ONLY public."WfhTransactions"
     ADD CONSTRAINT fk_wfhtransactions_user FOREIGN KEY ("EmpId") REFERENCES public."Users"("UserId") ON DELETE CASCADE;
 
--- =============================================
+
+---------------------------------------------
+-- NEW CHANGES CAN BE ADDED BELOW THIS LINE
+---------------------------------------------
+ALTER TABLE "LeaveTransactions" ALTER COLUMN 
+"EmployeeContactNumber" TYPE VARCHAR(20);
+
+
+=============================================
 -- Error Handling and Commit
 -- =============================================
 
