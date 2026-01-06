@@ -206,6 +206,147 @@ namespace HRMS_Application.Services.Attendance
             AppLogger.Info($"[Timeline] Final Count={ordered.Count} | User={userId}");
             return ordered;
         }
+        /// <inheritdoc />
+        public async Task<LiveWorkSummaryDto> GetMyLiveWorkSummaryAsync(
+            int userId,
+            DateOnly d,
+            CancellationToken ct)
+        {
+            Guard.Positive(userId, nameof(userId));
+
+            var emp = (await _userManagementService.GetUserListAsync(userId: userId))
+                .FirstOrDefault()
+                ?? throw new InvalidOperationException("Employee not found.");
+
+            var empCode = emp.EmployeeCode ?? "";
+
+            var shift = await _repo.GetAssignedShiftAsync(userId, d, ct);
+            if (shift == null)
+                return new LiveWorkSummaryDto { Date = d };
+
+            // same window logic as recalculation
+            var (windowStart, windowEnd) = GetShiftWindow(d, shift.CrossMidnight);
+
+            var webPunches =
+                await _repo.ListPunchesBetweenAsync(userId, windowStart, windowEnd, ct);
+
+            List<BiometricPunchDto> bioPunches = new();
+            try
+            {
+                bioPunches =
+                    await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[LiveSummary] Biometric error | User={userId}", ex);
+            }
+
+            bioPunches = bioPunches
+                .Where(p => p.LogDate >= windowStart && p.LogDate <= windowEnd)
+                .OrderBy(p => p.LogDate)
+                .ToList();
+
+            var events = MergePunchEvents(webPunches, bioPunches)
+                .OrderBy(e => e.Timestamp)
+                .ToList();
+
+            if (!events.Any())
+                return new LiveWorkSummaryDto { Date = d };
+
+            var inEvents = events
+                .Where(e => e.Type == AttendanceConstants.PTCheckIn)
+                .Select(e => e.Timestamp)
+                .ToList();
+
+            var outEvents = events
+                .Where(e => e.Type == AttendanceConstants.PTCheckOut)
+                .Select(e => e.Timestamp)
+                .ToList();
+
+            DateTime? firstIn = inEvents.Any() ? inEvents.Min() : null;
+            DateTime? lastOut = outEvents.Any() ? outEvents.Max() : null;
+
+            bool isLive = false;
+
+            // Live fallback (LOCAL time only)
+            if (firstIn.HasValue &&
+                (!lastOut.HasValue || lastOut < inEvents.Last()))
+            {
+                lastOut = DateTime.Now;
+                isLive = true;
+            }
+
+            decimal totalMinutes = 0m;
+            decimal breakMinutes = 0m;
+
+            if (firstIn.HasValue && lastOut.HasValue && lastOut > firstIn)
+            {
+                totalMinutes = (decimal)(lastOut.Value - firstIn.Value).TotalMinutes;
+
+                DateTime? openOut = null;
+
+                foreach (var ev in events)
+                {
+                    if (ev.Type == AttendanceConstants.PTCheckOut && openOut == null)
+                    {
+                        openOut = ev.Timestamp;
+                    }
+                    else if (ev.Type == AttendanceConstants.PTCheckIn && openOut != null)
+                    {
+                        breakMinutes +=
+                            (decimal)(ev.Timestamp - openOut.Value).TotalMinutes;
+                        openOut = null;
+                    }
+                }
+
+                // open break till now
+                if (openOut != null && isLive)
+                {
+                    breakMinutes +=
+                        (decimal)(lastOut.Value - openOut.Value).TotalMinutes;
+                }
+            }
+
+            totalMinutes = Math.Clamp(totalMinutes, 0, 1440);
+            breakMinutes = Math.Clamp(breakMinutes, 0, 1440);
+
+            var workMinutes = Math.Max(0, totalMinutes - breakMinutes);
+
+            // ============================================================
+            // ✅ MINIMUM WORKING HOURS CHECK (NEW)
+            // ============================================================
+            bool isMinimumHoursAttained = false;
+
+            var policy =
+                await _repo.GetPolicyConfigForUserOnDateAsync(userId, d, ct);
+
+            if (policy != null)
+            {
+                var minRequiredMinutes =
+                    TimeConversionHelper.DecimalHHmmToMinutes(policy.MinWorkingHours);
+
+                isMinimumHoursAttained =
+                    workMinutes >= minRequiredMinutes;
+            }
+
+            return new LiveWorkSummaryDto
+            {
+                Date = d,
+                FirstIn = firstIn,
+                LastOut = lastOut,
+
+                TotalHours =
+                    TimeConversionHelper.MinutesToDecimalHHmm(totalMinutes),
+                BreakHours =
+                    TimeConversionHelper.MinutesToDecimalHHmm(breakMinutes),
+                WorkingHours =
+                    TimeConversionHelper.MinutesToDecimalHHmm(workMinutes),
+
+                IsLive = isLive,
+
+                IsMinimumHoursAttained = isMinimumHoursAttained
+            };
+        }
 
         /// <inheritdoc />
         public async Task<bool> RecalculateAttendanceAsync(
