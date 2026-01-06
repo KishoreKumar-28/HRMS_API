@@ -181,7 +181,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     CandidateId = tu.CandidateId.ToString(),
                     Name = tu.Candidate.CandidateName ?? "Unknown",
                     Designation = tu.Candidate.Mrf != null ? tu.Candidate.Mrf.PositionName : "N/A",
-                    OfferStatus = tu.Candidate.IsOfferReleased == true ? "Accepted" : "Pending",
+                    OfferStatus = tu.Candidate.IsOfferReleased == true ? StatusConstants.Accepted : StatusConstants.Pending,
                     UpdateDOJ = tu.JoiningDate
                 })
                 .ToListAsync();
@@ -607,7 +607,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                         {
                             i.Feedback,
                             i.IsInterviewComplete,
-                            StatusAction = i.Status != null ? i.Status.StatusAction : "Pending"
+                            StatusAction = i.Status != null ? i.Status.StatusAction : StatusConstants.Pending
                         }).ToList()
                     })
                     .ToListAsync();

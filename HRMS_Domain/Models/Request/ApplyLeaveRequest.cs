@@ -95,7 +95,7 @@ namespace HRMS_Domain.Models.Request
         /// <summary>
         /// Gets or sets the employee contact number.
         /// </summary>
-        [Range(1000000000, 9999999999, ErrorMessage = "Employee Contact Number must be a valid 10-digit number.")]
-        public long? EmployeeContactNumber { get; set; } = null!;
+        [StringLength(15, ErrorMessage = "Employee Contact Number must be {1} characters or less.")]
+        public string? EmployeeContactNumber { get; set; } = null!;
     }
 }
