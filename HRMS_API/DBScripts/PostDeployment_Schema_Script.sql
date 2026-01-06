@@ -3285,7 +3285,7 @@ CREATE TABLE IF NOT EXISTS public."LeaveTransactions" (
     "LeaveDocument" character varying(500),
     "EmergencyContact" character varying(50) DEFAULT NULL::character varying,
     "IsRead" boolean DEFAULT false,
-    "EmployeeContactNumber" bigint
+    "EmployeeContactNumber" character varying(20)
 );
 
 
