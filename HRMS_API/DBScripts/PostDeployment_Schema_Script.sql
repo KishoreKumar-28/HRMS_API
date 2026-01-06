@@ -12972,6 +12972,16 @@ ALTER TABLE "LeaveTransactions" ALTER COLUMN
 "EmployeeContactNumber" TYPE VARCHAR(20);
 
 
+ALTER TABLE public."EmployeeOffboards"
+    ADD CONSTRAINT fk_employeeoffboards_exitType
+    FOREIGN KEY ("ExitTypeId") REFERENCES "OffboardExitType"("ExitTypeId");
+	
+	
+ALTER TABLE public."EmployeeOffboards"
+    ADD CONSTRAINT fk_employeeoffboards_exitReason
+    FOREIGN KEY ("ExitReasonId") REFERENCES "OffboardExitReason"("ExitReasonId");
+
+
 =============================================
 -- Error Handling and Commit
 -- =============================================
