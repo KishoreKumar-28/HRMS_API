@@ -129,6 +129,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 isPrimary,
                 isSecondary,
                 companyId,
+                branchId,
                 searchText,
                 pageNo,
                 pageSize,
