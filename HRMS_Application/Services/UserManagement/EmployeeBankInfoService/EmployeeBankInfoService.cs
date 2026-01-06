@@ -79,7 +79,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
                     $"The bank account '{dto.BankAccountName}' with Account No '{dto.BankAccountNo}' and IFSC '{dto.Ifsccode}' already exists for this user.");
 
 
-            var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)
+            var pendingStatus = await _repo.GetStatusByActionAsync(StatusConstants.Pending, ct)
                                 ?? throw new InvalidOperationException("Pending status not configured.");
 
             var entity = new EmployeeBankInfo
@@ -195,7 +195,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
 
             var oldValue = entity;
 
-            var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)
+            var pendingStatus = await _repo.GetStatusByActionAsync(StatusConstants.Pending, ct)
                                ?? throw new InvalidOperationException("Pending status not configured.");
 
             entity.EffectiveDate = dto.EffectiveDate;
@@ -305,9 +305,9 @@ namespace HRMS_Application.Services.UserManagement.EmployeeBankInfoService
             var newStatus = await _repo.GetStatusByIdAsync(statusId, ct)
                 ?? throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
 
-            var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct);
-            var approvedStatus = await _repo.GetStatusByActionAsync("Approved", ct);
-            var rejectedStatus = await _repo.GetStatusByActionAsync("Rejected", ct);
+            var pendingStatus = await _repo.GetStatusByActionAsync(StatusConstants.Pending, ct);
+            var approvedStatus = await _repo.GetStatusByActionAsync(StatusConstants.Approved, ct);
+            var rejectedStatus = await _repo.GetStatusByActionAsync(StatusConstants.Rejected, ct);
 
             if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
                 throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");

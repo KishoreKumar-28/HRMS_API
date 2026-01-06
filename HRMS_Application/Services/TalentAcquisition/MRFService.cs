@@ -115,7 +115,7 @@ namespace HRMS_Application.Services.MRF
                     EmployeeSource = c.EmployeeSource,
                     ReferralEmployeeId = c.ReferralEmployeeId,
                     StatusId = c.StatusId,
-                    Status = c.Status?.StatusAction ?? "Pending",
+                    Status = c.Status?.StatusAction ?? StatusConstants.Pending,
                     CreatedAt = c.CreatedAt,
                     CreatedBy = c.CreatedBy,
                     CreatedByName = c.CreatedByNavigation?.UserName,
@@ -148,7 +148,7 @@ namespace HRMS_Application.Services.MRF
                         InterviewModeId = i.InterviewModeId,
                         InterviewModeName = i.InterviewMode?.InterviewModeName ?? string.Empty,
                         Feedback = i.Feedback ?? "",
-                        Status = i.Status?.StatusAction ?? "Pending",
+                        Status = i.Status?.StatusAction ?? StatusConstants.Pending,
                         ScheduledDate = i.ScheduledDate,
                         FromTime = i.FromTime ?? "",
                         ToTime = i.ToTime ?? "",
@@ -203,8 +203,8 @@ namespace HRMS_Application.Services.MRF
                     RequestedByName = m.RequestedByNavigation?.UserName ?? "",
                     CreatedByName = m.CreatedByNavigation?.UserName ?? "",
                     EditedByName = m.EditedByNavigation?.UserName ?? "",
-                    HrManagerStatus = hrManagerHistory?.Status?.StatusAction ?? "Pending",
-                    CeoStatus = ceoHistory?.Status?.StatusAction ?? "Pending",
+                    HrManagerStatus = hrManagerHistory?.Status?.StatusAction ?? StatusConstants.Pending,
+                    CeoStatus = ceoHistory?.Status?.StatusAction ?? StatusConstants.Pending,
                     HrManagerReason = hrManagerHistory?.Reason,
                     CeoReason = ceoHistory?.Reason,
                     BranchId = m.BranchId,
@@ -892,7 +892,7 @@ namespace HRMS_Application.Services.MRF
                 var currentStatusId = latestHrManagerStatus?.StatusId ?? pendingstatusId;
                 var currentStatusName = latestHrManagerStatus?.Status != null
                     ? latestHrManagerStatus.Status.StatusAction
-                    : "Pending";
+                    : StatusConstants.Pending;
 
                 // 🔹 Latest Allocation Info
                 var allocation = mrf.Hrallocations?
@@ -1055,7 +1055,7 @@ ceoRoleId.Contains((short)(h.ApprovedByNavigation?.Role?.RoleId)))
                     CreatedByName = m.CreatedByNavigation?.UserName,
                     EditedByName = m.EditedByNavigation?.UserName,
                     CurrentStatus = latestCeoStatus?.StatusId ?? pendingstatusId,
-                    CurrentStatusName = latestCeoStatus?.Status?.StatusAction ?? "Pending"
+                    CurrentStatusName = latestCeoStatus?.Status?.StatusAction ?? StatusConstants.Pending
                 };
             }).ToList();
 
