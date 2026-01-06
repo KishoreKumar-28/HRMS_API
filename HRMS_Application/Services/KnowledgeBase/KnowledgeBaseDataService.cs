@@ -95,33 +95,27 @@ namespace HRMS_Application.Services.KnowledgeBase
         {
             ValidateKnowledgeBaseDataDto(dto);
             var existing = await _knowledgeBaseDataRepo.GetByKbConfigId(dto.KBId, ct);
+            if(existing == null || !existing.IsActive)
+                throw new InvalidOperationException("Knowledge base data does not exist.");
+            var oldSnapshot =existing;
+            existing.FileName = dto.FileName;
+            existing.FileUrl = dto.FileUrl;
+            existing.EditedBy = _currentUser.UserIdInt();
+            existing.EditedAt = DateTime.UtcNow;
 
-            
-            var entity = new KnowledgeBaseDatum
-            {
-                KbdataId=existing != null ? existing.KbdataId : 0,
-                Kbid = dto.KBId,
-                FileName = dto.FileName,
-                FileUrl = dto.FileUrl,
-                CreatedBy = _currentUser.UserIdInt(),
-                CreatedAt = DateTime.UtcNow,
-                IsActive = true
-            };
-
-
-            await _knowledgeBaseDataRepo.UpdateKnowledgeBaseDataAsync(entity, ct);
-            var id=existing != null ? existing.KbdataId : 0;
+            await _knowledgeBaseDataRepo.UpdateKnowledgeBaseDataAsync(existing, ct);
+         
             var auditId = await _auditRepository.AddAsync(
                 nameof(DocumentTypeMaster),
-                id.ToString(),
-              JsonSerializer.Serialize(ToAuditObject(existing)),
-                JsonSerializer.Serialize(ToAuditObject(entity)),
+                existing.KbdataId.ToString(),
+              JsonSerializer.Serialize(ToAuditObject(oldSnapshot)),
+                JsonSerializer.Serialize(ToAuditObject(existing)),
                 "Created new knowledge base data",
                 _currentUser.UserIdInt(),
                 ct);
 
-            entity.ReasonId = (int?)auditId;
-            await _knowledgeBaseDataRepo.UpdateKnowledgeBaseDataAsync(entity, ct);
+            existing.ReasonId = (int?)auditId;
+            await _knowledgeBaseDataRepo.UpdateKnowledgeBaseDataAsync(existing, ct);
 
             return true;
         }
@@ -176,15 +170,30 @@ namespace HRMS_Application.Services.KnowledgeBase
                 throw new ArgumentException("Invalid knowledge base master information.", nameof(dto.KBId));
          
         }
-        private KnowledgeBaseDataCreateDto ToAuditObject(KnowledgeBaseDatum entity)
+        private static KnowledgeBaseDatumAuditDto ToAuditObject(
+     KnowledgeBaseDatum? entity)
         {
-            return new KnowledgeBaseDataCreateDto
+            if (entity == null)
+                return new KnowledgeBaseDatumAuditDto();
+
+            return new KnowledgeBaseDatumAuditDto
             {
-                KBId = entity.Kbid,
+                KbdataId = entity.KbdataId,
+                Kbid = entity.Kbid,
                 FileName = entity.FileName,
                 FileUrl = entity.FileUrl,
+                IsActive = entity.IsActive,
+
+                CreatedBy = entity.CreatedBy,
+                CreatedAt = entity.CreatedAt,
+
+                EditedBy = entity.EditedBy,
+                EditedAt = entity.EditedAt,
+
+                ReasonId = entity.ReasonId
             };
         }
-       
+
+
     }
 }
