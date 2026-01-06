@@ -2,6 +2,7 @@
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
+using Microsoft.Win32.SafeHandles;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -116,6 +117,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             bool isPrimary,
             bool isSecondary,
             Guid companyId,
+            short? branchId = null,
             string? searchText = null,
             int? pageNo = null,
             int? pageSize = null,
