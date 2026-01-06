@@ -130,8 +130,8 @@ namespace HRMS_Application.Services.Template
                     companyId = userCompanyId;
                     branchId = userBranchId;
                 }
-                if (await _repo.ExistsByNameAsync(dto.Name.Trim(), null, companyId, ct))
-                    throw new InvalidOperationException("Active template with same name already exists for this company.");
+                //if (await _repo.ExistsByNameAsync(dto.Name.Trim(), null, companyId, ct))
+                //    throw new InvalidOperationException("Active template with same name already exists for this company.");
                 if (dto.IsActive)
                 {
                     bool existsActive = await _repo.ExistsActiveTemplateForTypeAsync(dto.TemplateTypeId, companyId, (short)branchId, null, ct);
@@ -192,8 +192,8 @@ namespace HRMS_Application.Services.Template
                     branchId = userBranchId;
                 }
 
-                if (await _repo.ExistsByNameAsync(dto.Name.Trim(), id, companyId, ct))
-                    throw new InvalidOperationException("Active template with same name already exists for this company.");
+                //if (await _repo.ExistsByNameAsync(dto.Name.Trim(), id, companyId, ct))
+                //    throw new InvalidOperationException("Active template with same name already exists for this company.");
 
                 var old = new TemplateMaster
                 {
@@ -206,7 +206,7 @@ namespace HRMS_Application.Services.Template
                     IsActive = entity.IsActive
                 };
 
-                entity.TemplateTypeId = dto.TemplateTypeId;
+                //entity.TemplateTypeId = dto.TemplateTypeId;
                 entity.Name = dto.Name.Trim();
                 entity.TemplateUrl = dto.TemplateUrl.Trim();
                 entity.CompanyId = companyId;

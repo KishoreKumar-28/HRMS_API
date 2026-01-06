@@ -35,8 +35,6 @@ public partial class KnowledgeBaseMaster
 
     public virtual ICollection<KnowledgeBaseMaster> InverseParent { get; set; } = new List<KnowledgeBaseMaster>();
 
-    public virtual ICollection<KnowledgeBaseConfig> KnowledgeBaseConfigs { get; set; } = new List<KnowledgeBaseConfig>();
-
     public virtual ICollection<KnowledgeBaseDatum> KnowledgeBaseData { get; set; } = new List<KnowledgeBaseDatum>();
 
     public virtual KnowledgeBaseMaster? Parent { get; set; }

@@ -78,6 +78,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             bool isPrimary,
             bool isSecondary,
             Guid companyId,
+            short? branchId = null,
             string? searchText = null,
             int? pageNo = null,
             int? pageSize = null,
@@ -122,6 +123,12 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .AsQueryable();
 
             AppLogger.Debug($"[Repo] User count before filters: {await query.CountAsync(ct)}");
+           
+            if(branchId.HasValue)
+            {
+                query = query.Where(u => u.BranchId == branchId.Value);
+                AppLogger.Debug($"[Repo] Filtering for BranchId={branchId.Value}");
+            }
 
             if (userId.HasValue)
             {
