@@ -62,5 +62,6 @@ namespace HRMS_Application.Interfaces.Attendance
         /// Scheduler-driven recalculation for all NIGHT-SHIFT users for a given date.
         /// </summary>
         Task RecalculateAttendanceForNightShiftAsync(DateOnly date, CancellationToken ct);
+        Task<LiveWorkSummaryDto> GetMyLiveWorkSummaryAsync(int uid, DateOnly d, CancellationToken ct);
     }
 }
