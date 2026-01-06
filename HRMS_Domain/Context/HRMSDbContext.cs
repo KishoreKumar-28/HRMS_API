@@ -60,6 +60,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<Company> Companies { get; set; }
 
+    public virtual DbSet<CompanyConfig> CompanyConfigs { get; set; }
+
     public virtual DbSet<ContactAddress> ContactAddresses { get; set; }
 
     public virtual DbSet<CoreSkill> CoreSkills { get; set; }
@@ -1096,6 +1098,23 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_company_editedby");
+        });
+
+        modelBuilder.Entity<CompanyConfig>(entity =>
+        {
+            entity.HasKey(e => e.CompanyId);
+
+            entity.ToTable("CompanyConfig");
+
+            entity.Property(e => e.CompanyId).ValueGeneratedNever();
+            entity.Property(e => e.AttendanceSource).HasDefaultValue((short)3);
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.PrimaryColor).HasMaxLength(20);
+            entity.Property(e => e.SecondaryColor).HasMaxLength(20);
+            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp without time zone");
         });
 
         modelBuilder.Entity<ContactAddress>(entity =>
@@ -2526,10 +2545,6 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.KnowledgeBaseConfigEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_kbconfig_editedby");
-
-            entity.HasOne(d => d.Kb).WithMany(p => p.KnowledgeBaseConfigs)
-                .HasForeignKey(d => d.Kbid)
-                .HasConstraintName("fk_kbconfig_kb");
         });
 
         modelBuilder.Entity<KnowledgeBaseDatum>(entity =>
@@ -2540,7 +2555,9 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.EditedBy, "fki_fk_kbdata_editedby");
 
-            entity.HasIndex(e => e.KbconfigId, "idx_kbdata_kbconfig");
+            entity.HasIndex(e => e.Kbid, "fki_fk_kbdata_kbid");
+
+            entity.HasIndex(e => e.Kbid, "idx_kbdata_kbconfig");
 
             entity.Property(e => e.KbdataId)
                 .UseIdentityAlwaysColumn()
@@ -2548,7 +2565,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.FileName).HasMaxLength(255);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.KbconfigId).HasColumnName("KBConfigId");
+            entity.Property(e => e.Kbid).HasColumnName("KBId");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.KnowledgeBaseDatumCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -2559,9 +2576,10 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_kbdata_editedby");
 
-            entity.HasOne(d => d.Kbconfig).WithMany(p => p.KnowledgeBaseData)
-                .HasForeignKey(d => d.KbconfigId)
-                .HasConstraintName("fk_kbdata_kbconfig");
+            entity.HasOne(d => d.Kb).WithMany(p => p.KnowledgeBaseData)
+                .HasForeignKey(d => d.Kbid)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_kbdata_kbid");
         });
 
         modelBuilder.Entity<KnowledgeBaseMaster>(entity =>
@@ -2569,6 +2587,8 @@ public partial class HRMSDbContext : DbContext
             entity.HasKey(e => e.Kbid).HasName("KnowledgeBaseMaster_pkey");
 
             entity.ToTable("KnowledgeBaseMaster");
+
+            entity.HasIndex(e => e.CompanyId, "fki_fk_kbmaster_company");
 
             entity.HasIndex(e => e.CreatedBy, "fki_fk_kbmaster_createdby");
 
@@ -2578,6 +2598,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.ModuleName).HasMaxLength(200);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.KnowledgeBaseMasters)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_kbmaster_company");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.KnowledgeBaseMasterCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
@@ -2747,6 +2771,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.EmergencyContact)
                 .HasMaxLength(50)
                 .HasDefaultValueSql("NULL::character varying");
+            entity.Property(e => e.EmployeeContactNumber).HasMaxLength(20);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsMedicalLeave).HasDefaultValue(false);
             entity.Property(e => e.IsRead).HasDefaultValue(false);

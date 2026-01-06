@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Configuration;
 using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.JWT;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
@@ -259,6 +260,41 @@ namespace HRMS_Domain.Utilities.JWT
             return await query
                 .OrderByDescending(x => x.CreatedAt)
                 .FirstOrDefaultAsync(cancellationToken);
+        }
+        public async Task<CompanyConfig?> GetCompanyConfigAsync(
+    CancellationToken ct = default)
+        {
+            var companyId = CompanyId();
+
+            var config = await _db.CompanyConfigs
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    x => x.CompanyId == companyId && x.IsActive,
+                    ct);
+
+            if (config == null)
+                AppLogger.Warn($"[CompanyConfig] Missing config for Company={companyId}");
+
+            return config;
+        }
+        public async Task<AttendanceSource> GetAttendanceSourceAsync(
+    CancellationToken ct = default)
+        {
+            var config = await GetCompanyConfigAsync(ct);
+
+            // Safe default for existing companies
+            if (config == null || config.AttendanceSource <= 0)
+                return AttendanceSource.Hybrid;
+
+            return (AttendanceSource)config.AttendanceSource;
+        }
+        public async Task EnsureWebPunchAllowedAsync(CancellationToken ct = default)
+        {
+            var source = await GetAttendanceSourceAsync(ct);
+
+            if (source == AttendanceSource.BiometricOnly)
+                throw new InvalidOperationException(
+                    "Web attendance is disabled for your company. Please use biometric device.");
         }
 
     }
