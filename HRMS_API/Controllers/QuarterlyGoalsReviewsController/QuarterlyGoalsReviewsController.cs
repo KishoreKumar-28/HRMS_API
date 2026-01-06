@@ -406,52 +406,123 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             return Ok(result);
         }
 
-
         /// <summary>
-        /// Retrieves all KRA (Key Result Area) reviews for employees under a specific manager
-        /// within a particular quarterly review cycle. 
-        /// Managers can optionally filter by employee, search by name/designation/department,
-        /// and paginate the results.
+        /// Retrieves a paginated list of employees reporting to the logged-in manager
+        /// for a specific quarterly review cycle.
         /// </summary>
-        /// <param name="quarterlyReviewId">The unique ID of the quarterly review cycle.</param>
+        /// <remarks>
+        /// This API is a lightweight endpoint intended for listing employees only.
+        /// It does not load KRA reviews, comments, sign-off details, or nine-box outcomes.
+        /// 
+        /// Optional filters:
+        /// - <paramref name="userId"/>: Fetches a specific employee under the manager.
+        /// - <paramref name="search"/>: Filters employees by name, department, designation,
+        ///   email, or employee code.
+        /// 
+        /// This endpoint is optimized for performance and is typically used to populate
+        /// manager dashboards or employee listing screens.
+        /// </remarks>
+        /// <param name="quarterlyReviewId">The unique identifier of the quarterly review cycle.</param>
         /// <param name="userId">
-        /// (Optional) The specific employee ID to filter results for. 
-        /// If not provided, all employees reporting to the manager are returned.
+        /// Optional employee user ID. If provided, only that employee’s record is returned.
         /// </param>
         /// <param name="search">
-        /// (Optional) A keyword to filter employees by name, department, or designation.
+        /// Optional search keyword to filter employees by name, department, designation,
+        /// email, or employee code.
         /// </param>
-        /// <param name="pageNumber">The page number for paginated results. Default is 1.</param>
-        /// <param name="pageSize">The number of records per page. Default is 10.</param>
-        /// <param name="ct">Cancellation token for async operation.</param>
+        /// <param name="pageNumber">The page number for pagination (default is 1).</param>
+        /// <param name="pageSize">The number of records per page (default is 10).</param>
+        /// <param name="ct">Cancellation token.</param>
         /// <returns>
-        /// Returns a paginated list of KRA reviews grouped by employee.
-        /// Includes each employee’s KRA review items, their review status, and overall comments (if any).
+        /// A paginated list of employees reporting to the manager for the given review cycle.
         /// </returns>
-        [HttpGet("manager/kra-reviews/{quarterlyReviewId}")]        
-        [ProducesResponseType(StatusCodes.Status200OK)]        
+
+        [HttpGet("manager/kra-reviews/{quarterlyReviewId}/employees")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> GetManagerGoalKraReviewsAsync(
-            int quarterlyReviewId,
-            [FromQuery] int? userId,
-            [FromQuery] string? search,
-            [FromQuery] int pageNumber = 1,
-            [FromQuery] int pageSize = 10,
-            CancellationToken ct = default)
+        public async Task<IActionResult> GetManagerEmployeesForReviewAsync(
+    int quarterlyReviewId,
+    [FromQuery] int? userId,
+    [FromQuery] string? search,
+    [FromQuery] int pageNumber = 1,
+    [FromQuery] int pageSize = 10,
+    CancellationToken ct = default)
         {
             int managerId = _user.UserIdInt();
             if (managerId <= 0)
                 return Unauthorized("Invalid or missing user identity.");
 
-            var result = await _service.GetManagerGoalKraReviewsAsync(managerId, quarterlyReviewId, userId, search, pageNumber, pageSize, ct);
+            var result = await _service.GetManagerEmployeesForReviewAsync(
+                managerId,
+                quarterlyReviewId,
+                userId,
+                search,
+                pageNumber,
+                pageSize,
+                ct);
 
             if (result == null || !result.Items.Any())
-                return NotFound(new { message = "No KRA review data found for this review cycle." });
+                return NotFound(new { message = "No employees found for this review cycle." });
 
             return Ok(result);
         }
+
+
+        /// <summary>
+        /// Retrieves detailed goal and KRA review information for a specific employee
+        /// under the logged-in manager for a given quarterly review cycle.
+        /// </summary>
+        /// <remarks>
+        /// This API returns the complete review details for one employee, including:
+        /// - Goal and KRA reviews
+        /// - Ratings and status
+        /// - Review comments
+        /// - Overall comments
+        /// - Sign-off information
+        /// - Nine-box outcome (if available)
+        /// 
+        /// This endpoint is intentionally heavy and should be used only when
+        /// detailed review information is required (for example, when a manager
+        /// opens an employee’s review details page).
+        /// </remarks>
+        /// <param name="quarterlyReviewId">The unique identifier of the quarterly review cycle.</param>
+        /// <param name="userId">The user ID of the employee whose review details are requested.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// The detailed goal and KRA review data for the specified employee.
+        /// </returns>
+
+        [HttpGet("manager/kra-reviews/{quarterlyReviewId}/employee/{userId}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetEmployeeGoalKraReviewAsync(
+    int quarterlyReviewId,
+    int userId,
+    CancellationToken ct = default)
+        {
+            int managerId = _user.UserIdInt();
+            if (managerId <= 0)
+                return Unauthorized("Invalid or missing user identity.");
+
+            if (userId <= 0)
+                return BadRequest("Invalid employee id.");
+
+            var result = await _service.GetEmployeeReviewDetailAsync(
+                managerId,
+                quarterlyReviewId,
+                userId,
+                ct);
+
+            if (result == null)
+                return NotFound(new { message = "No review data found for this employee." });
+
+            return Ok(result);
+        }
+
 
         #region Manager review kra and comment
 

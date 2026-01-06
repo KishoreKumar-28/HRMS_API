@@ -83,16 +83,12 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
         Task<(QuarterlyReview? Review, int GoalId, List<GoalKrareview> Reviews, WorkforceSignOffComment? SignOff, List<GoalKraoverallComment> OverallComments, QuarterlyReviewOutcome? outCome)>
             GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default);
 
-        Task<(IEnumerable<QuarterlyReview> Reviews,
-                   IEnumerable<User> Employees,
-                   IEnumerable<GoalKrareview> KraReviews,
-                   IEnumerable<GoalKraoverallComment> OverallComments,
-                   IEnumerable<WorkforceSignOffComment> SignOffComments,
-                   IEnumerable<QuarterlyReviewOutcome> Outcomes,
-                   string CompanyName,
-                   Guid CompanyId,
-                   int TotalCount)>
-            GetManagerGoalKraReviewsAsync(
+        Task<(QuarterlyReview Review,
+            List<User> Employees,
+            string CompanyName,
+            Guid CompanyId,
+            int TotalCount)>
+            GetManagerEmployeesForReviewAsync(
             int managerId,
             int quarterlyReviewId,
             int? userId,
@@ -100,6 +96,20 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
             int pageNumber,
             int pageSize,
             CancellationToken ct = default);
+
+        Task<(QuarterlyReview Review,
+                   User Employee,
+                   List<GoalKrareview> Reviews,
+                   List<GoalKraoverallComment> OverallComments,
+                   WorkforceSignOffComment? SignOff,
+                   QuarterlyReviewOutcome? Outcome,
+                   string CompanyName,
+                   Guid CompanyId)>
+GetEmployeeReviewDetailAsync(
+    int managerId,
+    int quarterlyReviewId,
+    int userId,
+    CancellationToken ct);
 
         Task<GoalKrareview?> GetEmployeeKraReviewAsync(int kraId, int quarterlyReviewId, int employeeId, CancellationToken ct = default);
 
