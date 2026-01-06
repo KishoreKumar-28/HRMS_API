@@ -87,6 +87,7 @@ namespace HRMS_Application.Interfaces.TalentAcquisition
             bool isPrimary,
             bool isSecondary,
             Guid companyId,
+            short? branchId = null,
             string? searchText = null,
             int? pageNo = null,
             int? pageSize = null,
