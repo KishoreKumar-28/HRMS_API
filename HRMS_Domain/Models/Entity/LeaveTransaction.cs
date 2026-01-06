@@ -49,7 +49,7 @@ public partial class LeaveTransaction
 
     public bool? IsRead { get; set; }
 
-    public long? EmployeeContactNumber { get; set; }
+    public string? EmployeeContactNumber { get; set; }
 
     public virtual AuditLog? Audit { get; set; }
 
