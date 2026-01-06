@@ -1,9 +1,5 @@
 ﻿using Azure.Storage.Blobs;
-using DocumentFormat.OpenXml.Math;
-using DocumentFormat.OpenXml.Office2010.Excel;
-using DocumentFormat.OpenXml.Spreadsheet;
 using HRMS_Application.Interfaces.FileUploadService;
-using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Interfaces.Template;
 using HRMS_Application.Interfaces.TemplateType;
@@ -11,10 +7,9 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Auth;
-using HRMS_Domain.Models.DTOs.TalentAcquisition;
+using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
-using HRMS_Domain.Models.Request;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.Helpers;
 using HRMS_Domain.Utilities.JWT;
@@ -25,20 +20,11 @@ using HRMS_Domain.Utilities.WordDocProcessor;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
-using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using HRMS_Infrastructure.Repository.WordDocProcessor;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using System;
-using System.Collections.Generic;
 using System.Data;
-using System.Linq;
-using System.Reflection.Metadata.Ecma335;
-using System.Text;
 using System.Text.Json;
-using System.Threading.Tasks;
-using static HRMS_Infrastructure.Repository.WordDocProcessor.GemBoxWordDocProcessor;
 
 namespace HRMS_Application.Services.UserOnboarding
 {
@@ -56,6 +42,7 @@ namespace HRMS_Application.Services.UserOnboarding
         private readonly IFileUploadService _fileUploadService;
         private readonly IEmailSender _emailSender;
         private readonly PasswordResetOptions _resetOpt;
+        private readonly SendGridOptions _sendGridOptions;
         private readonly ITemplateTypeService _templateTypeService;
         private readonly ITemplateService _templateService;
         private readonly IServiceProvider _serviceProvider;
@@ -70,6 +57,7 @@ namespace HRMS_Application.Services.UserOnboarding
             , IFileUploadService fileUploadService
             , IEmailSender emailSender
             , IOptions<PasswordResetOptions> resetOpt
+            , IOptions<SendGridOptions> sendGridOptions
             , ITemplateTypeService templateTypeService
             , ITemplateService templateService
             ,ICandidateScreeningService candidateService
@@ -87,6 +75,7 @@ namespace HRMS_Application.Services.UserOnboarding
             _fileUploadService = fileUploadService;
             _emailSender = emailSender;
             _resetOpt = resetOpt.Value;
+            _sendGridOptions = sendGridOptions.Value;
             _templateTypeService = templateTypeService;
             _templateService = templateService;
             _candidateService = candidateService;
@@ -273,7 +262,7 @@ namespace HRMS_Application.Services.UserOnboarding
             {
                 var emailBody = EmailTemplates.BuildOfferLetterEmail(
                    candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"),dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"),recruiterName,tempUser.TempUserId, url,dto.Doj.ToString("dd-MM-yyyy"));
-                await _emailSender.SendEmail(primaryToEmail: "muralitharan.s@kryptosinfosys.com", subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
+                await _emailSender.SendEmail(primaryToEmail: _sendGridOptions.FromEmail, subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
             }
            
             //string url = $"{_resetOpt.BaseUrl}";
@@ -574,7 +563,7 @@ namespace HRMS_Application.Services.UserOnboarding
                     ["«LetterDate»"] = preofferEmployeeDetail.OfferDate.ToString("dd-MMM-yyyy"),
                     ["«DOJ»"] = (preofferEmployeeDetail.Doj.ToString("dd-MMM-yyyy")),
                     ["«LevelName»"] = candidate.Mrf.PositionName,
-                    ["«EmployeeId»"] = createdWorkforce?.EmployeeCode ?? "",
+                    ["«EmpId»"] = createdWorkforce?.EmployeeCode ?? "",
                     ["«GradeName»"] = createdWorkforce?.Grade?.GradeName ?? ""
                 };
                 var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Trainee, ct);
@@ -638,7 +627,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 {
                     var emailBody = EmailTemplates.BuildAppointmentLetterEmail(
                        candidate.CandidateName, candidate.Mrf.PositionName, preofferEmployeeDetail.OfferDate.ToString("dd-MM-yyyy"), StatusConstants.Released, DateTime.UtcNow.ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url);
-                    await _emailSender.SendEmail(primaryToEmail: "muralitharan.s@kryptosinfosys.com", subject: "Your Official Trainee Appointment Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
+                    await _emailSender.SendEmail(primaryToEmail: _sendGridOptions.FromEmail, subject: "Your Official Trainee Appointment Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
                 }
             }
             else
@@ -674,7 +663,7 @@ namespace HRMS_Application.Services.UserOnboarding
                     ["«A1034_Ann»"] = preofferEmployeeDetail.RetentionPay.ToString(),
                     ["«A1018_Ann» "] = preofferEmployeeDetail.HealthInsurance.ToString(),
                     ["«A1032_Ann»"] = preofferEmployeeDetail.GrossSalary.ToString(),
-                    ["«EmployeeId»"] = createdWorkforce?.EmployeeCode ?? "",
+                    ["«EmpId»"] = createdWorkforce?.EmployeeCode ?? "",
                     ["«GradeName»"] = createdWorkforce?.Grade?.GradeName ?? ""
                 };
 
@@ -737,7 +726,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 {
                     var emailBody = EmailTemplates.BuildAppointmentLetterEmail(
                        candidate.CandidateName, candidate.Mrf.PositionName, preofferEmployeeDetail.OfferDate.ToString("dd-MM-yyyy"), StatusConstants.Released, DateTime.UtcNow.ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url);
-                    await _emailSender.SendEmail(primaryToEmail: "muralitharan.s@kryptosinfosys.com", subject: "Your Official Appointment Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
+                    await _emailSender.SendEmail(primaryToEmail: _sendGridOptions.FromEmail, subject: "Your Official Appointment Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
                 }
             }
             return true;

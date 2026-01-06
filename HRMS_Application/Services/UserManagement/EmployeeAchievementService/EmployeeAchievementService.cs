@@ -297,9 +297,9 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
                 ?? throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
 
 
-            var pendingStatus = await _repository.GetStatusByAction("Pending", cancellationToken);
-            var approvedStatus = await _repository.GetStatusByAction("Approved", cancellationToken);
-            var rejectedStatus = await _repository.GetStatusByAction("Rejected", cancellationToken);
+            var pendingStatus = await _repository.GetStatusByAction(StatusConstants.Pending, cancellationToken);
+            var approvedStatus = await _repository.GetStatusByAction(StatusConstants.Approved, cancellationToken);
+            var rejectedStatus = await _repository.GetStatusByAction(StatusConstants.Rejected, cancellationToken);
 
 
             if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)

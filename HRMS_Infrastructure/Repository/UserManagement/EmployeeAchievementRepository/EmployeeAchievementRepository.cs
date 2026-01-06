@@ -26,7 +26,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeAchievementRepos
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
 
-            var status = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == "Pending", cancellationToken);
+            var status = await _context.Statuses.FirstOrDefaultAsync(x => x.StatusAction == StatusConstants.Pending, cancellationToken);
             if (status == null)
             {
                 throw new Exception("Active status not found in the database.");
@@ -63,7 +63,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement.EmployeeAchievementRepos
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
 
             
-            var status = await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == "Pending" && s.IsActive == true, cancellationToken);
+            var status = await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == StatusConstants.Pending && s.IsActive == true, cancellationToken);
 
             if (status == null)
             {
