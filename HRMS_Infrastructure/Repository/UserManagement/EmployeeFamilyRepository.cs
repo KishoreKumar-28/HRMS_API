@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Context;
+﻿using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.UserManagement;
@@ -78,7 +79,7 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         public async Task UpdateAsync(EmployeeFamily entity, CancellationToken ct = default)
         {
             var pendingStatus = await _context.Statuses
-               .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+               .FirstOrDefaultAsync(x => x.StatusAction == StatusConstants.Pending, ct)
                ?? throw new Exception("Pending status not found.");
             entity.StatusId = pendingStatus.StatusId;
             _context.EmployeeFamilies.Update(entity);
