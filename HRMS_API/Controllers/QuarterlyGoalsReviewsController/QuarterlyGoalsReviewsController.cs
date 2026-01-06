@@ -178,7 +178,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetManagerGoalAndKras(int goalId, [FromQuery] int? userId, [FromQuery] string? search, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10, CancellationToken ct = default)
         {
-            var managerId = _user.UserIdInt();
+            var managerId = _user.UserIdInt();  
             
             if(managerId <= 0)
             {

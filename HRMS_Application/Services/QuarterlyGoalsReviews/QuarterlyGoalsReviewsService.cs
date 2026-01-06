@@ -1119,7 +1119,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         // get the quarterlyReviews for the login user
         public async Task<GoalKraReviewSummaryDto?> GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default)
         {
-            var (review, reviews, signOff, overallComments, outcome) = await _repo.GetGoalReviewSummaryAsync(quarterlyReviewId, userId, reviewId, ct);
+            var (review, goalId, reviews, signOff, overallComments, outcome) = await _repo.GetGoalReviewSummaryAsync(quarterlyReviewId, userId, reviewId, ct);
 
             if (review == null)
                 return null;
@@ -1189,6 +1189,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 ReviewTitle = review.ReviewTitle,
                 YearRange = review.YearRange,
                 StatusText = statusText,
+                GoalId = goalId,
                 Reviews = reviews.Select(r => new GoalKraReviewItemDto
                 {
                     ReviewId = r.ReviewId,
@@ -1250,7 +1251,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             int pageSize,
             CancellationToken ct = default)
         {
-            var (reviews, employees, kraReviews, overallComments, SignOffComments, Outcomes, companyName, companyId) =
+            var (reviews, employees, kraReviews, overallComments, SignOffComments, Outcomes, companyName, companyId, totalCount) =
                 await _repo.GetManagerGoalKraReviewsAsync(managerId, quarterlyReviewId, userId, search, pageNumber, pageSize, ct);
 
             var review = reviews.FirstOrDefault();
@@ -1462,7 +1463,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             return new PagedResult<ManagerGoalKraReviewGetDto>
             {
                 Items = result,
-                TotalCount = employees.Count(),
+                TotalCount = totalCount,
                 PageNo = pageNumber,
                 PageSize = pageSize
             };
