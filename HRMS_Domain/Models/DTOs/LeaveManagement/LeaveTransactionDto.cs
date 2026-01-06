@@ -129,7 +129,8 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// <summary>
         /// Gets or sets the contact number for the employee.
         /// </summary>
-        public long? EmployeeContactNumber { get; set; }
+        [StringLength(15, ErrorMessage = "Employee Contact Number must be {1} characters or less.")]
+        public string? EmployeeContactNumber { get; set; }
 
         /// <summary>
         /// Gets or sets a value indicating whether the item has been marked as read.
