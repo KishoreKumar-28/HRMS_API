@@ -2528,10 +2528,6 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.KnowledgeBaseConfigEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .HasConstraintName("fk_kbconfig_editedby");
-
-            entity.HasOne(d => d.Kb).WithMany(p => p.KnowledgeBaseConfigs)
-                .HasForeignKey(d => d.Kbid)
-                .HasConstraintName("fk_kbconfig_kb");
         });
 
         modelBuilder.Entity<KnowledgeBaseDatum>(entity =>
@@ -2758,6 +2754,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.EmergencyContact)
                 .HasMaxLength(50)
                 .HasDefaultValueSql("NULL::character varying");
+            entity.Property(e => e.EmployeeContactNumber).HasMaxLength(20);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsMedicalLeave).HasDefaultValue(false);
             entity.Property(e => e.IsRead).HasDefaultValue(false);
