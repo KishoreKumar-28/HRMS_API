@@ -2,7 +2,9 @@
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
+using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
@@ -43,27 +45,59 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         /// </returns>
         public async Task<EmployeeOffboardDto?> InitiateResignationAsync(InitiateResignationRequestDto request, int createdBy)
         {
-            var currentDate = DateOnly.FromDateTime(DateTime.UtcNow);
+            try
+            {
+                AppLogger.Info($"[InitiateResignationAsync] Started - EmpId: {request.EmpId}, CreatedBy: {createdBy}");
 
-            // Validate business rules
-            await ValidateNoActiveOffboardingExistsAsync(request.EmpId);
-            var noticePeriod = await ValidateAndGetNoticePeriodAsync(request.EmpId);
-            var (reportingManagerId, hrId) = await ValidateAndGetApproversAsync(request.EmpId);
+                var currentDate = DateOnly.FromDateTime(DateTime.UtcNow);
 
-            // Calculate employment end date
-            var employmentEndDate = CalculateEmploymentEndDate(currentDate, noticePeriod.NoticeDays);
+                // Validate business rules
+                await ValidateNoActiveOffboardingExistsAsync(request.EmpId);
+                var noticePeriod = await ValidateAndGetNoticePeriodAsync(request.EmpId);
+                var (reportingManagerId, hrId) = await ValidateAndGetApproversAsync(request.EmpId);
 
-            // Build offboard DTO
-            var offboard = BuildOffboardDto(request, createdBy, currentDate, noticePeriod.NoticeDays, employmentEndDate);
+                AppLogger.Info($"[InitiateResignationAsync] Validation completed - EmpId: {request.EmpId}, NoticeDays: {noticePeriod.NoticeDays}, ManagerId: {reportingManagerId}, HRId: {hrId}");
 
-            // Create offboard and approvals atomically
-            var createdRecord = await _repository.CreateOffboardWithApprovalsAtomicallyAsync(
-                offboard,
-                reportingManagerId,
-                hrId,
-                createdBy);
+                // Calculate employment end date
+                var employmentEndDate = CalculateEmploymentEndDate(currentDate, noticePeriod.NoticeDays);
 
-            return createdRecord;
+                // Build offboard DTO
+                var offboard = BuildOffboardDto(request, createdBy, currentDate, noticePeriod.NoticeDays, employmentEndDate);
+
+                AppLogger.Info($"[InitiateResignationAsync] Creating offboard and approvals atomically - EmpId: {request.EmpId}");
+
+                // Create offboard and approvals atomically
+                var createdRecord = await _repository.CreateOffboardWithApprovalsAtomicallyAsync(
+                    offboard,
+                    reportingManagerId,
+                    hrId,
+                    createdBy);
+
+                AppLogger.Info($"[InitiateResignationAsync] Successfully created resignation - EmpId: {request.EmpId}, OffboardId: {createdRecord.OffboardId}, Status: {createdRecord.OffboardingStatus}");
+
+                // TODO: Send notification to reporting manager about pending approval
+
+                return createdRecord;
+            }
+            catch (InvalidOperationException ex)
+            {
+                AppLogger.Error($"[InitiateResignationAsync] Business validation failed - EmpId: {request.EmpId}, Error: {ex.Message}", ex);
+                throw; // Re-throw business validation exceptions as-is
+            }
+            catch (DbUpdateException ex)
+            {
+                AppLogger.Error($"[InitiateResignationAsync] Database update failed - EmpId: {request.EmpId}, InnerException: {ex.InnerException?.Message}", ex);
+                throw new InvalidOperationException(
+                    "Failed to create resignation request due to a database error. Please verify the data and try again. If the issue persists, contact support.", 
+                    ex);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[InitiateResignationAsync] Unexpected error - EmpId: {request.EmpId}, ErrorType: {ex.GetType().Name}", ex);
+                throw new InvalidOperationException(
+                    "An unexpected error occurred while initiating your resignation. Please try again later. If the problem continues, contact support.", 
+                    ex);
+            }
         }
 
         /// <summary>
