@@ -48,20 +48,31 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
         Task CreateKraOverallCommentAsync(GoalKraOverallCommentCreateDto dto, int userId, CancellationToken ct = default);
 
         Task<GoalKraReviewSummaryDto?> GetGoalReviewSummaryAsync(int goalId, int userId, long? reviewId = null, CancellationToken ct = default);
-        Task<PagedResult<ManagerGoalKraReviewGetDto>> GetManagerGoalKraReviewsAsync(
-    int managerId,
-    int quarterlyReviewId,
-    int? userId,
-    string? search,
-    int pageNumber,
-    int pageSize,
-    CancellationToken ct = default);
+
         Task ReviewQuarterlyReviewAsync(
             int quarterlyReviewId,
             int userId,
             int managerUserId,
             string action,
             CancellationToken ct = default);
+       
+        Task<PagedResult<ManagerGoalKraReviewGetDto>>
+        GetManagerEmployeesForReviewAsync(
+            int managerId,
+            int quarterlyReviewId,
+            int? userId,
+            string? search,
+            int pageNumber,
+            int pageSize,
+            CancellationToken ct);
+
+
+        Task<ManagerGoalKraReviewGetDto>
+            GetEmployeeReviewDetailAsync(
+            int managerId,
+            int quarterlyReviewId,
+            int userId,
+            CancellationToken ct);
         Task AddManagerKraAndOverallReplyAsync(ManagerKraReviewBulkDto dto, int managerId, CancellationToken ct = default);
         Task DisputeManagerReviewAsync(int quarterlyReviewId, int employeeId, CancellationToken ct = default);
         #endregion
