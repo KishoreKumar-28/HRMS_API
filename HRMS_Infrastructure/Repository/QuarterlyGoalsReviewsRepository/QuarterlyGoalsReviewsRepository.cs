@@ -793,8 +793,6 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
             return (goal, goalId, reviews, signOff, overallComments, outcome);
         }
 
-
-
         // Employee listing for reviews
 
         public async Task<(QuarterlyReview Review,
@@ -862,6 +860,61 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                     .ToListAsync(ct);
             }
 
+            var employeeIds = employees.Select(e => e.UserId).ToList();
+
+            var reviewsByEmployee = await _context.GoalKrareviews.AsNoTracking()
+                .Include(r => r.Status)
+                .Where(r =>
+                r.QuarterlyReviewId == quarterlyReviewId &&
+                employeeIds.Contains(r.Kra.UserId) &&
+                r.IsActive == true)
+                .ToListAsync(ct);
+
+            var outcomes = await _context.QuarterlyReviewOutcomes
+                .AsNoTracking()
+                .Where(o =>
+                o.QuarterlyReviewId == quarterlyReviewId &&
+                employeeIds.Contains(o.UserId) &&
+                o.IsActive == true)
+                .ToListAsync(ct);
+
+            var statusLookup = new Dictionary<int, string>();
+
+            foreach (var empId in employeeIds)
+            {
+                var empReviews = reviewsByEmployee.Where(r => r.Kra.UserId == empId).ToList();
+
+                string status;
+
+                if (!empReviews.Any())
+                {
+                    status = "Not yet submitted";
+                }
+                else if (empReviews.Any(r =>
+                         r.Status != null &&
+                         r.Status.StatusAction == "Disputed by Employee"))
+                {
+                    status = "Disputed by Employee";
+                }
+                else if (!outcomes.Any(o => o.UserId == empId))
+                {
+                    status = "Pending HR Manager";
+                }
+                else
+                {
+                    status = "Completed";
+                }
+
+                statusLookup[empId] = status;
+            }
+
+            foreach (var emp in employees)
+            {
+                _context.Entry(emp).Property("ApproveStatus").CurrentValue =
+                    statusLookup.TryGetValue(emp.UserId, out var s) ? s : "Not yet submitted";
+            }
+
+
             return (review, employees, manager.Company!.Name, manager.CompanyId, totalCount);
 
         }
@@ -876,11 +929,11 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                    QuarterlyReviewOutcome? Outcome,
                    string CompanyName,
                    Guid CompanyId)>
-GetEmployeeReviewDetailAsync(
-    int managerId,
-    int quarterlyReviewId,
-    int userId,
-    CancellationToken ct)
+            GetEmployeeReviewDetailAsync(
+            int managerId,
+            int quarterlyReviewId,
+            int userId,
+            CancellationToken ct)
         {
             var manager = await _context.Users
                 .Include(u => u.Company)
