@@ -118,6 +118,15 @@ namespace HRMS_Application.Services.UserOnboarding
             bool exists = await _preofferEmployeeDetail.ExistsByTempUserIdAsync(dto.TempUserId, ct);
             if (exists)
                 throw new InvalidOperationException("A preoffer document already exists for this user.");
+            var tempUser = await _preofferEmployeeDetail.GetTempUserByIdAsync(dto.TempUserId, ct);
+            var candidate = await _candidateRepo.GetByIdAsync(tempUser.CandidateId, ct);
+            if (candidate == null)
+                throw new ArgumentException("Candidate not found for this temp user.");
+            var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Offer, ct);
+            var templateMst = await _templateService.PagedListAsync(templateType.TemplateTypeId, true, null, 1, 10, false, tempUser.CompanyId, (short)tempUser.BranchId, ct);
+            var template = templateMst.Items.FirstOrDefault();
+            if (template == null)
+                throw new ArgumentException("No template found for this company/branch.");
             var entity = new PreofferEmployeeDetail
             {
                 AnnualCtc = dto.AnnualCtc,            
@@ -172,21 +181,14 @@ namespace HRMS_Application.Services.UserOnboarding
             await _preofferEmployeeDetail.UpdateAsync(entity, ct);
 
           
-            var tempUser = await _preofferEmployeeDetail.GetTempUserByIdAsync(dto.TempUserId, ct);
-            var candidate = await _candidateRepo.GetByIdAsync(tempUser.CandidateId, ct);
-            if (candidate == null)
-                throw new ArgumentException("Candidate not found for this temp user.");
+           
             
             var recruiterName = string.Empty;
             var recruiter = await _preofferEmployeeDetail.GetByIdAsync(tempUser.CreatedBy, ct);
             recruiterName= recruiter != null ? $"{recruiter.Name} {recruiter.ShortName}" : string.Empty;
             
            // var template = await _preOfferRepo.GetActiveTemplateAsync(tempUser.CompanyId, (short)tempUser.BranchId, ct);
-           var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Offer, ct);
-              var templateMst = await _templateService.PagedListAsync(templateType.TemplateTypeId,true,null,1,10,false,tempUser.CompanyId,(short)tempUser.BranchId,ct);
-            var template = templateMst.Items.FirstOrDefault();
-            if (template == null)
-                throw new ArgumentException("No template found for this company/branch.");
+          
             
             var mrf = await _mrfrepo.GetByIdAsync(candidate.Mrfid, ct);
             string jobTitle = string.Empty;
@@ -214,7 +216,7 @@ namespace HRMS_Application.Services.UserOnboarding
             //string localfileName = $"offer_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
             //string filePath = Path.Combine(folderPath, localfileName);
 
-           byte[] fileBytes = GetBlobBytesFromUrlAsync(template.TemplateUrl).Result;
+           byte[] fileBytes = await GetBlobBytesFromUrlAsync(template.TemplateUrl);
 
             WordEditResult wordEditResult = new WordEditResult();
             GemBoxWordDocProcessor gemBoxWordDocProcessor = new GemBoxWordDocProcessor();

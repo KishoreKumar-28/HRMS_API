@@ -2,106 +2,300 @@
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
+using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
+    /// <summary>
+    /// Service for managing employee offboarding processes including resignation initiation,
+    /// withdrawal, exit interviews, and status management.
+    /// </summary>
+    /// <remarks>
+    /// This service follows SOLID principles and provides atomic operations for offboarding workflows.
+    /// All data modifications are performed through repository abstractions to maintain separation of concerns.
+    /// </remarks>
     public class OffboardService : IOffboardService
     {
         private readonly IOffboardRepository _repository;
         private readonly INoticePeriodService _noticePeriodService;
-        private readonly HRMSDbContext _context;
         private readonly IOffboardApprovalService _offboardApprovalService;
 
-        public OffboardService(IOffboardRepository repository, HRMSDbContext context, INoticePeriodService noticePeriodService, IOffboardApprovalService offboardApprovalService)
+        /// <summary>
+        /// Initializes a new instance of the <see cref="OffboardService"/> class.
+        /// </summary>
+        /// <param name="repository">Repository for offboarding data operations.</param>
+        /// <param name="noticePeriodService">Service for retrieving employee notice period information.</param>
+        /// <param name="offboardApprovalService">Service for managing offboarding approval workflows.</param>
+        public OffboardService(IOffboardRepository repository, INoticePeriodService noticePeriodService, IOffboardApprovalService offboardApprovalService)
         {
             _repository = repository;
-            _context = context;
             _noticePeriodService = noticePeriodService;
             _offboardApprovalService = offboardApprovalService;
         }
 
+        /// <summary>
+        /// Initiates an employee resignation request with automatic approval workflow creation.
+        /// </summary>
+        /// <param name="request">The resignation initiation request containing employee and exit details.</param>
+        /// <param name="createdBy">The user ID of the person initiating the resignation (typically the employee).</param>
+        /// <returns>
+        /// The created offboarding record with status 'UnderApproval', including populated navigation properties (EmpName, ExitTypeName, ExitReasonName, CompanyName).
+        /// Returns null if creation fails.
+        /// </returns>
         public async Task<EmployeeOffboardDto?> InitiateResignationAsync(InitiateResignationRequestDto request, int createdBy)
         {
-            // Get Current UTC DateTime and convert to Date only
-            var currentDate = DateOnly.FromDateTime(DateTime.UtcNow);
-
-            // Check if an active offboarding process already exists for the employee
-            var existingOffboard = await _repository.GetAllAsync(request.EmpId, null);
-
-            if (existingOffboard.Any(o => o.OffboardingStatus != OffboardConstants.StateWithdrawn &&
-                                          o.OffboardingStatus != OffboardConstants.StateRejected &&
-                                          o.OffboardingStatus != OffboardConstants.StateCompleted))
+            try
             {
-                // An active offboarding process exists
+                AppLogger.Info($"[InitiateResignationAsync] Started - EmpId: {request.EmpId}, CreatedBy: {createdBy}");
+
+                var currentDate = DateOnly.FromDateTime(DateTime.UtcNow);
+
+                // Validate business rules
+                await ValidateNoActiveOffboardingExistsAsync(request.EmpId);
+                var noticePeriod = await ValidateAndGetNoticePeriodAsync(request.EmpId);
+                var (reportingManagerId, hrId) = await ValidateAndGetApproversAsync(request.EmpId);
+
+                AppLogger.Info($"[InitiateResignationAsync] Validation completed - EmpId: {request.EmpId}, NoticeDays: {noticePeriod.NoticeDays}, ManagerId: {reportingManagerId}, HRId: {hrId}");
+
+                // Calculate employment end date
+                var employmentEndDate = CalculateEmploymentEndDate(currentDate, noticePeriod.NoticeDays);
+
+                // Build offboard DTO
+                var offboard = BuildOffboardDto(request, createdBy, currentDate, noticePeriod.NoticeDays, employmentEndDate);
+
+                AppLogger.Info($"[InitiateResignationAsync] Creating offboard and approvals atomically - EmpId: {request.EmpId}");
+
+                // Create offboard and approvals atomically
+                var createdRecord = await _repository.CreateOffboardWithApprovalsAtomicallyAsync(
+                    offboard,
+                    reportingManagerId,
+                    hrId,
+                    createdBy);
+
+                AppLogger.Info($"[InitiateResignationAsync] Successfully created resignation - EmpId: {request.EmpId}, OffboardId: {createdRecord.OffboardId}, Status: {createdRecord.OffboardingStatus}");
+
+                // TODO: Send notification to reporting manager about pending approval
+
+                return createdRecord;
+            }
+            catch (InvalidOperationException ex)
+            {
+                AppLogger.Error($"[InitiateResignationAsync] Business validation failed - EmpId: {request.EmpId}, Error: {ex.Message}", ex);
+                throw; // Re-throw business validation exceptions as-is
+            }
+            catch (DbUpdateException ex)
+            {
+                AppLogger.Error($"[InitiateResignationAsync] Database update failed - EmpId: {request.EmpId}, InnerException: {ex.InnerException?.Message}", ex);
+                throw new InvalidOperationException(
+                    "Failed to create resignation request due to a database error. Please verify the data and try again. If the issue persists, contact support.", 
+                    ex);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[InitiateResignationAsync] Unexpected error - EmpId: {request.EmpId}, ErrorType: {ex.GetType().Name}", ex);
+                throw new InvalidOperationException(
+                    "An unexpected error occurred while initiating your resignation. Please try again later. If the problem continues, contact support.", 
+                    ex);
+            }
+        }
+
+        /// <summary>
+        /// Validates that no active offboarding process exists for the specified employee.
+        /// </summary>
+        /// <param name="empId">The employee ID to validate.</param>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown when an active resignation request (not Withdrawn, Rejected, or Completed) exists for the employee.
+        /// </exception>
+        /// <remarks>
+        /// Active statuses that prevent new resignation initiation: Initiated, UnderApproval, Approved, InProgress.
+        /// Inactive statuses that allow new resignation: Withdrawn, Rejected, Completed.
+        /// </remarks>
+        private async Task ValidateNoActiveOffboardingExistsAsync(int empId)
+        {
+            var existingOffboards = await _repository.GetAllAsync(empId, null);
+
+            var hasActiveOffboarding = existingOffboards.Any(o => 
+                o.OffboardingStatus != OffboardConstants.StateWithdrawn &&
+                o.OffboardingStatus != OffboardConstants.StateRejected &&
+                o.OffboardingStatus != OffboardConstants.StateCompleted);
+
+            if (hasActiveOffboarding)
+            {
                 throw new InvalidOperationException("An active resignation request is available");
             }
+        }
 
-            // Get employee notice period 
-            var noticePeriod = await _noticePeriodService.GetEmployeeNoticePeriodByEmpIdAsync(request.EmpId);
+        /// <summary>
+        /// Retrieves and validates the notice period configuration for the specified employee.
+        /// </summary>
+        /// <param name="empId">The employee ID to retrieve notice period for.</param>
+        /// <returns>The employee's notice period configuration containing notice days and other details.</returns>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown when no notice period is configured for the employee's type.
+        /// </exception>
+        /// <remarks>
+        /// Notice period is typically determined by the employee's designation, role, or employment type.
+        /// The notice period configuration must exist before an employee can initiate resignation.
+        /// </remarks>
+        private async Task<dynamic> ValidateAndGetNoticePeriodAsync(int empId)
+        {
+            var noticePeriod = await _noticePeriodService.GetEmployeeNoticePeriodByEmpIdAsync(empId);
+            
             if (noticePeriod.EmpNoticeId == 0)
             {
                 throw new InvalidOperationException("Notice Period not available for employee type.");
             }
 
-            // Calculate EmploymentEndDate based on NoticeDays
-            var EmploymentEndDate = currentDate.AddDays(noticePeriod.NoticeDays);
+            return noticePeriod;
+        }
 
-            var offboard = new EmployeeOffboardDto
+        /// <summary>
+        /// Retrieves and validates the reporting manager and HR assignments for the specified employee.
+        /// </summary>
+        /// <param name="empId">The employee ID to retrieve approvers for.</param>
+        /// <returns>
+        /// A tuple containing the reporting manager ID and HR ID who will approve the resignation.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown when the employee does not have a reporting manager or HR allocated.
+        /// </exception>
+        /// <remarks>
+        /// <para>Both reporting manager and HR must be allocated to the employee before resignation can be initiated.</para>
+        /// <para>The reporting manager is retrieved from the employee's direct reporting structure.</para>
+        /// <para>The HR is retrieved based on company and branch allocation preferences.</para>
+        /// </remarks>
+        private async Task<(int reportingManagerId, int hrId)> ValidateAndGetApproversAsync(int empId)
+        {
+            var reportingManagerId = await _repository.GetEmployeeReportingManagerIdAsync(empId);
+            var hrId = await _repository.GetEmployeeHrIdAsync(empId);
+
+            if (!reportingManagerId.HasValue || !hrId.HasValue)
+            {
+                throw new InvalidOperationException(
+                    "Employee must have a reporting manager and HR allocated to proceed with resignation.");
+            }
+
+            return (reportingManagerId.Value, hrId.Value);
+        }
+
+        /// <summary>
+        /// Calculates the employment end date based on resignation date and notice period days.
+        /// </summary>
+        /// <param name="resignationDate">The date when resignation is submitted.</param>
+        /// <param name="noticeDays">The number of notice period days configured for the employee.</param>
+        /// <returns>The calculated employment end date (resignation date + notice days).</returns>
+        /// <remarks>
+        /// This is a pure function with no side effects, making it easily testable.
+        /// The calculation is straightforward: resignation date + notice period days = employment end date.
+        /// This date may be modified later during the approval process if notice is waived or adjusted.
+        /// </remarks>
+        private static DateOnly CalculateEmploymentEndDate(DateOnly resignationDate, int noticeDays)
+        {
+            return resignationDate.AddDays(noticeDays);
+        }
+
+        /// <summary>
+        /// Builds an <see cref="EmployeeOffboardDto"/> object from the resignation request and calculated values.
+        /// </summary>
+        /// <param name="request">The resignation initiation request containing employee input.</param>
+        /// <param name="createdBy">The user ID creating the offboard record.</param>
+        /// <param name="resignationDate">The effective resignation date.</param>
+        /// <param name="noticeDays">The number of notice period days.</param>
+        /// <param name="employmentEndDate">The calculated employment end date.</param>
+        /// <returns>A fully populated <see cref="EmployeeOffboardDto"/> ready for persistence.</returns>
+        /// <remarks>
+        /// <para>This is a pure function that performs mapping/transformation only.</para>
+        /// <para>The offboard status is set to 'Initiated' initially but will be changed to 'UnderApproval' 
+        /// during the atomic creation process.</para>
+        /// <para>All audit fields (CreatedBy, CreatedAt) are set appropriately.</para>
+        /// </remarks>
+        private static EmployeeOffboardDto BuildOffboardDto(
+            InitiateResignationRequestDto request,
+            int createdBy,
+            DateOnly resignationDate,
+            int noticeDays,
+            DateOnly employmentEndDate)
+        {
+            return new EmployeeOffboardDto
             {
                 EmpId = request.EmpId,
                 CompanyId = request.CompanyId,
-                ResignationDate = currentDate,
+                ResignationDate = resignationDate,
                 ExitTypeId = request.ExitTypeId,
                 ExitReasonId = request.ExitReasonId,
                 EmployeeRemarks = request.EmployeeRemarks,
                 PersonalEmail = request.PersonalEmail,
                 PersonalNumber = request.PersonalNumber,
                 RequestedEndDate = request.RequestedEndDate,
-                NoticeDays = noticePeriod.NoticeDays,
-                EmploymentEndDate = EmploymentEndDate,
+                NoticeDays = noticeDays,
+                EmploymentEndDate = employmentEndDate,
                 OffboardingStatus = OffboardConstants.StateInitiated,
                 IsActive = true,
                 CreatedBy = createdBy,
                 CreatedAt = DateTime.UtcNow
             };
-
-            var createdRecord = await _repository.CreateEmployeeOffboardAsync(offboard);
-
-            // Get Employee Reporting Manager Id
-            var reportingManagerId = await _repository.GetEmployeeReportingManagerIdAsync(request.EmpId);
-
-            // Get Employee HR ID
-            var hrId = await _repository.GetEmployeeHrIdAsync(request.EmpId);
-
-            // Validate that both reporting manager and HR are available
-            if (!reportingManagerId.HasValue || !hrId.HasValue)
-            {
-                throw new InvalidOperationException("Employee must have a reporting manager and HR allocated to proceed with resignation.");
-            }
-
-            // Trigger offboard approval process
-            await _offboardApprovalService.CreateApprovalWorkflowAsync(
-                createdRecord.OffboardId, 
-                reportingManagerId.Value, 
-                hrId.Value, 
-                createdBy);
-
-            return createdRecord;
         }
 
+        /// <summary>
+        /// Retrieves offboarding records based on optional filter criteria.
+        /// </summary>
+        /// <param name="empId">Optional employee ID to filter by. If null, returns all offboardings.</param>
+        /// <param name="state">Optional offboarding status to filter by (e.g., 'Initiated', 'UnderApproval', 'Approved').</param>
+        /// <returns>A collection of offboarding records matching the filter criteria, including navigation properties (EmpName, ExitTypeName, ExitReasonName, CompanyName).</returns>
+        /// <remarks>
+        /// <para>Filters can be combined or used independently:</para>
+        /// <list type="bullet">
+        /// <item><description>No filters: Returns all offboarding records</description></item>
+        /// <item><description>Only empId: Returns all offboardings for that employee</description></item>
+        /// <item><description>Only state: Returns all offboardings in that status</description></item>
+        /// <item><description>Both: Returns offboardings for that employee in that status</description></item>
+        /// </list>
+        /// </remarks>
         public async Task<IEnumerable<EmployeeOffboardDto>> GetOffboardingsAsync(int? empId, string? state)
         {
             var result = await _repository.GetAllAsync(empId, state);
             return result;
         }
 
+        /// <summary>
+        /// Retrieves a specific offboarding record by its unique identifier.
+        /// </summary>
+        /// <param name="offboardId">The unique identifier of the offboarding record.</param>
+        /// <returns>
+        /// The offboarding record if found (including navigation properties: EmpName, ExitTypeName, ExitReasonName, CompanyName), or an empty DTO if not found.
+        /// </returns>
+        /// <remarks>
+        /// Returns an empty DTO (default values) rather than null when the record is not found.
+        /// Check the OffboardId property to determine if a valid record was returned.
+        /// </remarks>
         public async Task<EmployeeOffboardDto?> GetByIdAsync(long offboardId)
         {
             var employeeOffboard = await _repository.GetByIdAsync(offboardId);
             return employeeOffboard;
         }
 
+        /// <summary>
+        /// Allows an employee to withdraw their resignation request.
+        /// </summary>
+        /// <param name="offboardId">The unique identifier of the offboarding record to withdraw.</param>
+        /// <param name="empId">The employee ID attempting to withdraw the resignation.</param>
+        /// <returns>
+        /// <c>true</c> if the withdrawal was successful; <c>false</c> if the request could not be withdrawn.
+        /// </returns>
+        /// <remarks>
+        /// <para>Withdrawal is only allowed under the following conditions:</para>
+        /// <list type="bullet">
+        /// <item><description>The offboarding record exists</description></item>
+        /// <item><description>The requesting user is the employee who initiated the resignation</description></item>
+        /// <item><description>The current status is 'Initiated', 'UnderApproval', or 'InProgress'</description></item>
+        /// </list>
+        /// <para>Note: There's a validation inconsistency in the code - the initial check requires 'Initiated' status,
+        /// but the withdrawal logic allows 'Initiated', 'UnderApproval', or 'InProgress'. The first check should be removed
+        /// or aligned with the second check.</para>
+        /// <para>Upon successful withdrawal, the status is changed to 'Withdrawn' and audit fields are updated.</para>
+        /// </remarks>
         public async Task<bool> WithdrawResignationAsync(long offboardId, int empId)
         {
             var employeeOffboard = await _repository.GetByIdAsync(offboardId);
@@ -126,6 +320,29 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             return false;
         }
 
+        /// <summary>
+        /// Submits the exit interview completion and marks the offboarding as completed.
+        /// </summary>
+        /// <param name="offboardId">The unique identifier of the offboarding record.</param>
+        /// <param name="remarks">Exit interview remarks or notes (currently not persisted to the entity).</param>
+        /// <param name="hrUserId">The HR user ID conducting the exit interview.</param>
+        /// <returns>
+        /// <c>true</c> if the exit interview was submitted successfully; <c>false</c> if the offboard record was not found.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown when the offboarding status is not 'InProgress'.
+        /// </exception>
+        /// <remarks>
+        /// <para>This method should only be called when:</para>
+        /// <list type="number">
+        /// <item><description>The offboarding has been approved</description></item>
+        /// <item><description>The employee is in their final days/has completed their notice period</description></item>
+        /// <item><description>All exit formalities have been completed</description></item>
+        /// </list>
+        /// <para>Upon successful submission, the status changes from 'InProgress' to 'Completed'.</para>
+        /// <para>Note: The remarks parameter is currently not saved to the database. Consider adding an ExitInterviewRemarks
+        /// field to the EmployeeOffboard entity if these remarks need to be persisted.</para>
+        /// </remarks>
         public async Task<bool> SubmitExitInterviewAsync(long offboardId, string remarks, int hrUserId)
         {
             var offboard = await _repository.GetByIdAsync(offboardId);
@@ -150,6 +367,19 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             return false;
         }
 
+        /// <summary>
+        /// Updates an existing offboarding record with modified information.
+        /// </summary>
+        /// <param name="offboardDto">The offboarding DTO containing updated information.</param>
+        /// <param name="updatedBy">The user ID performing the update.</param>
+        /// <returns>The updated offboarding record.</returns>
+        /// <remarks>
+        /// <para>This method provides a general-purpose update mechanism for offboarding records.</para>
+        /// <para>The EditedBy and UpdatedAt fields are automatically set before persistence.</para>
+        /// <para>Consider adding validation to restrict which fields can be updated based on the current status,
+        /// as some fields should only be modifiable in specific workflow states.</para>
+        /// <para>The update operation is performed within a transaction and includes audit logging.</para>
+        /// </remarks>
         public async Task<EmployeeOffboardDto?> UpdateOffboardingAsync(EmployeeOffboardDto offboardDto, int updatedBy)
         {
             offboardDto.EditedBy = updatedBy;

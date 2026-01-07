@@ -27,5 +27,7 @@ public partial class OffboardExitReason
 
     public virtual AuditLog? Audit { get; set; }
 
+    public virtual ICollection<EmployeeOffboard> EmployeeOffboards { get; set; } = new List<EmployeeOffboard>();
+
     public virtual OffboardExitType ExitType { get; set; } = null!;
 }
