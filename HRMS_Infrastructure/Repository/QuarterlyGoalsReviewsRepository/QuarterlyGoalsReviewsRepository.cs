@@ -793,15 +793,15 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
             return (goal, goalId, reviews, signOff, overallComments, outcome);
         }
 
-
-
         // Employee listing for reviews
 
         public async Task<(QuarterlyReview Review,
-            List<User> Employees,
-            string CompanyName,
-            Guid CompanyId,
-            int TotalCount)>
+                   List<User> Employees,
+                   List<GoalKrareview> Reviews,
+                   List<QuarterlyReviewOutcome> Outcomes,
+                   string CompanyName,
+                   Guid CompanyId,
+                   int TotalCount)>
             GetManagerEmployeesForReviewAsync(
             int managerId,
             int quarterlyReviewId,
@@ -816,7 +816,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                 .FirstOrDefaultAsync(u => u.UserId == managerId && u.IsActive == true, ct);
 
             if (manager == null)
-                return (null!, new(), string.Empty, Guid.Empty, 0);
+                return (null!, new(), new(), new(), string.Empty, Guid.Empty, 0);
 
             var review = await _context.QuarterlyReviews
                 .AsNoTracking()
@@ -827,44 +827,55 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                 .Include(u => u.Department)
                 .Include(u => u.Designation)
                 .Where(u =>
-                u.ReportingTo == managerId &&
-                u.CompanyId == manager.CompanyId &&
-                u.IsActive == true);
+                    u.ReportingTo == managerId &&
+                    u.CompanyId == manager.CompanyId &&
+                    u.IsActive == true);
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                string lowerSearch = search.Trim().ToLower();
-
+                var s = search.Trim().ToLower();
                 employeesQuery = employeesQuery.Where(u =>
-                    u.UserName.ToLower().Contains(lowerSearch) ||
-                    (u.Department != null && u.Department.DepartmentName.ToLower().Contains(lowerSearch)) ||
-                    (u.Designation != null && u.Designation.DesignationName.ToLower().Contains(lowerSearch)) ||
-                    (u.Email != null && u.Email.ToLower().Contains(lowerSearch)) ||
-                    (u.EmployeeCode != null && u.EmployeeCode.ToLower().Contains(lowerSearch)));
+                    u.UserName.ToLower().Contains(s) ||
+                    (u.Department != null && u.Department.DepartmentName.ToLower().Contains(s)) ||
+                    (u.Designation != null && u.Designation.DesignationName.ToLower().Contains(s)) ||
+                    (u.Email != null && u.Email.ToLower().Contains(s)) ||
+                    (u.EmployeeCode != null && u.EmployeeCode.ToLower().Contains(s)));
             }
 
             int totalCount = await employeesQuery.CountAsync(ct);
 
-            List<User> employees;
-            
-            if (userId.HasValue && userId.Value > 0)
-            {
-                employees = await employeesQuery
-                    .Where(u => u.UserId == userId.Value)
-                    .ToListAsync(ct);
-            }
-            else
-            {
-                employees = await employeesQuery
+            List<User> employees = userId.HasValue && userId.Value > 0
+                ? await employeesQuery.Where(u => u.UserId == userId).ToListAsync(ct)
+                : await employeesQuery
                     .OrderBy(u => u.UserName)
                     .Skip((pageNumber - 1) * pageSize)
                     .Take(pageSize)
                     .ToListAsync(ct);
-            }
 
-            return (review, employees, manager.Company!.Name, manager.CompanyId, totalCount);
+            var employeeIds = employees.Select(e => e.UserId).ToList();
 
+            var reviews = await _context.GoalKrareviews
+                .AsNoTracking()
+                .Include(r => r.Status)
+                .Include(r => r.Kra)
+                .Where(r =>
+                    r.QuarterlyReviewId == quarterlyReviewId &&
+                    employeeIds.Contains(r.Kra.UserId) &&
+                    r.IsActive == true)
+                .ToListAsync(ct);
+
+            var outcomes = await _context.QuarterlyReviewOutcomes
+                .AsNoTracking()
+                .Where(o =>
+                    o.QuarterlyReviewId == quarterlyReviewId &&
+                    employeeIds.Contains(o.UserId) &&
+                    o.IsActive == true)
+                .ToListAsync(ct);
+
+            return (review, employees, reviews, outcomes,
+                    manager.Company!.Name, manager.CompanyId, totalCount);
         }
+
 
         // Employee reviews in detail
 
@@ -876,11 +887,11 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
                    QuarterlyReviewOutcome? Outcome,
                    string CompanyName,
                    Guid CompanyId)>
-GetEmployeeReviewDetailAsync(
-    int managerId,
-    int quarterlyReviewId,
-    int userId,
-    CancellationToken ct)
+            GetEmployeeReviewDetailAsync(
+            int managerId,
+            int quarterlyReviewId,
+            int userId,
+            CancellationToken ct)
         {
             var manager = await _context.Users
                 .Include(u => u.Company)
