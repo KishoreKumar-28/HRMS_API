@@ -63,6 +63,8 @@ public partial class AttendancePolicy
 
     public bool EnforceEarlyCheckoutStrictly { get; set; }
 
+    public bool IsLocationRestricted { get; set; }
+
     public virtual Branch? Branch { get; set; }
 
     public virtual Company Company { get; set; } = null!;

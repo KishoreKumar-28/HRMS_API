@@ -279,7 +279,6 @@ namespace HRMS_Application.Services.Scheduler
                     if (req.DepartmentId.HasValue && r.User.DepartmentId != req.DepartmentId) continue;
                     if (req.TeamId.HasValue && r.User.TeamId != req.TeamId) continue;
 
-                    // Reuse EXACT logic of date method
                     PendingRegularizationRowDto? row = RegularizationRulesEvaluator.Evaluate(r);
                     if (row != null) result.Add(row);
                 }
@@ -291,38 +290,35 @@ namespace HRMS_Application.Services.Scheduler
         {
             public static PendingRegularizationRowDto? Evaluate(RawAttendanceBundle r)
             {
-                // *** IDENTICAL CHECKS AS YOUR EXISTING PER-DAY LOGIC ***
-                if (r.IsHoliday || r.IsWeekOff || r.ExistingRegularization != null)
-                    return null;
-
-                string? status = r.Attendance?.AttendanceStatus?.StatusCode;
-
-                // Status-driven
-                if (status == AttendanceConstants.Absent ||
-                    status == AttendanceConstants.FirstHalf ||
-                    status == AttendanceConstants.SecondHalf)
+                // Skip non-working or already processed cases
+                if (r.Attendance == null ||
+                    r.ExistingRegularization != null ||
+                    r.Attendance.AttendanceStatus.IsHoliday ||
+                    r.Attendance.AttendanceStatus.IsWeekOff)
                 {
-                    return Build(r, $"Attendance marked as {status}");
+                    return null;
                 }
 
-                // Punch-driven
-                var events = AttendanceMergeHelper.MergePunchEvents(r.WebPunches, r.BioPunches);
+                // Read half-day statuses (SOURCE OF TRUTH)
+                bool firstHalfAbsent =
+                    r.Attendance.FirstHalfStatus?.IsAbsent == true;
 
-                if (!events.Any())
-                    return Build(r, "No attendance captured");
+                bool secondHalfAbsent =
+                    r.Attendance.SecondHalfStatus?.IsAbsent == true;
 
-                var firstIn = events.FirstOrDefault(e => e.Type == AttendanceConstants.PTCheckIn)?.Timestamp;
-                var lastOut = events.LastOrDefault(e => e.Type == AttendanceConstants.PTCheckOut)?.Timestamp;
+                // If neither half is absent → no regularization needed
+                if (!firstHalfAbsent && !secondHalfAbsent)
+                    return null;
 
-                if (firstIn == null || lastOut == null)
-                    return Build(r, "Incomplete punches");
+                // Build reason
+                string reason =
+                    firstHalfAbsent && secondHalfAbsent
+                        ? "Absent for full day"
+                        : firstHalfAbsent
+                            ? "Absent for first half"
+                            : "Absent for second half";
 
-                if (lastOut < firstIn)
-                    lastOut = lastOut.Value.AddDays(1);
-
-                decimal workHours = (decimal)(lastOut.Value - firstIn.Value).TotalMinutes / 60;
-
-                return Build(r, $"Working hours {Math.Round(workHours, 2)} insufficient");
+                return Build(r, reason);
             }
 
             private static PendingRegularizationRowDto Build(RawAttendanceBundle r, string reason)

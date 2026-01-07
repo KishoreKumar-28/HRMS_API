@@ -265,6 +265,8 @@ namespace HRMS_Domain.Utilities.JWT
     CancellationToken ct = default)
         {
             var companyId = CompanyId();
+            if(companyId == Guid.Empty)
+                throw new UnauthorizedAccessException("CompanyId claim missing.");
 
             var config = await _db.CompanyConfigs
                 .AsNoTracking()

@@ -1,9 +1,9 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
-using HRMS_Domain.Models.DTOs.Attendance;
-using System;
-using System.Collections.Generic;
+﻿using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -13,6 +13,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
+
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
@@ -303,7 +304,6 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
-
         modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
         {
             entity.HasNoKey();
@@ -438,6 +438,8 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.PolicyId).HasName("AttendancePolicies_pkey");
 
+            entity.HasIndex(e => new { e.CompanyId, e.BranchId, e.IsLocationRestricted }, "IX_AttendancePolicies_IsLocationRestricted");
+
             entity.Property(e => e.BreakTime)
                 .HasPrecision(4, 2)
                 .HasDefaultValueSql("1.00");
@@ -452,6 +454,7 @@ public partial class HRMSDbContext : DbContext
                 .HasDefaultValueSql("2.50");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsBreakDeductible).HasDefaultValue(true);
+            entity.Property(e => e.IsLocationRestricted).HasDefaultValue(true);
             entity.Property(e => e.MaxLateAllowedMinutes).HasDefaultValue((short)60);
             entity.Property(e => e.MaxOvertimeHours)
                 .HasPrecision(4, 2)
@@ -1110,13 +1113,10 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.CompanyId).ValueGeneratedNever();
             entity.Property(e => e.AttendanceSource).HasDefaultValue((short)3);
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("now()")
-                .HasColumnType("timestamp with time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.PrimaryColor).HasMaxLength(20);
             entity.Property(e => e.SecondaryColor).HasMaxLength(20);
-            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp with time zone");
         });
 
         modelBuilder.Entity<ContactAddress>(entity =>
@@ -1840,6 +1840,16 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.Emp).WithMany(p => p.EmployeeOffboards)
                 .HasForeignKey(d => d.EmpId)
                 .HasConstraintName("fk_employeeoffboards_user");
+
+            entity.HasOne(d => d.ExitReason).WithMany(p => p.EmployeeOffboards)
+                .HasForeignKey(d => d.ExitReasonId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_employeeoffboards_exitreason");
+
+            entity.HasOne(d => d.ExitType).WithMany(p => p.EmployeeOffboards)
+                .HasForeignKey(d => d.ExitTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_employeeoffboards_exittype");
         });
 
         modelBuilder.Entity<EmployeeOtherCourse>(entity =>

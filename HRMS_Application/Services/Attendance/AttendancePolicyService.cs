@@ -159,7 +159,7 @@ namespace HRMS_Application.Services.Attendance
                 e.GracePeriodMinutes, e.MaxLateAllowedMinutes, e.EarlyGoingAllowedMinutes,
                 e.OvertimeStartsAfter, e.OvertimeMultiplier, e.MaxOvertimeHours,
                 e.WeekendOvertimeMultiplier, e.HolidayOvertimeMultiplier, e.HalfDayThresholdHours,
-                e.EnforceLateCheckinStrictly, e.EnforceEarlyCheckoutStrictly,
+                e.EnforceLateCheckinStrictly, e.EnforceEarlyCheckoutStrictly, e.IsLocationRestricted,
                 e.IsActive, e.EffectiveFrom, e.EffectiveTo,
                 e.CreatedBy, e.EditedBy, e.CreatedAt, e.EditedAt
             );

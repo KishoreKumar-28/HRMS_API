@@ -16,6 +16,7 @@ namespace HRMS_Domain.Configuration
         public NotificationConfiguration NotificationConfiguration { get; set; } = new();
         public GoalsReviewsConfiguration GoalsReviewsConfiguration { get; set; } = new();
         public AttendancePermissions Attendance { get; set; } = new();
+        public AttendanceReport AttendanceReport { get; set; } = new();
         public UserManagementPermissions UserManagement { get; set; } = new();
         public EventTemplatePermissions EventTemplate { get; set; } = new();
         public GlobalMasterPermissions GlobalMasters { get; set; } = new();
@@ -43,7 +44,18 @@ namespace HRMS_Domain.Configuration
         public Company Company { get; set; } = new();
 
     }
+    public class AttendanceReport
+    {
+        public string ListViewAll { get; set; } = string.Empty;
+        public string ListViewTeam { get; set; } = string.Empty;
+        public string ListViewOwn { get; set; } = string.Empty;
+        public string SummaryViewAll { get; set; } = string.Empty;
+        public string SummaryViewTeam { get; set; } = string.Empty;
+        public string SummaryViewOwn { get; set; } = string.Empty;
+        public string LateViewAll { get; set; } = string.Empty;
+        public string LateViewTeam { get; set; } = string.Empty;
 
+    }
     public class AttendancePermissions
     {
         public string ViewMasters { get; set; } = string.Empty;
