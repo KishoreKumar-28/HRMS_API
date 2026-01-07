@@ -8,6 +8,7 @@ using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.Email;
+using HRMS_Domain.Models.DTOs.FileUpload;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
@@ -113,18 +114,23 @@ namespace HRMS_Application.Services.UserOnboarding
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto), "PreofferEmployeeDetail DTO cannot be null.");
+            
             if(dto.TempUserId <= 0)
                 throw new ArgumentException("Invalid TempUserId.", nameof(dto.TempUserId));
+           
             bool exists = await _preofferEmployeeDetail.ExistsByTempUserIdAsync(dto.TempUserId, ct);
             if (exists)
                 throw new InvalidOperationException("A preoffer document already exists for this user.");
+            
             var tempUser = await _preofferEmployeeDetail.GetTempUserByIdAsync(dto.TempUserId, ct);
             var candidate = await _candidateRepo.GetByIdAsync(tempUser.CandidateId, ct);
             if (candidate == null)
                 throw new ArgumentException("Candidate not found for this temp user.");
+            
             var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Offer, ct);
             var templateMst = await _templateService.PagedListAsync(templateType.TemplateTypeId, true, null, 1, 10, false, tempUser.CompanyId, (short)tempUser.BranchId, ct);
             var template = templateMst.Items.FirstOrDefault();
+            
             if (template == null)
                 throw new ArgumentException("No template found for this company/branch.");
             var entity = new PreofferEmployeeDetail
@@ -238,12 +244,12 @@ namespace HRMS_Application.Services.UserOnboarding
             string url = $"{_resetOpt.BaseUrl}";
             
             string uploadedDocUrl = string.Empty;
-            
-           uploadedDocUrl = await _fileUploadService.UploadBase64FileAsync(base64Pdf, fileName, companyName, branchName, empCode, folderName);
+            FileUploadResponseDto fileUploadResponseDto = new FileUploadResponseDto();
+            fileUploadResponseDto = await _fileUploadService.UploadBase64File(base64Pdf, fileName, companyName, branchName, empCode, folderName);
             
             var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(dto.TempUserId, ct);
             var oldObject= ToAuditObject(oldpreofferEmployeeDetail);
-            oldpreofferEmployeeDetail.PreOfferUrl = uploadedDocUrl;
+            oldpreofferEmployeeDetail.PreOfferUrl = fileUploadResponseDto.FileUrl;
             
             await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
 
@@ -264,7 +270,7 @@ namespace HRMS_Application.Services.UserOnboarding
             {
                 var emailBody = EmailTemplates.BuildOfferLetterEmail(
                    candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"),dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"),recruiterName,tempUser.TempUserId, url,dto.Doj.ToString("dd-MM-yyyy"));
-                await _emailSender.SendEmail(primaryToEmail: _sendGridOptions.FromEmail, subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
+                await _emailSender.SendEmail(primaryToEmail: tempUser.Email, subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
             }
            
             //string url = $"{_resetOpt.BaseUrl}";
@@ -573,8 +579,8 @@ namespace HRMS_Application.Services.UserOnboarding
                 var template = templateMst.Items.FirstOrDefault();
                 if (template == null)
                     throw new ArgumentException("No template found for this company/branch.");
-                string uploadedDocUrl = string.Empty;
-                string uploadedPostOfferDocUrl = string.Empty;
+                
+                
                 //Local file paths for testing
                 //byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Trainee_Appointment_Letter.docx");
                 //string folderPath = @"C:\Documents\SavedTemplates";
@@ -601,13 +607,13 @@ namespace HRMS_Application.Services.UserOnboarding
                 string empCode = tempUser.EmployeeCode.ToString();
                 string folderName = "Trainee";
                 string url = $"{_resetOpt.BaseUrl}";
-
-                  uploadedDocUrl = await _fileUploadService.UploadBase64FileAsync(base64Pdf, fileName, companyName, branchName, empCode, folderName);
+                FileUploadResponseDto traineeAppointmentDto= new FileUploadResponseDto();
+                traineeAppointmentDto = await _fileUploadService.UploadBase64File(base64Pdf, fileName, companyName, branchName, empCode, folderName);
 
                 var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
                 var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
-                oldpreofferEmployeeDetail.PreOfferUrl = uploadedDocUrl;
-                oldpreofferEmployeeDetail.PostOfferUrl = uploadedPostOfferDocUrl;
+             
+                oldpreofferEmployeeDetail.PostOfferUrl = traineeAppointmentDto.FileUrl;
 
                 await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
 
@@ -629,7 +635,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 {
                     var emailBody = EmailTemplates.BuildAppointmentLetterEmail(
                        candidate.CandidateName, candidate.Mrf.PositionName, preofferEmployeeDetail.OfferDate.ToString("dd-MM-yyyy"), StatusConstants.Released, DateTime.UtcNow.ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url);
-                    await _emailSender.SendEmail(primaryToEmail: _sendGridOptions.FromEmail, subject: "Your Official Trainee Appointment Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
+                    await _emailSender.SendEmail(primaryToEmail: createdWorkforce.Email, subject: "Your Official Trainee Appointment Letter from " + companyName + " HRMS", bodyHtml: emailBody, attachments: attachments);
                 }
             }
             else
@@ -676,14 +682,14 @@ namespace HRMS_Application.Services.UserOnboarding
                 if (template == null)
                     throw new ArgumentException("No template found for this company/branch.");
                 string uploadedDocUrl = string.Empty;
-                string uploadedPostOfferDocUrl = string.Empty;
+           
                 //Local file paths for testing
                 //byte[] fileBytes = File.ReadAllBytes(@"C:\Documents\Template\Appointment_Letter.docx");
                 //string folderPath = @"C:\Documents\SavedTemplates";
                 //string localfileName = $"Appointment_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
                 //string filePath = Path.Combine(folderPath, localfileName);
 
-                byte[] fileBytes = GetBlobBytesFromUrlAsync(template.TemplateUrl).Result;
+                byte[] fileBytes = await GetBlobBytesFromUrlAsync(template.TemplateUrl);
 
                 WordEditResult wordEditResult = new WordEditResult();
                 GemBoxWordDocProcessor gemBoxWordDocProcessor = new GemBoxWordDocProcessor();
@@ -704,10 +710,14 @@ namespace HRMS_Application.Services.UserOnboarding
                 string folderName = "Appointments";
                 string url = $"{_resetOpt.BaseUrl}";
 
+                FileUploadResponseDto userAppointmentDto = new FileUploadResponseDto();
+                userAppointmentDto = await _fileUploadService.UploadBase64File(base64Pdf, fileName, companyName, branchName, empCode, folderName);
+
+
                 var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
                 var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
-                oldpreofferEmployeeDetail.PreOfferUrl = uploadedDocUrl;
-                oldpreofferEmployeeDetail.PostOfferUrl = uploadedPostOfferDocUrl;
+                
+                oldpreofferEmployeeDetail.PostOfferUrl = userAppointmentDto.FileUrl;
 
                 await _preofferEmployeeDetail.UpdateAsync(oldpreofferEmployeeDetail, ct);
 
@@ -728,7 +738,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 {
                     var emailBody = EmailTemplates.BuildAppointmentLetterEmail(
                        candidate.CandidateName, candidate.Mrf.PositionName, preofferEmployeeDetail.OfferDate.ToString("dd-MM-yyyy"), StatusConstants.Released, DateTime.UtcNow.ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url);
-                    await _emailSender.SendEmail(primaryToEmail: _sendGridOptions.FromEmail, subject: "Your Official Appointment Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
+                    await _emailSender.SendEmail(primaryToEmail: createdWorkforce.Email, subject: "Your Official Appointment Letter from " + companyName + " HRMS", bodyHtml: emailBody, attachments: attachments);
                 }
             }
             return true;
