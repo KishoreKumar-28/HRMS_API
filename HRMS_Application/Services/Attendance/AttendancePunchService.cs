@@ -373,7 +373,7 @@ namespace HRMS_Application.Services.Attendance
             {
                 Date = d,
                 FirstIn = firstIn,
-                LastOut = lastOut,
+                LastOut = isLive ? null : lastOut,
 
                 TotalHours =
                     TimeConversionHelper.MinutesToDecimalHHmm(totalMinutes),

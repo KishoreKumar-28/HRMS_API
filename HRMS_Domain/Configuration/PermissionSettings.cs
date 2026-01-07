@@ -40,6 +40,7 @@ namespace HRMS_Domain.Configuration
         public CostCenter CostCenter { get; set; } = new();
 
         public OffboardingPermissions Offboarding { get; set; } = new();
+        public Company Company { get; set; } = new();
 
     }
 
@@ -307,6 +308,11 @@ namespace HRMS_Domain.Configuration
         /// Permission to manage offboard exit reasons master data.
         /// </summary>
         public string ManageExitReason { get; set; } = string.Empty;
+    }
+    public class Company
+    {
+        public string ManageConfig { get; set; } = string.Empty;
+        public string ViewConfig { get; set; } = string.Empty;
     }
 }
 

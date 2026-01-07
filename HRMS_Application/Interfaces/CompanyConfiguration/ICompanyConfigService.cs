@@ -1,17 +1,27 @@
 ﻿using HRMS_Domain.Models.DTOs.Attendance;
-using HRMS_Domain.Models.Entity;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using HRMS_Domain.Models.DTOs.CompanyConfiguration;
 
 namespace HRMS_Application.Interfaces.CompanyConfiguration
 {
     public interface ICompanyConfigService
     {
-        Task<CompanyConfig?> GetAsync(Guid companyId, CancellationToken ct);
+        /// <summary>
+        /// Gets the company configuration for a given company.
+        /// </summary>
+        Task<CompanyConfigDto?> GetAsync(Guid companyId, CancellationToken ct);
+
+        /// <summary>
+        /// Returns the effective attendance source for a company.
+        /// Safe for scheduler and background jobs.
+        /// </summary>
         Task<AttendanceSource> GetAttendanceSourceAsync(Guid companyId, CancellationToken ct);
-        Task UpsertAsync(CompanyConfig config, int actorUserId, CancellationToken ct);
+
+        /// <summary>
+        /// Creates or updates company configuration with audit logging.
+        /// </summary>
+        Task UpsertAsync(
+            CompanyConfigUpsertDto dto,
+            int actorUserId,
+            CancellationToken ct);
     }
 }

@@ -1112,11 +1112,11 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.AttendanceSource).HasDefaultValue((short)3);
             entity.Property(e => e.CreatedAt)
                 .HasDefaultValueSql("now()")
-                .HasColumnType("timestamp without time zone");
+                .HasColumnType("timestamp with time zone");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.PrimaryColor).HasMaxLength(20);
             entity.Property(e => e.SecondaryColor).HasMaxLength(20);
-            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp with time zone");
         });
 
         modelBuilder.Entity<ContactAddress>(entity =>
