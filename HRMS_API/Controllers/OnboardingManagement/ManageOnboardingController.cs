@@ -319,7 +319,17 @@ namespace HRMS_API.Controllers.OnboardingManagement
                 var createdBy = _currentUserAccessor.UserIdInt();
                 var result = await _onboardingManagerService.CreateWorkforceFromCandidateAsync(request, createdBy);
 
-               if (result is not null && result.UserId == 0)
+                if (result == null)
+                {
+                    return BadRequest("Failed to create workforce user.");
+                }
+
+                if (result.StatusCode == 409)
+                {
+                    return StatusCode(StatusCodes.Status409Conflict, result);
+                }
+
+                if (result.UserId == 0)
                 {
                     return BadRequest(result);
                 }

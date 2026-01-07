@@ -121,6 +121,7 @@ namespace HRMS_Application.Services.OnboardingMangement
                         {
                             UserId = existingUser.UserId,
                             TempUserId = candidateDetails.TempUserId.Value,
+                            StatusCode = 409,
                             Message = $"Workforce user already exists with ID: {existingUser.UserId}. Duplicate creation prevented.",
                             ExperienceRecordsSaved = 0,
                             PersonalDataSaved = false,
@@ -176,6 +177,7 @@ namespace HRMS_Application.Services.OnboardingMangement
                 {
                     UserId = newUserId,
                     TempUserId = candidateDetails.TempUserId ?? 0,
+                    StatusCode = 201,
                     Message = $"Workforce user created successfully with ID: {newUserId}",
                     ExperienceRecordsSaved = experiencesSaved,
                     PersonalDataSaved = personalDataSaved,
@@ -196,6 +198,7 @@ namespace HRMS_Application.Services.OnboardingMangement
                 {
                     UserId = 0,
                     TempUserId = 0,
+                    StatusCode = 500,
                     Message = $"Error creating workforce: {ex.Message}",
                     ExperienceRecordsSaved = 0,
                     PersonalDataSaved = false,
