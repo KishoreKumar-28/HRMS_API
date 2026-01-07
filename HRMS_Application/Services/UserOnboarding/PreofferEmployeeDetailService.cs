@@ -216,7 +216,7 @@ namespace HRMS_Application.Services.UserOnboarding
             //string localfileName = $"offer_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
             //string filePath = Path.Combine(folderPath, localfileName);
 
-           byte[] fileBytes = GetBlobBytesFromUrlAsync(template.TemplateUrl).Result;
+           byte[] fileBytes = await GetBlobBytesFromUrlAsync(template.TemplateUrl);
 
             WordEditResult wordEditResult = new WordEditResult();
             GemBoxWordDocProcessor gemBoxWordDocProcessor = new GemBoxWordDocProcessor();
@@ -230,7 +230,7 @@ namespace HRMS_Application.Services.UserOnboarding
 
 
             var base64Pdf = Convert.ToBase64String(wordEditResult.UpdatedPdf);
-            var fileName = $"offer_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
+            var fileName = $"offer_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
             string companyName = _currentUser?.CompanyName ?? tempUser.CompanyId.ToString();
             string branchName = tempUser.Branch.BranchName.ToString();
             string empCode = tempUser.EmployeeCode.ToString();
