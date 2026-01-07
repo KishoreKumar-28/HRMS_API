@@ -1123,7 +1123,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             if (review == null)
                 return null;
-            
+
             string statusText = "Pending with Me";
 
             bool employeeSignOff = signOff != null;
@@ -1153,7 +1153,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             bool hasAnyPendingInput =
                 activeManagerReviews.Any(r =>
                     r.RatingId == 0 || r.SummaryComment == null);
-            if(!reviews.Any() && !employeeSignOff)
+            if (!reviews.Any() && !employeeSignOff)
             {
                 statusText = "Pending with Me";
             }
@@ -1199,7 +1199,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     KpiDescription = r.Kra?.KpiDescription,
                     StartDate = r.Kra.StartDate,
                     EndDate = r.Kra.EndDate,
-                    EvaluationType = r.EvaluationType,                   
+                    EvaluationType = r.EvaluationType,
                     RatingId = r.RatingId,
                     RatingName = r.Rating?.RatingName ?? string.Empty,
                     SummaryComment = r.SummaryComment,
@@ -1245,7 +1245,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         // employee list for reviews 
 
         public async Task<PagedResult<ManagerGoalKraReviewGetDto>>
-            GetManagerEmployeesForReviewAsync(
+        GetManagerEmployeesForReviewAsync(
             int managerId,
             int quarterlyReviewId,
             int? userId,
@@ -1254,7 +1254,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             int pageSize,
             CancellationToken ct)
         {
-            var (review, employees, companyName, companyId, totalCount)
+            var (review, employees, reviews, outcomes, companyName, companyId, totalCount)
                 = await _repo.GetManagerEmployeesForReviewAsync(
                     managerId, quarterlyReviewId, userId, search, pageNumber, pageSize, ct);
 
@@ -1269,22 +1269,47 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 };
             }
 
-            var items = employees.Select(emp => new ManagerGoalKraReviewGetDto
+            var items = employees.Select(emp =>
             {
-                EmployeeId = emp.UserId,
-                EmployeeName = emp.UserName,
-                Department = emp.Department?.DepartmentName,
-                Designation = emp.Designation?.DesignationName,
-                CompanyId = companyId,
-                CompanyName = companyName,
-                QuarterlyReviewId = review.ReviewId,
-                ReviewTitle = review.ReviewTitle,
-                YearRange = review.YearRange,
-                ApproveStatus = "Not yet submitted",
-                Reviews = new(),
-                SignOffComment = null,
-                OverallComments = new(),
-                NineBoxOutcome = null
+                var empReviews = reviews
+                    .Where(r => r.Kra.UserId == emp.UserId)
+                    .ToList();
+
+                string approveStatus;
+
+                if (!empReviews.Any())
+                    approveStatus = "Not yet submitted";
+                else if (
+                    empReviews
+                        .Where(r => r.Status?.StatusAction != TableConstants.DisputedByEmployee)
+                        .All(r => r.Status?.StatusAction == TableConstants.PendingHrManager))
+                    approveStatus = TableConstants.PendingHrManager;
+                else if (empReviews.All(r => r.Status?.StatusAction == "Completed"))
+                    approveStatus = "Approved";
+                else if (empReviews.Any(r => r.Status?.StatusAction == "Rejected by Manager"))
+                    approveStatus = "Rejected";
+                else if (empReviews.Any(r => r.Status?.StatusAction == "Pending with Manager"))
+                    approveStatus = "Pending with Manager";
+                else
+                    approveStatus = "In Progress";
+
+                return new ManagerGoalKraReviewGetDto
+                {
+                    EmployeeId = emp.UserId,
+                    EmployeeName = emp.UserName,
+                    Department = emp.Department?.DepartmentName,
+                    Designation = emp.Designation?.DesignationName,
+                    CompanyId = companyId,
+                    CompanyName = companyName,
+                    QuarterlyReviewId = review.ReviewId,
+                    ReviewTitle = review.ReviewTitle,
+                    YearRange = review.YearRange,
+                    ApproveStatus = approveStatus,
+                    Reviews = new(),
+                    SignOffComment = null,
+                    OverallComments = new(),
+                    NineBoxOutcome = null,
+                };
             }).ToList();
 
             return new PagedResult<ManagerGoalKraReviewGetDto>
@@ -1295,6 +1320,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 PageSize = pageSize
             };
         }
+
 
         // Employee reviews in detail
 

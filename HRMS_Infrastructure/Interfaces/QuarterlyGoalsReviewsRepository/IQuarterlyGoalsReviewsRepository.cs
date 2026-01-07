@@ -84,18 +84,20 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
             GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default);
 
         Task<(QuarterlyReview Review,
-            List<User> Employees,
-            string CompanyName,
-            Guid CompanyId,
-            int TotalCount)>
-            GetManagerEmployeesForReviewAsync(
-            int managerId,
-            int quarterlyReviewId,
-            int? userId,
-            string? search,
-            int pageNumber,
-            int pageSize,
-            CancellationToken ct = default);
+                   List<User> Employees,
+                   List<GoalKrareview> Reviews,
+                   List<QuarterlyReviewOutcome> Outcomes,
+                   string CompanyName,
+                   Guid CompanyId,
+                   int TotalCount)>
+GetManagerEmployeesForReviewAsync(
+    int managerId,
+    int quarterlyReviewId,
+    int? userId,
+    string? search,
+    int pageNumber,
+    int pageSize,
+    CancellationToken ct = default);
 
         Task<(QuarterlyReview Review,
                    User Employee,
