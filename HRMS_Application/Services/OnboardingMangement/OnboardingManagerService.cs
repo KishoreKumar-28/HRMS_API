@@ -7,6 +7,7 @@ using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.OnboardingMangement;
+using Microsoft.AspNetCore.Http;
 
 namespace HRMS_Application.Services.OnboardingMangement
 {
@@ -92,7 +93,16 @@ namespace HRMS_Application.Services.OnboardingMangement
                 if (creatorUser == null)
                 {
                     AppLogger.Warn($"Creator user not found: {createdBy}");
-                    return null;
+                    return new CreateWorkforceResponse
+                    {
+                        UserId = 0,
+                        TempUserId = 0,
+                        StatusCode = StatusCodes.Status401Unauthorized,
+                        Message = $"Creator user not found: {createdBy}",
+                        ExperienceRecordsSaved = 0,
+                        PersonalDataSaved = false,
+                        UserDetails = null
+                    };
                 }
 
                 // Fetch candidate details for workforce creation
@@ -102,7 +112,16 @@ namespace HRMS_Application.Services.OnboardingMangement
                 if (candidateDetails == null)
                 {
                     AppLogger.Warn($"Candidate details not found for CandidateId: {request.CandidateId}");
-                    return null;
+                    return new CreateWorkforceResponse
+                    {
+                        UserId = 0,
+                        TempUserId = 0,
+                        StatusCode = StatusCodes.Status404NotFound,
+                        Message = $"Candidate details not found for CandidateId: {request.CandidateId}",
+                        ExperienceRecordsSaved = 0,
+                        PersonalDataSaved = false,
+                        UserDetails = null
+                    };
                 }
 
                 // Verify no duplicate user creation - check if workforce already exists for this candidate
@@ -121,7 +140,7 @@ namespace HRMS_Application.Services.OnboardingMangement
                         {
                             UserId = existingUser.UserId,
                             TempUserId = candidateDetails.TempUserId.Value,
-                            StatusCode = 409,
+                            StatusCode = StatusCodes.Status409Conflict,
                             Message = $"Workforce user already exists with ID: {existingUser.UserId}. Duplicate creation prevented.",
                             ExperienceRecordsSaved = 0,
                             PersonalDataSaved = false,
@@ -157,7 +176,16 @@ namespace HRMS_Application.Services.OnboardingMangement
                 if (newUserId <= 0)
                 {
                     AppLogger.Error($"Failed to create user for CandidateId: {request.CandidateId}");
-                    return null;
+                    return new CreateWorkforceResponse
+                    {
+                        UserId = 0,
+                        TempUserId = candidateDetails.TempUserId ?? 0,
+                        StatusCode = StatusCodes.Status500InternalServerError,
+                        Message = $"Failed to create user for CandidateId: {request.CandidateId}",
+                        ExperienceRecordsSaved = 0,
+                        PersonalDataSaved = false,
+                        UserDetails = null
+                    };
                 }
 
                 // Fetch and save candidate experience as previous employment
@@ -177,7 +205,7 @@ namespace HRMS_Application.Services.OnboardingMangement
                 {
                     UserId = newUserId,
                     TempUserId = candidateDetails.TempUserId ?? 0,
-                    StatusCode = 201,
+                    StatusCode = StatusCodes.Status201Created,
                     Message = $"Workforce user created successfully with ID: {newUserId}",
                     ExperienceRecordsSaved = experiencesSaved,
                     PersonalDataSaved = personalDataSaved,
@@ -198,7 +226,7 @@ namespace HRMS_Application.Services.OnboardingMangement
                 {
                     UserId = 0,
                     TempUserId = 0,
-                    StatusCode = 500,
+                    StatusCode = StatusCodes.Status500InternalServerError,
                     Message = $"Error creating workforce: {ex.Message}",
                     ExperienceRecordsSaved = 0,
                     PersonalDataSaved = false,

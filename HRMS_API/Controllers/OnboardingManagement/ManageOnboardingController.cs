@@ -324,21 +324,11 @@ namespace HRMS_API.Controllers.OnboardingManagement
                     return BadRequest("Failed to create workforce user.");
                 }
 
-                if (result.StatusCode == 409)
-                {
-                    return StatusCode(StatusCodes.Status409Conflict, result);
-                }
-
-                if (result.UserId == 0)
-                {
-                    return BadRequest(result);
-                }
-
-                return StatusCode(StatusCodes.Status201Created, result);
+                return StatusCode(result.StatusCode, result);
             }
             catch (Exception ex)
             {
-                // Log the exception details
+                AppLogger.Error($"Error creating workforce user: {ex.Message}", ex);
                 return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while creating workforce user.");
             }
         }
