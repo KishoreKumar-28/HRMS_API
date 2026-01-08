@@ -46,24 +46,27 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// </summary>
         /// <param name="LeaveTransactionId">The ID of the leave transaction.</param>
         /// <param name="approvedBy">The ID of the user who approved the leave.</param>
+        /// <param name="remarks">Optional remarks for the approval.</param>
         /// <returns>True if the leave was approved; otherwise, false.</returns>
-        Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy);
+        Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy, string? remarks = null);
 
         /// <summary>
         /// Rejects a leave application.
         /// </summary>
         /// <param name="LeaveTransactionId">The ID of the leave transaction.</param>
         /// <param name="rejectedBy">The ID of the user who rejected the leave.</param>
+        /// <param name="remarks">Optional remarks for the rejection.</param>
         /// <returns>True if the leave was rejected; otherwise, false.</returns>
-        Task<bool> RejectLeave(long LeaveTransactionId, int rejectedBy);
+        Task<bool> RejectLeave(long LeaveTransactionId, int rejectedBy, string? remarks = null);
 
         /// <summary>
         /// Revokes an approved leave application.
         /// </summary>
         /// <param name="LeaveTransactionId">The ID of the leave transaction.</param>
         /// <param name="cancelledBy">The ID of the user who cancelled the leave.</param>
+        /// <param name="remarks">Optional remarks for the revocation. If provided, will be appended to existing remarks.</param>
         /// <returns>True if the leave was revoked; otherwise, false.</returns>
-        Task<bool> RevokeLeave(long LeaveTransactionId, int cancelledBy);
+        Task<bool> RevokeLeave(long LeaveTransactionId, int cancelledBy, string? remarks = null);
 
         /// <summary>
         /// Withdraws a pending leave application.
