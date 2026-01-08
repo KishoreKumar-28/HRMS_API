@@ -194,7 +194,42 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
             return (goals, reviews, kras, companyName, quarters, fiscalStart, fiscalEnd);
         }
 
-        
+        public async Task<(List<GoalKrareview> Reviews,
+                   WorkforceSignOffComment? SignOff)>
+GetReviewStatusForListAsync(
+    int quarterlyReviewId,
+    int userId,
+    CancellationToken ct = default)
+        {
+            var reviews = await _context.GoalKrareviews
+                .AsNoTracking()
+                .Include(r => r.Status)
+                .Include(r => r.Kra)
+                .Where(r =>
+                    r.QuarterlyReviewId == quarterlyReviewId &&
+                    r.IsActive == true &&
+                    (
+                        (r.Kra.UserId == userId &&
+                         r.ReviewerId == userId &&
+                         r.EvaluationType == TableConstants.Workforce)
+
+                        || (r.Kra.UserId == userId &&
+                            r.EvaluationType == TableConstants.ReportingManager)
+                    ))
+                .ToListAsync(ct);
+
+            var signOff = await _context.WorkforceSignOffComments
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s =>
+                    s.QuarterlyReviewId == quarterlyReviewId &&
+                    s.UserId == userId &&
+                    s.IsActive == true,
+                    ct);
+
+            return (reviews, signOff);
+        }
+
+
         public async Task AddGoalKraAsync(GoalKra entity, CancellationToken ct = default)
         {
             _context.GoalKras.Add(entity);
