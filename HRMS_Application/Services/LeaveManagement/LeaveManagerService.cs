@@ -301,15 +301,13 @@ namespace HRMS_Application.Services.LeaveManagement
                     employeeDetails.EmpTypeId ?? 0,
                     applyLeaveRequest.LeaveTypeId,
                     employeeDetails.GradeId);
-                var leavePolicy = leavePolicies?.FirstOrDefault();
 
-                if (leavePolicy == null || !leavePolicy.IsActive)
-                {
-                    return LeaveValidationResult.Invalid("No active leave policy found");
-                }
+                var leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.IsActive
+                    && lp.EffectiveFrom <= applyLeaveRequest.FromDate
+                    && (lp.EffectiveTo ?? DateOnly.MaxValue) >= applyLeaveRequest.ToDate);
 
                 // Check if manager approval is required
-                if (!leavePolicy.RequiresManagerApproval)
+                if (leavePolicy != null && !leavePolicy.RequiresManagerApproval)
                 {
                     defaultTransactionStatus = LeaveStatusConstants.Approved;
                 }
@@ -464,10 +462,10 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (leavePolicies == null || !leavePolicies.Any())
                     return LeaveValidationResult.Invalid("Leave type not applicable for this employee.");
 
-                // Ensure we found a policy for the specific leave type that is effective for the requested dates
-                if (leavePolicy == null)
+                // Ensure we found a policy for the specific leave type that is active and effective for the requested dates
+                if (leavePolicy == null || !leavePolicy.IsActive)
                 {
-                    return LeaveValidationResult.Invalid("Leave type not applicable for this employee or not effective for requested dates.");
+                    return LeaveValidationResult.Invalid("No active leave policy found for this employee or not effective for requested dates.");
                 }
 
                 // Check Employee Type restriction in Leave Policy
