@@ -36,13 +36,32 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
         Task<User?> GetUserWithManagerAsync(int userId, CancellationToken ct = default);
         Task UpdateGoalKrasBulkAsync(IEnumerable<GoalKra> kras, CancellationToken ct = default);
 
-        Task<(IEnumerable<QuarterlyGoal> Goals,
-                           IEnumerable<User> Employees,
-                           IEnumerable<GoalKra> Kras,
-                           string CompanyName,
-                           Guid CompanyId,
-                           int TotalCount)>
-        GetManagerGoalAndKrasAsync(int managerId, int goalId, int? userId, string? search, int pageNumber, int pageSize, CancellationToken ct = default);
+        // goals employee list for manager
+        Task<(QuarterlyGoal Goal,
+                   List<User> Employees,
+                   List<GoalKra> Kras,
+                   string CompanyName,
+                   Guid CompanyId,
+                   int TotalCount)>
+GetManagerEmployeesForGoalAsync(
+    int managerId,
+    int goalId,
+    int? userId,
+    string? search,
+    int pageNumber,
+    int pageSize,
+    CancellationToken ct = default);
+
+        Task<(QuarterlyGoal Goal,
+                   User Employee,
+                   List<GoalKra> Kras,
+                   string CompanyName,
+                   Guid CompanyId)>
+GetManagerEmployeeGoalDetailAsync(
+    int managerId,
+    int goalId,
+    int userId,
+    CancellationToken ct);
 
         Task<(IEnumerable<QuarterlyGoal> Goals,
                    IEnumerable<QuarterlyReview> Reviews,
