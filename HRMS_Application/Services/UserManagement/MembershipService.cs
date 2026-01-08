@@ -185,7 +185,7 @@ namespace HRMS_Application.Services.UserManagement
             if (await _membership.IsDuplicateMembershipAsync(dto, ct))
                 throw new InvalidOperationException("Duplicate membership found for this user.");
 
-            var pendingStatus = await _statusRepository.GetStatusByAction("Pending", ct);
+            var pendingStatus = await _statusRepository.GetStatusByAction(StatusConstants.Pending, ct);
             int StatusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
             var entity = new Membership
             {
@@ -348,7 +348,7 @@ namespace HRMS_Application.Services.UserManagement
                 dto.MembershipTenureMonths = null;
                 dto.Notes = null;
             }
-            var pendingStatus = await _statusRepository.GetStatusByAction("Pending", ct);
+            var pendingStatus = await _statusRepository.GetStatusByAction(StatusConstants.Pending, ct);
             int StatusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
             entity.IsMember = dto.IsMember;
             entity.Name = dto.Name;

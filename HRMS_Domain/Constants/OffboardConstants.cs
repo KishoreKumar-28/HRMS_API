@@ -30,5 +30,10 @@
         public const string ResignationReasonFurtherStudies = "Further Studies";
         public const string ResignationReasonOther = "Other";
 
+        // Approval Levels and Total Approval Levels
+        public const int TotalApprovalLevels = 2;
+        public const int ApprovalLevel1 = 1;
+        public const int ApprovalLevel2 = 2;
+
     }
 }

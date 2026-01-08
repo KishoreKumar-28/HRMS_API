@@ -2,12 +2,14 @@
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using SendGrid.Helpers.Errors.Model;
 using System.ComponentModel.DataAnnotations;
@@ -22,6 +24,7 @@ namespace HRMS_API.Controllers.UserManagement
     /// All endpoints require authentication and return standard HTTP status codes:
     /// 200 for success, 201 for creation, 400 for bad requests, 404 for not found, and 500 for internal errors.
     /// </remarks>
+    
     [Authorize]
     [Route("api/passport-data")]
     [ApiController]
@@ -58,6 +61,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 201 Created on success, 500 InternalServerError on failure.
         /// </returns>
         [HttpPost("create")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> CreatePassportData([FromBody]PassportDatumInDto dto, CancellationToken ct)
         {
             if (!ModelState.IsValid)
@@ -121,6 +125,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK on success, 500 InternalServerError on failure.
         /// </returns>
         [HttpPut("update")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> UpdatePassportData([FromBody] PassportDatumInDto dto, CancellationToken ct)
         {
             if (!ModelState.IsValid)
@@ -208,6 +213,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK on success, 500 InternalServerError on failure.
         /// </returns>
         [HttpDelete("delete/{passportId}")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<IActionResult> DeletePassportData(int passportId,[FromQuery] string reason, CancellationToken ct)
         {
             var userId = _user.UserIdInt();

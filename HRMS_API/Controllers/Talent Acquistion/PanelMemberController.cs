@@ -307,13 +307,15 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             var isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
 
             Guid resolvedCompanyId;
-
+            int branchId= _user.BranchId();
+            short? resolvedBranchTd = branchId>0?(short?)branchId: null;
             if (isSuperAdmin)
             {
                 if (!companyId.HasValue || companyId == Guid.Empty)
                     return BadRequest("SuperAdmin must specify a valid companyId.");
 
                 resolvedCompanyId = companyId.Value;
+                resolvedBranchTd = null;
             }
             else
             {
@@ -330,6 +332,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
                 isPrimary,
                 isSecondary,
                 resolvedCompanyId,
+                resolvedBranchTd,
                 searchText,
                 pageNo,
                 pageSize,

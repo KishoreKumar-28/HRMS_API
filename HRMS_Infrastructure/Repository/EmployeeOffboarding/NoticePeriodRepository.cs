@@ -25,6 +25,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 {
                     EmpTypeId = employeeNoticePeriodDto.EmpTypeId,
                     NoticeDays = employeeNoticePeriodDto.NoticeDays,
+                    CompanyId = employeeNoticePeriodDto.CompanyId,
                     IsActive = employeeNoticePeriodDto.IsActive,
                     CreatedBy = employeeNoticePeriodDto.CreatedBy,
                     CreatedAt = DateTime.UtcNow,
@@ -122,6 +123,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                           EmpNoticeId = lt.EmpNoticeId,
                           EmpTypeId = lt.EmpTypeId,
                           NoticeDays = lt.NoticeDays,
+                          CompanyId = lt.CompanyId,
                           IsActive = lt.IsActive,
                           CreatedBy = lt.CreatedBy,
                           EditedBy = lt.EditedBy,
@@ -141,6 +143,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                                       EmpNoticeId = lt.EmpNoticeId,
                                       EmpTypeId = lt.EmpTypeId,
                                       NoticeDays = lt.NoticeDays,
+                                      CompanyId = lt.CompanyId,
                                       IsActive = lt.IsActive,
                                       CreatedBy = lt.CreatedBy,
                                       EditedBy = lt.EditedBy,
@@ -176,8 +179,8 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 };
 
                 // Apply updates
-                employeeNoticePeriod.EmpTypeId = employeeNoticePeriodDto.EmpTypeId;
                 employeeNoticePeriod.NoticeDays = employeeNoticePeriodDto.NoticeDays;
+                employeeNoticePeriod.CompanyId = employeeNoticePeriodDto.CompanyId;
                 employeeNoticePeriod.IsActive = employeeNoticePeriodDto.IsActive;
                 employeeNoticePeriod.AuditId = auditLog.AuditId;
                 employeeNoticePeriod.EditedBy = employeeNoticePeriodDto.EditedBy;

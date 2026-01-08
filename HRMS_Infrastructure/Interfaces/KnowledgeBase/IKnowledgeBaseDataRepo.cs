@@ -11,9 +11,9 @@ namespace HRMS_Infrastructure.Interfaces.KnowledgeBase
     public interface IKnowledgeBaseDataRepo
     {
         Task<long> CreateKnowledgeBaseDataAsync(KnowledgeBaseDatum entity, CancellationToken ct);
-        Task<List<long>> GetActiveKbConfigIdsByCompanyIdAsync(Guid companyId, CancellationToken ct);
-        Task<List<KnowledgeBaseDataGridDto>> GetAllKnowledgeBaseDataAsync(Guid? companyId = null, bool? isActive = true, string? sortOrder = "asc", CancellationToken ct = default);
-        Task<KnowledgeBaseDatum?> GetByKbConfigId(long kbConfigId, CancellationToken ct);
+        Task<List<int>> GetActiveKbConfigIdsByCompanyIdAsync(Guid companyId, CancellationToken ct);
+        Task<List<KnowledgeBaseDataGridDto>> GetAllKnowledgeBaseDataAsync(Guid companyId, bool? isActive = true, string? sortOrder = "asc", CancellationToken ct = default);
+        Task<KnowledgeBaseDatum?> GetByKbConfigId(int kbId, CancellationToken ct);
         Task UpdateKnowledgeBaseDataAsync(KnowledgeBaseDatum entity, CancellationToken ct);
     }
 }

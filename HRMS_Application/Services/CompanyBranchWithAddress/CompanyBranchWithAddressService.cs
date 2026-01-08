@@ -237,12 +237,12 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
                 BranchId = b.BranchId,
                 BranchName = b.BranchName,
                 CompanyId = b.CompanyId,
-                CompanyName = b.Company?.Name,
+                CompanyName = b.Company?.Name ?? "",
                 CreatedAt = (DateTime)b.CreatedAt,
                 EditedAt = b.EditedAt,
                 IsActive = b.IsActive,
-                CreatedByName = b.CreatedByNavigation?.UserName,
-                EditedByName = b.EditedByNavigation?.UserName,
+                CreatedByName = b.CreatedByNavigation?.UserName ?? "",
+                EditedByName = b.EditedByNavigation?.UserName ?? "",
                 Address = b.BranchAddresses?.Select(a => new CompanyBranchAddressGetDto
                 {
                     BranchAddressId = a.BranchAddressId,
@@ -278,8 +278,8 @@ namespace HRMS_Application.Services.CompanyBranchWithAddress
                         EditedAt = a.Country.EditedAt,
                     },
                     Pincode = a.Pincode?.ToString(),
-                    CreatedByName = a.CreatedByNavigation.UserName,
-                    EditedByName = a.EditedByNavigation?.UserName
+                    CreatedByName = a.CreatedByNavigation?.UserName??"",
+                    EditedByName = a.EditedByNavigation?.UserName??""
                 }).FirstOrDefault()
             });
 

@@ -93,6 +93,11 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public int TempUserId { get; set; }
 
         /// <summary>
+        /// HTTP status code for the response (e.g., 201 for created, 409 for conflict/duplicate).
+        /// </summary>
+        public int StatusCode { get; set; } = 201;
+
+        /// <summary>
         /// Success message.
         /// </summary>
         public string Message { get; set; } = string.Empty;

@@ -1,6 +1,4 @@
-﻿
-
-using HRMS_Application.Interfaces.Attendance;
+﻿using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Utilities.JWT;
@@ -10,7 +8,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using System.Net;
-using System.Security;
 
 namespace HRMS_API.Controllers.Attendance
 {
@@ -123,12 +120,30 @@ namespace HRMS_API.Controllers.Attendance
             var uid = RequireUserId();
             var d = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
             AppLogger.Info($"[Punch] Timeline requested | User={uid} Date={d}");
-
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewOwnAttendance, ct))
-                throw new SecurityException("You do not have permission to view attendance timeline.");
-
             var res = await _svc.GetMyDayTimelineAsync(uid, d, ct);
             return Ok(res);
+        }
+
+        /// <summary>  
+        /// Retrieves the <b>live work summary</b> for the current user on a specific date.  
+        /// </summary>  
+        /// <param name="date">The date for which the live summary is requested (defaults to today if null).</param>  
+        /// <param name="ct">Cancellation token.</param>  
+        /// <returns>The live work summary for the user on the given date.</returns>  
+        /// <response code="200">Returns the live work summary for the user.</response>
+        /// <response code="403">If the user does not have <c>attendance.punches.view</c> permission.</response>
+        [HttpGet("me/live-summary")]
+        public async Task<IActionResult> MyLiveWorkSummary(
+            [FromQuery] DateOnly? date,
+            CancellationToken ct)
+        {
+            var uid = RequireUserId();
+            var d = date ?? DateOnly.FromDateTime(DateTime.Now);
+
+            AppLogger.Info($"[LiveSummary] Requested | User={uid} Date={d}");
+
+            var result = await _svc.GetMyLiveWorkSummaryAsync(uid, d, ct);
+            return Ok(result);
         }
 
 

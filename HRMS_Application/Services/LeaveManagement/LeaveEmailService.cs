@@ -3,7 +3,6 @@ using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
-using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
 using Microsoft.Extensions.Configuration;
 using System.Globalization;
@@ -18,6 +17,7 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IPersonalDataService _personalDataService;
         private readonly ILeaveTypeService _leaveTypeService;
         private readonly string _leavebaseUrl;
+        private readonly string _portalBaseUrl;
 
         private readonly IEmailConfigurationService _emailConfigurationService;
 
@@ -30,9 +30,10 @@ namespace HRMS_Application.Services.LeaveManagement
             _emailSender = emailSender;
             _userService = userService;
             _leaveTypeService = leaveTypeService;
-            _leavebaseUrl = configuration["LeaveManagement:ApproverBasePath"] ?? "";
+            _leavebaseUrl = configuration["LeaveManagement:ApproverBasePath"] ?? configuration["Portal:BaseUrl"] ?? string.Empty;
             _personalDataService = personalDataService;
             _emailConfigurationService = emailConfigurationService;
+            _portalBaseUrl = configuration["Portal:BaseUrl"] ?? string.Empty;
         }
 
         public async Task<bool> SendLeaveResponse(LeaveTransactionDto leaveTransactionDto)
@@ -64,24 +65,30 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leaveResponseTemplate == null)
                 return false;
 
-            var subjectEmailConfig = leaveResponseTemplate.Subject.Replace("{{LeaveStatus}}", LeaveStatusConstants.ToDisplayText(leaveTransactionDto.LeaveStatus));
-
             var toEmail = employeeDetails.Email;
-            var toEmployeeName = $"{empData.Name}";
-            var leaveType = leaveTypeDetails.LeaveTypeName;
+            var employeeName = $"{empData.Name}";
+            var leaveTypeName = leaveTypeDetails.LeaveTypeName;
+            var leaveTypeShortCode = leaveTypeDetails.ShortCode;
+            var leaveStatus = LeaveStatusConstants.ToDisplayText(leaveTransactionDto.LeaveStatus);
 
-            // Format leave dates
-            var leaveDates = FormatLeaveDates(
-                leaveTransactionDto.FromDate,
-                leaveTransactionDto.FromLeaveDayPart,
-                leaveTransactionDto.ToDate,
-                leaveTransactionDto.ToLeaveDayPart);
+            // Format dates separately for the new template
+            var fromDateFormatted = leaveTransactionDto.FromDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
+            var toDateFormatted = leaveTransactionDto.ToDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
+
+            // Build Email subject
+            var subjectEmailConfig = leaveResponseTemplate.Subject
+                                   .Replace("{{LeaveTypeShortCode}}", leaveTypeShortCode)
+                                   .Replace("{{LeaveStatus}}", leaveStatus);
 
             // Build Email body
             var bodyHtmlEmailConfig = leaveResponseTemplate.Body
-                                    .Replace("{{UserName}}", toEmployeeName)
-                                    .Replace("{{LeaveType}}", leaveType)
-                                    .Replace("{{LeaveDates}}", leaveDates);
+                                    .Replace("{{EmployeeName}}", employeeName)
+                                    .Replace("{{LeaveTypeName}}", leaveTypeName)
+                                    .Replace("{{LeaveTypeShortCode}}", leaveTypeShortCode)
+                                    .Replace("{{LeaveStatus}}", leaveStatus)
+                                    .Replace("{{FromDate}}", fromDateFormatted)
+                                    .Replace("{{ToDate}}", toDateFormatted)
+                                    .Replace("{{PortalUrl}}", $"{_portalBaseUrl.TrimEnd('/')}{_leavebaseUrl}");
 
             if (string.IsNullOrWhiteSpace(toEmail))
                 return false;
@@ -130,32 +137,30 @@ namespace HRMS_Application.Services.LeaveManagement
                 return false;
 
 
-            var subjectEmailConfig = leaveApprovalTemplate.Subject;
             var toEmail = managerDetails.Email;
             var managerName = $"{managerDetails.UserName}";
             var employeeName = $"{empData.Name}";
-            var leaveType = leaveTypeDetails.LeaveTypeName;
+            var leaveTypeName = leaveTypeDetails.LeaveTypeName;
+            var leaveTypeShortCode = leaveTypeDetails.ShortCode;
 
-            // Format leave dates
-            var leaveDates = FormatLeaveDates(
-                leaveTransactionDto.FromDate,
-                leaveTransactionDto.FromLeaveDayPart,
-                leaveTransactionDto.ToDate,
-                leaveTransactionDto.ToLeaveDayPart);
+            // Format dates separately for the new template
+            var fromDateFormatted = leaveTransactionDto.FromDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
+            var toDateFormatted = leaveTransactionDto.ToDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
 
-            // Encode LeaveTransactionId as Base64 to make it URL safe
-            var encodedId = Convert.ToBase64String(BitConverter.GetBytes(leaveTransactionDto.LeaveTransactionId));
-
-            // Generate approval URL
-            var approvalUrl = $"{_leavebaseUrl}?transactionId={encodedId}";
+            // Build Email subject
+            var subjectEmailConfig = leaveApprovalTemplate.Subject
+                                   .Replace("{{LeaveTypeShortCode}}", leaveTypeShortCode)
+                                   .Replace("{{EmployeeName}}", employeeName);
 
             // Build Email body
             var bodyHtmlEmailConfig = leaveApprovalTemplate.Body
+                                   .Replace("{{LeaveTypeShortCode}}", leaveTypeShortCode)
                                    .Replace("{{ManagerName}}", managerName)
+                                   .Replace("{{LeaveTypeName}}", leaveTypeName)
                                    .Replace("{{EmployeeName}}", employeeName)
-                                   .Replace("{{LeaveType}}", leaveType)
-                                   .Replace("{{LeaveDates}}", leaveDates)
-                                   .Replace("{{ApprovalUrl}}", approvalUrl);
+                                   .Replace("{{FromDate}}", fromDateFormatted)
+                                   .Replace("{{ToDate}}", toDateFormatted)
+                                   .Replace("{{PortalUrl}}", _portalBaseUrl);
 
             // Send email notification
             if (string.IsNullOrWhiteSpace(toEmail))
@@ -171,38 +176,6 @@ namespace HRMS_Application.Services.LeaveManagement
             {
                 return false;
             }
-        }
-
-        private string FormatLeaveDates(DateOnly fromDate, int fromLeaveDayPart, DateOnly toDate, int? toLeaveDayPart)
-        {
-            string GetDayPartText(int dayPart)
-            {
-                return dayPart switch
-                {
-                    LeaveDayPartConstants.FirstHalf => "First Half",
-                    LeaveDayPartConstants.SecondHalf => "Second Half",
-                    LeaveDayPartConstants.FullDay => "Full Day",
-                    _ => "Full Day"
-                };
-            }
-
-            string formatDate = fromDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
-
-            // For single day leave
-            if (fromDate == toDate)
-            {
-                return $"{formatDate} ({GetDayPartText(fromLeaveDayPart)})";
-            }
-
-            // For multiple days
-            string fromDayPart = fromLeaveDayPart == LeaveDayPartConstants.FullDay ? "" : $" ({GetDayPartText(fromLeaveDayPart)})";
-            string toDayPart = !toLeaveDayPart.HasValue || toLeaveDayPart == LeaveDayPartConstants.FullDay
-                ? ""
-                : $" ({GetDayPartText(toLeaveDayPart.Value)})";
-
-            string toFormatDate = toDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
-
-            return $"{formatDate}{fromDayPart} to {toFormatDate}{toDayPart}";
         }
     }
 }

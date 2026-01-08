@@ -139,7 +139,7 @@ namespace HRMS_Application.Services.UserManagement
 
             // Get Pending Status
             var pendingStatus = await _context.Statuses
-                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+                .FirstOrDefaultAsync(x => x.StatusAction == StatusConstants.Pending, ct)
                 ?? throw new InvalidOperationException("Pending status not found.");
 
             // Fetch all existing active records for this user
@@ -266,7 +266,7 @@ namespace HRMS_Application.Services.UserManagement
             throw new ArgumentNullException(nameof(dto));
 
             var status = await _context.Statuses
-                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+                .FirstOrDefaultAsync(x => x.StatusAction == StatusConstants.Pending, ct)
                 ?? throw new Exception("Pending status not found.");
 
             // Deactivate existing active records
@@ -420,9 +420,9 @@ namespace HRMS_Application.Services.UserManagement
             var newStatus = await _employeeOtherCourseRepo.GetStatusById(statusId, ct)
                 ?? throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
 
-            var pendingStatus = await _employeeOtherCourseRepo.GetStatusByAction("Pending", ct);
-            var approvedStatus = await _employeeOtherCourseRepo.GetStatusByAction("Approved", ct);
-            var rejectedStatus = await _employeeOtherCourseRepo.GetStatusByAction("Rejected", ct);
+            var pendingStatus = await _employeeOtherCourseRepo.GetStatusByAction(StatusConstants.Pending, ct);
+            var approvedStatus = await _employeeOtherCourseRepo.GetStatusByAction(StatusConstants.Approved, ct);
+            var rejectedStatus = await _employeeOtherCourseRepo.GetStatusByAction(StatusConstants.Rejected, ct);
 
             if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
                 throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");

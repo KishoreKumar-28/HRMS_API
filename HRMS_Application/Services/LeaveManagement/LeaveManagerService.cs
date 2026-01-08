@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.AssignShiftUser;
+using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Masters;
@@ -42,6 +43,8 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IConflictResolutionService _conflictResolutionService;
         private readonly IEmployeeGradeService _employeeGradeService;
         private readonly IEmployeeTypeService _employeeTypeService;
+        private readonly IAttendancePunchService _attendancePunchService;
+
 
         public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService,
             ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
@@ -49,7 +52,7 @@ namespace HRMS_Application.Services.LeaveManagement
             IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions,
             IMaritalStatusMasterService maritalStatusMasterService, ICompOffRepository compOffRepository,
             ILeaveNotificationService leaveNotificationService, IConflictResolutionService conflictResolutionService,
-            IEmployeeGradeService employeeGradeService, IEmployeeTypeService employeeTypeService)
+            IEmployeeGradeService employeeGradeService, IEmployeeTypeService employeeTypeService, IAttendancePunchService attendancePunchService)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -69,6 +72,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _conflictResolutionService = conflictResolutionService ?? throw new ArgumentNullException(nameof(conflictResolutionService));
             _employeeGradeService = employeeGradeService ?? throw new ArgumentNullException(nameof(employeeGradeService));
             _employeeTypeService = employeeTypeService ?? throw new ArgumentNullException(nameof(employeeTypeService));
+            _attendancePunchService = attendancePunchService ?? throw new ArgumentNullException(nameof(attendancePunchService));
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -456,13 +460,54 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (employeeGrade == null || !employeeGrade.IsActive)
                     return LeaveValidationResult.Invalid("Employee Grade is inactive and cannot be used for leave application.");
 
+                
                 // Check if employee type has associated leave policies
                 if (leavePolicies == null || !leavePolicies.Any())
                     return LeaveValidationResult.Invalid("Leave type not applicable for this employee.");
 
                 // Ensure we found a policy for the specific leave type that is effective for the requested dates
                 if (leavePolicy == null)
+                {
                     return LeaveValidationResult.Invalid("Leave type not applicable for this employee or not effective for requested dates.");
+                }
+
+                // Check Employee Type restriction in Leave Policy
+                if (leavePolicy.EmpTypeId != employee.EmpTypeId)
+                {
+                    return LeaveValidationResult.Invalid("Leave type not applicable for this employee type.");
+                }
+
+                // Check if the leave policy is applicable for the employee grade
+                if (leavePolicy != null && leavePolicy.GradeId.HasValue && leavePolicy.GradeId.Value > 0)
+                {
+                    if (employee.GradeId != leavePolicy.GradeId.Value)
+                    {
+                        return LeaveValidationResult.Invalid("Leave type not applicable for this employee's grade.");
+                    }
+                }
+
+                // Check Gender restriction in Leave Policy
+                if (!string.IsNullOrEmpty(leavePolicy?.Gender) && string.IsNullOrWhiteSpace(leavePolicy.Gender))
+                {
+                    var employeeGender = employee.Gender ?? string.Empty;
+                    if (string.IsNullOrWhiteSpace(employeeGender) || !leavePolicy.Gender.Contains(employeeGender))
+                    {
+                        return LeaveValidationResult.Invalid("Leave type not applicable based on employee's gender.");
+                    }
+                }
+              
+                // Check Marital Status restriction in Leave Policy
+                var maritalStatusList = leavePolicy?.MaritalStatusIds;
+                if (maritalStatusList != null && maritalStatusList.Count > 0)
+                {
+                    // What if the employee does not have MaritalData record?
+                    var maritalStatusData = await _maritalDataService.GetMaritalDataListAsync(userId: empId);
+                    var maritalData = maritalStatusData?.FirstOrDefault() ?? new();
+                    if (!maritalStatusList.Contains(maritalData.MaritalStatusId))
+                    {
+                        return LeaveValidationResult.Invalid("Leave type not applicable based on employee's marital status.");
+                    }
+                }
 
                 // Check if the leave entitlement is expiredOn or not active
                 if (leaveEntitlementForType == null || (leaveEntitlementForType.ExpiresOn.HasValue && leaveEntitlementForType.ExpiresOn.Value < DateTime.UtcNow) || !leaveEntitlementForType.IsActive)
@@ -770,6 +815,13 @@ namespace HRMS_Application.Services.LeaveManagement
 
                         var updatedLeaveTransactionLop = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
+                        // Recalculate attendance 
+                        await RecalculateAttendanceIfRequiredAsync(
+                        leaveTransaction.LeaveTransactionId,
+                        leaveTransaction.EmpId,
+                        leaveTransaction.FromDate,
+                        leaveTransaction.ToDate);
+
                         // Notify the employee on the leave application approval. ( LOP )
                         await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransactionLop);
                         await _leaveEmailService.SendLeaveResponse(updatedLeaveTransactionLop);
@@ -835,6 +887,13 @@ namespace HRMS_Application.Services.LeaveManagement
 
                         var updatedLeaveTransactionReqLeave = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
+                        // Recalculate attendance 
+                        await RecalculateAttendanceIfRequiredAsync(
+                        leaveTransaction.LeaveTransactionId,
+                        leaveTransaction.EmpId,
+                        leaveTransaction.FromDate,
+                        leaveTransaction.ToDate);
+
                         // Notify the employee on the leave application approval.( Requested Leave )
                         await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransactionReqLeave);
                         await _leaveEmailService.SendLeaveResponse(updatedLeaveTransactionReqLeave);
@@ -879,6 +938,13 @@ namespace HRMS_Application.Services.LeaveManagement
 
                             var updatedLeaveTransactionReqPlusLop = await _leaveTransactionService.UpdateLeaveTransactionAsync(lopTransaction);
 
+                            // Recalculate attendance for the LOP leave transaction
+                            await RecalculateAttendanceIfRequiredAsync(
+                            leaveTransaction.LeaveTransactionId,
+                            leaveTransaction.EmpId,
+                            leaveTransaction.FromDate,
+                            leaveTransaction.ToDate);
+
                             // Notify the employee on the leave application approval. ( LOP )
                             await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransactionReqPlusLop);
                             await _leaveEmailService.SendLeaveResponse(updatedLeaveTransactionReqPlusLop);
@@ -903,6 +969,13 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.EditedBy = loggedInUserId;
                     leaveTransaction.IsRead = true;
                     var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+
+                    // Recalculate attendance for the approved leave period
+                    await RecalculateAttendanceIfRequiredAsync(
+                    leaveTransaction.LeaveTransactionId,
+                    leaveTransaction.EmpId,
+                    leaveTransaction.FromDate,
+                    leaveTransaction.ToDate);
 
                     // Notify the employee on the leave application approval. ( Requested Leave )
                     await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransaction);
@@ -1012,6 +1085,13 @@ namespace HRMS_Application.Services.LeaveManagement
                         entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
                         await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
                     }
+
+                    // Recalculate attendance for the revoked leave period
+                    await RecalculateAttendanceIfRequiredAsync(
+                    leaveTransaction.LeaveTransactionId,
+                    leaveTransaction.EmpId,
+                    leaveTransaction.FromDate,
+                    leaveTransaction.ToDate);
 
                     AppLogger.Info($"RevokeLeave completed for LeaveTransactionId: {LeaveTransactionId}");
                     return true;
@@ -1133,6 +1213,10 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     leaveBalance = 0.0m;
                 }
+                else
+                {
+                    leaveBalance = await _leaveEntitlementService.GetLeaveBalance(leaveEntitlement);
+                }
 
                 // Countings
                 var empShiftsData = empShifts.Items.FirstOrDefault();
@@ -1183,12 +1267,6 @@ namespace HRMS_Application.Services.LeaveManagement
                         totalLeaveDays = (days - 2) + firstDay + lastDay;
                     else
                         totalLeaveDays = firstDay + lastDay;
-                }
-
-                // Fetch the leave balance once (handle null entitlement as 0 balance)
-                if (leaveEntitlement != null)
-                {
-                    leaveBalance = await _leaveEntitlementService.GetLeaveBalance(leaveEntitlement);
                 }
 
                 // Validate that totalLeaveDays is non-negative
@@ -1493,8 +1571,24 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Calculate the number of months for pro-rata
                 int startMonth = calculationStartDate.Month;
                 int startYear = calculationStartDate.Year;
-                int endMonth = calculationEndDate.Month;
-                int endYear = calculationEndDate.Year;
+                
+                // For monthly accrual policies, we need to calculate completed months up to current month
+                // For other policies, we can allocate for the full period
+                DateOnly effectiveEndDate = calculationEndDate;
+                
+                // For monthly credit (accrual) policies, only credit up to current month, not the full year
+                if (policy.IsMonthlyCredit && policy.MonthlyCredit.HasValue)
+                {
+                    // Use current date as the end date for monthly accrual calculation
+                    // This ensures we only credit leaves that have accrued so far
+                    if (currentDateOnly < calculationEndDate)
+                    {
+                        effectiveEndDate = currentDateOnly;
+                    }
+                }
+                
+                int endMonth = effectiveEndDate.Month;
+                int endYear = effectiveEndDate.Year;
 
                 // Calculate total months considering the year difference
                 int totalMonths = ((endYear - startYear) * 12) + (endMonth - startMonth) + 1;
@@ -1515,7 +1609,8 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 if (policy.IsMonthlyCredit && policy.MonthlyCredit.HasValue)
                 {
-                    // For monthly credit policies, multiply monthly credit by the number of months
+                    // For monthly accrual policies, credit only the months that have completed/accrued
+                    // Example: In January, credit 1 day; In February, total would be 2 days, etc.
                     totalAllocated = policy.MonthlyCredit.Value * totalMonths;
 
                     // Ensure it doesn't exceed yearly limit
@@ -1530,8 +1625,8 @@ namespace HRMS_Application.Services.LeaveManagement
                     totalAllocated = (policy.YearlyLeaveLimit / 12m) * totalMonths;
                 }
 
-                // Round to 1 decimal place (to handle 0.5 day leaves)
-                totalAllocated = Math.Round(totalAllocated, 1);
+                // Round to nearest half or whole decimal
+                totalAllocated = Math.Round(totalAllocated * 2, MidpointRounding.AwayFromZero) / 2;
 
                 AppLogger.Info($"CalculateProRataLeaveAllocation completed: StartDate={calculationStartDate:yyyy-MM-dd}, " +
                               $"EndDate={calculationEndDate:yyyy-MM-dd}, Months={totalMonths}, Allocated={totalAllocated}");
@@ -1563,5 +1658,34 @@ namespace HRMS_Application.Services.LeaveManagement
             public int MonthsConsidered { get; set; }
             public bool IsProRated { get; set; }
         }
+        /// <summary>
+        /// Private method for triggering recalculation of attendance records if required.
+        /// </summary>
+        private async Task RecalculateAttendanceIfRequiredAsync(
+        long leaveTransactionId,
+        int empId,
+        DateOnly fromDate,
+        DateOnly toDate)
+        {
+            try
+            {
+                AppLogger.Info(
+                    $"[LEAVE][RecalcTrigger] Txn={leaveTransactionId} User={empId} " +
+                    $"Range={fromDate} → {toDate}");
+
+                await _attendancePunchService.RecalculateAttendanceAsync(
+                    empId,
+                    fromDate,
+                    toDate,
+                    CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                // ❗ Never block leave workflow
+                AppLogger.Error(
+                    $"[LEAVE][RecalcFailed] Txn={leaveTransactionId} User={empId}", ex);
+            }
+        }
+
     }
 }
