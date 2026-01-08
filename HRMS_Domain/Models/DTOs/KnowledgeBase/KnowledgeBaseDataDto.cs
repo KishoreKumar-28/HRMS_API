@@ -41,6 +41,7 @@ namespace HRMS_Domain.Models.DTOs.KnowledgeBase
         public DateTime? EditedAt { get; set; }
         public List<KnowledgeBaseDataGridDto> ChildKBDataDtos { get; set; } = new List<KnowledgeBaseDataGridDto>();
     }
+
     public class KnowledgeBaseDatumAuditDto
     {
         public long KbdataId { get; set; }

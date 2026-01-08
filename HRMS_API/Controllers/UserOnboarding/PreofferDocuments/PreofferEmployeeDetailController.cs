@@ -213,7 +213,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         [HttpPost("preoffer-acceptance")]
         public async Task<IActionResult> ProfferAcceptance(int tempUserId, CancellationToken ct)
         {
-                var result = await _preofferEmployeeDetailService.UpdateAcceptOffer(tempUserId, ct);
+                var result = await _preofferEmployeeDetailService.UpdateAcceptOffer(tempUserId, ct);                
                 return Ok(result); 
         }
         /// <summary>

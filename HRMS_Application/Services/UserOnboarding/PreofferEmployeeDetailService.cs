@@ -454,8 +454,10 @@ namespace HRMS_Application.Services.UserOnboarding
         public async Task<bool> UpdateAcceptOffer(int tempUserId, CancellationToken ct)
         {
             var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
+            if (oldpreofferEmployeeDetail == null)
+                throw new ArgumentException("Temp User not found for this temp user.");
             if (oldpreofferEmployeeDetail.PreofferStatusId.HasValue)
-                return false;
+                throw new InvalidOperationException("Offer already responded.");
 
             var acceptStatus = await _statusRepository.GetStatusByAction(StatusConstants.Accepted,ct);
             var oldObject = ToAuditObject(oldpreofferEmployeeDetail);
@@ -478,8 +480,11 @@ namespace HRMS_Application.Services.UserOnboarding
         public async Task<bool> UpdateRejectOffer(int tempUserId, CancellationToken ct)
         {
             var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
+            if (oldpreofferEmployeeDetail == null)
+                throw new ArgumentException("Temp User not found for this temp user.");
+            
             if (oldpreofferEmployeeDetail.PreofferStatusId.HasValue)
-                return false;
+                throw new InvalidOperationException("Offer already responded.");
 
             var acceptStatus = await _statusRepository.GetStatusByAction(StatusConstants.Rejected, ct);
             var oldObject = ToAuditObject(oldpreofferEmployeeDetail);

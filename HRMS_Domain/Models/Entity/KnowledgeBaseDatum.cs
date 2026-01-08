@@ -31,3 +31,4 @@ public partial class KnowledgeBaseDatum
 
     public virtual KnowledgeBaseMaster Kb { get; set; } = null!;
 }
+
