@@ -22,17 +22,12 @@ namespace HRMS_API.Controllers.KnowledgeBase
     [ApiController]
     public class KnowledgeBaseMasterController(
         IKnowledgeBaseMasterService knowledgeBaseMasterService,
-        CurrentUserAccessor user,
-       IOptions<PermissionSettings> options,
-        IUserPermissionValidator permissionValidator,
-        IUserManagementService userManagementService)
+        CurrentUserAccessor user)
         : ControllerBase
     {
         private readonly IKnowledgeBaseMasterService _knowledgeBaseMasterService = knowledgeBaseMasterService;
         private readonly CurrentUserAccessor _user = user;
-        private readonly PermissionSettings _options = options.Value;
-        private readonly IUserPermissionValidator _permissionValidator = permissionValidator;
-        private readonly IUserManagementService _userManagementService = userManagementService;
+       
 
         /// <summary>
         /// Creates a new knowledge base master record.
@@ -53,7 +48,7 @@ namespace HRMS_API.Controllers.KnowledgeBase
                 return Unauthorized("Invalid user information in token.");
             if (dto == null)
                 return BadRequest("No knowledge base master details provided.");
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.KnowledgeBase.KBMasterCreate, ct))
             {
                
                 var result = await _knowledgeBaseMasterService.CreateKnowledgeBaseMasterAsync(dto, companyId, ct);
@@ -84,7 +79,7 @@ namespace HRMS_API.Controllers.KnowledgeBase
             if (dto == null)
                 return BadRequest("No knowledge base master details provided.");
          
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.KnowledgeBase.KBMasterUpdate, ct))
             { 
                 var result = await _knowledgeBaseMasterService.UpdateKnowledgeBaseMasterAsync(dto, companyId, ct);
                 return result
@@ -124,7 +119,7 @@ namespace HRMS_API.Controllers.KnowledgeBase
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.KnowledgeBase.KBMasterViewCompany, ct))
             {
                 var result = await _knowledgeBaseMasterService.GetAllKnowledgeBaseMastersAsync(companyId,
                     searchText,
@@ -160,7 +155,7 @@ namespace HRMS_API.Controllers.KnowledgeBase
             var companyId = _user.CompanyId();
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.KnowledgeBase.KBMasterView, ct))
             {
                 var dto = await _knowledgeBaseMasterService.GetKnowledgeBaseMasterByIdAsync(kbId, companyId, ct);
                 return Ok(dto);
