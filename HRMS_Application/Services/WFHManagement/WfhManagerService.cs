@@ -241,7 +241,7 @@ namespace HRMS_Application.Services.WFHManagement
             }
         }
 
-        public async Task<bool> ApproveWfh(long wfhTransactionId, int approvedBy)
+        public async Task<bool> ApproveWfh(long wfhTransactionId, int approvedBy, string? remarks = null)
         {
             AppLogger.Info($"ApproveWfh started for WfhTransactionId: {wfhTransactionId}");
             try
@@ -253,6 +253,12 @@ namespace HRMS_Application.Services.WFHManagement
                 if (wfhTransaction == null)
                 {
                     throw new ArgumentException("Cannot approve work from home request. Work from home transaction not found.");
+                }
+
+                // Set remarks if provided
+                if (!string.IsNullOrWhiteSpace(remarks))
+                {
+                    wfhTransaction.Remarks = remarks;
                 }
 
                 // Check Permission

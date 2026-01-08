@@ -32,8 +32,9 @@ namespace HRMS_Application.Interfaces.WFHManagement
         /// </summary>
         /// <param name="wfhTransactionId">The ID of the work-from-home transaction.</param>
         /// <param name="approvedBy">The ID of the user who approved the work-from-home.</param>
+        /// <param name="remarks">Optional remarks for the approval.</param>
         /// <returns>True if the work-from-home application was approved; otherwise, false.</returns>
-        Task<bool> ApproveWfh(long wfhTransactionId, int approvedBy);
+        Task<bool> ApproveWfh(long wfhTransactionId, int approvedBy, string? remarks = null);
 
         /// <summary>
         /// Rejects a work-from-home application.
