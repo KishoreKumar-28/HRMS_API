@@ -13,6 +13,7 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
+
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
@@ -1264,6 +1265,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.BreakHours).HasPrecision(5, 2);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsAutoMarked).HasDefaultValue(false);
             entity.Property(e => e.TotalHours).HasPrecision(5, 2);
             entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
             entity.Property(e => e.IsAutoMarked).HasDefaultValue(false);
@@ -3730,14 +3732,11 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.PreofferEmpDetailId).UseIdentityAlwaysColumn();
             entity.Property(e => e.AnnualCtc).HasColumnName("AnnualCTC");
             entity.Property(e => e.CandidateName).HasMaxLength(250);
-            entity.Property(e => e.Conveyance).HasColumnName(" Conveyance");
             entity.Property(e => e.Doj).HasColumnName("DOJ");
             entity.Property(e => e.Esi).HasColumnName("ESI");
             entity.Property(e => e.HasEsi).HasColumnName("HasESI");
             entity.Property(e => e.Hra).HasColumnName("HRA");
             entity.Property(e => e.PayFrequency).HasMaxLength(100);
-            entity.Property(e => e.PerformanceLinkedPay).HasColumnName(" PerformanceLinkedPay");
-            entity.Property(e => e.RetentionPay).HasColumnName(" RetentionPay");
             entity.Property(e => e.SplitMethod).HasMaxLength(100);
 
             entity.HasOne(d => d.Grade).WithMany(p => p.PreofferEmployeeDetails)
