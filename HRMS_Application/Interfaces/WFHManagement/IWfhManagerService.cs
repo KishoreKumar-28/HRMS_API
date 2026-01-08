@@ -41,8 +41,9 @@ namespace HRMS_Application.Interfaces.WFHManagement
         /// </summary>
         /// <param name="wfhTransactionId">The ID of the work-from-home transaction.</param>
         /// <param name="rejectedBy">The ID of the user who rejected the work-from-home application.</param>
+        /// <param name="remarks">Optional remarks for the rejection.</param>
         /// <returns>True if the work-from-home application was rejected; otherwise, false.</returns>
-        Task<bool> RejectWfh(long wfhTransactionId, int rejectedBy);
+        Task<bool> RejectWfh(long wfhTransactionId, int rejectedBy, string? remarks = null);
 
         /// <summary>
         /// Revokes an approved work-from-home application.

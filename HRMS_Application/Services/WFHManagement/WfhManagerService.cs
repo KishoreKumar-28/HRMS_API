@@ -591,13 +591,19 @@ namespace HRMS_Application.Services.WFHManagement
             }
         }
 
-        public async Task<bool> RejectWfh(long wfhTransactionId, int rejectedBy)
+        public async Task<bool> RejectWfh(long wfhTransactionId, int rejectedBy, string? remarks = null)
         {
             AppLogger.Info($"RejectWfh started for WfhTransactionId: {wfhTransactionId}");
             try
             {
                 var wfhTransaction = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
                 if (wfhTransaction == null) return false;
+
+                // Set remarks if provided
+                if (!string.IsNullOrWhiteSpace(remarks))
+                {
+                    wfhTransaction.Remarks = remarks;
+                }
 
                 if (wfhTransaction.Status != LeaveStatusConstants.Pending)
                     return false;
