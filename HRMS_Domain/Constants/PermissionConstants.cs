@@ -1,0 +1,55 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HRMS_Domain.Constants
+{
+    public class PermissionConstants
+    {
+        public static class Holidays
+        {
+            public const string HolidayCreate = "holiday.create";
+            public const string HolidayUpdate = "holiday.update";
+            public const string HolidayView = "holiday.view";
+            public const string HolidayDelete = "holiday.delete";
+        }
+
+        public static class Events
+        {
+            public const string EventCreate = "events.create";
+            public const string EventUpdate = "events.update";
+            public const string EventView = "events.view";
+            public const string EventViewOwn = "events.view.own";
+            public const string EventDelete = "events.delete";
+        }
+
+        public static class UserManagement
+        {
+            public const string UserCreate = "user.create";
+            public const string UserUpdate = "user.update";
+            public const string UserDelete = "user.delete";
+
+            public const string UserViewAll = "user.view.all";
+            public const string UserViewCompany = "user.view.company";
+            public const string UserViewTeam = "user.view.team";
+            public const string UserViewSelf = "user.view.self";
+            public const string UserViewReportingHead = "user.view.reportinghead";
+
+        }
+
+        public class KnowledgeBase
+        {
+            public const string KBMasterCreate = "knowledgebase.master.create";
+            public const string KBMasterUpdate = "knowledgebase.master.update";
+            public const string KBMasterViewCompany= "knowledgebase.master.view.company";
+            public const string KBMasterView= "knowledgebase.master.view";
+
+            public const string KBDataCreate = "knowledgebase.data.create";
+            public const string KBDataUpdate = "knowledgebase.data.update";
+            public const string KBDataViewCompany = "knowledgebase.data.view.company";
+            public const string KBDataView = "knowledgebase.data.view";
+        }
+    }
+}
