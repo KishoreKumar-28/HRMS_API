@@ -46,8 +46,9 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// </summary>
         /// <param name="LeaveTransactionId">The ID of the leave transaction.</param>
         /// <param name="approvedBy">The ID of the user who approved the leave.</param>
+        /// <param name="remarks">Optional remarks for the approval.</param>
         /// <returns>True if the leave was approved; otherwise, false.</returns>
-        Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy);
+        Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy, string? remarks = null);
 
         /// <summary>
         /// Rejects a leave application.

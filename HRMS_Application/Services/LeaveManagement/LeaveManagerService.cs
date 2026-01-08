@@ -670,7 +670,7 @@ namespace HRMS_Application.Services.LeaveManagement
             }
         }
 
-        public async Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy)
+        public async Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy, string? remarks = null)
         {
             AppLogger.Info($"ApproveLeave started for LeaveTransactionId: {LeaveTransactionId}");
             try
@@ -681,6 +681,12 @@ namespace HRMS_Application.Services.LeaveManagement
                 var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
                 if (leaveTransaction == null)
                     throw new ArgumentException("Cannot approve leave request. Leave transaction not found.");
+
+                // Set remarks if provided
+                if (!string.IsNullOrWhiteSpace(remarks))
+                {
+                    leaveTransaction.Remarks = remarks;
+                }
 
                 // Check Permission
                 if (!await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover))
