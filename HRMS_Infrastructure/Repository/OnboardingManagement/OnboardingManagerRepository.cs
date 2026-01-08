@@ -411,7 +411,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     ConfirmedDate = null,
                     RelievedDate = null,
                     ProbationMonths = preofferDetail.ProbationPeriod,
-                    JoiningDate = tempUser.JoiningDate,
+                    JoiningDate = DateOnly.FromDateTime(preofferDetail.Doj),
                     EmpTypeId = tempUser.EmpTypeId ?? preofferDetail.EmpTypId,
                     Gender = tempUser.Gender ?? tempUser.Candidate?.Gender,
                     GradeId = preofferDetail.GradeId,
