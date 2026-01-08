@@ -628,7 +628,7 @@ namespace HRMS_Application.Services.WFHManagement
             }
         }
 
-        public async Task<bool> RevokeWfh(long wfhTransactionId, int cancelledBy)
+        public async Task<bool> RevokeWfh(long wfhTransactionId, int cancelledBy, string? remarks = null)
         {
             AppLogger.Info($"RevokeWfh started for WfhTransactionId: {wfhTransactionId}");
             try
@@ -637,6 +637,19 @@ namespace HRMS_Application.Services.WFHManagement
 
                 var txn = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
                 if (txn == null) return false;
+
+                // Append revoke remarks if provided
+                if (!string.IsNullOrWhiteSpace(remarks))
+                {
+                    if (string.IsNullOrWhiteSpace(txn.Remarks))
+                    {
+                        txn.Remarks = $"Revoke Remarks Below:\n{remarks}";
+                    }
+                    else
+                    {
+                        txn.Remarks = $"{txn.Remarks}\nRevoke Remarks Below:\n{remarks}";
+                    }
+                }
 
                 if (txn.Status != LeaveStatusConstants.Approved)
                     return false;

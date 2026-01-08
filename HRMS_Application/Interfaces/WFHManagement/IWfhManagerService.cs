@@ -50,8 +50,9 @@ namespace HRMS_Application.Interfaces.WFHManagement
         /// </summary>
         /// <param name="wfhTransactionId">The ID of the work-from-home transaction.</param>
         /// <param name="cancelledBy">The ID of the user who cancelled the work-from-home application.</param>
+        /// <param name="remarks">Optional remarks for the revocation. These will be appended to existing remarks.</param>
         /// <returns>True if the work-from-home application was revoked; otherwise, false.</returns>
-        Task<bool> RevokeWfh(long wfhTransactionId, int cancelledBy);
+        Task<bool> RevokeWfh(long wfhTransactionId, int cancelledBy, string? remarks = null);
 
         /// <summary>
         /// Withdraws a pending work-from-home application.

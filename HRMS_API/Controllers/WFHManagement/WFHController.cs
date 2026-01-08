@@ -238,6 +238,7 @@ namespace HRMS_API.Controllers.WFHManagement
         /// Requires permission: <c>WfhManagement.WfhActionSelf</c> or <c>WfhManagement.WfhActionApprover</c>
         /// </remarks>
         /// <param name="id">Work-from-home Transaction ID to revoke.</param>
+        /// <param name="request">Optional request body containing remarks for the revocation.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>HTTP 200 on successful revocation, HTTP 400 if revocation fails.</returns>
         /// <response code="200">If work-from-home was successfully revoked</response>
@@ -251,7 +252,7 @@ namespace HRMS_API.Controllers.WFHManagement
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> RevokeWfh(long id, CancellationToken ct)
+        public async Task<IActionResult> RevokeWfh(long id, [FromBody] RevokeWfhRequest? request, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
 
@@ -271,7 +272,7 @@ namespace HRMS_API.Controllers.WFHManagement
             }
 
 
-            var result = await _wfhManagerService.RevokeWfh(id, userId);
+            var result = await _wfhManagerService.RevokeWfh(id, userId, request?.Remarks);
             return result
                 ? Ok(new { message = "Work from home request cancelled successfully" })
                 : BadRequest(new { message = "Failed to cancel Work from home request" });
