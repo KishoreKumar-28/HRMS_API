@@ -105,12 +105,15 @@ namespace HRMS_Application.Services.WFHManagement
                     uploadedDocumentUrl = await _wfhTransactionService.UploadWFHDocumentAsync(applyWfhRequest.WfhReasonDocument, userId);
                 }
 
+                // Effective Policy check for RequiresManagerApproval
                 var wfhPolicies = await _wfhPolicyService.GetWfhPolicyAsync(employeeDetails.CompanyId, employeeDetails.GradeId);
-                var wfhPolicy = wfhPolicies?.FirstOrDefault();
+                var wfhPolicy = wfhPolicies?.FirstOrDefault(wp => wp.IsActive
+                    && wp.EffectiveFrom <= applyWfhRequest.FromDate
+                    && (wp.EffectiveTo ?? DateOnly.MaxValue) >= applyWfhRequest.ToDate);
 
-                if (wfhPolicy == null || !wfhPolicy.IsActive)
+                if (wfhPolicy == null)
                 {
-                    return LeaveValidationResult.Invalid("No active work from home policy found");
+                    return LeaveValidationResult.Invalid("No active work from home policy found or policy not effective for the requested dates.");
                 }
 
                 // Validate Employee Grade is active
