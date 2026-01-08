@@ -1,9 +1,9 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
-using HRMS_Domain.Models.DTOs.Attendance;
-using System;
-using System.Collections.Generic;
+﻿using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -304,7 +304,6 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
-
         modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
         {
             entity.HasNoKey();
@@ -1269,6 +1268,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsAutoMarked).HasDefaultValue(false);
             entity.Property(e => e.TotalHours).HasPrecision(5, 2);
             entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
+            entity.Property(e => e.IsAutoMarked).HasDefaultValue(false);
 
             entity.HasOne(d => d.AttendanceStatus).WithMany(p => p.DailyAttendanceAttendanceStatuses)
                 .HasForeignKey(d => d.AttendanceStatusId)

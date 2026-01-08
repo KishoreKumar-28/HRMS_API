@@ -306,215 +306,6 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Select(s => s.StatusCode)
                 .FirstOrDefaultAsync(ct) ?? AttendanceConstants.Absent;
         }
-        public async Task<List<PendingRegularizationRowDto>> GetUsersPendingRegularizationForDateAsync(
-            DateOnly date, CancellationToken ct)
-        {
-            // 1) Active users joined before date
-            var usersQry = _db.Users
-                .AsNoTracking()
-                .Where(u => u.IsActive == true && u.JoiningDate != null && u.JoiningDate <= date);
-
-            // 2) Holidays
-            var holidaysQry = _db.Holidays
-                .AsNoTracking()
-                .Where(h => h.IsActive == true && h.Date == date);
-
-            // 3) Leaves
-            var leavesQry = _db.LeaveTransactions
-                .AsNoTracking()
-                .Where(l => l.IsActive &&
-                            l.LeaveStatus == LeaveStatusConstants.Approved &&
-                            l.FromDate <= date && l.ToDate >= date);
-
-            // 4) Assigned shift
-            var shiftQry = _db.AssignShifts
-                .AsNoTracking()
-                .Include(s => s.Shift)
-                .Where(s => s.IsActive && s.ShiftDate == date);
-
-            // 5) Daily attendance record
-            var attQry = _db.DailyAttendances
-                .AsNoTracking()
-                .Include(a => a.AttendanceStatus)
-                .Where(a => a.IsActive && a.AttendanceDate == date);
-
-            // 6) Already regularized
-            var regQry = _db.AttendanceRegularizations
-                .AsNoTracking()
-                .Where(r => r.IsActive && r.AttendanceDate == date);
-
-            var query =
-                from u in usersQry
-                join att in attQry on u.UserId equals att.UserId into attJ
-                from att in attJ.DefaultIfEmpty()
-
-                join sh in shiftQry on u.UserId equals sh.UserId into shJ
-                from sh in shJ.DefaultIfEmpty()
-
-                join h in holidaysQry
-                    on new { u.CompanyId, u.BranchId, Date = date }
-                    equals new { h.CompanyId, h.BranchId, Date = h.Date } into hJ
-                from h in hJ.DefaultIfEmpty()
-
-                join lv in leavesQry on u.UserId equals lv.EmpId into lvJ
-                from lv in lvJ.DefaultIfEmpty()
-
-                join reg in regQry on u.UserId equals reg.UserId into regJ
-                from reg in regJ.DefaultIfEmpty()
-
-                select new
-                {
-                    User = u,
-                    Att = att,
-                    Shift = sh,
-                    Holiday = h,
-                    Leave = lv,
-                    AlreadyReg = reg
-                };
-
-            var raw = await query.ToListAsync(ct);
-            var result = new List<PendingRegularizationRowDto>();
-
-            foreach (var r in raw)
-            {
-                bool isHoliday = r.Holiday != null;
-                bool onLeave = r.Leave != null;
-                bool isWeekOff = r.Shift?.Shift?.ShiftCode == AttendanceConstants.WeekOffCode;
-                bool alreadyRegularized = r.AlreadyReg != null;
-
-                // Skip non-working inputs
-                if (isHoliday || onLeave || isWeekOff || alreadyRegularized)
-                    continue;
-
-                bool needsReg = false;
-                string? reason = null;
-
-                // 1) STATUS-BASED REGULARIZATION (highest priority)
-                string? attStatusCode = r.Att?.AttendanceStatus?.StatusCode;
-
-                if (attStatusCode == AttendanceConstants.Absent ||
-                    attStatusCode == AttendanceConstants.FirstHalf ||
-                    attStatusCode == AttendanceConstants.SecondHalf)
-                {
-                    needsReg = true;
-                    reason = $"Attendance marked as {attStatusCode.Replace("_", " ")}";
-                }
-
-                // If status already demands regularization → add record & continue
-                if (needsReg)
-                {
-                    result.Add(new PendingRegularizationRowDto
-                    {
-                        UserId = r.User.UserId,
-                        CompanyId = r.User.CompanyId,
-                        BranchId = r.User.BranchId,
-                        UserName = r.User.UserName,
-                        Email = r.User.Email,
-                        AttendanceDate = date,
-                        CheckIn = r.Att?.CheckInTime?.ToString("HH:mm") ?? "",
-                        CheckOut = r.Att?.CheckOutTime?.ToString("HH:mm") ?? "",
-                        Reason = reason
-                    });
-                    continue;
-                }
-
-                // 2) FALLBACK TO PUNCH/HOURS LOGIC
-                try
-                {
-                    var empCode = r.User.EmployeeCode;
-                    bool crossMidnight = r.Shift?.Shift?.CrossMidnight ?? false;
-
-                    // Shift window (already corrected to UTC inside helper)
-                    var (windowStart, windowEnd) =
-                        AttendanceMergeHelper.GetShiftWindowStatic(date, crossMidnight);
-
-                    // Web punches
-                    var webPunches = await _db.AttendancePunches
-                        .Include(p => p.PunchType)
-                        .Include(p => p.PunchMode)
-                        .Where(p => p.UserId == r.User.UserId &&
-                                    p.PunchDateTime >= windowStart &&
-                                    p.PunchDateTime <= windowEnd)
-                        .ToListAsync(ct);
-
-                    // Biometric punches
-                    var bioLogs = new List<BiometricPunchDto>();
-                    try
-                    {
-                        bioLogs = !string.IsNullOrWhiteSpace(empCode)
-                                        ? await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct)
-                                        : new List<BiometricPunchDto>();
-                    }
-                    catch (Exception ex)
-                    {
-                        AppLogger.Error($"[Reg-User:{r.User.UserId}] Biometric fetch error: {ex.Message}");
-                    }
-                    // Merge punches
-                    var events = AttendanceMergeHelper.MergePunchEvents(webPunches, bioLogs);
-
-                    if (!events.Any())
-                    {
-                        needsReg = true;
-                        reason = "No attendance captured";
-                    }
-                    else
-                    {
-                        var firstIn = events.FirstOrDefault(e => e.Type == AttendanceConstants.PTCheckIn)?.Timestamp;
-                        var lastOut = events.LastOrDefault(e => e.Type == AttendanceConstants.PTCheckOut)?.Timestamp;
-
-                        if (firstIn == null || lastOut == null)
-                        {
-                            needsReg = true;
-                            reason = "Incomplete in/out punches";
-                        }
-                        else
-                        {
-                            if (lastOut < firstIn)
-                                lastOut = lastOut.Value.AddDays(1);
-
-                            decimal workMinutes = (decimal)(lastOut.Value - firstIn.Value).TotalMinutes;
-                            decimal workHours = Math.Round(workMinutes / 60m, 2);
-
-                            // Load policy
-                            var empPolicy = await _db.EmployeeAttendancePolicies
-                                .Include(p => p.Policy)
-                                .FirstOrDefaultAsync(p => p.UserId == r.User.UserId && p.IsActive, ct);
-
-                            decimal minHours = empPolicy?.Policy?.MinWorkingHours ?? 0;
-
-                            if (workHours < minHours)
-                            {
-                                needsReg = true;
-                                reason = $"Working hours {workHours} < required {minHours}";
-                            }
-                        }
-                    }
-                }
-                catch
-                {
-                    needsReg = true;
-                    reason = "Attendance processing error";
-                }
-
-                if (!needsReg)
-                    continue;
-
-                result.Add(new PendingRegularizationRowDto
-                {
-                    UserId = r.User.UserId,
-                    CompanyId = r.User.CompanyId,
-                    BranchId = r.User.BranchId,
-                    UserName = r.User.UserName,
-                    Email = r.User.Email,
-                    AttendanceDate = date,
-                    CheckIn = r.Att?.CheckInTime?.ToString("HH:mm") ?? "",
-                    CheckOut = r.Att?.CheckOutTime?.ToString("HH:mm") ?? "",
-                    Reason = reason
-                });
-            }
-
-            return result.OrderBy(x => x.UserId).ToList();
-        }
         public async Task<string> GetUserEmailByIdAsync(int userId, CancellationToken ct)
         {
             return await _db.Users
@@ -593,27 +384,18 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .ToListAsync(ct);
 
             var attendance = await _db.DailyAttendances
-                .AsNoTracking()
-                .Include(a => a.AttendanceStatus)
-                .Where(a => a.AttendanceDate == date && a.IsActive)
-                .ToListAsync(ct);
-
-            var shifts = await _db.AssignShifts
-                .AsNoTracking()
-                .Include(s => s.Shift)
-                .Where(s => s.ShiftDate == date && s.IsActive)
-                .ToListAsync(ct);
+       .AsNoTracking()
+       .Include(a => a.AttendanceStatus)
+       .Include(a => a.FirstHalfStatus)
+       .Include(a => a.SecondHalfStatus)
+       .Where(a => a.AttendanceDate == date && a.IsActive)
+       .ToListAsync(ct);
 
             var leaves = await _db.LeaveTransactions
                 .AsNoTracking()
                 .Where(l => l.IsActive &&
                             l.FromDate <= date &&
                             l.ToDate >= date)
-                .ToListAsync(ct);
-
-            var holidays = await _db.Holidays
-                .AsNoTracking()
-                .Where(h => h.Date == date && h.IsActive == true)
                 .ToListAsync(ct);
 
             var regularizations = await _db.AttendanceRegularizations
@@ -626,64 +408,25 @@ namespace HRMS_Infrastructure.Repository.Attendance
             foreach (var user in users)
             {
                 var att = attendance.FirstOrDefault(a => a.UserId == user.UserId);
-                var shift = shifts.FirstOrDefault(s => s.UserId == user.UserId);
-                if (shift == null)
-                {
-                    AppLogger.Info($"[WeekOff] No shift assigned → treating as week-off | User={user.UserId}, Date={date}");
-                }
 
-                var leaveForUser = leaves.Where(l => l.EmpId == user.UserId).ToList();
                 var reg = regularizations.FirstOrDefault(r => r.UserId == user.UserId);
 
-                bool isHoliday = holidays.Any(h => h.CompanyId == user.CompanyId && h.BranchId == user.BranchId);
-                bool isWeekOff =
-                    shift == null ||
-                    shift.Shift?.ShiftCode == AttendanceConstants.WeekOffCode;
+                bool isHoliday = att?.AttendanceStatus?.IsHoliday == true;
 
-                // LOAD WEB PUNCHES
-                List<AttendancePunch> webPunches = await _db.AttendancePunches
-                    .Where(p => p.UserId == user.UserId && p.PunchDate == date)
-                    .Include(p => p.PunchType)
-                    .Include(p => p.PunchMode)
-                    .ToListAsync(ct);
+                bool isWeekOff = att?.AttendanceStatus?.IsWeekOff == true;
 
-                // LOAD BIOMETRIC PUNCHES (using FROM–TO)
+             
                 var empCode = user.EmployeeCode ?? "";
-                List<BiometricPunchDto> bioPunches = new List<BiometricPunchDto>();
-
-                if (!string.IsNullOrWhiteSpace(empCode))
-                {
-                    // Build punch window for the user’s shift
-                    bool crossMidnight = shift?.Shift?.CrossMidnight ?? false;
-                    var (windowStart, windowEnd) = AttendanceMergeHelper.GetShiftWindowStatic(date, crossMidnight);
-
-                    try
-                    {
-                        bioPunches = await _biometricRepository.GetLogsBetween(
-                                        empCode,
-                                        windowStart,
-                                        windowEnd,
-                                        ct
-                                    );
-                    }
-                    catch (Exception ex)
-                    {
-                        AppLogger.Error($"[AttendanceBundle] Biometric fetch error for User={user.UserId} Date={date}: {ex.Message}");
-                    }
-                }
 
                 // Add bundle
                 bundles.Add(new RawAttendanceBundle
                 {
                     User = user,
                     Attendance = att,
-                    Leaves = leaveForUser,
-                    Shift = shift,
+                    Leaves = leaves.Where(l => l.EmpId == user.UserId).ToList(),
                     IsHoliday = isHoliday,
                     IsWeekOff = isWeekOff,
                     ExistingRegularization = reg,
-                    WebPunches = webPunches,
-                    BioPunches = bioPunches
                 });
             }
 
@@ -795,13 +538,10 @@ namespace HRMS_Infrastructure.Repository.Attendance
                         User = u,
                         Attendance = att,
                         Leaves = leave,
-                        Shift = shift,
                         AttendanceDate = d,
                         ExistingRegularization = reg,
                         IsHoliday = isHoliday,
-                        IsWeekOff = isWeekOff,
-                        WebPunches = web,
-                        BioPunches = bio
+                        IsWeekOff = isWeekOff
                     });
                 }
             }

@@ -93,8 +93,15 @@ namespace HRMS_Application.Services.BackgroundService
 
         public async Task RunFilteredForApiInvocation(RegularizationReminderFilterDto req, CancellationToken ct)
         {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
             for (var d = req.FromDate; d <= req.ToDate; d = d.AddDays(1))
             {
+                if (d >= today)
+                {
+                    AppLogger.Info(
+                        $"[Recalc][SKIP] Non-past date | User={req.UserId} Date={d}");
+                    continue;
+                }
                 await RunOnceFilteredAsync(d, req, ct);
             }
         }
