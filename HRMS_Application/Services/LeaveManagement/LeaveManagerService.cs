@@ -996,7 +996,7 @@ namespace HRMS_Application.Services.LeaveManagement
             }
         }
 
-        public async Task<bool> RejectLeave(long leaveTransactionId, int rejectedBy)
+        public async Task<bool> RejectLeave(long leaveTransactionId, int rejectedBy, string? remarks = null)
         {
             AppLogger.Info($"RejectLeave started for LeaveTransactionId: {leaveTransactionId}");
             try
@@ -1006,6 +1006,12 @@ namespace HRMS_Application.Services.LeaveManagement
                 var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(leaveTransactionId);
                 if (leaveTransaction == null)
                     return false;
+
+                // Set remarks if provided
+                if (!string.IsNullOrWhiteSpace(remarks))
+                {
+                    leaveTransaction.Remarks = remarks;
+                }
 
                 // Check Permission
                 var canApprove = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover);

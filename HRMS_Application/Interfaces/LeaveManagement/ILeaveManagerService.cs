@@ -55,8 +55,9 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// </summary>
         /// <param name="LeaveTransactionId">The ID of the leave transaction.</param>
         /// <param name="rejectedBy">The ID of the user who rejected the leave.</param>
+        /// <param name="remarks">Optional remarks for the rejection.</param>
         /// <returns>True if the leave was rejected; otherwise, false.</returns>
-        Task<bool> RejectLeave(long LeaveTransactionId, int rejectedBy);
+        Task<bool> RejectLeave(long LeaveTransactionId, int rejectedBy, string? remarks = null);
 
         /// <summary>
         /// Revokes an approved leave application.
