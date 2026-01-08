@@ -64,8 +64,9 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// </summary>
         /// <param name="LeaveTransactionId">The ID of the leave transaction.</param>
         /// <param name="cancelledBy">The ID of the user who cancelled the leave.</param>
+        /// <param name="remarks">Optional remarks for the revocation. If provided, will be appended to existing remarks.</param>
         /// <returns>True if the leave was revoked; otherwise, false.</returns>
-        Task<bool> RevokeLeave(long LeaveTransactionId, int cancelledBy);
+        Task<bool> RevokeLeave(long LeaveTransactionId, int cancelledBy, string? remarks = null);
 
         /// <summary>
         /// Withdraws a pending leave application.

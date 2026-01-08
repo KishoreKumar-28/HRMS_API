@@ -1052,7 +1052,7 @@ namespace HRMS_Application.Services.LeaveManagement
             }
         }
 
-        public async Task<bool> RevokeLeave(long LeaveTransactionId, int cancelledBy)
+        public async Task<bool> RevokeLeave(long LeaveTransactionId, int cancelledBy, string? remarks = null)
         {
             AppLogger.Info($"RevokeLeave started for LeaveTransactionId: {LeaveTransactionId}");
             try
@@ -1063,6 +1063,19 @@ namespace HRMS_Application.Services.LeaveManagement
                 LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
                 if (leaveTransaction == null)
                     return false;
+
+                // Append revoke remarks if provided
+                if (!string.IsNullOrWhiteSpace(remarks))
+                {
+                    if (string.IsNullOrWhiteSpace(leaveTransaction.Remarks))
+                    {
+                        leaveTransaction.Remarks = $"Revoke Remarks Below:\n{remarks}";
+                    }
+                    else
+                    {
+                        leaveTransaction.Remarks = $"{leaveTransaction.Remarks}\nRevoke Remarks Below:\n{remarks}";
+                    }
+                }
 
                 // Check Permission
                 var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionSelf, new CancellationToken());

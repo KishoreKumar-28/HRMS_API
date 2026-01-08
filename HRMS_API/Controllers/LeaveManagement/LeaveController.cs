@@ -273,6 +273,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// Requires permission: <c>LeaveManagement.LeaveActionSelf</c> or <c>LeaveManagement.LeaveActionApprover</c>
         /// </remarks>
         /// <param name="id">Leave Transaction ID to revoke.</param>
+        /// <param name="request">Optional request body containing remarks for the revocation. Remarks will be appended to existing remarks.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>HTTP 200 on successful revocation, HTTP 400 if revocation fails.</returns>
         /// <response code="200">If leave was successfully revoked</response>
@@ -286,7 +287,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> RevokeLeave(long id, CancellationToken ct)
+        public async Task<IActionResult> RevokeLeave(long id, [FromBody] RevokeLeaveRequest? request, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
 
@@ -299,7 +300,7 @@ namespace HRMS_API.Controllers.LeaveManagement
                 return Forbid();
             }
 
-            var result = await _leaveManagerService.RevokeLeave(id, userId);
+            var result = await _leaveManagerService.RevokeLeave(id, userId, request?.Remarks);
             return result
                 ? Ok(new { message = "Leave request cancelled successfully" })
                 : BadRequest(new { message = "Failed to cancel leave request" });
