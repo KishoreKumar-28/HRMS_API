@@ -142,7 +142,6 @@ namespace HRMS_Application.Services.WFHManagement
                     ToDate = applyWfhRequest.ToDate,
                     NumberOfDays = totalCalendarDays,
                     WfhReason = applyWfhRequest.WfhReason,
-                    Remarks = applyWfhRequest.Remarks,
                     Status = defaultTransactionStatus,
                     IsMedical = applyWfhRequest.IsMedical,
                     WfhReasonDocument = uploadedDocumentUrl,
