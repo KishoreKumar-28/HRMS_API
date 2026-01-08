@@ -1625,8 +1625,8 @@ namespace HRMS_Application.Services.LeaveManagement
                     totalAllocated = (policy.YearlyLeaveLimit / 12m) * totalMonths;
                 }
 
-                // Round to 1 decimal place (to handle 0.5 day leaves)
-                totalAllocated = Math.Round(totalAllocated, 1);
+                // Round to nearest half or whole decimal
+                totalAllocated = Math.Round(totalAllocated * 2, MidpointRounding.AwayFromZero) / 2;
 
                 AppLogger.Info($"CalculateProRataLeaveAllocation completed: StartDate={calculationStartDate:yyyy-MM-dd}, " +
                               $"EndDate={calculationEndDate:yyyy-MM-dd}, Months={totalMonths}, Allocated={totalAllocated}");

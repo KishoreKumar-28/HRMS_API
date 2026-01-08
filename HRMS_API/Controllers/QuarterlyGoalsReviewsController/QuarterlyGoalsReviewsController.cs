@@ -500,9 +500,9 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetEmployeeGoalKraReviewAsync(
-    int quarterlyReviewId,
-    int userId,
-    CancellationToken ct = default)
+            int quarterlyReviewId,
+            int userId,
+            CancellationToken ct = default)
         {
             int managerId = _user.UserIdInt();
             if (managerId <= 0)
