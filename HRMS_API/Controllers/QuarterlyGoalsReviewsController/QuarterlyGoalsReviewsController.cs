@@ -166,29 +166,122 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         }
 
 
-
         /// <summary>
-        /// Get reporting users goals kra for manager with reporting to
+        /// Gets the list of employees reporting to the logged-in manager for a given goal.
         /// </summary>
+        /// <remarks>
+        /// This API returns a paginated list of employees under the manager along with
+        /// their goal submission status and approval status.
+        ///
+        /// Use this API for the **manager employee listing screen**.
+        ///  
+        /// - If <paramref name="userId"/> is provided, only that employee will be returned.
+        /// - Supports search by employee name, department, or designation.
+        /// - Does NOT return KRA details (summary view only).
+        /// </remarks>
+        /// <param name="goalId">
+        /// The unique identifier of the goal for which employees are being listed.
+        /// </param>
+        /// <param name="userId">
+        /// (Optional) Specific employee ID to filter the result.
+        /// </param>
+        /// <param name="search">
+        /// (Optional) Search text to filter employees by name, department, or designation.
+        /// </param>
+        /// <param name="pageNumber">
+        /// Page number for pagination (default is 1).
+        /// </param>
+        /// <param name="pageSize">
+        /// Number of records per page (default is 10).
+        /// </param>
+        /// <param name="ct">
+        /// Cancellation token.
+        /// </param>
+        /// <returns>
+        /// A paginated list of employees with goal submission and approval status.
+        /// </returns>
+        /// <response code="200">
+        /// Returns the employee list successfully.
+        /// </response>
+        /// <response code="401">
+        /// Returned when the logged-in user is not authorized.
+        /// </response>
+        /// <response code="500">
+        /// Returned when an internal server error occurs.
+        /// </response>
 
-        [HttpGet("manager/{goalId}")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> GetManagerGoalAndKras(int goalId, [FromQuery] int? userId, [FromQuery] string? search, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10, CancellationToken ct = default)
+        // new goals employee list for manager
+
+        [HttpGet("manager/{goalId}/employees")]
+        public async Task<IActionResult> GetManagerEmployeesForGoal(
+    int goalId,
+    [FromQuery] int? userId,
+    [FromQuery] string? search,
+    [FromQuery] int pageNumber = 1,
+    [FromQuery] int pageSize = 10,
+    CancellationToken ct = default)
         {
-            var managerId = _user.UserIdInt();  
-            
-            if(managerId <= 0)
-            {
-                return Unauthorized("Invalid user information in token.");
-            }
+            int managerId = _user.UserIdInt();
+            if (managerId <= 0) return Unauthorized();
 
-            var result = await _service.GetManagerGoalAndKrasAsync(managerId, goalId, userId, search, pageNumber, pageSize, ct);
+            var result = await _service.GetManagerEmployeesForGoalAsync(
+                managerId, goalId, userId, search, pageNumber, pageSize, ct);
+
             return Ok(result);
         }
 
+        /// <summary>
+        /// Gets detailed goal and KRA information for a specific employee under the manager.
+        /// </summary>
+        /// <remarks>
+        /// This API returns **complete goal details** for a selected employee, including:
+        /// - Goal information
+        /// - All KRAs under the goal
+        /// - KRA statuses and approval state
+        ///
+        /// Use this API when the manager clicks an employee from the list
+        /// to view detailed goal and KRA information.
+        /// </remarks>
+        /// <param name="goalId">
+        /// The unique identifier of the goal.
+        /// </param>
+        /// <param name="userId">
+        /// The unique identifier of the employee.
+        /// </param>
+        /// <param name="ct">
+        /// Cancellation token.
+        /// </param>
+        /// <returns>
+        /// Detailed goal and KRA information for the specified employee.
+        /// </returns>
+        /// <response code="200">
+        /// Returns the employee goal details successfully.
+        /// </response>
+        /// <response code="401">
+        /// Returned when the logged-in user is not authorized.
+        /// </response>
+        /// <response code="404">
+        /// Returned when the employee or goal is not found.
+        /// </response>
+        /// <response code="500">
+        /// Returned when an internal server error occurs.
+        /// </response>
+
+        // goal's of the employee listing to manager
+        [HttpGet("manager/{goalId}/employee/{userId}")]
+        public async Task<IActionResult> GetManagerEmployeeGoalDetail(
+    int goalId,
+    int userId,
+    CancellationToken ct)
+        {
+            int managerId = _user.UserIdInt();
+            if (managerId <= 0) return Unauthorized();
+
+            var result = await _service.GetManagerEmployeeGoalDetailAsync(
+                managerId, goalId, userId, ct);
+
+            return Ok(result);
+        }
 
 
         /// <summary>
