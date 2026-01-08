@@ -617,7 +617,7 @@ namespace HRMS_Application.Services.TalentAcquisition
      int pageSize = 10,
      CancellationToken ct = default)
         {
-            var (data, totalCount) = await _candidateRepo.GetCandidateListAsyncs(
+            var (data, totalCount) = await _candidateRepo.GetCandidateListAsyncs(loggedInUserId,
                 companyId,
                 branchId,
                 candidateId,
@@ -639,8 +639,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 Gender = c.Gender,
 
                 Specialization = c.Specialization,
-                ResumeName = c.ResumeName,
-                ResumeUrl = c.ResumeUrl,
+                ResumeName = c.ResumeName ?? string.Empty,
+                ResumeUrl = c.ResumeUrl ?? string.Empty,
                 ContactNumber = c.ContactNumber,
                 HighestQualification = c.HighestQualification,
                 EducationStartDate = c.EducationStartDate,
@@ -648,10 +648,10 @@ namespace HRMS_Application.Services.TalentAcquisition
                 Percentage = c.Percentage,
                 CurrentCtc = c.CurrentCtc,
                 ExpectedCtc = c.ExpectedCtc,     
-                NoticePeriod = c.NoticePeriod,    
+                NoticePeriod = c.NoticePeriod ?? string.Empty,    
                 Location = c.Location,
                 DepartmentId = c.DepartmentId,
-                DepartmentName = c.Department?.DepartmentName,
+                DepartmentName = c.Department?.DepartmentName ?? string.Empty,
                 Hrremark = c.Hrremark,
                 EmployeeSource = c.EmployeeSource,
                 ReferralEmployeeId = c.ReferralEmployeeId,
@@ -660,17 +660,17 @@ namespace HRMS_Application.Services.TalentAcquisition
                 IsActive = c.IsActive,
                 IsAddCandidate = c.IsAddCandidate,
                 CreatedBy = c.CreatedBy,
-                CreatedByName = c.CreatedByNavigation?.UserName,
+                CreatedByName = c.CreatedByNavigation?.UserName ?? string.Empty,
                 CreatedAt = c.CreatedAt,
                 EditedAt = c.EditedAt,
                 EditedBy = c.EditedBy,
-                EditedByName = c.EditedByNavigation?.UserName,
+                EditedByName = c.EditedByNavigation?.UserName?? string.Empty,
                 StatusId = c.StatusId,
                 status = c.Status?.StatusAction ?? string.Empty,
                 Reason = c.Reason,
-                AddressLine1 = c.AddressLine1,
-                AddressLine2 = c.AddressLine2,
-                AddressLine3 = c.AddressLine3,
+                AddressLine1 = c.AddressLine1 ?? string.Empty,
+                AddressLine2 = c.AddressLine2 ?? string.Empty,
+                AddressLine3 = c.AddressLine3 ?? string.Empty,
                 CityId = (short)c.CityId,
                 StateId = (short)c.StateId,
                 CountryId = (short)c.CountryId,
@@ -690,25 +690,25 @@ namespace HRMS_Application.Services.TalentAcquisition
                     InterviewId = i.InterviewId,
                     CandidateScreeningId = i.CandidateScreeningId,
                     InterviewModeId = i.InterviewModeId,
-                    InterviewModeName = i.InterviewMode?.InterviewModeName,
+                    InterviewModeName = i.InterviewMode?.InterviewModeName ?? string.Empty,
                     ScheduledDate = i.ScheduledDate,
                     InterviewRound = i.InterviewRound,
                     Feedback = i.Feedback ?? string.Empty,
                     Status = i.Status?.StatusAction ?? string.Empty,
                     StatusId = i.StatusId,
                     PrimaryInterviewerId = i.PrimaryInterviewer,
-                    PrimaryInterviewerName = i.PrimaryInterviewerNavigation.UserName,
+                    PrimaryInterviewerName = i.PrimaryInterviewerNavigation?.UserName ?? string.Empty,
                     SecondaryInterviewerId = i.SecondaryInterviewer,
-                    SecondaryIterviewerName = i.SecondaryInterviewerNavigation.UserName,
-                    FromTime = i.FromTime,
-                    ToTime = i.ToTime,
+                    SecondaryIterviewerName = i.SecondaryInterviewerNavigation?.UserName ?? string.Empty,
+                    FromTime = i.FromTime ?? string.Empty,
+                    ToTime = i.ToTime ?? string.Empty,
                     MeetingLink = i.MeetingLink,
                     IsActive = i.IsActive,
                     CreatedBy = i.CreatedBy,
-                    CreatedByName = i.CreatedByNavigation?.UserName,
+                    CreatedByName = i.CreatedByNavigation?.UserName??string.Empty,
                     CreatedAt = i.CreatedAt,
                     EditedBy = i.EditedBy,
-                    EditedByName = i.EditedByNavigation?.UserName,
+                    EditedByName = i.EditedByNavigation?.UserName ?? string.Empty,
                     UpdatedAt = i.UpdatedAt
                 }).ToList() ?? new List<InterviewDto>(),
                 Experiences = c.CandidateExperiences?
@@ -1306,10 +1306,10 @@ namespace HRMS_Application.Services.TalentAcquisition
            
             int APPROVED_STATUS_ID = approvedStatusId;
 
-            if (candidate.OverallStatusId == APPROVED_STATUS_ID)
-            {
-                throw new InvalidOperationException("This candidate has already been selected and cannot be selected again.");
-            }
+            //if (candidate.OverallStatusId == APPROVED_STATUS_ID)
+            //{
+            //    throw new InvalidOperationException("This candidate has already been selected and cannot be selected again.");
+            //}
 
             var oldData = new
             {
@@ -1394,7 +1394,15 @@ namespace HRMS_Application.Services.TalentAcquisition
             short branchId = (short)loggedInUser.BranchId;
 
             int nextTempUserId = await _candidateRepo.GetNextTempUserIdAsync();
-            string employeeCode = $"KITMP{nextTempUserId:D3}";
+
+            var existPrefix = await _employeePrefixRepo.GetPrefixesAsync(companyId, 7);
+            if (!existPrefix.Any())
+                throw new ArgumentException($"No active prefix configured for Company & Employee type");
+            var prefix = existPrefix.FirstOrDefault();
+            if (prefix == null)
+                throw new InvalidOperationException("Prefix configuration not found. Cannot generate Employee Code.");
+
+            string employeeCode = $"{prefix.Prefix}{nextTempUserId:D3}";
 
             string plainPassword = Guid.NewGuid().ToString().Substring(0, 8);
             string hashedPassword = BCrypt.Net.BCrypt.HashPassword(plainPassword);
@@ -1418,18 +1426,18 @@ namespace HRMS_Application.Services.TalentAcquisition
 
             await _candidateRepo.AddCandidate(tempUser, ct);
 
-            await SendTempUserEmailAsync(candidate, employeeCode, employeeCode, plainPassword, ct);
+            await SendTempUserEmailAsync(candidate, employeeCode, employeeCode, plainPassword, companyId,branchId, ct);
         }
         private async Task SendTempUserEmailAsync(
     CandidateScreening candidate,
     string employeeCode,
     string loginUserName,
-    string plainPassword,
+    string plainPassword,Guid companyId,int branchId,
     CancellationToken ct)
         {
             var emailConfig = await _currentUser.GetEmailConfigurationAsync(
-                _currentUser.CompanyId(),
-                (short?)_currentUser.BranchId(),
+                companyId,
+                (short)branchId,
                 ModuleConstants.TempUserCreationModule,
                 ModuleConstants.TempUserCreationSubModule,
                 ct);

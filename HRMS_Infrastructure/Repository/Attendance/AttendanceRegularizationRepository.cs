@@ -60,11 +60,10 @@ namespace HRMS_Infrastructure.Repository.Attendance
             await _db.SaveChangesAsync(ct);
         }
 
-        public async Task<int> GetStatusIdAsync(string statusCode, CancellationToken ct)
+        public async Task<AttendanceStatusMaster> GetStatusIdAsync(string statusCode, CancellationToken ct)
         {
             return await _db.AttendanceStatusMasters
                 .Where(s => s.StatusCode == statusCode.ToUpper())
-                .Select(s => s.StatusId)
                 .FirstOrDefaultAsync(ct);
         }
 
@@ -81,7 +80,10 @@ namespace HRMS_Infrastructure.Repository.Attendance
             var att = await _db.DailyAttendances.FirstAsync(a => a.AttendanceId == attendanceId, ct);
             var presentId = await GetStatusIdAsync(AttendanceConstants.Present, ct);
 
-            att.AttendanceStatusId = presentId;
+            att.AttendanceStatusId = presentId.StatusId;
+            att.FirstHalfStatusId = presentId.StatusId;
+            att.SecondHalfStatusId = presentId.StatusId;
+            att.AttendanceStatusCode = $"{presentId.ShortCode}{presentId.ShortCode}";
             att.EditedBy = updatedBy;
             att.EditedAt = DateTime.UtcNow;
 
@@ -243,11 +245,13 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public Task<DailyAttendance?> GetDailyAsync(int userId, DateOnly date, CancellationToken ct)
         {
             return _db.DailyAttendances
+                .Include(x => x.AttendanceStatus)
                 .FirstOrDefaultAsync(d => d.UserId == userId && d.AttendanceDate == date, ct);
         }
         public Task<DailyAttendance?> GetDailyAsync(long attendanceId, CancellationToken ct)
         {
             return _db.DailyAttendances
+                .Include(x => x.AttendanceStatus)
                 .FirstOrDefaultAsync(d => d.AttendanceId == attendanceId, ct);
         }
         public async Task<bool> ExistsAsync(int userId, DateOnly attendanceDate, CancellationToken ct)
@@ -295,7 +299,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Include(p => p.Policy)
                 .FirstOrDefaultAsync(p => p.UserId == userId && p.IsActive, ct);
         }
-            public async Task<string> GetStatusCodeByIdAsync(int statusId, CancellationToken ct)
+        public async Task<string> GetStatusCodeByIdAsync(int statusId, CancellationToken ct)
         {
             return await _db.AttendanceStatusMasters
                 .Where(s => s.StatusId == statusId)
@@ -434,10 +438,17 @@ namespace HRMS_Infrastructure.Repository.Attendance
                         .ToListAsync(ct);
 
                     // Biometric punches
-                    var bioLogs = !string.IsNullOrWhiteSpace(empCode)
-                        ? await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct)
-                        : new List<BiometricPunchDto>();
-
+                    var bioLogs = new List<BiometricPunchDto>();
+                    try
+                    {
+                        bioLogs = !string.IsNullOrWhiteSpace(empCode)
+                                        ? await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct)
+                                        : new List<BiometricPunchDto>();
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"[Reg-User:{r.User.UserId}] Biometric fetch error: {ex.Message}");
+                    }
                     // Merge punches
                     var events = AttendanceMergeHelper.MergePunchEvents(webPunches, bioLogs);
 
@@ -525,7 +536,13 @@ namespace HRMS_Infrastructure.Repository.Attendance
                            .Where(a => a.UserId == userId && a.IsActive
                                        && a.ShiftDate == date)
                            .OrderByDescending(a => a.ShiftDate)
-                           .Select(a => new { a.ShiftId, a.Shift.StartTime, a.Shift.EndTime, a.Shift.CrossMidnight, a.Shift.ShiftCode 
+                           .Select(a => new
+                           {
+                               a.ShiftId,
+                               a.Shift.StartTime,
+                               a.Shift.EndTime,
+                               a.Shift.CrossMidnight,
+                               a.Shift.ShiftCode
                            })
                            .FirstOrDefaultAsync(ct);
 
@@ -620,7 +637,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
                 bool isHoliday = holidays.Any(h => h.CompanyId == user.CompanyId && h.BranchId == user.BranchId);
                 bool isWeekOff =
-                    shift == null ||  
+                    shift == null ||
                     shift.Shift?.ShiftCode == AttendanceConstants.WeekOffCode;
 
                 // LOAD WEB PUNCHES
@@ -640,12 +657,19 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     bool crossMidnight = shift?.Shift?.CrossMidnight ?? false;
                     var (windowStart, windowEnd) = AttendanceMergeHelper.GetShiftWindowStatic(date, crossMidnight);
 
-                    bioPunches = await _biometricRepository.GetLogsBetween(
-                        empCode,
-                        windowStart,
-                        windowEnd,
-                        ct
-                    );
+                    try
+                    {
+                        bioPunches = await _biometricRepository.GetLogsBetween(
+                                        empCode,
+                                        windowStart,
+                                        windowEnd,
+                                        ct
+                                    );
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"[AttendanceBundle] Biometric fetch error for User={user.UserId} Date={date}: {ex.Message}");
+                    }
                 }
 
                 // Add bundle
@@ -756,7 +780,14 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     {
                         bool cross = shift?.Shift?.CrossMidnight ?? false;
                         var (start, end) = AttendanceMergeHelper.GetShiftWindowStatic(d, cross);
-                        bio = await _biometricRepository.GetLogsBetween(u.EmployeeCode, start, end, ct);
+                        try
+                        {
+                            bio = await _biometricRepository.GetLogsBetween(u.EmployeeCode, start, end, ct);
+                        }
+                        catch (Exception ex)
+                        {
+                            AppLogger.Error($"[AttendanceBundleRange] Biometric fetch error for User={u.UserId} Date={d}: {ex.Message}");
+                        }
                     }
 
                     bundles.Add(new RawAttendanceBundle

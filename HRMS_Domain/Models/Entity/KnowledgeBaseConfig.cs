@@ -28,8 +28,4 @@ public partial class KnowledgeBaseConfig
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }
-
-    public virtual KnowledgeBaseMaster Kb { get; set; } = null!;
-
-    public virtual ICollection<KnowledgeBaseDatum> KnowledgeBaseData { get; set; } = new List<KnowledgeBaseDatum>();
 }

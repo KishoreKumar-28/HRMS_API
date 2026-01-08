@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.AssignShift;
+using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -172,21 +173,26 @@ namespace HRMS_API.Controllers
         /// </summary>
         /// <param name="cancellationToken">The cancellation token for the operation.</param>
         /// <returns>A list of pending shift change requests.</returns>
-        [HttpGet("GetPendingRequests")]
-        public async Task<ActionResult<IEnumerable<ShiftChangeResponseDto>>> GetPendingRequests(CancellationToken cancellationToken)
+        [HttpPost("GetPendingRequests")]
+        public async Task<ActionResult<PagedResult<ShiftChangeResponseDto>>> GetPendingRequests(
+            [FromBody] ShiftChangePendingFilterDto req,
+            CancellationToken cancellationToken)
         {
             var managerId = _user.UserIdInt();
             if (managerId <= 0)
                 return Unauthorized("Invalid user.");
 
-            // Check for reportees
             var reportees = await _user.GetReportingTeamUserIdsAsync(managerId, cancellationToken);
             if (reportees == null || !reportees.Any())
                 return Forbid("You do not have permission to view pending requests.");
 
-            // Fetch pending requests for the manager
-            var requests = await _service.GetManagerPendingRequestsAsync(managerId, cancellationToken);
-            return Ok(requests);
+            var result = await _service.GetManagerPendingRequestsPagedAsync(
+                managerId,
+                req,
+                cancellationToken);
+
+            return Ok(result);
         }
+
     }
 }

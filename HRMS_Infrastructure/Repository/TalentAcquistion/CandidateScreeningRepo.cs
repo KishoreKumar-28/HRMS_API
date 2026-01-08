@@ -104,7 +104,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         {
            
             var status = await _dbContext.Statuses
-                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct);
+                .FirstOrDefaultAsync(x => x.StatusAction == StatusConstants.Pending, ct);
 
             if (status == null)
                 throw new Exception("Pending status not found in the database.");
@@ -205,7 +205,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                     a.ApprovedByNavigation != null &&
                     a.ApprovedByNavigation.Role != null &&
                     hrRoleIds.Contains(a.ApprovedByNavigation.Role.RoleId) &&
-                    a.Status.StatusAction == "Approved",   // or StatusConstants.Approved
+                    a.Status.StatusAction == StatusConstants.Approved,   // or StatusConstants.Approved
                     ct);
         }
 
@@ -216,7 +216,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             _dbContext.CandidateScreenings.Update(entity);
             await _dbContext.SaveChangesAsync(ct);
         }
-        public async Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsyncs(
+        public async Task<(IEnumerable<CandidateScreening> Candidates, int TotalCount)> GetCandidateListAsyncs(int userId,
      Guid companyId,
      short branchId,
      int? candidateId = null,
@@ -253,7 +253,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(c => c.City)
                 .Include(c => c.State)
                 .Include(c => c.Country)
-                .Where(c => c.CompanyId == companyId && c.BranchId == branchId);
+                .Where(c => c.CompanyId == companyId && c.BranchId == branchId && c.Mrf.CreatedBy==userId);
 
             if (isActive.HasValue)
                 query = query.Where(c => c.IsActive == isActive.Value);
@@ -328,8 +328,8 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         }
         public async Task<int> GetActiveCandidateCountByMrfIdAsync(int mrfId, CancellationToken ct = default)
         {
-           
-            int rejectedStatusId = 5;
+            var rejectStatus= await _dbContext.Statuses.FirstOrDefaultAsync(s => s.StatusAction == StatusConstants.Rejected && s.IsActive == true, ct);
+            int rejectedStatusId = rejectStatus?.StatusId ?? throw new Exception("Rejected status not found in the system.");
 
             return await _dbContext.CandidateScreenings
                 .AsNoTracking() // Avoid EF tracking issues

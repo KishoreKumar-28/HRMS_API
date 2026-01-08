@@ -80,13 +80,13 @@ namespace HRMS_Application.Services.LeaveManagement
             var existingPoliciesForValidation = await GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId, leavePolicyDto.GradeId);
             var conflictingPolicies = existingPoliciesForValidation
                 .Where(p => p.IsActive) // Only check active policies
-                .Where(p => 
+                .Where(p =>
                 {
                     var existingFrom = p.EffectiveFrom;
                     var existingTo = p.EffectiveTo ?? DateOnly.MaxValue; // Treat null as indefinite
                     var newFrom = leavePolicyDto.EffectiveFrom;
                     var newTo = leavePolicyDto.EffectiveTo ?? DateOnly.MaxValue;
-                    
+
                     // Check for date overlap: periods overlap if start1 <= end2 && start2 <= end1
                     return newFrom <= existingTo && existingFrom <= newTo;
                 });
@@ -169,6 +169,15 @@ namespace HRMS_Application.Services.LeaveManagement
             if (leavePolicyDto.EffectiveTo.HasValue && effectiveTo < nowDate)
                 throw new ArgumentException("EffectiveTo cannot be in the past.", nameof(leavePolicyDto.EffectiveTo));
 
+            // If Monthly accrual is set, it cannot exceed the Yearly allocation
+            if (leavePolicyDto.IsMonthlyCredit && leavePolicyDto.MonthlyCredit.HasValue)
+            {
+                if (leavePolicyDto.MonthlyCredit.Value * 12 > leavePolicyDto.YearlyLeaveLimit)
+                {
+                    throw new ArgumentException("Monthly accrual cannot exceed the yearly allocation.");
+                }
+            }
+
             var createdEntity = await _repository.CreateLeavePolicyAsync(leavePolicyDto);
 
             return createdEntity;
@@ -244,7 +253,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             var leavePolicies = await _repository.GetLeavePolicyAsync(companyId, branchId, empTypeId, leaveTypeId, gradeId);
 
-            return leavePolicies.Where(x=> x.IsActive).OrderByDescending(x => x.CreatedAt);
+            return leavePolicies.Where(x => x.IsActive).OrderByDescending(x => x.CreatedAt);
         }
 
         /// <inheritdoc />
@@ -326,13 +335,13 @@ namespace HRMS_Application.Services.LeaveManagement
             var conflictingPolicies = existingPoliciesForValidation
                 .Where(p => p.LeavePolicyId != leavePolicyDto.LeavePolicyId) // Exclude current policy
                 .Where(p => p.IsActive) // Only check active policies
-                .Where(p => 
+                .Where(p =>
                 {
                     var existingFrom = p.EffectiveFrom;
                     var existingTo = p.EffectiveTo ?? DateOnly.MaxValue; // Treat null as indefinite
                     var newFrom = leavePolicyDto.EffectiveFrom;
                     var newTo = leavePolicyDto.EffectiveTo ?? DateOnly.MaxValue;
-                    
+
                     // Check for date overlap: periods overlap if start1 <= end2 && start2 <= end1
                     return newFrom <= existingTo && existingFrom <= newTo;
                 });
@@ -410,6 +419,15 @@ namespace HRMS_Application.Services.LeaveManagement
             // Do not allow EffectiveTo in the past
             if (leavePolicyDto.EffectiveTo.HasValue && effectiveTo < nowDate)
                 throw new ArgumentException("EffectiveTo cannot be in the past.", nameof(leavePolicyDto.EffectiveTo));
+
+            // If Monthly accrual is set, it cannot exceed the Yearly allocation
+            if (leavePolicyDto.IsMonthlyCredit && leavePolicyDto.MonthlyCredit.HasValue)
+            {
+                if (leavePolicyDto.MonthlyCredit.Value * 12 > leavePolicyDto.YearlyLeaveLimit)
+                {
+                    throw new ArgumentException("Monthly accrual cannot exceed the yearly allocation.");
+                }
+            }
 
             // Fetch existing policies for same company & grade to validate overlaps and duplicates. Exclude current policy.
             var existingPolicies = (await GetLeavePolicyAsync(leavePolicyDto.CompanyId, leavePolicyDto.BranchId, leavePolicyDto.EmpTypeId, leavePolicyDto.LeaveTypeId, leavePolicyDto.GradeId))

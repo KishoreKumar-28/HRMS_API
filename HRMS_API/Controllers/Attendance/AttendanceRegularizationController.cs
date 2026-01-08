@@ -158,16 +158,28 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="403">If the user does not have <c>attendance.regularization.review</c> permission.</response>
         [HttpPost("review")]
         public async Task<ActionResult<AttendanceRegularizationDto>> Review(
-     [FromBody] AttendanceRegularizationReviewDto dto, CancellationToken ct)
+            [FromBody] AttendanceRegularizationReviewDto dto,
+            CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            var canReviewAll = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationReview, ct);
-            var canReviewTeam = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationReviewTeam, ct);
+
+            var canReviewAll = await _me.HasPermissionAsync(
+                uid,
+                _permissions.Attendance.RegularizationReview,
+                ct);
+
+            var canReviewTeam = await _me.HasPermissionAsync(
+                uid,
+                _permissions.Attendance.RegularizationReviewTeam,
+                ct);
 
             if (!canReviewAll && !canReviewTeam)
                 throw new SecurityException("You do not have permission to review regularization requests.");
 
-            var result = await _svc.ReviewAsync(dto, uid, ct, canReviewTeam);
+            // Restrict ONLY if user does NOT have global permission
+            var restrictToTeam = !canReviewAll;
+
+            var result = await _svc.ReviewAsync(dto, uid, ct, restrictToTeam);
             return Ok(result);
         }
 
@@ -191,8 +203,8 @@ namespace HRMS_API.Controllers.Attendance
                 throw new SecurityException("You do not have permission to bulk review regularization requests.");
 
             AppLogger.Info($"[Regularization] Bulk review | User={uid}, Count={dto.RegularizationIds.Count}");
-
-            var count = await _svc.ReviewBulkAsync(dto, uid, ct, canReviewTeam);
+            var restrictToTeam = !canReviewAll;
+            var count = await _svc.ReviewBulkAsync(dto, uid, ct, restrictToTeam);
             return Ok(new { message = count });
         }
 

@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.AssignShift;
+using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using System.Collections.Generic;
 using System.Threading;
@@ -60,7 +61,10 @@ namespace HRMS_Application.Interfaces
         /// <param name="managerId">The ID of the manager whose pending shift change requests are to be retrieved.</param>
         /// <param name="cancellationToken">The cancellation token for the operation.</param>
         /// <returns>A collection of <see cref="ShiftChangeResponseDto"/> representing the manager's pending shift change requests.</returns>
-        Task<IEnumerable<ShiftChangeResponseDto>> GetManagerPendingRequestsAsync(int currentUserId, CancellationToken cancellationToken = default);
+        Task<PagedResult<ShiftChangeResponseDto>> GetManagerPendingRequestsPagedAsync(
+            int managerId,
+            ShiftChangePendingFilterDto req,
+            CancellationToken cancellationToken);
         Task<ShiftChangeRequest?> GetShiftChangeRequestAsync(
     int requestId,
     CancellationToken cancellationToken);

@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.DTOs.Attendance;
+﻿using HRMS_Domain.Constants;
+using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using System;
 using System.Collections.Generic;
@@ -13,9 +14,10 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<int> GetPunchTypeIdByCodeAsync(string code, CancellationToken ct = default);
         Task<int> GetPunchModeIdByCodeAsync(string code, CancellationToken ct = default);
         Task<int> GetStatusIdByCodeAsync(string statusCode, CancellationToken ct = default);
+        Task<int> GetStatusIdByShortCodeAsync(string statusCode, CancellationToken ct = default);
         Task<AssignedShiftDto?> GetAssignedShiftAsync(int userId, DateOnly date, CancellationToken ct = default);
         Task<AttendancePunch> InsertPunchAsync(AttendancePunch entity, CancellationToken ct = default);
-        Task<List<AttendancePunch>> ListDayPunchesAsync(int userId, DateOnly attendanceDate, bool? crossMidnight = null, TimeOnly? shiftStart = null, TimeOnly? shiftEnd = null, CancellationToken ct = default); 
+        Task<List<AttendancePunch>> ListDayPunchesAsync(int userId, DateOnly attendanceDate, bool? crossMidnight = null, TimeOnly? shiftStart = null, TimeOnly? shiftEnd = null, CancellationToken ct = default);
         Task<DailyAttendance?> GetDailyAsync(int userId, DateOnly attendanceDate, CancellationToken ct = default);
         Task UpsertDailyAsync(DailyAttendance daily, CancellationToken ct = default);
         Task<AttendanceLocation?> GetLocationAsync(int locationId, CancellationToken ct = default);
@@ -36,5 +38,18 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
       DateTime windowEndLocal,
       CancellationToken ct = default);
         Task<List<int>> GetUsersByShiftTypeAsync(bool crossMidnight, DateOnly date, CancellationToken ct);
+        Task<(string? fh, string? sh)> GetLeaveShortCodesForDateAsync(
+   int userId,
+   DateOnly date,
+   CancellationToken ct);
+        Task<List<LeaveTransaction>> GetLeavesForUserOnDateAsync(
+    int userId,
+    DateOnly date,
+    CancellationToken ct);
+        Task<string> GetStatusShortCodeByIdAsync(int statusId, CancellationToken ct);
+        Task<AttendanceRegularization?> GetApprovedRegularizationAsync(
+    int userId,
+    DateOnly date,
+    CancellationToken ct);
     }
 }

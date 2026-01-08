@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Context;
+﻿using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.UserManagement;
@@ -83,7 +84,7 @@ public class ContactAddressRepo : IContactAddress
     public async Task SaveAsync(ContactAddress entity, CancellationToken ct = default)
     {
         var pendingStatus = await _dbContext.Statuses
-               .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+               .FirstOrDefaultAsync(x => x.StatusAction == StatusConstants.Pending, ct)
                ?? throw new Exception("Pending status not found.");
             entity.StatusId = pendingStatus.StatusId;
         await _dbContext.ContactAddresses.AddAsync(entity, ct);
@@ -93,7 +94,7 @@ public class ContactAddressRepo : IContactAddress
     public async Task UpdateAsync(ContactAddress entity, CancellationToken ct = default)
     {
         var pendingStatus = await _dbContext.Statuses
-               .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+               .FirstOrDefaultAsync(x => x.StatusAction == StatusConstants.Pending, ct)
                ?? throw new Exception("Pending status not found.");
         entity.StatusId = pendingStatus.StatusId;
         _dbContext.ContactAddresses.Update(entity);

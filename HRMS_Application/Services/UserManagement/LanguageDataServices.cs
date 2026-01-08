@@ -116,7 +116,7 @@ namespace HRMS_Application.Services.UserManagement
                 throw new InvalidOperationException("Language data for this language already exists for the user.");
             }
 
-            var pendingStatus = await _statusRepository.GetStatusByAction("Pending", ct);
+            var pendingStatus = await _statusRepository.GetStatusByAction(StatusConstants.Pending, ct);
             int statusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
             var entity = new LanguageDatum
             {
@@ -240,7 +240,7 @@ namespace HRMS_Application.Services.UserManagement
 
             // var oldSnapshot = JsonSerializer.Serialize(entity);
             var oldSnapshot = JsonSerializer.Serialize(ToAuditObject(entity));
-            var pendingStatus = await _statusRepository.GetStatusByAction("Pending", ct);
+            var pendingStatus = await _statusRepository.GetStatusByAction(StatusConstants.Pending, ct);
             int statusId = pendingStatus?.StatusId ?? throw new Exception("Pending status not found in the system.");
             entity.LanguageId = dto.LanguageId;
             entity.Read = dto.Read;

@@ -132,7 +132,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
                 .Include(a => a.Mrf.MrfstatusHistories)
                     .ThenInclude(h => h.ApprovedByNavigation)
                         .ThenInclude(u => u.Role)
-                .Include(a => a.Mrf.CandidateScreenings)
+                .Include(a => a.Mrf.CandidateScreenings).ThenInclude(c=>c.Status)
                 .Where(a => a.AllocatedTo == loggedUserId && a.IsActive)
                 .AsNoTracking(); 
 

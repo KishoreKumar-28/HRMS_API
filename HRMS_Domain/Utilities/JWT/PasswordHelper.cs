@@ -19,7 +19,8 @@ namespace HRMS_Domain.Utilities.JWT
             {
                 return BCrypt.Net.BCrypt.Verify(input, stored);
             }
-            return string.Equals(input, stored);
+            else
+                return false;
         }
     }
 }

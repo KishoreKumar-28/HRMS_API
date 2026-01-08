@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.AssignShiftUser;
+using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Masters;
@@ -35,6 +36,7 @@ namespace HRMS_Application.Services.WFHManagement
         private readonly IConflictResolutionService _conflictResolutionService;
         private readonly IEmployeeGradeService _employeeGradeService;
         private readonly IEmployeeTypeService _employeeTypeService;
+        private readonly IAttendancePunchService _attendancePunchService;
 
         public WfhManagerService(
             IUserManagementService userManagementService,
@@ -50,7 +52,8 @@ namespace HRMS_Application.Services.WFHManagement
             IWfhBalanceService wfhBalanceService,
             IConflictResolutionService conflictResolutionService,
             IEmployeeGradeService employeeGradeService,
-            IEmployeeTypeService employeeTypeService)
+            IEmployeeTypeService employeeTypeService,
+            IAttendancePunchService attendancePunchService)
         {
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(wfhTransactionService));
@@ -66,6 +69,7 @@ namespace HRMS_Application.Services.WFHManagement
             _conflictResolutionService = conflictResolutionService ?? throw new ArgumentNullException(nameof(conflictResolutionService));
             _employeeGradeService = employeeGradeService ?? throw new ArgumentNullException(nameof(employeeGradeService));
             _employeeTypeService = employeeTypeService ?? throw new ArgumentNullException(nameof(employeeTypeService));
+            _attendancePunchService = attendancePunchService ?? throw new ArgumentNullException(nameof(attendancePunchService));
         }
 
         public async Task<LeaveValidationResult> ApplyWfh(ApplyWfhRequest applyWfhRequest, int userId)
@@ -373,6 +377,12 @@ namespace HRMS_Application.Services.WFHManagement
                 wfhTransaction.IsRead = true;
 
                 var updatedWfhTransaction = await _wfhTransactionService.UpdateWFHTransactionAsync(wfhTransaction);
+                //Recalculates the attendance for the approved WFH period
+                await RecalculateAttendanceIfRequiredAsync(
+                    wfhTransaction.WfhTransactionId,
+                    wfhTransaction.EmpId,
+                    wfhTransaction.FromDate,
+                    wfhTransaction.ToDate);
 
                 await _wfhNotificationService.NotifyWfhApplicationResponse(updatedWfhTransaction);
                 await _wfhEmailService.SendResponse(updatedWfhTransaction);
@@ -638,6 +648,14 @@ namespace HRMS_Application.Services.WFHManagement
                 }
 
                 AppLogger.Info($"RevokeWfh completed for WfhTransactionId: {wfhTransactionId}");
+
+                //Recalculates the attendance for the revoked WFH period
+                await RecalculateAttendanceIfRequiredAsync(
+                txn.WfhTransactionId,
+                txn.EmpId,
+                txn.FromDate,
+                txn.ToDate);
+
                 return true;
             }
             catch (Exception ex)
@@ -717,5 +735,31 @@ namespace HRMS_Application.Services.WFHManagement
             AppLogger.Info($"BulkWFHAction completed for status: {status}, actionedBy: {actionedBy}");
             return response;
         }
+        private async Task RecalculateAttendanceIfRequiredAsync(
+        long wfhTransactionId,
+        int empId,
+        DateOnly fromDate,
+        DateOnly toDate)
+        {
+            try
+            {
+                AppLogger.Info(
+                    $"[WFH][RecalcTrigger] Txn={wfhTransactionId} User={empId} " +
+                    $"Range={fromDate} → {toDate}");
+
+                await _attendancePunchService.RecalculateAttendanceAsync(
+                    empId,
+                    fromDate,
+                    toDate,
+                    CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                // ❗ DO NOT BLOCK WFH ACTION
+                AppLogger.Error(
+                    $"[WFH][RecalcFailed] Txn={wfhTransactionId} User={empId}", ex);
+            }
+        }
+
     }
 }

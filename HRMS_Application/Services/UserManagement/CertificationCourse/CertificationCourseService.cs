@@ -337,9 +337,9 @@ namespace HRMS_Application.Services.UserManagement.CertificationCourse
             var newStatus = await _repo.GetStatusById(statusId, cancellationToken)
                 ?? throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
 
-            var pendingStatus = await _repo.GetStatusByAction("Pending", cancellationToken);
-            var approvedStatus = await _repo.GetStatusByAction("Approved", cancellationToken);
-            var rejectedStatus = await _repo.GetStatusByAction("Rejected", cancellationToken);
+            var pendingStatus = await _repo.GetStatusByAction(StatusConstants.Pending, cancellationToken);
+            var approvedStatus = await _repo.GetStatusByAction(StatusConstants.Approved, cancellationToken);
+            var rejectedStatus = await _repo.GetStatusByAction(StatusConstants.Rejected, cancellationToken);
 
             if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
             {

@@ -110,7 +110,7 @@ namespace HRMS_Application.Services.UserManagement
 
             // Get Pending status
             var pendingStatus = await _context.Statuses
-                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+                .FirstOrDefaultAsync(x => x.StatusAction == StatusConstants.Pending, ct)
                 ?? throw new Exception("Pending status not found.");
 
             // Create entity
@@ -367,9 +367,9 @@ namespace HRMS_Application.Services.UserManagement
             var newStatus = await _repo.GetStatusById(statusId, ct)
                 ?? throw new ArgumentException($"Status ID '{statusId}' not found.");
 
-            var pendingStatus = await _repo.GetStatusByAction("Pending", ct);
-            var approvedStatus = await _repo.GetStatusByAction("Approved", ct);
-            var rejectedStatus = await _repo.GetStatusByAction("Rejected", ct);
+            var pendingStatus = await _repo.GetStatusByAction(StatusConstants.Pending, ct);
+            var approvedStatus = await _repo.GetStatusByAction(StatusConstants.Approved, ct);
+            var rejectedStatus = await _repo.GetStatusByAction(StatusConstants.Rejected, ct);
 
             if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
                 throw new Exception("Status configuration missing for Pending/Approved/Rejected.");

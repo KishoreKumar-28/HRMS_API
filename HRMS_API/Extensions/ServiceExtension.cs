@@ -281,6 +281,17 @@ namespace HRMS_API.Extensions
                 var opt = sp.GetRequiredService<IOptions<SendGridOptions>>().Value;
                 return new EmailSender(opt.ApiKey, opt.FromEmail, opt.FromName);
             });
+            services.AddScoped<IAcsEmailSender>(sp =>
+            {
+                var config = sp.GetRequiredService<IConfiguration>();
+
+                return new AcsEmailSender(
+                    config["AzureCommunicationService:Endpoint"],
+                    config["AzureCommunicationService:AccessKey"],
+                    config["AzureCommunicationService:FromEmail"],
+                    config["AzureCommunicationService:FromName"]
+                );
+            });
             services.AddScoped<ILeavePolicyRepository, LeavePolicyRepository>();
             services.AddScoped<ILeavePolicyService, LeavePolicyService>();
             services.AddScoped<ILeaveEntitlementRepository, LeaveEntitlementRepository>();
@@ -346,11 +357,7 @@ namespace HRMS_API.Extensions
             //services.AddHostedService<QuarterlySchedulerService>();
             services.AddScoped<ICandidateScreeningService, CandidateScreeningService>();
             services.AddScoped<ICandidateScreeningRepo, CandidateScreeningRepo>();
-            services.AddScoped<INoticePeriodRepository, NoticePeriodRepository>();
-            services.AddScoped<INoticePeriodService, NoticePeriodService>();
             services.AddScoped<IUserPermissionValidator, UserPermissionValidator>();
-            services.AddScoped<IOffboardRepository, OffboardRepository>();
-            services.AddScoped<IOffboardService, OffboardService>();
 
             services.AddScoped<IAttendanceService, AttendanceService>();
             services.AddScoped<IAttendanceRepository, AttendanceRepository>();
@@ -364,8 +371,6 @@ namespace HRMS_API.Extensions
             services.AddScoped<IOffboardTaskRepository, OffboardTaskRepository>();
             services.AddScoped<IOffboardTaskService, OffboardTaskService>();
             services.AddScoped<ILeaveEmailService, LeaveEmailService>();
-            services.AddHostedService<LeaveBackgroundService>();
-
 
             services.AddScoped<IEventsOptionService, EventsOptionService>();
             services.AddScoped<IEventsOptionRepository, EventsOptionRepository>();
@@ -509,6 +514,20 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<ITalentAcquisitionCountRepo, TalentAcquisitionCountRepo>();
             services.AddScoped<ITalentAcquisitionCountService, TalentAcquisitionCountService>();
+
+            #region Offboarding
+            services.AddScoped<INoticePeriodRepository, NoticePeriodRepository>();
+            services.AddScoped<INoticePeriodService, NoticePeriodService>();
+            services.AddScoped<IOffboardExitTypeRepository, OffboardExitTypeRepository>();
+            services.AddScoped<IOffboardExitTypeService, OffboardExitTypeService>();
+            services.AddScoped<IOffboardExitReasonRepository, OffboardExitReasonRepository>();
+            services.AddScoped<IOffboardExitReasonService, OffboardExitReasonService>();
+            services.AddScoped<IOffboardRepository, OffboardRepository>();
+            services.AddScoped<IOffboardService, OffboardService>();
+            services.AddScoped<IOffboardApprovalRepository, OffboardApprovalRepository>();
+            services.AddScoped<IOffboardApprovalService, OffboardApprovalService>();
+            #endregion
+
             return services;
         }
 
