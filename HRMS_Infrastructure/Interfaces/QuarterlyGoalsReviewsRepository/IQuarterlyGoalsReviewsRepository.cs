@@ -30,6 +30,14 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
                    DateTime FiscalYearStart,
                    DateTime FiscalYearEnd)>
     GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default);
+
+        Task<(List<GoalKrareview> Reviews,
+                   WorkforceSignOffComment? SignOff)>
+GetReviewStatusForListAsync(
+    int quarterlyReviewId,
+    int userId,
+    CancellationToken ct = default);
+
         Task AddGoalKraAsync(GoalKra entity, CancellationToken ct = default);
         Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default);
         Task<GoalKra?> GetGoalKraByIdAsync(int kraId, int userId, CancellationToken ct = default);
