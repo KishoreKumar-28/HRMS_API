@@ -31,7 +31,6 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<User> GetUserDetailsAsync(int userId, CancellationToken ct);
         Task<EmployeeAttendancePolicy?> GetPolicyByUserIdAsync(int userId, CancellationToken ct);
         Task<string> GetStatusCodeByIdAsync(int statusId, CancellationToken ct);
-        Task<List<PendingRegularizationRowDto>> GetUsersPendingRegularizationForDateAsync(DateOnly date, CancellationToken ct);
         Task<string> GetUserEmailByIdAsync(int userId, CancellationToken ct);
         Task<AssignedShiftTimeOnly?> GetShiftForDateAsync(int userId, DateOnly date, CancellationToken ct);
         Task<string?> GetEmployeeCodeAsync(int userId, CancellationToken ct);

@@ -63,6 +63,7 @@ namespace HRMS_API.Controllers.Attendance
         [HttpPost("check-in")]
         public async Task<IActionResult> CheckIn([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
+            await _me.EnsureWebPunchAllowedAsync(ct);
             var uid = RequireUserId();
             dto = NormalizeAndValidate(dto);
             AppLogger.Info($"[Punch] CheckIn requested | User={uid} Location={dto.LocationId}");
@@ -75,6 +76,7 @@ namespace HRMS_API.Controllers.Attendance
         [HttpPost("break-out")]
         public async Task<IActionResult> BreakOut([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
+            await _me.EnsureWebPunchAllowedAsync(ct);
             var uid = RequireUserId();
             dto = NormalizeAndValidate(dto);
             AppLogger.Info($"[Punch] BreakOut requested | User={uid} Location={dto.LocationId}");
@@ -87,6 +89,7 @@ namespace HRMS_API.Controllers.Attendance
         [HttpPost("break-in")]
         public async Task<IActionResult> BreakIn([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
+            await _me.EnsureWebPunchAllowedAsync(ct);
             var uid = RequireUserId();
             dto = NormalizeAndValidate(dto);
             AppLogger.Info($"[Punch] BreakIn requested | User={uid} Location={dto.LocationId}");
@@ -99,8 +102,8 @@ namespace HRMS_API.Controllers.Attendance
         [HttpPost("check-out")]
         public async Task<IActionResult> CheckOut([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
+            await _me.EnsureWebPunchAllowedAsync(ct);
             var uid = RequireUserId();
-
             dto = NormalizeAndValidate(dto);
             AppLogger.Info($"[Punch] CheckOut requested | User={uid} Location={dto.LocationId}");
             return Ok(await _svc.CheckOutAsync(uid, dto, ct));

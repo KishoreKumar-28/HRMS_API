@@ -1,9 +1,9 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
-using HRMS_Domain.Models.DTOs.Attendance;
-using System;
-using System.Collections.Generic;
+﻿using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
 
 namespace HRMS_Domain.Context;
 
@@ -303,12 +303,10 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
-
         modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
         {
             entity.HasNoKey();
         });
-
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -438,6 +436,8 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.PolicyId).HasName("AttendancePolicies_pkey");
 
+            entity.HasIndex(e => new { e.CompanyId, e.BranchId, e.IsLocationRestricted }, "IX_AttendancePolicies_IsLocationRestricted");
+
             entity.Property(e => e.BreakTime)
                 .HasPrecision(4, 2)
                 .HasDefaultValueSql("1.00");
@@ -451,7 +451,9 @@ public partial class HRMSDbContext : DbContext
                 .HasPrecision(3, 2)
                 .HasDefaultValueSql("2.50");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsAutoPresent).HasDefaultValue(false);
             entity.Property(e => e.IsBreakDeductible).HasDefaultValue(true);
+            entity.Property(e => e.IsLocationRestricted).HasDefaultValue(true);
             entity.Property(e => e.MaxLateAllowedMinutes).HasDefaultValue((short)60);
             entity.Property(e => e.MaxOvertimeHours)
                 .HasPrecision(4, 2)
@@ -1110,13 +1112,10 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.CompanyId).ValueGeneratedNever();
             entity.Property(e => e.AttendanceSource).HasDefaultValue((short)3);
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("now()")
-                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.PrimaryColor).HasMaxLength(20);
             entity.Property(e => e.SecondaryColor).HasMaxLength(20);
-            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp without time zone");
         });
 
         modelBuilder.Entity<ContactAddress>(entity =>
@@ -1267,6 +1266,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.TotalHours).HasPrecision(5, 2);
             entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
+            entity.Property(e => e.IsAutoMarked).HasDefaultValue(false);
 
             entity.HasOne(d => d.AttendanceStatus).WithMany(p => p.DailyAttendanceAttendanceStatuses)
                 .HasForeignKey(d => d.AttendanceStatusId)
@@ -1628,7 +1628,9 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.MappingId).HasName("EmployeeAttendancePolicies_pkey");
 
-            entity.HasIndex(e => new { e.UserId, e.EffectiveFrom }, "EmployeeAttendancePolicies_UserId_EffectiveFrom_key").IsUnique();
+            entity.HasIndex(e => new { e.UserId, e.EffectiveFrom }, "UX_EmployeeAttendancePolicies_UserId_EffectiveFrom_Active")
+                .IsUnique()
+                .HasFilter("(\"IsActive\" = true)");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
