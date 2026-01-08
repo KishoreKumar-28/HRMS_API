@@ -13,7 +13,6 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
@@ -308,7 +307,6 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
-
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -453,6 +451,7 @@ public partial class HRMSDbContext : DbContext
                 .HasPrecision(3, 2)
                 .HasDefaultValueSql("2.50");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsAutoPresent).HasDefaultValue(false);
             entity.Property(e => e.IsBreakDeductible).HasDefaultValue(true);
             entity.Property(e => e.IsLocationRestricted).HasDefaultValue(true);
             entity.Property(e => e.MaxLateAllowedMinutes).HasDefaultValue((short)60);
@@ -1267,6 +1266,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.TotalHours).HasPrecision(5, 2);
             entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
+            entity.Property(e => e.IsAutoMarked).HasDefaultValue(false);
 
             entity.HasOne(d => d.AttendanceStatus).WithMany(p => p.DailyAttendanceAttendanceStatuses)
                 .HasForeignKey(d => d.AttendanceStatusId)
@@ -1628,7 +1628,9 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasKey(e => e.MappingId).HasName("EmployeeAttendancePolicies_pkey");
 
-            entity.HasIndex(e => new { e.UserId, e.EffectiveFrom }, "EmployeeAttendancePolicies_UserId_EffectiveFrom_key").IsUnique();
+            entity.HasIndex(e => new { e.UserId, e.EffectiveFrom }, "UX_EmployeeAttendancePolicies_UserId_EffectiveFrom_Active")
+                .IsUnique()
+                .HasFilter("(\"IsActive\" = true)");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);

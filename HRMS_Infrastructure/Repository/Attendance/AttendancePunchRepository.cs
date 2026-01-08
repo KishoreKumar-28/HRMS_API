@@ -324,6 +324,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     e.Policy.EnforceLateCheckinStrictly,
                     e.Policy.EnforceEarlyCheckoutStrictly,
                     e.Policy.IsLocationRestricted,
+                    e.Policy.IsAutoPresent,
                     e.Policy.HalfDayThresholdHours
                 ))
                 .FirstOrDefaultAsync(ct);

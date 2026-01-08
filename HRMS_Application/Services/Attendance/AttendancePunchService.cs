@@ -419,6 +419,17 @@ namespace HRMS_Application.Services.Attendance
 
             for (var d = fromDate; d <= toDate; d = d.AddDays(1))
             {
+                List<LeaveTransaction> leaves;
+                LeaveTransaction? leave = null;
+
+                int fhStatusId = absentId;
+                int shStatusId = absentId;
+                int finalStatusId;
+
+                DailyAttendance daily;
+                string fhCode;
+                string shCode;
+
                 try
                 {
                     if (d >= today)
@@ -525,10 +536,95 @@ namespace HRMS_Application.Services.Attendance
                     // ============================================================
                     // 2️⃣ BASE STATUS FROM WORK HOURS
                     // ============================================================
-                    int fhStatusId = absentId;
-                    int shStatusId = absentId;
+                    fhStatusId = absentId;
+                    shStatusId = absentId;
 
                     var policy = await _repo.GetPolicyConfigForUserOnDateAsync(userId, d, ct);
+                    // ============================================================
+                    // ⭐ AUTO-PRESENT (WORKING DAYS ONLY, LEAVE-AWARE)
+                    // ============================================================
+                    if (IsAutoPresentPolicy(policy) && !isHoliday && !isWeekOff)
+                    {
+                        leaves = await _repo.GetLeavesForUserOnDateAsync(userId, d, ct);
+                        leave = leaves.FirstOrDefault(l =>
+                            l.LeaveStatus == LeaveStatusConstants.Approved);
+
+                        if (leave == null)
+                        {
+                            // No leave → full present
+                            fhStatusId = presentId;
+                            shStatusId = presentId;
+                        }
+                        else
+                        {
+                            // FULL day leave → skip auto-present
+                            if (leave.FromDate == leave.ToDate &&
+                                leave.FromLeaveDayPart == LeaveDayPartConstants.FullDay)
+                            {
+                                goto NORMAL_PROCESSING;
+                            }
+
+                            // HALF day leave
+                            fhStatusId = presentId;
+                            shStatusId = presentId;
+
+                            var leaveStatusId =
+                                await _repo.GetStatusIdByShortCodeAsync(
+                                    leave.LeaveType.ShortCode, ct);
+
+                            if (leave.FromDate == d)
+                            {
+                                if (leave.FromLeaveDayPart == LeaveDayPartConstants.FirstHalf)
+                                    fhStatusId = leaveStatusId;
+                                else if (leave.FromLeaveDayPart == LeaveDayPartConstants.SecondHalf)
+                                    shStatusId = leaveStatusId;
+                            }
+
+                            if (leave.ToDate == d && leave.ToLeaveDayPart.HasValue)
+                            {
+                                if (leave.ToLeaveDayPart == LeaveDayPartConstants.FirstHalf)
+                                    fhStatusId = leaveStatusId;
+                                else if (leave.ToLeaveDayPart == LeaveDayPartConstants.SecondHalf)
+                                    shStatusId = leaveStatusId;
+                            }
+                        }
+
+                        finalStatusId =
+                            fhStatusId == presentId && shStatusId == presentId
+                                ? presentId
+                                : fhStatusId == shStatusId
+                                    ? fhStatusId
+                                    : halfDayId;
+
+                        daily = await _repo.GetDailyAsync(userId, d, ct)
+                            ?? new DailyAttendance
+                            {
+                                UserId = userId,
+                                AttendanceDate = d,
+                                CreatedBy = userId,
+                                IsActive = true
+                            };
+
+                        daily.FirstHalfStatusId = fhStatusId;
+                        daily.SecondHalfStatusId = shStatusId;
+                        daily.AttendanceStatusId = finalStatusId;
+
+                        fhCode = await _repo.GetStatusShortCodeByIdAsync(fhStatusId, ct);
+                        shCode = await _repo.GetStatusShortCodeByIdAsync(shStatusId, ct);
+                        daily.AttendanceStatusCode = $"{fhCode}{shCode}";
+
+                        daily.CheckInTime = null;
+                        daily.CheckOutTime = null;
+                        daily.TotalHours = policy!.MinWorkingHours;
+                        daily.WorkingHours = policy.MinWorkingHours;
+                        daily.BreakHours = 0;
+                        daily.IsAutoMarked = true;
+
+                        await _repo.UpsertDailyAsync(daily, ct);
+                        continue;
+                    }
+
+                NORMAL_PROCESSING:
 
                     if (policy != null && workMinutes > 0)
                     {
@@ -563,8 +659,8 @@ namespace HRMS_Application.Services.Attendance
                     // ============================================================
                     // 3️⃣ LEAVE OVERRIDE
                     // ============================================================
-                    var leaves = await _repo.GetLeavesForUserOnDateAsync(userId, d, ct);
-                    var leave = leaves.FirstOrDefault(l => l.LeaveStatus == LeaveStatusConstants.Approved);
+                    leaves = await _repo.GetLeavesForUserOnDateAsync(userId, d, ct);
+                    leave = leaves.FirstOrDefault(l => l.LeaveStatus == LeaveStatusConstants.Approved);
 
                     if (leave != null)
                     {
@@ -648,7 +744,6 @@ namespace HRMS_Application.Services.Attendance
                     // ============================================================
                     // 6️⃣ FINAL STATUS
                     // ============================================================
-                    int finalStatusId;
 
                     // 1️⃣ Holiday
                     if (fhStatusId == holidayId && shStatusId == holidayId)
@@ -735,7 +830,7 @@ namespace HRMS_Application.Services.Attendance
                     // ============================================================
                     // 8️⃣ UPSERT DAILY
                     // ============================================================
-                    var daily = await _repo.GetDailyAsync(userId, d, ct)
+                    daily = await _repo.GetDailyAsync(userId, d, ct)
                         ?? new DailyAttendance
                         {
                             UserId = userId,
@@ -753,8 +848,8 @@ namespace HRMS_Application.Services.Attendance
                     daily.SecondHalfStatusId = shStatusId;
                     daily.AttendanceStatusId = finalStatusId;
 
-                    string fhCode = await _repo.GetStatusShortCodeByIdAsync(fhStatusId, ct);
-                    string shCode = await _repo.GetStatusShortCodeByIdAsync(shStatusId, ct);
+                    fhCode = await _repo.GetStatusShortCodeByIdAsync(fhStatusId, ct);
+                    shCode = await _repo.GetStatusShortCodeByIdAsync(shStatusId, ct);
                     daily.AttendanceStatusCode = $"{fhCode}{shCode}";
 
                     await _repo.UpsertDailyAsync(daily, ct);
@@ -817,13 +912,21 @@ namespace HRMS_Application.Services.Attendance
 
             var nowUtc = DateTime.UtcNow;
             var today = DateOnly.FromDateTime(nowUtc);
+            var policy = await GetPolicyForTodayAsync(uid, today, ct);
 
-            // --- Mandatory Latitude/Longitude ---
-            if (punchTypeCode == AttendanceConstants.PTCheckIn || punchTypeCode == AttendanceConstants.PTCheckOut)
+            // Default behavior: location restricted
+            bool isLocationRestricted = policy?.IsLocationRestricted ?? true;
+
+            // --- Location enforcement only if restricted ---
+            if (isLocationRestricted &&
+                (punchTypeCode == AttendanceConstants.PTCheckIn ||
+                 punchTypeCode == AttendanceConstants.PTCheckOut))
             {
                 if (dto.Latitude is null || dto.Longitude is null)
-                    throw new InvalidOperationException("Latitude and Longitude are mandatory for Check-In and Check-Out.");
+                    throw new InvalidOperationException(
+                        "Latitude and Longitude are mandatory for Check-In and Check-Out.");
             }
+
 
             // --- Pre-checks: block duplicate checkin if web/biometric already exists ---
             if (punchTypeCode == AttendanceConstants.PTCheckIn)
@@ -873,13 +976,20 @@ namespace HRMS_Application.Services.Attendance
                     }
                 }
 
-                if (!isWithinLocation)
+                if (isLocationRestricted)
                 {
-                    bool hasWfh = await _repo.HasApprovedWfhAsync(uid, today, ct);
-                    if (!hasWfh)
-                        throw new InvalidOperationException("You are outside the office location. WFH approval required for Check-In/Check-Out.");
-
-                    AppLogger.Info($"WFH approved — outside punch allowed for User={uid} on {today}");
+                    if (!isWithinLocation)
+                    {
+                        bool hasWfh = await _repo.HasApprovedWfhAsync(uid, today, ct);
+                        if (!hasWfh)
+                            throw new InvalidOperationException(
+                                "You are outside the office location. WFH approval required.");
+                    }
+                }
+                else
+                {
+                    AppLogger.Info(
+                        $"[Punch] Location validation skipped (Policy.IsLocationRestricted = false) | User={uid}");
                 }
             }
             else
@@ -1180,6 +1290,17 @@ namespace HRMS_Application.Services.Attendance
 
             foreach (var d in dates.OrderBy(x => x))
             {
+                List<LeaveTransaction> leaves;
+                LeaveTransaction? leave = null;
+
+                int fhStatusId = absentId;
+                int shStatusId = absentId;
+                int finalStatusId;
+
+                DailyAttendance daily;
+                string fhCode;
+                string shCode;
+
                 if (d >= today)
                 {
                     AppLogger.Info(
@@ -1288,10 +1409,95 @@ namespace HRMS_Application.Services.Attendance
                     // ============================================================
                     // 2️⃣ BASE STATUS FROM WORKING HOURS
                     // ============================================================
-                    int fhStatusId = absentId;
-                    int shStatusId = absentId;
+                    fhStatusId = absentId;
+                    shStatusId = absentId;
 
                     var policy = await _repo.GetPolicyConfigForUserOnDateAsync(userId, d, ct);
+                    // ============================================================
+                    // ⭐ AUTO-PRESENT (WORKING DAYS ONLY, LEAVE-AWARE)
+                    // ============================================================
+                    if (IsAutoPresentPolicy(policy) && !isHoliday && !isWeekOff)
+                    {
+                        leaves = await _repo.GetLeavesForUserOnDateAsync(userId, d, ct);
+                        leave = leaves.FirstOrDefault(l =>
+                            l.LeaveStatus == LeaveStatusConstants.Approved);
+
+                        if (leave == null)
+                        {
+                            // No leave → full present
+                            fhStatusId = presentId;
+                            shStatusId = presentId;
+                        }
+                        else
+                        {
+                            // FULL day leave → skip auto-present
+                            if (leave.FromDate == leave.ToDate &&
+                                leave.FromLeaveDayPart == LeaveDayPartConstants.FullDay)
+                            {
+                                goto NORMAL_PROCESSING;
+                            }
+
+                            // HALF day leave
+                            fhStatusId = presentId;
+                            shStatusId = presentId;
+
+                            var leaveStatusId =
+                                await _repo.GetStatusIdByShortCodeAsync(
+                                    leave.LeaveType.ShortCode, ct);
+
+                            if (leave.FromDate == d)
+                            {
+                                if (leave.FromLeaveDayPart == LeaveDayPartConstants.FirstHalf)
+                                    fhStatusId = leaveStatusId;
+                                else if (leave.FromLeaveDayPart == LeaveDayPartConstants.SecondHalf)
+                                    shStatusId = leaveStatusId;
+                            }
+
+                            if (leave.ToDate == d && leave.ToLeaveDayPart.HasValue)
+                            {
+                                if (leave.ToLeaveDayPart == LeaveDayPartConstants.FirstHalf)
+                                    fhStatusId = leaveStatusId;
+                                else if (leave.ToLeaveDayPart == LeaveDayPartConstants.SecondHalf)
+                                    shStatusId = leaveStatusId;
+                            }
+                        }
+
+                        finalStatusId =
+                            fhStatusId == presentId && shStatusId == presentId
+                                ? presentId
+                                : fhStatusId == shStatusId
+                                    ? fhStatusId
+                                    : halfDayId;
+
+                        daily = await _repo.GetDailyAsync(userId, d, ct)
+                            ?? new DailyAttendance
+                            {
+                                UserId = userId,
+                                AttendanceDate = d,
+                                CreatedBy = userId,
+                                IsActive = true
+                            };
+
+                        daily.FirstHalfStatusId = fhStatusId;
+                        daily.SecondHalfStatusId = shStatusId;
+                        daily.AttendanceStatusId = finalStatusId;
+
+                        fhCode = await _repo.GetStatusShortCodeByIdAsync(fhStatusId, ct);
+                        shCode = await _repo.GetStatusShortCodeByIdAsync(shStatusId, ct);
+                        daily.AttendanceStatusCode = $"{fhCode}{shCode}";
+
+                        daily.CheckInTime = null;
+                        daily.CheckOutTime = null;
+                        daily.TotalHours = policy!.MinWorkingHours;
+                        daily.WorkingHours = policy.MinWorkingHours;
+                        daily.BreakHours = 0;
+                        daily.IsAutoMarked = true;
+
+                        await _repo.UpsertDailyAsync(daily, ct);
+                        continue;
+                    }
+
+                NORMAL_PROCESSING:
 
                     if (policy != null && workMinutes > 0)
                     {
@@ -1325,8 +1531,8 @@ namespace HRMS_Application.Services.Attendance
                     // ============================================================
                     // 3️⃣ LEAVE OVERRIDE
                     // ============================================================
-                    var leaves = await _repo.GetLeavesForUserOnDateAsync(userId, d, ct);
-                    var leave = leaves.FirstOrDefault(l => l.LeaveStatus == LeaveStatusConstants.Approved);
+                    leaves = await _repo.GetLeavesForUserOnDateAsync(userId, d, ct);
+                    leave = leaves.FirstOrDefault(l => l.LeaveStatus == LeaveStatusConstants.Approved);
 
                     if (leave != null)
                     {
@@ -1412,7 +1618,7 @@ namespace HRMS_Application.Services.Attendance
                     // ============================================================
                     // 6️⃣ FINAL STATUS ID (NO MIXED)
                     // ============================================================
-                    int finalStatusId =
+                    finalStatusId =
                         fhStatusId == presentId && shStatusId == presentId ? presentId :
                         fhStatusId == absentId && shStatusId == absentId ? absentId :
                         fhStatusId == shStatusId &&
@@ -1466,7 +1672,7 @@ namespace HRMS_Application.Services.Attendance
                     // ============================================================
                     // 8️⃣ UPSERT DAILY
                     // ============================================================
-                    var daily = await _repo.GetDailyAsync(userId, d, ct)
+                    daily = await _repo.GetDailyAsync(userId, d, ct)
                         ?? new DailyAttendance
                         {
                             UserId = userId,
@@ -1484,8 +1690,8 @@ namespace HRMS_Application.Services.Attendance
                     daily.SecondHalfStatusId = shStatusId;
                     daily.AttendanceStatusId = finalStatusId;
 
-                    string fhCode = await _repo.GetStatusShortCodeByIdAsync(fhStatusId, ct);
-                    string shCode = await _repo.GetStatusShortCodeByIdAsync(shStatusId, ct);
+                    fhCode = await _repo.GetStatusShortCodeByIdAsync(fhStatusId, ct);
+                    shCode = await _repo.GetStatusShortCodeByIdAsync(shStatusId, ct);
                     daily.AttendanceStatusCode = $"{fhCode}{shCode}";
 
                     await _repo.UpsertDailyAsync(daily, ct);
@@ -1520,5 +1726,14 @@ namespace HRMS_Application.Services.Attendance
             var c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
             return R * c;
         }
+        private async Task<PolicyConfigDto?> GetPolicyForTodayAsync(
+    int userId,
+    DateOnly date,
+    CancellationToken ct)
+        {
+            return await _repo.GetPolicyConfigForUserOnDateAsync(userId, date, ct);
+        }
+        private static bool IsAutoPresentPolicy(PolicyConfigDto? policy)
+    => policy?.IsAutoPresent == true;
     }
 }

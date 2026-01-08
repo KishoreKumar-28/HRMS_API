@@ -27,6 +27,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
          bool EnforceLateCheckinStrictly,
          bool EnforceEarlyCheckoutStrictly,
          bool IsLocationRestricted,
+         bool IsAutoPresent,
          bool IsActive,
          DateOnly EffectiveFrom,
          DateOnly? EffectiveTo,
@@ -58,6 +59,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public bool EnforceLateCheckinStrictly { get; set; }
         public bool EnforceEarlyCheckoutStrictly { get; set; }
         public bool IsLocationRestricted { get; set; }
+        public bool IsAutoPresent { get; set; }
 
     }
     public sealed class AttendancePolicyUpdateDto
@@ -105,6 +107,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
     bool EnforceLateCheckinStrictly,
     bool EnforceEarlyCheckoutStrictly,
     bool IsLocationRestricted,
+    bool IsAutoPresent,
     decimal HalfDayThresholdHours
 );
 

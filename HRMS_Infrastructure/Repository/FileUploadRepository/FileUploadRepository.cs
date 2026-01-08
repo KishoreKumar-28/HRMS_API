@@ -240,6 +240,14 @@ namespace HRMS_Infrastructure.Repository.FileUploadRepository
 
             mimeType ??= GetMimeTypeFromBytes(fileBytes);
 
+            if (mimeType == "application/octet-stream" &&
+    Path.GetExtension(fileName)
+        .Equals(".docx", StringComparison.OrdinalIgnoreCase))
+            {
+                mimeType =
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            }
+
             // Allow only valid MIME types
             var allowedMimeTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -248,7 +256,8 @@ namespace HRMS_Infrastructure.Repository.FileUploadRepository
                 "image/gif",
                 "application/pdf",
                 "application/msword",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "application/octet-stream"
             };
 
             if (!allowedMimeTypes.Contains(mimeType))
@@ -316,7 +325,13 @@ namespace HRMS_Infrastructure.Repository.FileUploadRepository
             byte[] fileBytes = Convert.FromBase64String(cleanedBase64);
 
             mimeType ??= GetMimeTypeFromBytes(fileBytes);
-
+            if (mimeType == "application/octet-stream" &&
+   Path.GetExtension(fileName)
+       .Equals(".docx", StringComparison.OrdinalIgnoreCase))
+            {
+                mimeType =
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            }
             if (!Path.HasExtension(fileName))
             {
                 fileName += mimeType switch

@@ -404,8 +404,7 @@ namespace HRMS_Application.Services.UserOnboarding
                     UserName = latestForDay.PreofferEmpDoc?.User?.UserName ?? string.Empty,
                     EmployeeCode = latestForDay.PreofferEmpDoc?.User?.EmployeeCode ?? string.Empty,
                     DocStatusName = docStatus,
-                    StatusName = preApprovalStatus,
-                    //StatusDate = g.Key.StatusDate
+                    StatusName = preApprovalStatus
                 });
             }
 
