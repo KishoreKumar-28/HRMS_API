@@ -324,7 +324,6 @@ namespace HRMS_Application.Services.LeaveManagement
                     ToLeaveDayPart = applyLeaveRequest.ToLeaveDayPart,
                     NumberOfDays = leaveDaysResponse.TotalLeaveDays,
                     LeaveReason = applyLeaveRequest.LeaveReason,
-                    Remarks = applyLeaveRequest.Remarks,
                     LeaveStatus = defaultTransactionStatus,
                     EmergencyContact = applyLeaveRequest.EmergencyContact,
                     CreatedBy = userId,
