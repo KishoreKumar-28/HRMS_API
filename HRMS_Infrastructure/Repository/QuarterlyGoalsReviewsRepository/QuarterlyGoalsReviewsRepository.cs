@@ -77,108 +77,102 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
         }
 
         public async Task<(IEnumerable<QuarterlyGoal> Goals,
-                   IEnumerable<QuarterlyReview> Reviews,
-                   IEnumerable<GoalKra> Kras,
-                   string CompanyName,
-                   List<QuarterMaster> Quarters,
-                   DateTime FiscalYearStart,
-                   DateTime FiscalYearEnd)>
-    GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default)
+                           IEnumerable<QuarterlyReview> Reviews,
+                           IEnumerable<GoalKra> Kras,
+                           string CompanyName,
+                           List<QuarterMaster> Quarters,
+                           DateTime FiscalYearStart,
+                           DateTime FiscalYearEnd)>
+        GetCurrentYearGoalsAndReviewsAsync(
+            int userId,
+            CancellationToken cancellationToken = default)
         {
             var today = DateTime.UtcNow;
 
-            // Get user and company
             var user = await _context.Users
                 .Include(u => u.Company)
                 .FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken);
 
             if (user == null || user.CompanyId == Guid.Empty)
-                return (Enumerable.Empty<QuarterlyGoal>(), Enumerable.Empty<QuarterlyReview>(),
-                        Enumerable.Empty<GoalKra>(), string.Empty, new List<QuarterMaster>(),
-                        DateTime.MinValue, DateTime.MinValue);
+                return (Enumerable.Empty<QuarterlyGoal>(),
+                        Enumerable.Empty<QuarterlyReview>(),
+                        Enumerable.Empty<GoalKra>(),
+                        string.Empty,
+                        new List<QuarterMaster>(),
+                        DateTime.MinValue,
+                        DateTime.MinValue);
 
             var companyId = user.CompanyId;
             var companyName = user.Company?.Name ?? string.Empty;
 
-            // Get company’s quarters
+            // ONLY Q1–Q4 (NO Annual here)
             var quarters = await _context.QuarterMasters
                 .AsNoTracking()
-                .Where(q => q.CompanyId == companyId && q.IsActive == true)
+                .Where(q => q.CompanyId == companyId &&
+                            q.IsActive == true &&
+                            q.Title != "Annual Review")
                 .OrderBy(q => q.Qid)
                 .ToListAsync(cancellationToken);
 
             if (!quarters.Any())
-                throw new InvalidOperationException($"No QuarterMaster setup found for {companyName}.");
+                throw new InvalidOperationException("Quarter setup missing");
 
-            // Determine fiscal start/end based on Q1/Q4
+            // Fiscal year calculation (Jul–Jun supported)
             var q1 = quarters.First();
             var q4 = quarters.Last();
 
             int startMonth = DateTime.ParseExact(q1.FromMonth, "MMM", null).Month;
             int endMonth = DateTime.ParseExact(q4.EndMonth, "MMM", null).Month;
-            int currentYear = today.Year;
 
             DateTime fiscalStart;
             DateTime fiscalEnd;
 
-            if (startMonth <= endMonth)
+            if (today.Month >= startMonth)
             {
-                // Jan–Dec fiscal
-                fiscalStart = DateTime.SpecifyKind(new DateTime(currentYear, startMonth, 1), DateTimeKind.Utc);
-                fiscalEnd = DateTime.SpecifyKind(
-                    new DateTime(currentYear, endMonth, DateTime.DaysInMonth(currentYear, endMonth)),
-                    DateTimeKind.Utc);
+                fiscalStart = new DateTime(today.Year, startMonth, 1, 0, 0, 0, DateTimeKind.Utc);
+                fiscalEnd = new DateTime(today.Year + 1, endMonth,
+                    DateTime.DaysInMonth(today.Year + 1, endMonth), 23, 59, 59, DateTimeKind.Utc);
             }
             else
             {
-                // Cross-year (e.g., Jul–Jun)
-                if (today.Month >= startMonth)
-                {
-                    fiscalStart = DateTime.SpecifyKind(new DateTime(currentYear, startMonth, 1), DateTimeKind.Utc);
-                    fiscalEnd = DateTime.SpecifyKind(
-                        new DateTime(currentYear + 1, endMonth, DateTime.DaysInMonth(currentYear + 1, endMonth)),
-                        DateTimeKind.Utc);
-                }
-                else
-                {
-                    fiscalStart = DateTime.SpecifyKind(new DateTime(currentYear - 1, startMonth, 1), DateTimeKind.Utc);
-                    fiscalEnd = DateTime.SpecifyKind(
-                        new DateTime(currentYear, endMonth, DateTime.DaysInMonth(currentYear, endMonth)),
-                        DateTimeKind.Utc);
-                }
+                fiscalStart = new DateTime(today.Year - 1, startMonth, 1, 0, 0, 0, DateTimeKind.Utc);
+                fiscalEnd = new DateTime(today.Year, endMonth,
+                    DateTime.DaysInMonth(today.Year, endMonth), 23, 59, 59, DateTimeKind.Utc);
             }
 
-            // Filter strictly by fiscal year (no next cycle)
             int fiscalStartYear = fiscalStart.Year;
             int fiscalEndYear = fiscalEnd.Year;
 
+            // FIXED YearRange logic (THIS WAS THE BUG)
             var goals = await _context.QuarterlyGoals
                 .AsNoTracking()
                 .Include(g => g.QidNavigation)
-                .Where(g => g.IsActive == true &&
-                            g.QidNavigation.CompanyId == companyId &&
-                            g.CreatedAt.HasValue &&
-                            g.CreatedAt.Value >= fiscalStart &&
-                            g.CreatedAt.Value <= fiscalEnd &&
-                            (
-                                g.YearRange == fiscalStartYear.ToString() ||
-                                g.YearRange == $"{fiscalStartYear}-{fiscalEndYear}" // in case stored as range string
-                            ))
+                .Where(g =>
+                    g.IsActive == true &&
+                    g.QidNavigation.CompanyId == companyId &&
+                    g.CreatedAt >= fiscalStart &&
+                    g.CreatedAt <= fiscalEnd &&
+                    (
+                        g.YearRange == fiscalStartYear.ToString() ||   // Q1, Q2
+                        g.YearRange == fiscalEndYear.ToString() ||     // Q3, Q4
+                        g.YearRange == $"{fiscalStartYear}-{fiscalEndYear}" // Annual
+                    ))
                 .OrderBy(g => g.Qid)
                 .ToListAsync(cancellationToken);
 
             var reviews = await _context.QuarterlyReviews
                 .AsNoTracking()
                 .Include(r => r.QidNavigation)
-                .Where(r => r.IsActive == true &&
-                            r.QidNavigation.CompanyId == companyId &&
-                            r.CreatedAt.HasValue &&
-                            r.CreatedAt.Value >= fiscalStart &&
-                            r.CreatedAt.Value <= fiscalEnd &&
-                            (
-                                r.YearRange == fiscalStartYear.ToString() ||
-                                r.YearRange == $"{fiscalStartYear}-{fiscalEndYear}"
-                            ))
+                .Where(r =>
+                    r.IsActive == true &&
+                    r.QidNavigation.CompanyId == companyId &&
+                    r.CreatedAt >= fiscalStart &&
+                    r.CreatedAt <= fiscalEnd &&
+                    (
+                        r.YearRange == fiscalStartYear.ToString() ||
+                        r.YearRange == fiscalEndYear.ToString() ||
+                        r.YearRange == $"{fiscalStartYear}-{fiscalEndYear}"
+                    ))
                 .OrderBy(r => r.Qid)
                 .ToListAsync(cancellationToken);
 
@@ -186,13 +180,15 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
 
             var kras = await _context.GoalKras
                 .Include(k => k.Status)
-                .Include(k => k.CreatedByNavigation)
-                .Include(k => k.EditedByNavigation)
-                .Where(k => k.UserId == userId && k.IsActive == true && goalIds.Contains(k.GoalId))
+                .Where(k =>
+                    k.IsActive == true &&
+                    k.UserId == userId &&
+                    goalIds.Contains(k.GoalId))
                 .ToListAsync(cancellationToken);
 
             return (goals, reviews, kras, companyName, quarters, fiscalStart, fiscalEnd);
         }
+
 
         public async Task<(List<GoalKrareview> Reviews,
                    WorkforceSignOffComment? SignOff)>
