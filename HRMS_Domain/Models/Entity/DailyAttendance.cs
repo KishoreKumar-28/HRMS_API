@@ -39,6 +39,8 @@ public partial class DailyAttendance
 
     public string AttendanceStatusCode { get; set; } = null!;
 
+    public bool IsAutoMarked { get; set; }
+
     public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
 
     public virtual AttendanceStatusMaster AttendanceStatus { get; set; } = null!;

@@ -17,30 +17,31 @@ namespace HRMS_Application.Interfaces.Attendance
         Task<WorkScheduleDto> GetWorkScheduleAsync(int userId, CancellationToken ct);
         Task<List<CalendarRosterDto>> GetCalendarRosterAsync(int userId, int year, int month, CancellationToken ct);
         Task<PagedResult<EmployeeAttendanceGroupDto>> GetAttendanceListAsync(
-                    AttendanceListRequestDto req,
-                    CurrentUserAccessor me,
-                    CancellationToken ct,
-                    bool canViewAll,
-                    bool canViewOwn);
+    AttendanceListRequestDto req,
+    CancellationToken ct,
+    bool canViewAll,
+    bool canViewTeam,
+    bool canViewOwn);
 
         Task<PagedResult<AttendanceSummaryDto>> GetSummaryAsync(
             AttendanceSummaryRequestDto req,
-            CurrentUserAccessor me,
             CancellationToken ct,
             bool canViewAll,
+            bool canViewTeam,
             bool canViewOwn);
 
         Task<PagedResult<LateEarlyReportDto>> GetLateEarlyReportAsync(
     DateOnly from,
     DateOnly to,
-    CurrentUserAccessor me,
     CancellationToken ct,
     int? departmentId,
     int? designationId,
     List<int>? employeeIds,
     int page,
     int pageSize,
-    string SearchText);
+    string SearchText,
+    bool canViewAll,
+    bool canViewTeam);
 
     }
 }

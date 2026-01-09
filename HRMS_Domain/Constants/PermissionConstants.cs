@@ -51,5 +51,12 @@ namespace HRMS_Domain.Constants
             public const string KBDataViewCompany = "knowledgebase.data.view.company";
             public const string KBDataView = "knowledgebase.data.view";
         }
+
+        public class Onboarding
+        {
+            public const string DocumentsManage = "onboarding.documents.manage";
+            public const string DocumentsOwn = "onboarding.documents.manage.own";
+            public const string DocumentsView = "onboarding.documents.view";           
+        }
     }
 }

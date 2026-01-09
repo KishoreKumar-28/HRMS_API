@@ -306,6 +306,12 @@ namespace HRMS_Application.Services.LeaveManagement
                     && lp.EffectiveFrom <= applyLeaveRequest.FromDate
                     && (lp.EffectiveTo ?? DateOnly.MaxValue) >= applyLeaveRequest.ToDate);
 
+                
+                if (leavePolicy == null)
+                {
+                    return LeaveValidationResult.Invalid("No active leave policy found or policy not effective for the requested dates.");
+                }
+
                 // Check if manager approval is required
                 if (leavePolicy != null && !leavePolicy.RequiresManagerApproval)
                 {
