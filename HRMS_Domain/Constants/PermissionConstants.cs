@@ -58,5 +58,12 @@ namespace HRMS_Domain.Constants
             public const string DocumentsOwn = "onboarding.documents.manage.own";
             public const string DocumentsView = "onboarding.documents.view";           
         }
+
+        public class TalentAcquisition
+        {
+            public const string PanelMasterManage = "talent.panelmaster.manage";
+            public const string MRFPrefixManage = "talent.mrfprefix.manage";
+
+        }
     }
 }
