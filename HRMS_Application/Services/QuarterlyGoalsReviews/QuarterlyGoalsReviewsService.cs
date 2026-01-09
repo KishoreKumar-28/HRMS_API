@@ -1108,22 +1108,39 @@ GetGoalReviewSummaryAsync(
 
             bool employeeSignOff = signOff != null;
 
+            var employeeReview = reviews
+                .FirstOrDefault(r => r.EvaluationType == TableConstants.Workforce);
+
+            // Manager reviews
             var managerReviews = reviews
                 .Where(r => r.EvaluationType == TableConstants.ReportingManager)
                 .ToList();
 
-            if (!reviews.Any() && !employeeSignOff)
+            if (!reviews.Any())
+            {
                 statusText = "Pending with Me";
-            else if (employeeSignOff)
-                statusText = "Completed";
-            else if (managerReviews.Any(r => r.Status?.StatusAction == TableConstants.PendingHrManager))
-                statusText = "Pending HR Manager";
-            else if (managerReviews.Any(r => r.Status?.StatusAction == "Pending with Manager"))
+            }
+            else if (employeeReview != null &&
+                     employeeReview.Status?.StatusAction == TableConstants.PendingWithManager)
+            {
                 statusText = "Pending with Manager";
+            }
+            else if (managerReviews.Any(r => r.Status?.StatusAction == TableConstants.PendingHrManager))
+            {
+                statusText = "Pending HR Manager";
+            }
             else if (managerReviews.Any(r => r.Status?.StatusAction == TableConstants.DisputedByEmployee))
+            {
                 statusText = "Disputed – Pending with Manager";
+            }
+            else if (employeeSignOff)
+            {
+                statusText = "Completed";
+            }
             else
+            {
                 statusText = "In Progress";
+            }
 
             var kraWiseReviews = reviews
                 .GroupBy(r => r.Kraid)
