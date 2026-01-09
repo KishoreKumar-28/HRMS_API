@@ -41,4 +41,21 @@ namespace HRMS_Domain.Models.DTOs.KnowledgeBase
         public DateTime? EditedAt { get; set; }
         public List<KnowledgeBaseDataGridDto> ChildKBDataDtos { get; set; } = new List<KnowledgeBaseDataGridDto>();
     }
+
+    public class KnowledgeBaseDatumAuditDto
+    {
+        public long KbdataId { get; set; }
+        public int Kbid { get; set; }
+        public string FileName { get; set; } = string.Empty;
+        public string FileUrl { get; set; } = string.Empty;
+        public bool IsActive { get; set; }
+
+        public int CreatedBy { get; set; }
+        public DateTime CreatedAt { get; set; }
+
+        public int? EditedBy { get; set; }
+        public DateTime? EditedAt { get; set; }
+
+        public int? ReasonId { get; set; }
+    }
 }

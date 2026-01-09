@@ -167,7 +167,7 @@ namespace HRMS_Application.Services.WFHManagement
                 throw new InvalidOperationException("Employee not found");
 
             var fileName = $"WFH_{empId}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
-            var filePath = await _fileUploadService.UploadBase64FileAsync(
+            var filePath = await _fileUploadService.UploadBase64File(
                 wfhDocument,
                 fileName,
                 user.CompanyName ?? "DefaultCompany",
@@ -175,7 +175,7 @@ namespace HRMS_Application.Services.WFHManagement
                 user.EmployeeCode ?? empId.ToString(),
                 _wfhDocumentContainerName
             );
-            return filePath;
+            return filePath.FileUrl;
         }
     }
 }

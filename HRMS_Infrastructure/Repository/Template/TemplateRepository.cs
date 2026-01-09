@@ -163,7 +163,9 @@ namespace HRMS_Infrastructure.Repository.Template
             {
                 var local = _db.Set<TemplateMaster>().Local.FirstOrDefault(x => x.TemplateId == newEntity.TemplateId);
                 if (local != null) _db.Entry(local).State = EntityState.Detached;
-
+                newEntity.CreatedByNavigation = null;
+                newEntity.UpdatedByNavigation= null;
+             
                 _db.Attach(newEntity);
                 _db.Entry(newEntity).State = EntityState.Modified;
                 await _db.SaveChangesAsync(ct);

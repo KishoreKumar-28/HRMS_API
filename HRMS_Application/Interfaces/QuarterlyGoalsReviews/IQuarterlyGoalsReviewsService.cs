@@ -24,8 +24,11 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
 
         Task ReviewGoalKraAsync(int goalId, int userId, int managerUserId, string action, CancellationToken ct = default);
 
-        // manager        
-        Task<PagedResult<ManagerGoalKraGetDto>> GetManagerGoalAndKrasAsync(
+
+        // goals employee list for manager
+
+        Task<PagedResult<ManagerGoalKraGetDto>>
+GetManagerEmployeesForGoalAsync(
     int managerId,
     int goalId,
     int? userId,
@@ -33,6 +36,15 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
     int pageNumber,
     int pageSize,
     CancellationToken ct = default);
+
+        // goal's of the employee listing to manager
+
+        Task<ManagerGoalKraGetDto>
+GetManagerEmployeeGoalDetailAsync(
+    int managerId,
+    int goalId,
+    int userId,
+    CancellationToken ct);
 
         Task<(IEnumerable<QuarterlyGoalGetDto> Goals, IEnumerable<QuarterlyReviewGetDto> Reviews)>
     GetManagerQuarterGoalsAndReviewsAsync(int managerId, CancellationToken cancellationToken = default);
