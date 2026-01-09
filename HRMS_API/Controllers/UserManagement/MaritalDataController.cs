@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
@@ -114,7 +115,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreateMaritalData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreate, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct)
                     ?? throw new KeyNotFoundException($"User {dto.UserId} not found.");
@@ -124,7 +125,7 @@ namespace HRMS_API.Controllers.UserManagement
                 AppLogger.Info($"HR user {userId} created marital data for user {dto.UserId}");
                 return await CreateMaritalData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreateSelf, ct))
             {
                 if (dto.UserId != userId)
                     throw new ForbiddenException("You can only create marital data for your own profile.");
@@ -180,7 +181,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await UpdateMaritalData(dto, userId, ct);
             }
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate,ct))
             {
                 var targetData = await _maritalDataService.GetMaritalDataListAsync(null, dto.MaritalInfoId, true, ct);
                 var targetDto = targetData?.FirstOrDefault();
@@ -203,7 +204,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return await UpdateMaritalData(dto, userId, ct);
                 
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdateSelf,ct))
             {
                 var targetData = await _maritalDataService.GetMaritalDataListAsync(null, dto.MaritalInfoId, true, ct);
                 var targetDto = targetData?.FirstOrDefault();
@@ -262,7 +263,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await DeleteMaritalDataAsync(maritalInfoId, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDelete, ct))
             {
                 var targetData = await _maritalDataService.GetMaritalDataListAsync(null, maritalInfoId, true, ct);
                 var targetDto = targetData?.FirstOrDefault();
@@ -333,7 +334,7 @@ namespace HRMS_API.Controllers.UserManagement
                pageSize,
                ct);
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(loguserId, PermissionConstants.UserManagement.UserProfileViewCompany, ct))
             {
                 if (maritalId.HasValue)
                 {
@@ -387,7 +388,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Ok(filteredResult);
 
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(loguserId, PermissionConstants.UserManagement.UserProfileViewSelf, ct))
             {
                 if (userId.HasValue && userId.Value != loguserId)
                     throw new ForbiddenException("You are only allowed to view your own marital data.");

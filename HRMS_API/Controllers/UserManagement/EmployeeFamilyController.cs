@@ -1,11 +1,13 @@
 ﻿using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -21,6 +23,7 @@ namespace HRMS_API.Controllers.UserManagement
     /// Endpoints require authentication and return standard HTTP status codes:
     /// 200 for success, 400 for bad requests, 401 for unauthorized, 404 for not found, and 500 for internal errors.
     /// </remarks>
+    [Authorize]
     [Route("api/employee-family")]
     [ApiController]
     public class EmployeeFamilyController : ControllerBase
@@ -90,7 +93,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid or missing User ID in token.");
 
 
-            if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ManageHr, ct))
+            if (await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.UserManagement.UserProfileViewCompany, ct))
             {
 
                 var result = await _employeeFamilyService.GetEmployeeFamiliesAsync(
@@ -107,7 +110,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return Ok(result);
             }
-            else if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.UserManagement.UserProfileViewSelf, ct))
             {
                 // Basic user → only own data
                 var result = await _employeeFamilyService.GetEmployeeFamiliesAsync(
@@ -161,13 +164,13 @@ namespace HRMS_API.Controllers.UserManagement
                 }
 
               
-                if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ManageHr))
+                if (await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.UserManagement.UserProfileCreate))
                 {
                     await _employeeFamilyService.CreateEmployeeFamilyAsync(dto, loggedInUserId, ct);
                     return StatusCode(StatusCodes.Status201Created);
                 }
 
-                if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ViewOwn) &&
+                if (await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.UserManagement.UserProfileCreateSelf) &&
                     dto.UserId == loggedInUserId)
                 {
                     await _employeeFamilyService.CreateEmployeeFamilyAsync(dto, loggedInUserId, ct);
@@ -220,14 +223,14 @@ namespace HRMS_API.Controllers.UserManagement
             }
 
             // HR permission — can update any employee's family record
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate, ct))
             {
                 await _employeeFamilyService.UpdateEmployeeFamilyAsync(dto, userId, ct);
                 return Ok("Employee family record updated successfully.");
             }
 
             // Regular user — can update only their own record
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdateSelf, ct))
             {
                 if (dto.UserId != userId)
                     return Forbid("You are not allowed to update another user's family record.");
@@ -266,8 +269,8 @@ namespace HRMS_API.Controllers.UserManagement
             if (!int.TryParse(_user.UserId, out int userIdFromToken))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ManageHr, ct) ||
-                await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ViewOwn, ct))
+            if (await _user.HasPermissionAsync(userIdFromToken, PermissionConstants.UserManagement.UserProfileDelete, ct) ||
+                await _user.HasPermissionAsync(userIdFromToken, PermissionConstants.UserManagement.UserProfileDeleteSelf, ct))
             {
                 var result = await _employeeFamilyService.DeleteEmployeeFamilyAsync(id, userIdFromToken, reason, ct);
                 return result
@@ -298,7 +301,7 @@ namespace HRMS_API.Controllers.UserManagement
 
             var userId = _user.UserIdInt();
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate, cancellationToken))
             {
                 await _employeeFamilyService.UpdateEmployeeFamilyStatus(familyId, statusId, userId, cancellationToken);
             }
