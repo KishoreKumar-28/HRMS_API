@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
 using System.Threading;
 
 
@@ -143,14 +144,14 @@ public class PreviousEmploymentController : ControllerBase
             if (!int.TryParse(_user.UserId, out int userIdFromToken))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (await _user.HasPermissionAsync(userIdFromToken, PermissionConstants.UserManagement.U))
+            if (await _user.HasPermissionAsync(userIdFromToken, PermissionConstants.UserManagement.UserProfileCreateSelf))
             {
                 if (dto.UserId == userIdFromToken)
                 {
                     await _previousEmploymentService.CreatePreviousEmploymentAsync(dto, userIdFromToken);
                 }
             }
-            else if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ManageHr))
+            else if (await _user.HasPermissionAsync(userIdFromToken, PermissionConstants.UserManagement.UserProfileCreate))
             {
                 await _previousEmploymentService.CreatePreviousEmploymentAsync(dto, userIdFromToken);
             }
@@ -170,14 +171,14 @@ public class PreviousEmploymentController : ControllerBase
             if (!int.TryParse(_user.UserId, out int userIdFromToken))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ViewOwn))
+            if (await _user.HasPermissionAsync(userIdFromToken, PermissionConstants.UserManagement.UserProfileUpdateSelf))
             {
                 if (dto.UserId == userIdFromToken)
                 {
                     await _previousEmploymentService.UpdatePreviousEmploymentAsync(dto, userIdFromToken);
                 }
             }
-            else if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ManageHr))
+            else if (await _user.HasPermissionAsync(userIdFromToken, PermissionConstants.UserManagement.UserProfileUpdate))
             {
                 await _previousEmploymentService.UpdatePreviousEmploymentAsync(dto, userIdFromToken);
             }
@@ -197,10 +198,16 @@ public class PreviousEmploymentController : ControllerBase
             if (id <= 0 || deletedBy <= 0)
                 return BadRequest("Invalid id or deletedBy.");
 
+            if (!int.TryParse(_user.UserId, out int userIdFromToken))
+                return Unauthorized("Invalid or missing User ID in token.");
             try
             {
-                var result = await _previousEmploymentService.DeletePreviousEmploymentAsync(id, deletedBy, reason, ct);
-                return result ? Ok("Previous employment deleted successfully.") : StatusCode(500, "Delete failed.");
+                if (await _user.HasPermissionAsync(userIdFromToken, PermissionConstants.UserManagement.UserProfileDelete))
+                {
+                    var result = await _previousEmploymentService.DeletePreviousEmploymentAsync(id, deletedBy, reason, ct);
+                    return result ? Ok("Previous employment deleted successfully.") : StatusCode(500, "Delete failed.");
+                }
+                throw new ForbiddenException("You do not have permission to delete previous employment data of users.");
             }
             catch (KeyNotFoundException ex)
             {
@@ -231,7 +238,7 @@ public class PreviousEmploymentController : ControllerBase
 
             var userId = _user.UserIdInt();
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate, cancellationToken))
             {
                 await _previousEmploymentService.UpdatePreviousEmploymentStatus(
                     employmentId, statusId, userId, cancellationToken);
