@@ -1,15 +1,18 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using SendGrid.Helpers.Errors.Model;
 using System.Threading;
 
 namespace HRMS_API.Controllers.UserManagement
@@ -21,6 +24,7 @@ namespace HRMS_API.Controllers.UserManagement
     /// Endpoints require authentication and return standard HTTP status codes:
     /// 200 for success, 400 for bad requests, 401 for unauthorized, 404 for not found, and 500 for internal errors.
     /// </remarks>
+    [Authorize]
     [Route("api/employee-qualification")]
     [ApiController]
     public class EmployeeQualificationController : ControllerBase
@@ -74,7 +78,7 @@ namespace HRMS_API.Controllers.UserManagement
             if (pageSize <= 0)
                 return BadRequest("pageSize must be greater than zero.");
 
-            if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
+            if (await _user.HasPermissionAsync(callerUserId, PermissionConstants.UserManagement.UserProfileViewCompany, cancellationToken))
             {
                 
                 var data = await _employeeQualificationService.GetEmployeeQualificationsAsync(
@@ -91,7 +95,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return Ok(data);
             }
-            else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
+            else if (await _user.HasPermissionAsync(callerUserId, PermissionConstants.UserManagement.UserProfileViewSelf, cancellationToken))
             {
                 
                 if (targetUserId.HasValue && targetUserId.Value > 0)
@@ -133,18 +137,20 @@ namespace HRMS_API.Controllers.UserManagement
 
             if (!int.TryParse(_user.UserId, out int userIdFromToken))
                 return Unauthorized("Invalid or missing User ID in token.");
-            if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ViewOwn))
+            if (await _user.HasPermissionAsync(userIdFromToken, PermissionConstants.UserManagement.UserProfileCreateSelf))
             {
                 if (dto.UserId == userIdFromToken)
                 {
                     await _employeeQualificationService.CreateEmployeeQualificationAsync(dto, userIdFromToken);
+                    return StatusCode(StatusCodes.Status201Created);
                 }
             }
-            else if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ManageHr))
+            else if (await _user.HasPermissionAsync(userIdFromToken, PermissionConstants.UserManagement.UserProfileCreate))
             {
                 await _employeeQualificationService.CreateEmployeeQualificationAsync(dto, userIdFromToken);
+                return StatusCode(StatusCodes.Status201Created);
             }
-            return StatusCode(StatusCodes.Status201Created);
+            throw new ForbiddenException("You do not have permission to create employee qualification data of users.");
 
         }
         /// <summary>
@@ -163,18 +169,21 @@ namespace HRMS_API.Controllers.UserManagement
             if (!int.TryParse(_user.UserId, out int userIdFromToken))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ViewOwn))
+            if (await _user.HasPermissionAsync(userIdFromToken, PermissionConstants.UserManagement.UserProfileUpdateSelf))
             {
                 if (dto.UserId == userIdFromToken)
                 {
                     await _employeeQualificationService.UpdateEmployeeQualificationAsync(dto, userIdFromToken);
+                    return Ok();
                 }
             }
-            else if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ManageHr))
+            else if (await _user.HasPermissionAsync(userIdFromToken, PermissionConstants.UserManagement.UserProfileUpdate))
             {
                 await _employeeQualificationService.UpdateEmployeeQualificationAsync(dto, userIdFromToken);
+                return Ok();
             }
-            return Ok();
+            throw new ForbiddenException("You do not have permission to update employee qualification data of users.");
+
         }
         /// <summary>
         /// Delete Qualification by User
@@ -192,17 +201,17 @@ namespace HRMS_API.Controllers.UserManagement
                 return BadRequest("Invalid id or deletedBy.");
             var userId = _user.UserIdInt();
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDelete, ct))
             {
                 await _employeeQualificationService.DeleteEmployeeQualificationAsync(id, userId, reason);
+                return NoContent();
             }
-
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDeleteSelf, ct))
             {
                 await _employeeQualificationService.DeleteEmployeeQualificationAsync(id, userId, reason);
+                return NoContent();
             }
-
-            return NoContent();
+            throw new ForbiddenException("You do not have permission to delete employee qualification data of users.");
         }
         /// <summary>
         /// Approves or rejects an employee qualification record by ID.
@@ -224,7 +233,7 @@ namespace HRMS_API.Controllers.UserManagement
 
             var userId = _user.UserIdInt();
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDelete, cancellationToken))
             {
                 await _employeeQualificationService.UpdateEmployeeQualificationStatus(
                     qualificationId, statusId, userId, cancellationToken);

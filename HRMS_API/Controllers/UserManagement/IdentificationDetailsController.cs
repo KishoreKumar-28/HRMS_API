@@ -1,6 +1,7 @@
 ﻿
 using HRMS_Application.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.IdentificationDetail;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
@@ -9,6 +10,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using PasswordProtectedChecker;
+using SendGrid.Helpers.Errors.Model;
 
 namespace HRMS_API.Controllers.IdentificationDetailsController
 {
@@ -40,12 +43,12 @@ namespace HRMS_API.Controllers.IdentificationDetailsController
             if (userId <= 0 || dto.UserId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreateSelf))
             {
                 if (dto.UserId == userId)
                     await _service.AddIdentificationDetail(dto, userId, cancellationToken);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreate))
             {
                 await _service.AddIdentificationDetail(dto, userId, cancellationToken);
             }
@@ -64,12 +67,12 @@ namespace HRMS_API.Controllers.IdentificationDetailsController
             var userId = _user.UserIdInt();
             if (userId <= 0) return Unauthorized("Invalid user info in token.");
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdateSelf))
             {
                 if (dto.UserId == userId)
                     await _service.UpdateIdentificationDetailAsync(dto, userId, cancellationToken);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate))
             {
                 await _service.UpdateIdentificationDetailAsync(dto, userId, cancellationToken);
             }
@@ -98,12 +101,12 @@ namespace HRMS_API.Controllers.IdentificationDetailsController
             if (callerUserId <= 0)
                 return Unauthorized("Invalid user info in token.");
 
-            if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
+            if (await _user.HasPermissionAsync(callerUserId, PermissionConstants.UserManagement.UserProfileViewCompany, cancellationToken))
             {
                 var data = await _service.GetIdentificationDetailsAsync(callerUserId, identificationId, targetUserId, searchText, pageNo, pageSize, cancellationToken);
                 return Ok(data);
             }
-            else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
+            else if (await _user.HasPermissionAsync(callerUserId, PermissionConstants.UserManagement.UserProfileViewSelf, cancellationToken))
             {
                 var data = await _service.GetIdentificationDetailsAsync(callerUserId, identificationId, null, searchText, pageNo, pageSize, cancellationToken);
                 return Ok(data);
@@ -123,10 +126,14 @@ namespace HRMS_API.Controllers.IdentificationDetailsController
         {
             var userId = _user.UserIdInt();
             if (userId <= 0) return Unauthorized("Invalid user info in token.");
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDelete, cancellationToken))
+            {
+                var result = await _service.DeleteIdentificationDetailAsync(identificationId, userId, reasonText, cancellationToken);
+                return result ? Ok("Identification data deleted successfully.") : StatusCode(500, "Failed to delete identification data.");
+            }
+            throw new ForbiddenException("You do not have permission to delete identification data of users.");
 
-            await _service.DeleteIdentificationDetailAsync(identificationId, userId, reasonText, cancellationToken);
-
-            return NoContent();
+    
         }
     }
 }

@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
@@ -87,7 +88,7 @@ namespace HRMS_API.Controllers.UserManagement
                 //    throw new InvalidOperationException("Super admin cannot create or modify other users’ personal data.");
                 return await CreatePersonalDataAsync(dto, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserCreate, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
@@ -138,7 +139,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return await UpdatePersonalDataAsync(dto, ct);
               
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserUpdate, ct))
             {
                 var targetData = await _personalDataService.GetPersonalDataListAsync(null, dto.PersonalId, true, ct);
                 var targetDto = targetData?.FirstOrDefault();
@@ -203,7 +204,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return await DeletePersonalDataAsync(personalId, userId, reason, ct);
                 
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserDelete, ct))
             {
                 var targetPersonalData = await _personalDataService.GetPersonalDataListAsync(null,personalId,true, ct);
                 if (targetPersonalData == null || !targetPersonalData.Any())
@@ -273,7 +274,7 @@ namespace HRMS_API.Controllers.UserManagement
                     pageSize,
                     ct);
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(loguserId, PermissionConstants.UserManagement.UserProfileViewCompany, ct))
             {
                 if (personalId.HasValue)
                 {
@@ -327,7 +328,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Ok(filteredResult);
 
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(loguserId, PermissionConstants.UserManagement.UserProfileViewSelf, ct))
             {
                 if (userId.HasValue && userId.Value != loguserId)
                     throw new ForbiddenException("You are only allowed to view your own personal data.");

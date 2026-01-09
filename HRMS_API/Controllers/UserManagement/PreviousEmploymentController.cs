@@ -1,22 +1,26 @@
 ﻿using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using System.Threading;
 
+
 namespace HRMS_API.Controllers.UserManagement
 {
-    
-  /// <summary>
-/// Controller responsible for managing Previous Employment details of candidates or employees.
-/// </summary>
+
+    /// <summary>
+    /// Controller responsible for managing Previous Employment details of candidates or employees.
+    /// </summary>
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class PreviousEmploymentController : ControllerBase
@@ -81,7 +85,7 @@ public class PreviousEmploymentController : ControllerBase
 
             PagedResult<PreviousEmploymentDto> data;
 
-            if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
+            if (await _user.HasPermissionAsync(callerUserId, PermissionConstants.UserManagement.UserProfileViewCompany, cancellationToken))
             {
                 // HR/Admin → access any user within same company/branch
                 data = await _previousEmploymentService.GetPreviousEmploymentsAsync(
@@ -98,7 +102,7 @@ public class PreviousEmploymentController : ControllerBase
                     branchId: branchId,
                     ct: cancellationToken);
             }
-            else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
+            else if (await _user.HasPermissionAsync(callerUserId, PermissionConstants.UserManagement.UserProfileViewSelf, cancellationToken))
             {
                 // Normal user → only their own records
                 if (userId.HasValue && userId.Value != callerUserId)
@@ -139,7 +143,7 @@ public class PreviousEmploymentController : ControllerBase
             if (!int.TryParse(_user.UserId, out int userIdFromToken))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (await _user.HasPermissionAsync(userIdFromToken, _options.UserManagement.ViewOwn))
+            if (await _user.HasPermissionAsync(userIdFromToken, PermissionConstants.UserManagement.U))
             {
                 if (dto.UserId == userIdFromToken)
                 {

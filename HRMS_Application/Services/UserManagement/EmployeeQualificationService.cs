@@ -68,11 +68,11 @@ namespace HRMS_Application.Services.UserManagement
                 // If caller explicitly asked for a particular user, use that filter
                 entities = entities.Where(q => q.UserId == userId.Value).ToList();
             }
-            else
-            {
-                // No explicit user filter -> return only records for the logged-in user
-                entities = entities.Where(q => q.UserId == loggedInUserId).ToList();
-            }
+            //else
+            //{
+            //    // No explicit user filter -> return only records for the logged-in user
+            //    entities = entities.Where(q => q.UserId == loggedInUserId).ToList();
+            //}
 
             // Qualification filter (if provided)
             if (qualificationId.HasValue)

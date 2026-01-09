@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
@@ -75,7 +76,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreateMembershipInternalAsync(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreate, ct))
             {
                 if(dto.UserId == null)
                     return BadRequest("UserId is required to create membership data.");
@@ -87,7 +88,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreateMembershipInternalAsync(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreateSelf, ct))
             {
                 if (dto.UserId != userId)
                     throw new ForbiddenException("You can only create membership data for your own profile.");
@@ -133,7 +134,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await UpdateMembershipInternalAsync(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate, ct))
             {
                 var targetData = await _membershipService.GetMembershipDataListPagedAsync(null, null, dto.MembershipId, null, null, null, ct);
                 var targetDto = targetData?.Items?.FirstOrDefault();
@@ -156,7 +157,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await UpdateMembershipInternalAsync(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdateSelf, ct))
             {
                 var targetData = await _membershipService.GetMembershipDataListPagedAsync(null, null, dto.MembershipId, null, null, null, ct);
                 var targetDto = targetData?.Items?.FirstOrDefault();
@@ -212,7 +213,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await DeleteMembershipAsync(membershipId, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDelete, ct))
             {
                 var targetData = await _membershipService.GetMembershipDataListPagedAsync(null, null, membershipId, null, null, null, ct);
                 var targetDto = targetData?.Items?.FirstOrDefault();
@@ -285,7 +286,7 @@ namespace HRMS_API.Controllers.UserManagement
                pageSize,
                ct);
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(loguserId, PermissionConstants.UserManagement.UserProfileViewCompany, ct))
             {
                 if (membershipId.HasValue)
                 {
@@ -344,7 +345,7 @@ namespace HRMS_API.Controllers.UserManagement
               
 
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(loguserId, PermissionConstants.UserManagement.UserProfileViewSelf, ct))
             {
                 if (userId.HasValue && userId.Value != loguserId)
                     throw new ForbiddenException("You are only allowed to view your own membership data.");
@@ -422,7 +423,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await UpdateMembershipStatusAsync(membershipId, statusId, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate, ct))
             {
                 var targetData = await _membershipService.GetMembershipListAsync(null, membershipId, null, ct);
                 var targetDtoUserId = targetData?.FirstOrDefault()?.UserId;

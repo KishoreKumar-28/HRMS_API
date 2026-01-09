@@ -72,8 +72,8 @@ namespace HRMS_Application.Services.UserManagement
 
             if (userId.HasValue)
                 entities = entities.Where(c => c.UserId == userId.Value).ToList();
-            else
-                entities = entities.Where(c => c.UserId == loggedInUserId).ToList();
+            //else
+            //    entities = entities.Where(c => c.UserId == loggedInUserId).ToList();
 
 
             if (employeeOtherCourseId.HasValue)

@@ -3,6 +3,7 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserManagement.CoreSkillsService;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.CoreSkills;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
@@ -92,12 +93,12 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
                 return StatusCode(StatusCodes.Status201Created);
             }
 
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreate, cancellationToken))
             {
                 await _service.AddCoreSkill(dto, userId);
                 return StatusCode(StatusCodes.Status201Created);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreateSelf, cancellationToken))
             {
                 if (dto.UserId != userId)
                 {
@@ -147,7 +148,7 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
                 return StatusCode(StatusCodes.Status200OK);
             }
 
-           else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+           else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate, cancellationToken))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, cancellationToken);
                 if (targetUser.CompanyId != companyId)
@@ -156,7 +157,7 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
                 await _service.UpdateCoreSkill(dto, userId);
                 return Ok("Core skill updated successfully.");
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdateSelf, cancellationToken))
             {
                 if (dto.UserId != userId)
                 {
@@ -194,12 +195,12 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDelete, cancellationToken))
             {
                 await _service.DeleteCoreSkill(skillId, userId, reasonText, cancellationToken);
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDeleteSelf, cancellationToken))
             {
                 await _service.DeleteCoreSkill(skillId, userId, reasonText, cancellationToken);
             }
@@ -233,7 +234,7 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
             }
 
             // HR flow → ManageCoreSkills
-            if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
+            if (await _user.HasPermissionAsync(callerUserId, PermissionConstants.UserManagement.UserProfileViewCompany, cancellationToken))
             {
                 var data = await _service.GetCoreSkillsAsync(
                     callerUserId, skillId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
@@ -241,7 +242,7 @@ namespace HRMS_API.Controllers.UserManagement.CoreSkillsController
                 return Ok(data);
             }
             
-            else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
+            else if (await _user.HasPermissionAsync(callerUserId, PermissionConstants.UserManagement.UserProfileViewSelf, cancellationToken))
             {                
                 var data = await _service.GetCoreSkillsAsync(
                     callerUserId, skillId, null, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
