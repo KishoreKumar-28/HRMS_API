@@ -1077,8 +1077,10 @@ GetManagerEmployeeGoalDetailAsync(
             if (totalWeightage < 100)
                 throw new InvalidOperationException("All KRAs must be created with 100% total weightage before adding overall comments.");
 
+            string evaluationType = dto.RevieweeId == userId ? "Workforce" : "Reporting Manager";
 
-            bool allReviewed = await _repo.IsAllKraReviewedAsync(dto.GoalId, userId, ct);
+
+            bool allReviewed = await _repo.IsAllKraReviewedAsync(dto.GoalId, userId, evaluationType, ct);
             if (!allReviewed)
                 throw new InvalidOperationException("You can only add an overall comment once all KRAs under this goal are reviewed.");
 
