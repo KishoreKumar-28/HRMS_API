@@ -104,7 +104,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
 
 
         Task<QuarterlyGoal?> GetGoalByIdAsync(int goalId, CancellationToken ct = default);
-        Task<bool> IsAllKraReviewedAsync(int goalId, int userId, CancellationToken ct);
+        Task<bool> IsAllKraReviewedAsync(int goalId, int userId, string evaluationType, CancellationToken ct);
         Task AddGoalKraOverallCommentAsync(GoalKraoverallComment entity, CancellationToken ct);
 
         Task<(QuarterlyReview? Review, int GoalId, List<GoalKrareview> Reviews, WorkforceSignOffComment? SignOff, List<GoalKraoverallComment> OverallComments, QuarterlyReviewOutcome? outCome)>

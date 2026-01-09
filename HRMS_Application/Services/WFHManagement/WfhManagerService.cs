@@ -105,12 +105,15 @@ namespace HRMS_Application.Services.WFHManagement
                     uploadedDocumentUrl = await _wfhTransactionService.UploadWFHDocumentAsync(applyWfhRequest.WfhReasonDocument, userId);
                 }
 
+                // Effective Policy check for RequiresManagerApproval
                 var wfhPolicies = await _wfhPolicyService.GetWfhPolicyAsync(employeeDetails.CompanyId, employeeDetails.GradeId);
-                var wfhPolicy = wfhPolicies?.FirstOrDefault();
+                var wfhPolicy = wfhPolicies?.FirstOrDefault(wp => wp.IsActive
+                    && wp.EffectiveFrom <= applyWfhRequest.FromDate
+                    && (wp.EffectiveTo ?? DateOnly.MaxValue) >= applyWfhRequest.ToDate);
 
-                if (wfhPolicy == null || !wfhPolicy.IsActive)
+                if (wfhPolicy == null)
                 {
-                    return LeaveValidationResult.Invalid("No active work from home policy found");
+                    return LeaveValidationResult.Invalid("No active work from home policy found or policy not effective for the requested dates.");
                 }
 
                 // Validate Employee Grade is active
@@ -142,7 +145,6 @@ namespace HRMS_Application.Services.WFHManagement
                     ToDate = applyWfhRequest.ToDate,
                     NumberOfDays = totalCalendarDays,
                     WfhReason = applyWfhRequest.WfhReason,
-                    Remarks = applyWfhRequest.Remarks,
                     Status = defaultTransactionStatus,
                     IsMedical = applyWfhRequest.IsMedical,
                     WfhReasonDocument = uploadedDocumentUrl,
@@ -239,7 +241,7 @@ namespace HRMS_Application.Services.WFHManagement
             }
         }
 
-        public async Task<bool> ApproveWfh(long wfhTransactionId, int approvedBy)
+        public async Task<bool> ApproveWfh(long wfhTransactionId, int approvedBy, string? remarks = null)
         {
             AppLogger.Info($"ApproveWfh started for WfhTransactionId: {wfhTransactionId}");
             try
@@ -251,6 +253,12 @@ namespace HRMS_Application.Services.WFHManagement
                 if (wfhTransaction == null)
                 {
                     throw new ArgumentException("Cannot approve work from home request. Work from home transaction not found.");
+                }
+
+                // Set remarks if provided
+                if (!string.IsNullOrWhiteSpace(remarks))
+                {
+                    wfhTransaction.Remarks = remarks;
                 }
 
                 // Check Permission
@@ -583,13 +591,19 @@ namespace HRMS_Application.Services.WFHManagement
             }
         }
 
-        public async Task<bool> RejectWfh(long wfhTransactionId, int rejectedBy)
+        public async Task<bool> RejectWfh(long wfhTransactionId, int rejectedBy, string? remarks = null)
         {
             AppLogger.Info($"RejectWfh started for WfhTransactionId: {wfhTransactionId}");
             try
             {
                 var wfhTransaction = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
                 if (wfhTransaction == null) return false;
+
+                // Set remarks if provided
+                if (!string.IsNullOrWhiteSpace(remarks))
+                {
+                    wfhTransaction.Remarks = remarks;
+                }
 
                 if (wfhTransaction.Status != LeaveStatusConstants.Pending)
                     return false;
@@ -614,7 +628,7 @@ namespace HRMS_Application.Services.WFHManagement
             }
         }
 
-        public async Task<bool> RevokeWfh(long wfhTransactionId, int cancelledBy)
+        public async Task<bool> RevokeWfh(long wfhTransactionId, int cancelledBy, string? remarks = null)
         {
             AppLogger.Info($"RevokeWfh started for WfhTransactionId: {wfhTransactionId}");
             try
@@ -623,6 +637,19 @@ namespace HRMS_Application.Services.WFHManagement
 
                 var txn = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
                 if (txn == null) return false;
+
+                // Append revoke remarks if provided
+                if (!string.IsNullOrWhiteSpace(remarks))
+                {
+                    if (string.IsNullOrWhiteSpace(txn.Remarks))
+                    {
+                        txn.Remarks = $"Revoke Remarks Below:\n{remarks}";
+                    }
+                    else
+                    {
+                        txn.Remarks = $"{txn.Remarks}\nRevoke Remarks Below:\n{remarks}";
+                    }
+                }
 
                 if (txn.Status != LeaveStatusConstants.Approved)
                     return false;

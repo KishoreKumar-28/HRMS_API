@@ -702,11 +702,11 @@ GetManagerEmployeeGoalDetailAsync(
             await _context.SaveChangesAsync(ct);
         }
 
-        public async Task<bool> IsAllKraReviewedAsync(int goalId, int userId, CancellationToken ct)
+        public async Task<bool> IsAllKraReviewedAsync(int goalId, int userId, string evaluationType, CancellationToken ct)
         {
             // Get all KRAs under the goal
             var kraIds = await _context.GoalKras
-                .Where(k => k.GoalId == goalId && k.IsActive == true)
+                .Where(k => k.GoalId == goalId && k.UserId == userId && k.IsActive == true)
                 .Select(k => k.Kraid)
                 .ToListAsync(ct);
 
@@ -715,7 +715,7 @@ GetManagerEmployeeGoalDetailAsync(
 
             // Count KRAs reviewed by this user
             var reviewedCount = await _context.GoalKrareviews
-                .CountAsync(r => kraIds.Contains(r.Kraid) && r.ReviewerId == userId && r.IsActive == true, ct);
+                .CountAsync(r => kraIds.Contains(r.Kraid) && r.ReviewerId == userId && r.EvaluationType == evaluationType && r.IsActive == true, ct);
 
             // Check if all KRAs are reviewed
             return reviewedCount == kraIds.Count;
