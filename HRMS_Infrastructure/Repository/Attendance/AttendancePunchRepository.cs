@@ -244,21 +244,6 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             return assign?.Shift;
         }
-        public async Task<PolicyConfigDto?> GetPolicyConfigForUserAsync(int userId, CancellationToken ct)
-        {
-            return await _db.EmployeeAttendancePolicies
-                .Include(e => e.Policy)
-                .Where(e => e.UserId == userId && e.IsActive && e.Policy.IsActive)
-                .Select(e => new PolicyConfigDto(
-                    e.Policy.MinWorkingHours,
-                    e.Policy.MaxLateAllowedMinutes,
-                    e.Policy.EarlyGoingAllowedMinutes,
-                    e.Policy.GracePeriodMinutes,
-                    e.Policy.EnforceLateCheckinStrictly,
-                    e.Policy.EnforceEarlyCheckoutStrictly,
-                    e.Policy.HalfDayThresholdHours))
-                .FirstOrDefaultAsync(ct);
-        }
         public async Task<string?> GetHalfDayLeaveTypeAsync(int userId, DateOnly date, CancellationToken ct)
         {
             var leave = await _db.LeaveTransactions
@@ -338,6 +323,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     e.Policy.GracePeriodMinutes,
                     e.Policy.EnforceLateCheckinStrictly,
                     e.Policy.EnforceEarlyCheckoutStrictly,
+                    e.Policy.IsLocationRestricted,
+                    e.Policy.IsAutoPresent,
                     e.Policy.HalfDayThresholdHours
                 ))
                 .FirstOrDefaultAsync(ct);

@@ -135,7 +135,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 throw new ArgumentException("No template found for this company/branch.");
             var entity = new PreofferEmployeeDetail
             {
-                AnnualCtc = dto.AnnualCtc,            
+                AnnualCtc = SalaryCryptoHelper.Encrypt(dto.AnnualCtc),            
                 BandId = dto.BandId,                
                 CandidateName = dto.CandidateName,
                 CostCenterId = dto.CostCenterId,
@@ -147,10 +147,10 @@ namespace HRMS_Application.Services.UserOnboarding
                 HasEsi = dto.HasEsi,
                 OfferValidity = dto.OfferValidity,
                 PayFrequency = dto.PayFrequency,
-                PerformanceLinkedPay = dto.PerformanceLinkedPay,
+                PerformanceLinkedPay = SalaryCryptoHelper.Encrypt(dto.PerformanceLinkedPay),
                 PreofferStatusId = dto.PreofferStatusId,
                 ProbationPeriod = dto.ProbationPeriod,
-                RetentionPay = dto.RetentionPay,
+                RetentionPay = SalaryCryptoHelper.Encrypt(dto.RetentionPay),
                 SplitMethod = dto.SplitMethod,
                 TempUserId = dto.TempUserId,
                 TranineePeriod = dto.TranineePeriod,
@@ -158,16 +158,16 @@ namespace HRMS_Application.Services.UserOnboarding
                 CreatedBy = _currentUser.UserIdInt(),
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true,
-                Basic = dto.Basic,
-                Conveyance = dto.Conveyance,
-                Gratuity = dto.Gratuity,
-                GrossSalary = dto.GrossSalary,
-                Esi = dto.Esi,
-                Hra = dto.HRA,
-                MedicalAllowance = dto.MedicalAllowance,
-                ProvidentFund = dto.ProvidentFund,
-                SpecialAllowance = dto.SpecialAllowance,
-                HealthInsurance= dto.HealthInsurance
+                Basic = SalaryCryptoHelper.Encrypt(dto.Basic),
+                Conveyance = SalaryCryptoHelper.Encrypt(dto.Conveyance),
+                Gratuity = SalaryCryptoHelper.Encrypt(dto.Gratuity),
+                GrossSalary = SalaryCryptoHelper.Encrypt(dto.GrossSalary),
+                Esi = SalaryCryptoHelper.Encrypt(dto.Esi),
+                Hra = SalaryCryptoHelper.Encrypt(dto.HRA),
+                MedicalAllowance = SalaryCryptoHelper.Encrypt(dto.MedicalAllowance),
+                ProvidentFund = SalaryCryptoHelper.Encrypt(dto.ProvidentFund),
+                SpecialAllowance = SalaryCryptoHelper.Encrypt(dto.SpecialAllowance),
+                HealthInsurance= SalaryCryptoHelper.Encrypt(dto.HealthInsurance)
 
             };
 
@@ -357,7 +357,7 @@ namespace HRMS_Application.Services.UserOnboarding
             if (exists==null)
                 throw new InvalidOperationException("A preoffer document not exists for this user.");
             var oldObject = ToAuditObject(exists);
-            exists.AnnualCtc = dto.AnnualCtc;
+            exists.AnnualCtc = SalaryCryptoHelper.Encrypt(dto.AnnualCtc);
             exists.BandId = dto.BandId;
             exists.CandidateName = dto.CandidateName;
             exists.CostCenterId = dto.CostCenterId;
@@ -369,10 +369,10 @@ namespace HRMS_Application.Services.UserOnboarding
             exists.OfferDate = dto.OfferDate;
             exists.OfferValidity = dto.OfferValidity;
             exists.PayFrequency = dto.PayFrequency;
-            exists.PerformanceLinkedPay = dto.PerformanceLinkedPay;
+            exists.PerformanceLinkedPay = SalaryCryptoHelper.Encrypt(dto.PerformanceLinkedPay);
             exists.PreofferStatusId = dto.PreofferStatusId;
             exists.ProbationPeriod = dto.ProbationPeriod;
-            exists.RetentionPay = dto.RetentionPay;
+            exists.RetentionPay = SalaryCryptoHelper.Encrypt(dto.RetentionPay);
             exists.SplitMethod = dto.SplitMethod;
             exists.TempUserId = dto.TempUserId;
             exists.TranineePeriod = dto.TranineePeriod;
@@ -380,16 +380,16 @@ namespace HRMS_Application.Services.UserOnboarding
             exists.EditedBy = _currentUser.UserIdInt();
             exists.EditedAt = DateTime.UtcNow;
             exists.IsActive = true;
-            exists.Basic = dto.Basic;
-            exists.Conveyance = dto.Conveyance;
-            exists.Gratuity = dto.Gratuity;
-            exists.GrossSalary = dto.GrossSalary;
-            exists.Esi = dto.Esi;
-            exists.Hra = dto.HRA;
-            exists.MedicalAllowance = dto.MedicalAllowance;
-            exists.ProvidentFund = dto.ProvidentFund;
-            exists.SpecialAllowance = dto.SpecialAllowance;
-            exists.HealthInsurance = dto.HealthInsurance;
+            exists.Basic = SalaryCryptoHelper.Encrypt(dto.Basic);
+            exists.Conveyance = SalaryCryptoHelper.Encrypt(dto.Conveyance);
+            exists.Gratuity = SalaryCryptoHelper.Encrypt(dto.Gratuity);
+            exists.GrossSalary = SalaryCryptoHelper.Encrypt(dto.GrossSalary);
+            exists.Esi = SalaryCryptoHelper.Encrypt(dto.Esi);
+            exists.Hra = SalaryCryptoHelper.Encrypt(dto.HRA);
+            exists.MedicalAllowance = SalaryCryptoHelper.Encrypt(dto.MedicalAllowance);
+            exists.ProvidentFund = SalaryCryptoHelper.Encrypt(dto.ProvidentFund);
+            exists.SpecialAllowance = SalaryCryptoHelper.Encrypt(dto.SpecialAllowance);
+            exists.HealthInsurance = SalaryCryptoHelper.Encrypt(dto.HealthInsurance);
 
            await _preofferEmployeeDetail.UpdateAsync(exists, ct);
 
@@ -429,19 +429,19 @@ namespace HRMS_Application.Services.UserOnboarding
                 ProbationPeriod = (short)entity.ProbationPeriod,
                 TranineePeriod = (short)entity.TranineePeriod,
                 EndDate = (DateTime)entity.EndDate,
-                AnnualCtc = (decimal)entity.AnnualCtc,
-                Basic = (decimal)entity.Basic,
-                HRA = (decimal)entity.Hra,
-                Conveyance = (decimal)entity.Conveyance,
-                MedicalAllowance = (decimal)entity.MedicalAllowance,
-                SpecialAllowance = (decimal)entity.SpecialAllowance,
-                ProvidentFund = (decimal)entity.ProvidentFund,
-                Esi = (decimal)entity.Esi,
-                Gratuity = (decimal)entity.Gratuity,
-                PerformanceLinkedPay = (decimal)entity.PerformanceLinkedPay,
-                RetentionPay = (decimal)entity.RetentionPay,
-                HealthInsurance = (decimal)entity.HealthInsurance,
-                GrossSalary = (decimal)entity.GrossSalary,
+                AnnualCtc = SalaryCryptoHelper.Decrypt(entity.AnnualCtc),
+                Basic = SalaryCryptoHelper.Decrypt(entity.Basic),
+                HRA = SalaryCryptoHelper.Decrypt(entity.Hra),
+                Conveyance = SalaryCryptoHelper.Decrypt(entity.Conveyance),
+                MedicalAllowance = SalaryCryptoHelper.Decrypt(entity.MedicalAllowance),
+                SpecialAllowance = SalaryCryptoHelper.Decrypt(entity.SpecialAllowance),
+                ProvidentFund = SalaryCryptoHelper.Decrypt(entity.ProvidentFund),
+                Esi = SalaryCryptoHelper.Decrypt(entity.Esi),
+                Gratuity = SalaryCryptoHelper.Decrypt(entity.Gratuity),
+                PerformanceLinkedPay = SalaryCryptoHelper.Decrypt(entity.PerformanceLinkedPay),
+                RetentionPay = SalaryCryptoHelper.Decrypt(entity.RetentionPay),
+                HealthInsurance = SalaryCryptoHelper.Decrypt(entity.HealthInsurance),
+                GrossSalary = SalaryCryptoHelper.Decrypt(entity.GrossSalary),
                 CandidateName = entity.CandidateName,
                 HasEsi = (bool)entity.HasEsi,
                 PayFrequency = entity.PayFrequency,
@@ -454,6 +454,8 @@ namespace HRMS_Application.Services.UserOnboarding
         public async Task<bool> UpdateAcceptOffer(int tempUserId, CancellationToken ct)
         {
             var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
+            if (oldpreofferEmployeeDetail == null)
+                throw new ArgumentException("Temp User not found for this temp user.");
             if (oldpreofferEmployeeDetail.PreofferStatusId.HasValue)
                 throw new InvalidOperationException("Offer already responded.");
 
@@ -478,6 +480,9 @@ namespace HRMS_Application.Services.UserOnboarding
         public async Task<bool> UpdateRejectOffer(int tempUserId, CancellationToken ct)
         {
             var oldpreofferEmployeeDetail = await _preofferEmployeeDetail.GetByTempUserIdAsync(tempUserId, ct);
+            if (oldpreofferEmployeeDetail == null)
+                throw new ArgumentException("Temp User not found for this temp user.");
+            
             if (oldpreofferEmployeeDetail.PreofferStatusId.HasValue)
                 throw new InvalidOperationException("Offer already responded.");
 
@@ -534,14 +539,14 @@ namespace HRMS_Application.Services.UserOnboarding
             string addressLine2 = candidate.AddressLine2 ?? "";
             string addressLine3 = candidate.AddressLine3 ?? "";
             string fullAddress = addressLine1 + "\n" + addressLine2 + "\n" + addressLine3;
-            var ctcWords= NumberToWordsConverter.ConvertDecimalToWords((decimal)preofferEmployeeDetail.AnnualCtc);
-            decimal MonthlyBasic=Math.Round(((decimal)preofferEmployeeDetail.Basic)/ 12);
-            decimal MonthlyHRA = Math.Round(((decimal)preofferEmployeeDetail.Hra) / 12);
-            decimal MonthlyConveyance= Math.Round(((decimal)preofferEmployeeDetail.Conveyance) / 12);
-            decimal MonthlyMedicalAllowance=Math.Round(((decimal)preofferEmployeeDetail.MedicalAllowance) / 12);
-            decimal MonthlySpecialAllowance= Math.Round(((decimal)preofferEmployeeDetail.SpecialAllowance) / 12);
-            decimal MonthlyProvidentFund= Math.Round(((decimal)preofferEmployeeDetail.ProvidentFund) / 12);
-            decimal MonthlyEsi= Math.Round(((decimal)preofferEmployeeDetail.Esi) / 12);
+            var ctcWords= NumberToWordsConverter.ConvertDecimalToWords(SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.AnnualCtc));
+            decimal MonthlyBasic=Math.Round((SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.Basic))/ 12);
+            decimal MonthlyHRA = Math.Round((SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.Hra)) / 12);
+            decimal MonthlyConveyance= Math.Round((SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.Conveyance)) / 12);
+            decimal MonthlyMedicalAllowance=Math.Round((SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.MedicalAllowance)) / 12);
+            decimal MonthlySpecialAllowance= Math.Round((SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.SpecialAllowance)) / 12);
+            decimal MonthlyProvidentFund= Math.Round((SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.ProvidentFund)) / 12);
+            decimal MonthlyEsi= Math.Round((SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.Esi)) / 12);
             if(candidate.Mrf == null)
                 throw new ArgumentException("MRF not found for this candidate.");
             if(candidate.Mrf.EmploymentType == null)
@@ -650,27 +655,27 @@ namespace HRMS_Application.Services.UserOnboarding
                     ["«LetterDate»"] = preofferEmployeeDetail.OfferDate.ToString("dd-MMM-yyyy"),
                     ["«DOJ»"] = (preofferEmployeeDetail.Doj.ToString("dd-MMM-yyyy")),
                     ["«LevelName»"] = candidate.Mrf.PositionName,
-                    ["«CTC_Ann»"] = preofferEmployeeDetail.AnnualCtc.ToString(),
+                    ["«CTC_Ann»"] = SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.AnnualCtc).ToString(),
                     ["«Annual_CTCWords»"] = ctcWords,
-                    ["«BA_Ann»"] = preofferEmployeeDetail.Basic.ToString(),
+                    ["«BA_Ann»"] = SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.Basic).ToString(),
                     ["«BA»"] = MonthlyBasic.ToString(),
-                    ["«HRA_Ann»"] = preofferEmployeeDetail.Hra.ToString(),
+                    ["«HRA_Ann»"] = SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.Hra).ToString(),
                     ["«HRA»"] = MonthlyHRA.ToString(),
-                    ["«CON_Ann»"] = preofferEmployeeDetail.Conveyance.ToString(),
+                    ["«CON_Ann»"] = SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.Conveyance).ToString(),
                     ["«CON"] = MonthlyConveyance.ToString(),
-                    ["«A1007_Ann»"] = preofferEmployeeDetail.MedicalAllowance.ToString(),
+                    ["«A1007_Ann»"] = SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.MedicalAllowance).ToString(),
                     ["«A1007»"] = MonthlyMedicalAllowance.ToString(),
-                    ["«SP_Ann»"] = preofferEmployeeDetail.SpecialAllowance.ToString(),
+                    ["«SP_Ann»"] = SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.SpecialAllowance).ToString(),
                     ["«SP»"] = MonthlySpecialAllowance.ToString(),
-                    ["«ERPF_Ann»"] = preofferEmployeeDetail.ProvidentFund.ToString(),
+                    ["«ERPF_Ann»"] = SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.ProvidentFund).ToString(),
                     ["«ERPF»"] = MonthlyProvidentFund.ToString(),
                     ["«CESI_Ann»"] = preofferEmployeeDetail.Esi.ToString(),
                     ["«CESI»"] = MonthlyEsi.ToString(),
-                    ["«GRMS_Ann»"] = preofferEmployeeDetail.Gratuity.ToString(),
-                    ["«A1028_Ann»"] = preofferEmployeeDetail.PerformanceLinkedPay.ToString(),
-                    ["«A1034_Ann»"] = preofferEmployeeDetail.RetentionPay.ToString(),
-                    ["«A1018_Ann» "] = preofferEmployeeDetail.HealthInsurance.ToString(),
-                    ["«A1032_Ann»"] = preofferEmployeeDetail.GrossSalary.ToString(),
+                    ["«GRMS_Ann»"] = SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.Gratuity).ToString(),
+                    ["«A1028_Ann»"] = SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.PerformanceLinkedPay).ToString(),
+                    ["«A1034_Ann»"] = SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.RetentionPay).ToString(),
+                    ["«A1018_Ann» "] = SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.HealthInsurance).ToString(),
+                    ["«A1032_Ann»"] = SalaryCryptoHelper.Decrypt(preofferEmployeeDetail.GrossSalary).ToString(),
                     ["«EmpId»"] = createdWorkforce?.EmployeeCode ?? "",
                     ["«GradeName»"] = createdWorkforce?.Grade?.GradeName ?? ""
                 };

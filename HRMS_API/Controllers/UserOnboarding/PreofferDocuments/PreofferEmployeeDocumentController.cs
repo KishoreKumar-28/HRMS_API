@@ -88,7 +88,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                 return await CreateEmployeeDocumentAsync(dto, ct);
 
             // HR Permission (DocumentsManage)
-            if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.Onboarding.DocumentsManage, ct))
             {
                 var targetUser = await _userManagementService.GetTempUserByIdAsync(dtoUserId, ct);
                 if (targetUser == null)
@@ -158,7 +158,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             if (isSuperAdmin)
                 return await UpdateEmployeeDocumentAsync(dto, ct);
 
-            if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.Onboarding.DocumentsManage, ct))
             {
                 var targetUser = await _userManagementService.GetTempUserByIdAsync(dtoUserId, ct);
                 if (targetUser == null)
@@ -213,7 +213,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             if (isSuperAdmin)
                 return await DeactivateEmployeeDocumentAsync(id, reason, ct);
             var dto = await _preofferEmployeeDocumentService.GetPreofferEmployeeDocumentByIdAsync(id, ct);
-            if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.Onboarding.DocumentsManage, ct))
             { 
                 var targetUser = await _userManagementService.GetTempUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
@@ -258,8 +258,8 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             var isSuperAdmin = await _permissionValidator.IsSuperAdmin(loggedUserId, ct);
             if (isSuperAdmin)
                 return await GetByEmployeeAsyncInternal(userId, type, ct);
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct) ||
-                await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsView, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsManage, ct) ||
+                await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsView, ct))
             {
                 var targetUser = await _userManagementService.GetTempUserByIdAsync(userId, ct);
                 if (targetUser == null)
@@ -302,8 +302,8 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             var isSuperAdmin = await _permissionValidator.IsSuperAdmin(loggedUserId, ct);
             if (isSuperAdmin)
                 return await GetPreofferEmployeeDocumentByIdInternal(id, ct);
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct) ||
-                await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsView, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsManage, ct) ||
+                await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsView, ct))
             {
                 var dto = await _preofferEmployeeDocumentService.GetPreofferEmployeeDocumentByIdAsync(id, ct);
                 var targetUser = await _userManagementService.GetTempUserByIdAsync(dto.UserId, ct);
@@ -350,8 +350,8 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
 
                 return await GetByEmployeeAsyncInternal((int)userInfo.TempUserId, type, ct);
             }                
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct) ||
-                await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsView, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsManage, ct) ||
+                await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsView, ct))
             {
                 var userInfo = await _userManagementService.GetUserByIdAsync(userId, ct);
                 if (userInfo == null)

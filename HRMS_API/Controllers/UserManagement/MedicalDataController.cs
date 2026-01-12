@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
@@ -74,7 +75,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreateMedicalData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreate, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct)
                     ?? throw new KeyNotFoundException($"User {dto.UserId} not found.");
@@ -84,7 +85,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreateMedicalData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreateSelf, ct))
             {
                 if (dto.UserId != userId)
                     throw new ForbiddenException("You can only create medical data for your own profile.");
@@ -138,7 +139,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await UpdateMedicalData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate, ct))
             {
                 var targetData = await _medicalDataService.GetMedicalDataListPagedAsync(null, null, dto.MedicalId, null, null, null, ct);
                 var targetDto = targetData?.Items?.FirstOrDefault();
@@ -160,7 +161,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await UpdateMedicalData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdateSelf, ct))
             {
                 var targetData = await _medicalDataService.GetMedicalDataListPagedAsync(null, null, dto.MedicalId, null, null, null, ct);
                 var targetDto = targetData?.Items?.FirstOrDefault();
@@ -223,7 +224,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await DeleteMedicalData(medicalId, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDelete, ct))
             {
                 var targetData = await _medicalDataService.GetMedicalDataListPagedAsync(null, null, medicalId, null, null, null, ct);
                 var targetDto = targetData?.Items?.FirstOrDefault();
@@ -292,7 +293,7 @@ namespace HRMS_API.Controllers.UserManagement
                pageSize,
                ct);
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(loguserId, PermissionConstants.UserManagement.UserProfileViewCompany, ct))
             {
                 if (medicalId.HasValue)
                 {
@@ -346,7 +347,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Ok(filteredResult);
 
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(loguserId, PermissionConstants.UserManagement.UserProfileViewSelf, ct))
             {
                 if (userId.HasValue && userId.Value != loguserId)
                     throw new ForbiddenException("You are only allowed to view your own medical data.");

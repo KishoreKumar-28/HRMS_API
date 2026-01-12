@@ -97,80 +97,175 @@ namespace HRMS_Infrastructure.Repository.Attendance
             short branchId,
             CancellationToken ct = default)
         {
-            //  Basic validation
+            // ─────────────────────────────────────────────────────────────
+            // 1. Basic validation
+            // ─────────────────────────────────────────────────────────────
             if (dto.EffectiveFrom > dto.EffectiveTo)
                 throw new ArgumentException("Effective From date cannot be greater than Effective To date.");
 
-            //  Validate policy existence and date alignment
+            // ─────────────────────────────────────────────────────────────
+            // 2. Validate policy existence and date alignment
+            // ─────────────────────────────────────────────────────────────
             var policy = await _db.AttendancePolicies
                 .AsNoTracking()
-                .FirstOrDefaultAsync(p => p.PolicyId == dto.PolicyId && p.CompanyId == companyId && p.BranchId == branchId, ct)
+                .FirstOrDefaultAsync(p =>
+                    p.PolicyId == dto.PolicyId &&
+                    p.CompanyId == companyId &&
+                    p.BranchId == branchId, ct)
                 ?? throw new InvalidOperationException("Specified attendance policy does not exist.");
 
-            if (dto.EffectiveFrom < policy.EffectiveFrom || dto.EffectiveTo > policy.EffectiveTo)
+            if (dto.EffectiveFrom < policy.EffectiveFrom ||
+                dto.EffectiveTo > policy.EffectiveTo)
+            {
                 throw new InvalidOperationException(
-                    $"Policy effective range ({policy.EffectiveFrom:yyyy-MM-dd} to {policy.EffectiveTo:yyyy-MM-dd}) does not align with assigned range ({dto.EffectiveFrom:yyyy-MM-dd} to {dto.EffectiveTo:yyyy-MM-dd}).");
+                    $"Policy effective range ({policy.EffectiveFrom:yyyy-MM-dd} to {policy.EffectiveTo:yyyy-MM-dd}) " +
+                    $"does not align with assigned range ({dto.EffectiveFrom:yyyy-MM-dd} to {dto.EffectiveTo:yyyy-MM-dd}).");
+            }
 
-            //  Validate users belong to company and branch
+            // ─────────────────────────────────────────────────────────────
+            // 3. Validate users belong to company & branch
+            // ─────────────────────────────────────────────────────────────
             var invalidUsers = await _db.Users
                 .AsNoTracking()
-                .Where(u => dto.UserIds.Contains(u.UserId) &&
-                            (u.CompanyId != companyId || u.BranchId != branchId))
+                .Where(u =>
+                    dto.UserIds.Contains(u.UserId) &&
+                    (u.CompanyId != companyId || u.BranchId != branchId))
                 .Select(u => u.UserId)
                 .ToListAsync(ct);
 
             if (invalidUsers.Any())
-            {
-                var ids = string.Join(", ", invalidUsers);
-                throw new SecurityException($"Employees do not belong to your company or branch.");
-            }
+                throw new SecurityException("Employees do not belong to your company or branch.");
 
-            //  Check for existing overlapping active policy mappings
-            var overlappingUsers = await _db.EmployeeAttendancePolicies
-                .AsNoTracking()
+            // ─────────────────────────────────────────────────────────────
+            // 4. Load all active mappings for given users
+            // ─────────────────────────────────────────────────────────────
+            var activeMappings = await _db.EmployeeAttendancePolicies
                 .Where(e =>
                     dto.UserIds.Contains(e.UserId) &&
-                    e.IsActive &&
-                    (
-                        (dto.EffectiveFrom >= e.EffectiveFrom && dto.EffectiveFrom <= e.EffectiveTo) ||  // overlap start
-                        (dto.EffectiveTo >= e.EffectiveFrom && dto.EffectiveTo <= e.EffectiveTo) ||      // overlap end
-                        (dto.EffectiveFrom <= e.EffectiveFrom && dto.EffectiveTo >= e.EffectiveTo)       // covers full range
-                    ))
-                .Select(e => e.UserId)
-                .Distinct()
+                    e.IsActive)
                 .ToListAsync(ct);
 
-            if (overlappingUsers.Any())
+            var updatedUserIds = new HashSet<int>();
+
+            // ─────────────────────────────────────────────────────────────
+            // 5. SAME EffectiveFrom → UPDATE (no INSERT)
+            // ─────────────────────────────────────────────────────────────
+            var sameStartMappings = activeMappings
+                .Where(e => e.EffectiveFrom == dto.EffectiveFrom)
+                .ToList();
+
+            foreach (var mapping in sameStartMappings)
             {
-                var ids = string.Join(", ", overlappingUsers);
-                throw new InvalidOperationException($"Employee(s) already have an active attendance policy in the specified date range.");
+                var old = new
+                {
+                    mapping.PolicyId,
+                    mapping.EffectiveTo,
+                    mapping.IsActive
+                };
+
+                mapping.PolicyId = dto.PolicyId;
+                mapping.EffectiveTo = dto.EffectiveTo;
+                mapping.EditedBy = createdBy;
+                mapping.EditedAt = DateTime.UtcNow;
+
+                updatedUserIds.Add(mapping.UserId);
+
+                await _audit.AddAsync(
+                    "EmployeeAttendancePolicies",
+                    mapping.MappingId.ToString(),
+                    old,
+                    new
+                    {
+                        mapping.PolicyId,
+                        mapping.EffectiveTo
+                    },
+                    "[AUTO-UPDATE] Employee attendance policy",
+                    createdBy,
+                    ct);
             }
 
-            var entities = dto.UserIds.Select(uid => new EmployeeAttendancePolicy
-            {
-                UserId = uid,
-                PolicyId = dto.PolicyId,
-                EffectiveFrom = dto.EffectiveFrom,
-                EffectiveTo = dto.EffectiveTo,
-                IsActive = true,
-                CreatedBy = createdBy,
-                CreatedAt = DateTime.UtcNow
-            }).ToList();
+            // ─────────────────────────────────────────────────────────────
+            // 6. OVERLAP → AUTO-EXPIRE
+            // ─────────────────────────────────────────────────────────────
+            var overlappingMappings = activeMappings
+                .Where(e =>
+                    e.EffectiveFrom < dto.EffectiveFrom &&
+                    (e.EffectiveTo == null || e.EffectiveTo >= dto.EffectiveFrom))
+                .ToList();
 
+            foreach (var mapping in overlappingMappings)
+            {
+                var old = new
+                {
+                    mapping.EffectiveTo,
+                    mapping.IsActive
+                };
+
+                mapping.EffectiveTo = dto.EffectiveFrom.AddDays(-1);
+                mapping.IsActive = false;
+                mapping.EditedBy = createdBy;
+                mapping.EditedAt = DateTime.UtcNow;
+
+                await _audit.AddAsync(
+                    "EmployeeAttendancePolicies",
+                    mapping.MappingId.ToString(),
+                    old,
+                    new
+                    {
+                        mapping.EffectiveTo,
+                        mapping.IsActive
+                    },
+                    "[AUTO-EXPIRE] Employee attendance policy",
+                    createdBy,
+                    ct);
+            }
+
+            // ─────────────────────────────────────────────────────────────
+            // 7. INSERT only remaining users
+            // ─────────────────────────────────────────────────────────────
+            var entities = dto.UserIds
+                .Where(uid => !updatedUserIds.Contains(uid))
+                .Select(uid => new EmployeeAttendancePolicy
+                {
+                    UserId = uid,
+                    PolicyId = dto.PolicyId,
+                    EffectiveFrom = dto.EffectiveFrom,
+                    EffectiveTo = dto.EffectiveTo,
+                    IsActive = true,
+                    CreatedBy = createdBy,
+                    CreatedAt = DateTime.UtcNow
+                })
+                .ToList();
+
+            // ─────────────────────────────────────────────────────────────
+            // 8. Transaction (expiry + update + insert)
+            // ─────────────────────────────────────────────────────────────
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
-            await _db.EmployeeAttendancePolicies.AddRangeAsync(entities, ct);
+
+            _db.EmployeeAttendancePolicies.UpdateRange(activeMappings);
+
+            if (entities.Any())
+                await _db.EmployeeAttendancePolicies.AddRangeAsync(entities, ct);
+
             await _db.SaveChangesAsync(ct);
 
             foreach (var e in entities)
             {
-                AppLogger.Info($"[CREATE] Employee={e.UserId} assigned Policy={e.PolicyId} (From {e.EffectiveFrom:yyyy-MM-dd} To {e.EffectiveTo:yyyy-MM-dd})");
-                await _audit.AddAsync("EmployeeAttendancePolicies", e.MappingId.ToString(),
-                    null, e, "[CREATE] Assign Employee attendance policy", createdBy, ct);
+                await _audit.AddAsync(
+                    "EmployeeAttendancePolicies",
+                    e.MappingId.ToString(),
+                    null,
+                    e,
+                    "[CREATE] Assign Employee attendance policy",
+                    createdBy,
+                    ct);
             }
 
             await tx.CommitAsync(ct);
+
             return entities;
         }
+
         #endregion
 
         #region UPDATE

@@ -3,6 +3,7 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserManagement.CertificationCourse;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.CertificationCourse;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.Entity;
@@ -89,11 +90,11 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 return StatusCode(StatusCodes.Status201Created);
             }
 
-            else if (await _user.HasPermissionAsync(tokenUserId, _options.UserManagement.ManageHr))
+            else if (await _user.HasPermissionAsync(tokenUserId, PermissionConstants.UserManagement.UserProfileCreate))
             {
                 await _service.AddCertificationCourse(dto, tokenUserId);
             }
-            else if (await _user.HasPermissionAsync(tokenUserId, _options.UserManagement.ViewOwn))
+            else if (await _user.HasPermissionAsync(tokenUserId, PermissionConstants.UserManagement.UserProfileCreateSelf))
             {
                 if (dto.UserId != tokenUserId)
                 {
@@ -144,7 +145,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 return StatusCode(StatusCodes.Status200OK);
             }
 
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate, cancellationToken))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, cancellationToken);
                 if(targetUser.CompanyId != companyId)
@@ -153,7 +154,7 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 await _service.UpdateCertificationCourse(dto, userId);
                 return Ok("Certification updated successfully.");
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdateSelf, cancellationToken))
             {
                 if (dto.UserId != userId)
                 {
@@ -197,14 +198,14 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 return BadRequest("Branch ID is missing or invalid.");
             
 
-            if (await _user.HasPermissionAsync(CallerUserId, _options.UserManagement.ManageHr , cancellationToken))
+            if (await _user.HasPermissionAsync(CallerUserId, PermissionConstants.UserManagement.UserProfileViewCompany , cancellationToken))
             {             
                 var data = await _service.GetCertificationCoursesAsync(
                     CallerUserId, courseId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
                 return Ok(data);
             }
 
-            else if (await _user.HasPermissionAsync(CallerUserId, _options.UserManagement.ViewOwn, cancellationToken))
+            else if (await _user.HasPermissionAsync(CallerUserId, PermissionConstants.UserManagement.UserProfileViewSelf, cancellationToken))
             {
                 // User flow → only their own
                 var data = await _service.GetCertificationCoursesAsync(
@@ -240,11 +241,11 @@ namespace HRMS_API.Controllers.CertificationCourseController
                 return Unauthorized("Invalid user information in token.");
             }
             
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDelete, cancellationToken))
             {
                 await _service.DeleteCertificationCourse(courseId, userId, reasonText);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDeleteSelf, cancellationToken))
             {
                 await _service.DeleteCertificationCourse(courseId, userId, reasonText);
             }

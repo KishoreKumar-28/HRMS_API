@@ -3,6 +3,7 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Application.Services.UserOnboarding;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
@@ -78,7 +79,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             //var isSuperAdmin = await _permissionValidator.IsSuperAdmin(loggedUserId, ct);
             //if (isSuperAdmin)
             //    return await GetPreofferApprovalsByCompanyIdListAsync(loggedCompanyId, ct);
-            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsManage, ct))
             {                
                 return await GetPreofferApprovalsByCompanyIdListAsync(loggedCompanyId, type, searchText,pageNo, pageSize,sortOrder, ct);
             }
@@ -121,7 +122,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             var isSuperAdmin = await _permissionValidator.IsSuperAdmin(loggedUserId, ct);
             if (isSuperAdmin)
                 return await GetPreofferApprovalsListAsync(preofferEmpDocId, preofferApprovalId, isActive,companyId, ct);
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsManage, ct))
             {
                 if(companyId == null)
                     companyId = loggedCompanyId;
@@ -173,7 +174,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         var isSuperAdmin = await _permissionValidator.IsSuperAdmin(loggedUserId, ct);
         if (isSuperAdmin)
             return await GetPreofferApprovalsByUserIdListAsync(userId,type, ct);
-        else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+        else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsManage, ct))
         {
             if (candidateId.HasValue)
             {
@@ -218,7 +219,7 @@ CancellationToken ct = default)
             var loggedCompanyId = _user.CompanyId();
             if (loggedUserId <= 0)
                 return Unauthorized("Invalid user information in token.");
-            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsManage, ct))
             {
                 var result= await _preofferApproval.UpadatePreofferApprovalBulkAsync(dto, ct);
                 return Ok(result);

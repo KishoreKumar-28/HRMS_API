@@ -75,10 +75,19 @@ namespace HRMS_API.Controllers.Attendance
         {
             var uid = _me.UserIdInt();
 
-            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
-            var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ViewOwn, ct);
+            var canViewAll = await _me.HasPermissionAsync(
+                uid, _permissions.AttendanceReport.ListViewAll, ct);
 
-            var result = await _svc.GetAttendanceListAsync(req, _me, ct, canViewAll, canViewOwn);
+            var canViewTeam = await _me.HasPermissionAsync(
+                uid, _permissions.AttendanceReport.ListViewTeam, ct);
+
+            var canViewOwn = await _me.HasPermissionAsync(
+                uid, _permissions.AttendanceReport.ListViewOwn, ct);
+
+            if (!canViewAll && !canViewTeam && !canViewOwn)
+                throw new SecurityException("You do not have permission to view attendance data.");
+
+            var result = await _svc.GetAttendanceListAsync(req, ct, canViewAll, canViewTeam, canViewOwn);
             return Ok(result);
         }
 
@@ -113,10 +122,19 @@ namespace HRMS_API.Controllers.Attendance
         {
             var uid = _me.UserIdInt();
 
-            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
-            var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ViewOwn, ct);
+            var canViewAll = await _me.HasPermissionAsync(
+                uid, _permissions.AttendanceReport.SummaryViewAll, ct);
 
-            var result = await _svc.GetSummaryAsync(req, _me, ct, canViewAll, canViewOwn);
+            var canViewTeam = await _me.HasPermissionAsync(
+                uid, _permissions.AttendanceReport.SummaryViewTeam, ct);
+
+            var canViewOwn = await _me.HasPermissionAsync(
+                uid, _permissions.AttendanceReport.SummaryViewOwn, ct);
+
+            if (!canViewAll && !canViewTeam && !canViewOwn)
+                throw new SecurityException("You do not have permission to view attendance data.");
+
+            var result = await _svc.GetSummaryAsync(req, ct, canViewAll, canViewTeam, canViewOwn);
             return Ok(result);
         }
 
@@ -225,13 +243,6 @@ namespace HRMS_API.Controllers.Attendance
         /// </list>
         /// </remarks>
         /// <param name="req"></param>
-        /// <param name="fromDate">Start date for the report (inclusive).</param>
-        /// <param name="toDate">End date for the report (inclusive).</param>
-        /// <param name="departmentId"></param>
-        /// <param name="designationId"></param>
-        /// <param name="employeeIds"></param>
-        /// <param name="page"></param>
-        /// <param name="pageSize"></param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>
         /// <list type="bullet">
@@ -248,19 +259,24 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
-            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
 
-            if (!canViewAll)
-                throw new SecurityException("You do not have permission to view this report.");
+            var canViewAll = await _me.HasPermissionAsync(
+                uid, _permissions.AttendanceReport.LateViewAll, ct);
+
+            var canViewTeam = await _me.HasPermissionAsync(
+                uid, _permissions.AttendanceReport.LateViewTeam, ct);
+
+            if (!canViewAll && !canViewTeam)
+                throw new SecurityException("You do not have permission to view attendance data.");
 
             // Ensure date defaults
             var from = req.FromDate ?? DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
             var to = req.ToDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
 
             var result = await _svc.GetLateEarlyReportAsync(
-                from, to, _me, ct,
+                from, to, ct,
                 req.DepartmentId, req.DesignationId, req.EmployeeIds,
-                req.Page, req.PageSize, req.SearchText
+                req.Page, req.PageSize, req.SearchText, canViewAll, canViewTeam
             );
 
             return Ok(result);
