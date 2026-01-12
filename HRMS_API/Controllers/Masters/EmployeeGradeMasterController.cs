@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Masters;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
@@ -11,6 +12,12 @@ namespace HRMS_API.Controllers.Masters
     /// <summary>
     /// API controller for managing employee grade master data.
     /// </summary>
+    /// <remarks>
+    /// Requires permission(s):
+    /// <list type="bullet">
+    /// <item><description><c>GlobalMasters.ManageEmployeeGradeMasters</c> (create/update/delete)</description></item>
+    /// </list>
+    /// </remarks>
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]
@@ -19,7 +26,6 @@ namespace HRMS_API.Controllers.Masters
     {
         private readonly IEmployeeGradeService _employeeGradeService;
         private readonly CurrentUserAccessor _user;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="EmployeeGradeMasterController"/> class.
@@ -31,7 +37,6 @@ namespace HRMS_API.Controllers.Masters
         {
             _employeeGradeService = employeeGradeService ?? throw new ArgumentNullException(nameof(employeeGradeService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
-            _permissions = options?.Value ?? throw new ArgumentNullException(nameof(options));
         }
 
         /// <summary>
@@ -95,7 +100,7 @@ namespace HRMS_API.Controllers.Masters
         public async Task<IActionResult> Create([FromBody] EmployeeGradeDto gradeDto)
         {
             int userId = _user.UserIdInt();
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.GlobalMasters.ManageEmployeeGradeMasters, default);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.ManageEmployeeGradeMasters, default);
 
             if (!canPerformAction)
             {
@@ -138,7 +143,7 @@ namespace HRMS_API.Controllers.Masters
         public async Task<IActionResult> Update(int id, [FromBody] EmployeeGradeDto gradeDto)
         {
             int userId = _user.UserIdInt();
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.GlobalMasters.ManageEmployeeGradeMasters, default);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.ManageEmployeeGradeMasters, default);
 
             if (!canPerformAction)
             {
@@ -182,7 +187,7 @@ namespace HRMS_API.Controllers.Masters
         public async Task<IActionResult> Delete(int id)
         {
             int userId = _user.UserIdInt();
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.GlobalMasters.ManageEmployeeGradeMasters, default);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.ManageEmployeeGradeMasters, default);
 
             if (!canPerformAction)
             {
