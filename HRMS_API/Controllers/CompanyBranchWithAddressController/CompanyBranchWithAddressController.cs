@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.CompanyBranchWithAddress;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Companies;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
@@ -100,7 +101,7 @@ namespace HRMS_API.Controllers.CompanyBranchController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage))
             {
                 AppLogger.Warn($"User {userId} attempted to create branch without permission.");
                 return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission to manage branch master data." });
@@ -140,7 +141,7 @@ namespace HRMS_API.Controllers.CompanyBranchController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage))
             {
                 AppLogger.Warn($"User {userId} attempted to update branch without permission.");                
                 return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission to manage branch master data." });
@@ -179,7 +180,7 @@ namespace HRMS_API.Controllers.CompanyBranchController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage))
             {
                 AppLogger.Warn($"User {userId} attempted to delete branch without permission.");                
                 return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You do not have permission to manage branch master data." });
