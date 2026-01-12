@@ -19,6 +19,18 @@ namespace HRMS_Domain.Constants
             public const string ManageLeavePolicies = "leave.manage.policies";
         }
 
+        public static class WFHManagement
+        {
+            public const string ManageWfhApplication = "wfh.manage.application";
+            public const string WfhActionApprover = "wfh.action.approver";
+            public const string WfhActionSelf = "wfh.action.self";
+            public const string WfhViewSelf = "wfh.view.self";
+            public const string WfhViewTeam = "wfh.view.team";
+            public const string WfhViewCompany = "wfh.view.company";
+            public const string ManageWfhPolicies = "wfh.manage.policies";
+            public const string ViewWfhPolicies = "wfh.view.policies";
+        }
+
         public static class Holidays
         {
             public const string HolidayCreate = "holiday.create";
