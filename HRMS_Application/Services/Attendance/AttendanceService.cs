@@ -176,11 +176,6 @@ namespace HRMS_Application.Services.Attendance
                         to.ToDateTime(new TimeOnly(23, 59, 59)),
                         ct);
 
-                    /*bioLogs = await _bioRepo.GetBiometricLogsForEmployeeCodesAsync(
-                        empCodes,
-                        from.ToDateTime(TimeOnly.MinValue),
-                        to.ToDateTime(new TimeOnly(23, 59, 59)),
-                        ct);*/
                 }
                 catch (Exception ex)
                 {
@@ -745,7 +740,6 @@ namespace HRMS_Application.Services.Attendance
                         try
                         {
                             bio = await _bioRepo.GetLogsBetween(emp.companyId, emp.branchId, empCode, winStart, winEnd, ct);
-                            //bio = await _bioRepo.GetLogsBetween(empCode, winStart, winEnd, ct);
                         }
                         catch (Exception ex)
                         {

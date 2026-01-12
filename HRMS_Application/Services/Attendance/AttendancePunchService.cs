@@ -165,8 +165,6 @@ namespace HRMS_Application.Services.Attendance
                                         WindowEndIST,
                                         ct);
 
-                   /* bioPunches =
-                        await _biometricRepository.GetLogsBetween(empCode, WindowStartIST, WindowEndIST, ct);*/
                 }
                 catch (Exception ex)
                 {
@@ -284,8 +282,6 @@ namespace HRMS_Application.Services.Attendance
                                             windowStart,
                                             windowEnd,
                                             ct);
-                    /*bioPunches =
-                        await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);*/
                 }
                 catch (Exception ex)
                 {
@@ -495,8 +491,6 @@ namespace HRMS_Application.Services.Attendance
                                                     windowStart,
                                                     windowEnd,
                                                     ct);
-                            /*bioPunches =
-                                await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);*/
                         }
                         catch (Exception ex)
                         {
@@ -974,7 +968,6 @@ namespace HRMS_Application.Services.Attendance
                                                 today,
                                                 ct);
 
-                        //var hasBio = await _biometricRepository.HasCheckInAsync(empCode, today, ct);
                         if (hasBio)
                             throw new InvalidOperationException("Already checked-in (Biometric).");
                     }
@@ -1110,7 +1103,6 @@ namespace HRMS_Application.Services.Attendance
                         empCode,
                         date,
                         ct);
-                    //hasBioIn = await _biometricRepository.HasCheckInAsync(empCode, date, ct);
                 }
                 catch
                 {
@@ -1386,8 +1378,6 @@ namespace HRMS_Application.Services.Attendance
                                                     windowStart,
                                                     windowEnd,
                                                     ct);
-                           /* bioPunches =
-                                await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);*/
                         }
                         catch (Exception ex)
                         {
