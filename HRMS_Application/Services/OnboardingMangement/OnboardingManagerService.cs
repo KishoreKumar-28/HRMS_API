@@ -300,12 +300,32 @@ namespace HRMS_Application.Services.OnboardingMangement
                 {
                     try
                     {
+                        // Validate required fields - StartDate must be present for valid previous employment
+                        if (!experience.StartDate.HasValue)
+                        {
+                            AppLogger.Warn($"Skipping experience record for CandidateId: {candidateId}, Company: {experience.CompanyName} - StartDate is null");
+                            continue;
+                        }
+
+                        // Convert DateOnly to DateTime with UTC kind for DB compatibility
+                        var fromDate = DateTime.SpecifyKind(
+                            experience.StartDate.Value.ToDateTime(TimeOnly.MinValue),
+                            DateTimeKind.Utc);
+
+                        DateTime? toDate = experience.EndDate.HasValue
+                            ? DateTime.SpecifyKind(
+                                experience.EndDate.Value.ToDateTime(TimeOnly.MinValue),
+                                DateTimeKind.Utc)
+                            : null;
+
                         var previousEmploymentDto = new PreviousEmploymentInDto
                         {
                             UserId = newUserId,
-                            CompanyName = experience.CompanyName ?? "Not Specified",
-                            FromDate = experience.StartDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.MinValue,
-                            ToDate = experience.EndDate?.ToDateTime(TimeOnly.MinValue),
+                            CompanyName = !string.IsNullOrWhiteSpace(experience.CompanyName) 
+                                ? experience.CompanyName 
+                                : "Not Specified",
+                            FromDate = fromDate,
+                            ToDate = toDate,
                             RoleId = null,
                             DesignationId = null,
                             Salary = null, // Not available in CandidateExperience
@@ -330,7 +350,9 @@ namespace HRMS_Application.Services.OnboardingMangement
                     }
                     catch (Exception ex)
                     {
-                        AppLogger.Error($"Error saving individual experience record for CandidateId: {candidateId}, Company: {experience.CompanyName}. Error: {ex.Message}");
+                        // Log inner exception for better debugging
+                        var innerMessage = ex.InnerException?.Message ?? "No inner exception";
+                        AppLogger.Error($"Error saving individual experience record for CandidateId: {candidateId}, Company: {experience.CompanyName}. Error: {ex.Message}. Inner Exception: {innerMessage}");
                     }
                 }
 
@@ -339,7 +361,8 @@ namespace HRMS_Application.Services.OnboardingMangement
             }
             catch (Exception ex)
             {
-                AppLogger.Error($"Error saving candidate experience as previous employment for CandidateId: {candidateId}. Error: {ex.Message}");
+                var innerMessage = ex.InnerException?.Message ?? "No inner exception";
+                AppLogger.Error($"Error saving candidate experience as previous employment for CandidateId: {candidateId}. Error: {ex.Message}. Inner Exception: {innerMessage}");
                 return 0;
             }
         }

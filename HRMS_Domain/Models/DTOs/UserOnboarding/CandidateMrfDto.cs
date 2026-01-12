@@ -60,5 +60,10 @@
         /// Gets or sets the user ID of the person who created the permanent workforce record.
         /// </summary>
         public int? WorkforceCreatedBy { get; set; }
+
+        /// <summary>
+        /// Gets or sets the date and time when the candidate record was created (for ordering purposes).
+        /// </summary>
+        public DateTime? CreatedAt { get; set; }
     }
 }
