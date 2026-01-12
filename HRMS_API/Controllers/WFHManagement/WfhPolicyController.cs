@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.WFHManagement;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
@@ -23,7 +24,6 @@ namespace HRMS_API.Controllers.WFHManagement
     {
         private readonly IWfhPolicyService _wfhPolicyService;
         private readonly CurrentUserAccessor _user;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="WfhPolicyController"/> class.
@@ -35,7 +35,6 @@ namespace HRMS_API.Controllers.WFHManagement
         {
             _wfhPolicyService = wfhPolicyService;
             _user = user ?? throw new ArgumentNullException(nameof(user));
-            _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
         }
 
         /// <summary>
@@ -53,7 +52,7 @@ namespace HRMS_API.Controllers.WFHManagement
         public async Task<IActionResult> GetAll()
         {
             var userId = _user.UserIdInt();
-            var canView = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.ViewWfhPolicies);
+            var canView = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.ViewWfhPolicies);
             if (!canView) return Forbid();
             var policies = await _wfhPolicyService.GetAllWfhPolicyAsync();
             return Ok(policies);
@@ -76,7 +75,7 @@ namespace HRMS_API.Controllers.WFHManagement
         public async Task<IActionResult> GetFiltered([FromQuery] Guid? companyId, [FromQuery] long? employeeGradeId)
         {
             var userId = _user.UserIdInt();
-            var canView = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.ViewWfhPolicies);
+            var canView = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.ViewWfhPolicies);
             if (!canView) return Forbid();
             var policies = await _wfhPolicyService.GetWfhPolicyAsync(companyId, employeeGradeId);
             return Ok(policies);
@@ -100,7 +99,7 @@ namespace HRMS_API.Controllers.WFHManagement
         public async Task<IActionResult> GetById(long id)
         {
             var userId = _user.UserIdInt();
-            var canView = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.ManageWfhPolicies);
+            var canView = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.ManageWfhPolicies);
             if (!canView) return Forbid();
             var policy = await _wfhPolicyService.GetWfhPolicyByIdAsync(id);
             if (policy == null) return NotFound(new { message = $"WFH policy with ID {id} not found" });
@@ -125,7 +124,7 @@ namespace HRMS_API.Controllers.WFHManagement
         public async Task<IActionResult> Create([FromBody] WfhPolicyDto dto)
         {
             var userId = _user.UserIdInt();
-            var canCreate = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.ManageWfhPolicies);
+            var canCreate = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.ManageWfhPolicies);
             if (!canCreate) return Forbid();
             if (dto == null) return BadRequest(new { message = "WFH policy data cannot be null." });
             dto.CreatedBy = userId;
@@ -153,7 +152,7 @@ namespace HRMS_API.Controllers.WFHManagement
         public async Task<IActionResult> Update([FromBody] WfhPolicyDto dto)
         {
             var userId = _user.UserIdInt();
-            var canUpdate = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.ManageWfhPolicies);
+            var canUpdate = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.ManageWfhPolicies);
             if (!canUpdate) return Forbid();
             if (dto == null) return BadRequest(new { message = "WFH policy data cannot be null." });
             dto.EditedBy = userId;
@@ -180,7 +179,7 @@ namespace HRMS_API.Controllers.WFHManagement
         public async Task<IActionResult> Delete(long id)
         {
             var userId = _user.UserIdInt();
-            var canDelete = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.ManageWfhPolicies);
+            var canDelete = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.ManageWfhPolicies);
             if (!canDelete) return Forbid();
             var result = await _wfhPolicyService.DeleteWfhPolicyAsync(id, userId);
             if (!result) return NotFound(new { message = $"WFH policy with ID {id} not found or could not be deleted." });

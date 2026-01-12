@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.WFHManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Response;
 using HRMS_Domain.Models.DTOs.WFHManagement;
 using HRMS_Domain.Models.Request;
@@ -25,7 +26,6 @@ namespace HRMS_API.Controllers.WFHManagement
         private readonly IWfhTransactionService _wfhTransactionService;
         private readonly IWfhManagerService _wfhManagerService;
         private readonly CurrentUserAccessor _user;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="WFHController"/> class.
@@ -39,7 +39,6 @@ namespace HRMS_API.Controllers.WFHManagement
             _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(_wfhTransactionService));
             _wfhManagerService = wfhManagerService ?? throw new ArgumentNullException(nameof(_wfhManagerService));
             _user = user ?? throw new ArgumentNullException(nameof(_user));
-            _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(_permissions));
         }
 
 
@@ -65,7 +64,7 @@ namespace HRMS_API.Controllers.WFHManagement
         {
             var userId = _user.UserIdInt();
 
-            var canApply = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhActionSelf, ct);
+            var canApply = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhActionSelf, ct);
 
             if (!canApply)
                 return Forbid();
@@ -106,7 +105,7 @@ namespace HRMS_API.Controllers.WFHManagement
         {
             int userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhActionApprover, ct);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhActionApprover, ct);
 
             if (!canPerformAction)
             {
@@ -157,7 +156,7 @@ namespace HRMS_API.Controllers.WFHManagement
         {
             int userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhActionApprover, ct);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhActionApprover, ct);
 
             if (!canPerformAction)
             {
@@ -208,7 +207,7 @@ namespace HRMS_API.Controllers.WFHManagement
         {
             int userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhActionSelf, ct);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhActionSelf, ct);
 
             if (!canPerformAction)
             {
@@ -253,8 +252,8 @@ namespace HRMS_API.Controllers.WFHManagement
         {
             int userId = _user.UserIdInt();
 
-            var canPerformActionSelf = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhActionSelf, ct);
-            var canPerformActionApprover = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhActionApprover, ct);
+            var canPerformActionSelf = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhActionSelf, ct);
+            var canPerformActionApprover = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhActionApprover, ct);
 
             if (!canPerformActionSelf && !canPerformActionApprover)
             {
@@ -295,9 +294,9 @@ namespace HRMS_API.Controllers.WFHManagement
         {
             var userId = _user.UserIdInt();
 
-            var canViewSelf = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhViewSelf, ct);
-            var canViewTeam = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhViewTeam, ct);
-            var canViewCompany = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhViewCompany, ct);
+            var canViewSelf = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhViewSelf, ct);
+            var canViewTeam = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhViewTeam, ct);
+            var canViewCompany = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhViewCompany, ct);
 
             if (!canViewSelf && !canViewTeam && !canViewCompany)
             {
@@ -336,9 +335,9 @@ namespace HRMS_API.Controllers.WFHManagement
             {
                 return NotFound(new { message = "WFH transaction not found." });
             }
-            var canViewSelf = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhViewSelf, ct);
-            var canViewTeam = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhViewTeam, ct);
-            var canViewCompany = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhViewCompany, ct);
+            var canViewSelf = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhViewSelf, ct);
+            var canViewTeam = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhViewTeam, ct);
+            var canViewCompany = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhViewCompany, ct);
             if (!canViewCompany)
             {
                 if (canViewTeam)
@@ -386,7 +385,7 @@ namespace HRMS_API.Controllers.WFHManagement
         {
             var userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.WFHManagement.WfhActionApprover, ct);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhActionApprover, ct);
 
             if (!canPerformAction)
             {
