@@ -8,35 +8,81 @@ namespace HRMS_Domain.Constants
 {
     public class PermissionConstants
     {
+        /// <summary>
+        /// Permission keys related to leave management actions and visibility.
+        /// </summary>
         public static class LeaveManagement
         {
+            /// <summary>Grants access to credit/update leave entitlements.</summary>
             public const string ManageLeaveEntitlement = "leave.manage.entitlement";
+
+            /// <summary>Grants access for approvers/managers to approve/reject leave requests.</summary>
             public const string LeaveActionApprover = "leave.action.approver";
+
+            /// <summary>Grants access for employees to apply/withdraw/revoke their own leave requests.</summary>
             public const string LeaveActionSelf = "leave.action.self";
+
+            /// <summary>Grants access to view the requesting user's own leave transactions.</summary>
             public const string LeaveViewSelf = "leave.view.self";
+
+            /// <summary>Grants access to view leave transactions for the user's reporting team.</summary>
             public const string LeaveViewTeam = "leave.view.team";
+
+            /// <summary>Grants access to view leave transactions across the company.</summary>
             public const string LeaveViewCompany = "leave.view.company";
+
+            /// <summary>Grants access to create/update/delete leave policies.</summary>
             public const string ManageLeavePolicies = "leave.manage.policies";
         }
 
+        /// <summary>
+        /// Permission keys related to work-from-home (WFH) requests and WFH policy management.
+        /// </summary>
         public static class WFHManagement
         {
+            /// <summary>Grants access to manage WFH entitlements/applications (administrative operations).</summary>
             public const string ManageWfhApplication = "wfh.manage.application";
+
+            /// <summary>Grants access for approvers/managers to approve/reject WFH requests.</summary>
             public const string WfhActionApprover = "wfh.action.approver";
+
+            /// <summary>Grants access for employees to apply/withdraw/revoke their own WFH requests.</summary>
             public const string WfhActionSelf = "wfh.action.self";
+
+            /// <summary>Grants access to view the requesting user's own WFH transactions.</summary>
             public const string WfhViewSelf = "wfh.view.self";
+
+            /// <summary>Grants access to view WFH transactions for the user's reporting team.</summary>
             public const string WfhViewTeam = "wfh.view.team";
+
+            /// <summary>Grants access to view WFH transactions across the company.</summary>
             public const string WfhViewCompany = "wfh.view.company";
+
+            /// <summary>Grants access to create/update/delete WFH policies.</summary>
             public const string ManageWfhPolicies = "wfh.manage.policies";
+
+            /// <summary>Grants access to view WFH policy configuration.</summary>
             public const string ViewWfhPolicies = "wfh.view.policies";
         }
 
+        /// <summary>
+        /// Permission keys related to global master data configuration.
+        /// </summary>
         public static class GlobalMasters
         {
+            /// <summary>Grants access to manage global master data.</summary>
             public const string GlobalManageMasters = "global.masters.manage";
+
+            /// <summary>Grants access to create/update/delete leave type masters.</summary>
             public const string ManageLeaveTypesMasters = "global.masters.manage.leavetypes";
+
+            /// <summary>Grants access to create/update/delete employee grade masters.</summary>
             public const string ManageEmployeeGradeMasters = "global.masters.manage.employeegrades";
+
+            /// <summary>Grants access to create/update/delete employee type masters.</summary>
             public const string ManageEmployeeTypesMasters = "global.masters.manage.employeetypes";
+
+            /// <summary>Grants access to create/update/delete employee band masters.</summary>
             public const string ManageEmployeeBandMasters = "global.masters.manage.employeebands";
         }
 
