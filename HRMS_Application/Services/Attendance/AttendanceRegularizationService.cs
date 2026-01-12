@@ -275,7 +275,7 @@ namespace HRMS_Application.Services.Attendance
                     AttendanceDate = date,
                     WorkingHours = att.WorkingHours ?? 0m,
                     PolicyMinHours = minHoursDecimal,
-                    AttendanceStatus = att.AttendanceStatusCode
+                    AttendanceStatus = att.AttendanceStatus.StatusCode
                 });
             }
 

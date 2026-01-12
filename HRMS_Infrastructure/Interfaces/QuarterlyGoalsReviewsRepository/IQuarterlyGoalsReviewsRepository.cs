@@ -30,19 +30,46 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
                    DateTime FiscalYearStart,
                    DateTime FiscalYearEnd)>
     GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default);
+
+        Task<(List<GoalKrareview> Reviews,
+                   WorkforceSignOffComment? SignOff)>
+GetReviewStatusForListAsync(
+    int quarterlyReviewId,
+    int userId,
+    CancellationToken ct = default);
+
         Task AddGoalKraAsync(GoalKra entity, CancellationToken ct = default);
         Task<Status?> GetStatusByActionAsync(string action, CancellationToken ct = default);
         Task<GoalKra?> GetGoalKraByIdAsync(int kraId, int userId, CancellationToken ct = default);
         Task<User?> GetUserWithManagerAsync(int userId, CancellationToken ct = default);
         Task UpdateGoalKrasBulkAsync(IEnumerable<GoalKra> kras, CancellationToken ct = default);
 
-        Task<(IEnumerable<QuarterlyGoal> Goals,
-                           IEnumerable<User> Employees,
-                           IEnumerable<GoalKra> Kras,
-                           string CompanyName,
-                           Guid CompanyId,
-                           int TotalCount)>
-        GetManagerGoalAndKrasAsync(int managerId, int goalId, int? userId, string? search, int pageNumber, int pageSize, CancellationToken ct = default);
+        // goals employee list for manager
+        Task<(QuarterlyGoal Goal,
+                   List<User> Employees,
+                   List<GoalKra> Kras,
+                   string CompanyName,
+                   Guid CompanyId,
+                   int TotalCount)>
+GetManagerEmployeesForGoalAsync(
+    int managerId,
+    int goalId,
+    int? userId,
+    string? search,
+    int pageNumber,
+    int pageSize,
+    CancellationToken ct = default);
+
+        Task<(QuarterlyGoal Goal,
+                   User Employee,
+                   List<GoalKra> Kras,
+                   string CompanyName,
+                   Guid CompanyId)>
+GetManagerEmployeeGoalDetailAsync(
+    int managerId,
+    int goalId,
+    int userId,
+    CancellationToken ct);
 
         Task<(IEnumerable<QuarterlyGoal> Goals,
                    IEnumerable<QuarterlyReview> Reviews,
@@ -77,7 +104,7 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
 
 
         Task<QuarterlyGoal?> GetGoalByIdAsync(int goalId, CancellationToken ct = default);
-        Task<bool> IsAllKraReviewedAsync(int goalId, int userId, CancellationToken ct);
+        Task<bool> IsAllKraReviewedAsync(int goalId, int userId, string evaluationType, CancellationToken ct);
         Task AddGoalKraOverallCommentAsync(GoalKraoverallComment entity, CancellationToken ct);
 
         Task<(QuarterlyReview? Review, int GoalId, List<GoalKrareview> Reviews, WorkforceSignOffComment? SignOff, List<GoalKraoverallComment> OverallComments, QuarterlyReviewOutcome? outCome)>

@@ -29,7 +29,7 @@ namespace HRMS_API.Controllers.Attendance
     /// </summary>
     [ApiController]
     [Route("api/attendance/policies")]
-    //[EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+    [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
     public sealed class AttendancePolicyController : ControllerBase
     {
         private readonly IAttendancePolicyService _service;
@@ -69,7 +69,7 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="403">If the user does not have <c>attendance.masters.view</c> permission.</response>
         /// <response code="404">If a requested policy by ID is not found.</response>
         [HttpGet]
-        //[EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         public async Task<IActionResult> GetOrList(
             int? id,
             [FromQuery] bool? isActive,
@@ -115,7 +115,7 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="400">Invalid request body.</response>
         /// <response code="403">If the user does not have manage permission.</response>
         [HttpPost]
-        //[EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<ActionResult<AttendancePolicyDto>> Create(
             [FromBody] AttendancePolicyCreateDto dto,
             CancellationToken ct)
@@ -140,7 +140,7 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="400">Invalid ID or request data.</response>
         /// <response code="403">If the user does not have manage permission.</response>
         [HttpPut("{id:int}")]
-        //[EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<ActionResult<AttendancePolicyDto>> Update(
             int id, [FromBody] AttendancePolicyUpdateDto dto, CancellationToken ct)
         {
@@ -166,7 +166,7 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="400">Invalid ID.</response>
         /// <response code="403">If the user does not have manage permission.</response>
         [HttpPost("{id:int}/activate")]
-        //[EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> Activate(
             int id, [FromQuery] bool active,
             CancellationToken ct)
@@ -194,7 +194,7 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="400">Invalid ID.</response>
         /// <response code="403">If the user does not have manage permission.</response>
         [HttpDelete("{id:int}")]
-        //[EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> Delete(
             int id, CancellationToken ct)
         {

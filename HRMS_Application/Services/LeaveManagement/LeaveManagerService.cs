@@ -301,15 +301,19 @@ namespace HRMS_Application.Services.LeaveManagement
                     employeeDetails.EmpTypeId ?? 0,
                     applyLeaveRequest.LeaveTypeId,
                     employeeDetails.GradeId);
-                var leavePolicy = leavePolicies?.FirstOrDefault();
 
-                if (leavePolicy == null || !leavePolicy.IsActive)
+                var leavePolicy = leavePolicies?.FirstOrDefault(lp => lp.IsActive
+                    && lp.EffectiveFrom <= applyLeaveRequest.FromDate
+                    && (lp.EffectiveTo ?? DateOnly.MaxValue) >= applyLeaveRequest.ToDate);
+
+                
+                if (leavePolicy == null)
                 {
-                    return LeaveValidationResult.Invalid("No active leave policy found");
+                    return LeaveValidationResult.Invalid("No active leave policy found or policy not effective for the requested dates.");
                 }
 
                 // Check if manager approval is required
-                if (!leavePolicy.RequiresManagerApproval)
+                if (leavePolicy != null && !leavePolicy.RequiresManagerApproval)
                 {
                     defaultTransactionStatus = LeaveStatusConstants.Approved;
                 }
@@ -324,7 +328,6 @@ namespace HRMS_Application.Services.LeaveManagement
                     ToLeaveDayPart = applyLeaveRequest.ToLeaveDayPart,
                     NumberOfDays = leaveDaysResponse.TotalLeaveDays,
                     LeaveReason = applyLeaveRequest.LeaveReason,
-                    Remarks = applyLeaveRequest.Remarks,
                     LeaveStatus = defaultTransactionStatus,
                     EmergencyContact = applyLeaveRequest.EmergencyContact,
                     CreatedBy = userId,
@@ -465,10 +468,10 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (leavePolicies == null || !leavePolicies.Any())
                     return LeaveValidationResult.Invalid("Leave type not applicable for this employee.");
 
-                // Ensure we found a policy for the specific leave type that is effective for the requested dates
-                if (leavePolicy == null)
+                // Ensure we found a policy for the specific leave type that is active and effective for the requested dates
+                if (leavePolicy == null || !leavePolicy.IsActive)
                 {
-                    return LeaveValidationResult.Invalid("Leave type not applicable for this employee or not effective for requested dates.");
+                    return LeaveValidationResult.Invalid("No active leave policy found for this employee or not effective for requested dates.");
                 }
 
                 // Check Employee Type restriction in Leave Policy
@@ -673,7 +676,7 @@ namespace HRMS_Application.Services.LeaveManagement
             }
         }
 
-        public async Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy)
+        public async Task<bool> ApproveLeave(long LeaveTransactionId, int approvedBy, string? remarks = null)
         {
             AppLogger.Info($"ApproveLeave started for LeaveTransactionId: {LeaveTransactionId}");
             try
@@ -684,6 +687,12 @@ namespace HRMS_Application.Services.LeaveManagement
                 var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
                 if (leaveTransaction == null)
                     throw new ArgumentException("Cannot approve leave request. Leave transaction not found.");
+
+                // Set remarks if provided
+                if (!string.IsNullOrWhiteSpace(remarks))
+                {
+                    leaveTransaction.Remarks = remarks;
+                }
 
                 // Check Permission
                 if (!await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover))
@@ -993,7 +1002,7 @@ namespace HRMS_Application.Services.LeaveManagement
             }
         }
 
-        public async Task<bool> RejectLeave(long leaveTransactionId, int rejectedBy)
+        public async Task<bool> RejectLeave(long leaveTransactionId, int rejectedBy, string? remarks = null)
         {
             AppLogger.Info($"RejectLeave started for LeaveTransactionId: {leaveTransactionId}");
             try
@@ -1003,6 +1012,12 @@ namespace HRMS_Application.Services.LeaveManagement
                 var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(leaveTransactionId);
                 if (leaveTransaction == null)
                     return false;
+
+                // Set remarks if provided
+                if (!string.IsNullOrWhiteSpace(remarks))
+                {
+                    leaveTransaction.Remarks = remarks;
+                }
 
                 // Check Permission
                 var canApprove = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover);
@@ -1043,7 +1058,7 @@ namespace HRMS_Application.Services.LeaveManagement
             }
         }
 
-        public async Task<bool> RevokeLeave(long LeaveTransactionId, int cancelledBy)
+        public async Task<bool> RevokeLeave(long LeaveTransactionId, int cancelledBy, string? remarks = null)
         {
             AppLogger.Info($"RevokeLeave started for LeaveTransactionId: {LeaveTransactionId}");
             try
@@ -1054,6 +1069,19 @@ namespace HRMS_Application.Services.LeaveManagement
                 LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
                 if (leaveTransaction == null)
                     return false;
+
+                // Append revoke remarks if provided
+                if (!string.IsNullOrWhiteSpace(remarks))
+                {
+                    if (string.IsNullOrWhiteSpace(leaveTransaction.Remarks))
+                    {
+                        leaveTransaction.Remarks = $"Revoke Remarks Below:\n{remarks}";
+                    }
+                    else
+                    {
+                        leaveTransaction.Remarks = $"{leaveTransaction.Remarks}\nRevoke Remarks Below:\n{remarks}";
+                    }
+                }
 
                 // Check Permission
                 var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionSelf, new CancellationToken());

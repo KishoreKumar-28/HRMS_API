@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.JWT;
@@ -83,7 +84,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreatePassportDataAsync(dto, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreate, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
@@ -94,7 +95,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreatePassportDataAsync(dto, ct);
             }
-            else if(await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+            else if(await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreateSelf, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
@@ -153,7 +154,7 @@ namespace HRMS_API.Controllers.UserManagement
                     throw new ForbiddenException("Super admin no need to update user passport data.");
                 return await UpdatePassportDataAsync(dto, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate, ct))
             {
                 var targetData = await _passportDataService.GetPassportDataListAsync(null,dto.PassportId, null, ct);
                 var targetDto = targetData?.FirstOrDefault();
@@ -173,7 +174,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await UpdatePassportDataAsync(dto, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdateSelf, ct))
             {
                 //var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 //if (targetUser == null)
@@ -237,7 +238,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return await DeletePassportDataAsync(passportId, userId, reason, ct);
               
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDelete, ct))
             {
                 var targetPassportData = await _passportDataService.GetPassportDataListAsync(null, passportId, true, ct);
                 if (targetPassportData == null || !targetPassportData.Any())
@@ -306,7 +307,7 @@ namespace HRMS_API.Controllers.UserManagement
                     pageSize,
                     ct);
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(loguserId, PermissionConstants.UserManagement.UserProfileViewCompany, ct))
             {
                 if (passportId.HasValue)
                 {
@@ -360,7 +361,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Ok(filteredResult);
 
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(loguserId, PermissionConstants.UserManagement.UserProfileViewSelf, ct))
             {
                 if (userId.HasValue && userId.Value != loguserId)
                     throw new ForbiddenException("You are only allowed to view your own passport data.");

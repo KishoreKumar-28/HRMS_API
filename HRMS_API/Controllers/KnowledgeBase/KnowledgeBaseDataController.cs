@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.KnowledgeBase;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
@@ -48,7 +49,7 @@ namespace HRMS_API.Controllers.KnowledgeBase
                 return Unauthorized("Invalid user information in token.");
             if (dto == null || !dto.Any())
                 return BadRequest("Knowledge base data cannot be empty.");
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.KnowledgeBase.KBDataCreate, ct))
             {
                 await _knowledgeBaseDataService.CreateAsync(dto, ct);
                 return Ok(new { message = "Knowledge base data created successfully." });
@@ -72,7 +73,7 @@ namespace HRMS_API.Controllers.KnowledgeBase
                 return Unauthorized("Invalid user information in token.");
             if (dto == null || !dto.Any())
                 return BadRequest("Knowledge base data cannot be empty.");
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.KnowledgeBase.KBDataUpdate, ct))
             {
                 await _knowledgeBaseDataService.UpdateAsync(dto, ct);
                 return Ok(new { message = "Knowledge base data updated successfully." });
@@ -98,11 +99,13 @@ namespace HRMS_API.Controllers.KnowledgeBase
             var companyId = _user.CompanyId();
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
-            
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.KnowledgeBase.KBDataViewCompany, ct))
+            {
                 var result = await _knowledgeBaseDataService
                 .GetAllKnowledgeBaseDataAsync(companyId, isActive, sortOrder, ct);
                 return Ok(result);
-           
+            }
+            throw new ForbiddenException("You do not have permission to view knowledge base data record.");
         }
     }
 }

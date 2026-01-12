@@ -26,33 +26,53 @@ namespace HRMS_Application.Services.Attendance
         private readonly IAttendanceRepository _repo;
         private readonly IBiometricRepository _bioRepo;
         private readonly IAttendancePunchRepository _punchRepo;
+        private readonly CurrentUserAccessor _me;
 
 
-        public AttendanceService(IAttendanceRepository repo, IBiometricRepository bioRepo, IAttendancePunchRepository punchRepo)
+        public AttendanceService(IAttendanceRepository repo, IBiometricRepository bioRepo, IAttendancePunchRepository punchRepo, CurrentUserAccessor me)
         {
             _repo = repo;
             _bioRepo = bioRepo;
             _punchRepo = punchRepo;
+            _me = me;
         }
         #region Attendance List
         public async Task<PagedResult<EmployeeAttendanceGroupDto>> GetAttendanceListAsync(
             AttendanceListRequestDto req,
-            CurrentUserAccessor me,
             CancellationToken ct,
             bool canViewAll,
+            bool canViewTeam,
             bool canViewOwn)
         {
-            var companyId = me.CompanyId();
-            var branchId = (short)me.BranchId();
-            var currentUserId = me.UserIdInt();
+            var companyId = _me.CompanyId();
+            var branchId = (short)_me.BranchId();
+            var currentUserId = _me.UserIdInt();
 
             List<int>? employeeIds = null;
+
             if (canViewAll)
+            {
                 employeeIds = req.EmployeeIds?.ToList();
+            }
+            else if (canViewTeam)
+            {
+                var teamUserIds = await _me.GetReportingTeamUserIdsAsync(currentUserId, ct);
+
+                if (teamUserIds == null || teamUserIds.Count == 0)
+                {
+                    return EmptyPaged<EmployeeAttendanceGroupDto>(req.Page, req.PageSize);
+                }
+
+                if (req.EmployeeIds?.Any() == true)
+                    employeeIds = req.EmployeeIds;
+                else
+                    employeeIds = teamUserIds;
+            }
             else if (canViewOwn)
+            {
                 employeeIds = new() { currentUserId };
-            else if (req.EmployeeIds?.Any() == true)
-                employeeIds = req.EmployeeIds;
+            }
+
 
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var from = req.FromDate ?? new DateOnly(today.Year, today.Month, 1);
@@ -68,7 +88,7 @@ namespace HRMS_Application.Services.Attendance
                 req.DepartmentId, req.DivisionId, req.DesignationId,
                 employeeIds, null, null,
                 null, req.SearchText, ct);
-            bool hasStatusFilter =!string.IsNullOrWhiteSpace(req.AttendanceStatus) ||
+            bool hasStatusFilter = !string.IsNullOrWhiteSpace(req.AttendanceStatus) ||
                                     !string.IsNullOrWhiteSpace(req.RegularizationStatus) ||
                                     req.LeaveStatus.HasValue;
 
@@ -109,11 +129,16 @@ namespace HRMS_Application.Services.Attendance
                 ? await _repo.GetAssignShiftsForUsersAsync(userIds, from, to, ct)
                 : new Dictionary<int, List<AssignShift>>();
 
-            var webPunches = userIds.Any()
+            var ist = TimeZoneInfo.FindSystemTimeZoneById("India Standard Time");
+
+            var (useWeb, useBio) = await ResolvePunchSourceAsync(ct);
+
+            AppLogger.Info($"[AttendanceList] Source | Web={useWeb}, Bio={useBio}");
+
+            var webPunches = (useWeb && userIds.Any())
                 ? await _repo.GetAttendancePunchesForUsersAsync(from, to, userIds, ct)
                 : new List<AttendancePunch>();
 
-            var ist = TimeZoneInfo.FindSystemTimeZoneById("India Standard Time");
 
             var webPunchesMap = webPunches
                 .GroupBy(p =>
@@ -138,19 +163,21 @@ namespace HRMS_Application.Services.Attendance
                 .Distinct()
                 .ToList();
             var bioLogs = new List<BiometricPunchDto>();
-            try
+
+            if (useBio && empCodes.Any())
             {
-                bioLogs = empCodes.Any()
-                ? await _bioRepo.GetBiometricLogsForEmployeeCodesAsync(
-                    empCodes,
-                    from.ToDateTime(TimeOnly.MinValue),
-                    to.ToDateTime(new TimeOnly(23, 59, 59)),
-                    ct)
-                : new List<BiometricPunchDto>();
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error("Error fetching biometric logs", ex);
+                try
+                {
+                    bioLogs = await _bioRepo.GetBiometricLogsForEmployeeCodesAsync(
+                        empCodes,
+                        from.ToDateTime(TimeOnly.MinValue),
+                        to.ToDateTime(new TimeOnly(23, 59, 59)),
+                        ct);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error("Error fetching biometric logs", ex);
+                }
             }
             var bioLogsByEmp = bioLogs
                 .GroupBy(b => b.EmployeeCode)
@@ -347,28 +374,37 @@ namespace HRMS_Application.Services.Attendance
         #region Attendance Summary
         public async Task<PagedResult<AttendanceSummaryDto>> GetSummaryAsync(
             AttendanceSummaryRequestDto req,
-            CurrentUserAccessor me,
             CancellationToken ct,
             bool canViewAll,
+            bool canViewTeam,
             bool canViewOwn)
         {
-            var companyId = me.CompanyId();
-            var branchId = (short)me.BranchId();
-            int currentUserId = me.UserIdInt();
+            var companyId = _me.CompanyId();
+            var branchId = (short)_me.BranchId();
+            int currentUserId = _me.UserIdInt();
 
             List<int>? employeeIds = null;
-
             if (canViewAll)
             {
                 employeeIds = req.EmployeeIds?.ToList();
             }
-            else if (canViewOwn && !canViewAll)
+            else if (canViewTeam)
             {
-                employeeIds = new List<int> { currentUserId };
+                var teamUserIds = await _me.GetReportingTeamUserIdsAsync(currentUserId, ct);
+
+                if (teamUserIds == null || teamUserIds.Count == 0)
+                {
+                    return EmptyPaged<AttendanceSummaryDto>(req.Page, req.PageSize);
+                }
+
+                if (req.EmployeeIds?.Any() == true)
+                    employeeIds = req.EmployeeIds;
+                else
+                    employeeIds = teamUserIds;
             }
-            else if (req.EmployeeIds != null && req.EmployeeIds.Any())
+            else if (canViewOwn)
             {
-                employeeIds = req.EmployeeIds.ToList();
+                employeeIds = new() { currentUserId };
             }
 
             var data = await _repo.GetAttendanceSummaryAsync(
@@ -596,6 +632,7 @@ namespace HRMS_Application.Services.Attendance
         public async Task<List<CalendarRosterDto>> GetCalendarRosterAsync(
             int userId, int year, int month, CancellationToken ct)
         {
+            var (useWeb, useBio) = await ResolvePunchSourceAsync(ct);
             var first = new DateOnly(year, month, 1);
             var last = first.AddMonths(1).AddDays(-1);
 
@@ -679,7 +716,9 @@ namespace HRMS_Application.Services.Attendance
                     var (winStart, winEnd) = AttendanceMergeHelper.GetShiftWindowStatic(d, crossMidnight);
 
                     // 2. WEB punches (stored in UTC) – ensure Kind = Utc
-                    var allWeb = await _punchRepo.ListPunchesBetweenAsync(userId, winStart, winEnd, ct);
+                    var allWeb = useWeb
+                        ? await _punchRepo.ListPunchesBetweenAsync(userId, winStart, winEnd, ct)
+                        : new List<AttendancePunch>();
                     var webInWindow = allWeb
                         .Select(p =>
                         {
@@ -692,14 +731,19 @@ namespace HRMS_Application.Services.Attendance
                     var emp = await _repo.GetUserBasicAsync(userId, ct);
                     var empCode = emp?.EmployeeCode ?? "";
                     var bio = new List<BiometricPunchDto>();
-                    try
+
+                    if (useBio)
                     {
-                        bio = await _bioRepo.GetLogsBetween(empCode, winStart, winEnd, ct);
+                        try
+                        {
+                            bio = await _bioRepo.GetLogsBetween(empCode, winStart, winEnd, ct);
+                        }
+                        catch (Exception ex)
+                        {
+                            AppLogger.Error("Error fetching biometric logs for calendar roster", ex);
+                        }
                     }
-                    catch (Exception ex)
-                    {
-                        AppLogger.Error("Error fetching biometric logs for calendar roster", ex);
-                    }
+
 
                     var bioAsUtc = bio
                         .Select(b =>
@@ -775,37 +819,83 @@ namespace HRMS_Application.Services.Attendance
 
         #region Late/Early Report
         public async Task<PagedResult<LateEarlyReportDto>> GetLateEarlyReportAsync(
-    DateOnly from,
-    DateOnly to,
-    CurrentUserAccessor me,
-    CancellationToken ct,
-    int? departmentId,
-    int? designationId,
-    List<int>? employeeIds,
-    int page,
-    int pageSize,
-    string SearchText)
+            DateOnly from,
+            DateOnly to,
+            CancellationToken ct,
+            int? departmentId,
+            int? designationId,
+            List<int>? employeeIds,
+            int page,
+            int pageSize,
+            string searchText,
+            bool canViewAll,
+            bool canViewTeam)
         {
-            var companyId = me.CompanyId();
-            var branchId = (short)me.BranchId();
+            var companyId = _me.CompanyId();
+            var branchId = (short)_me.BranchId();
+            var currentUserId = _me.UserIdInt();
+
+            List<int>? scopedEmployeeIds = null;
+
+            if (canViewAll)
+            {
+                // HR / Admin: unrestricted
+                scopedEmployeeIds = employeeIds;
+            }
+            else if (canViewTeam)
+            {
+                // Manager: if employeeIds are provided, trust request
+                if (employeeIds?.Any() == true)
+                {
+                    scopedEmployeeIds = employeeIds;
+                }
+                else
+                {
+                    var teamUserIds = await _me.GetReportingTeamUserIdsAsync(currentUserId, ct);
+
+                    if (teamUserIds == null || teamUserIds.Count == 0)
+                        return EmptyPaged<LateEarlyReportDto>(page, pageSize);
+
+                    scopedEmployeeIds = teamUserIds;
+                }
+            }
+            else
+            {
+                // No permission
+                return EmptyPaged<LateEarlyReportDto>(page, pageSize);
+            }
 
             var raw = await _repo.GetLateEarlyReportAsync(
-    companyId, branchId, from, to, departmentId, designationId, employeeIds, SearchText, ct);
+                companyId,
+                branchId,
+                from,
+                to,
+                departmentId,
+                designationId,
+                scopedEmployeeIds,
+                searchText,
+                ct);
 
-            var domainList = raw.Select(r => MapToLateEarlyReportDto(r)).ToList();
+            var mapped = raw
+                .Select(MapToLateEarlyReportDto)
+                .ToList();
 
-            int total = domainList.Count();
-            var paged = domainList
+            var total = mapped.Count;
+
+            var paged = mapped
                 .OrderBy(x => x.AttendanceDate)
                 .ThenBy(x => x.EmployeeCode)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToList();
 
-            return new PagedResult<LateEarlyReportDto>(page, pageSize, total, paged);
-
+            return new PagedResult<LateEarlyReportDto>(
+                page <= 0 ? 1 : page,
+                pageSize <= 0 ? 20 : pageSize,
+                total,
+                paged
+            );
         }
-
 
         #endregion
 
@@ -887,5 +977,28 @@ namespace HRMS_Application.Services.Attendance
 
             return (hours * 60) + minutes;
         }
+        private async Task<(bool useWeb, bool useBio)> ResolvePunchSourceAsync(
+    CancellationToken ct)
+        {
+            var source = await _me.GetAttendanceSourceAsync(ct);
+
+            return source switch
+            {
+                AttendanceSource.WebOnly => (true, false),
+                AttendanceSource.BiometricOnly => (false, true),
+                AttendanceSource.Hybrid => (true, true),
+                _ => (true, true)
+            };
+        }
+        private static PagedResult<T> EmptyPaged<T>(int page, int pageSize)
+        {
+            return new PagedResult<T>(
+                page <= 0 ? 1 : page,
+                pageSize <= 0 ? 20 : pageSize,
+                0,
+                Array.Empty<T>()
+            );
+        }
+
     }
 }

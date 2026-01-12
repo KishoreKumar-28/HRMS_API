@@ -72,11 +72,6 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             {
                 return await CreateDocumentTypsAsync(dto, ct);
             }
-            else if(await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
-            {
-                return await CreateDocumentTypsAsync(dto,  ct);
-            }
-
             throw new ForbiddenException("You do not have permission to create document types.");
 
             
@@ -109,10 +104,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             {
                 return await UpdateDocumentTypsAsync(dto, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
-            {
-                return await UpdateDocumentTypsAsync(dto, ct);
-            }
+            
 
             throw new ForbiddenException("You do not have permission to update document types.");
 
@@ -142,11 +134,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             {
                 return await DeleteDocumentTypsAsync(id,userId,reason, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
-            {
-                return await DeleteDocumentTypsAsync(id, userId, reason, ct);
-            }
-
+            
             throw new ForbiddenException("You do not have permission to create document types.");
 
         }
