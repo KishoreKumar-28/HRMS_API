@@ -2,11 +2,13 @@
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
@@ -21,6 +23,7 @@ namespace HRMS_API.Controllers.UserManagement
     /// Endpoints require authentication and return standard HTTP status codes:
     /// 200 for success, 400 for bad requests, 401 for unauthorized, 404 for not found, and 500 for internal errors.
     /// </remarks>
+    [Authorize]
     [Route("api/contact-address")]
     [ApiController]
     public class ContactAddressController : ControllerBase
@@ -97,7 +100,7 @@ namespace HRMS_API.Controllers.UserManagement
 
             try
             {
-                if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ManageHr, ct))
+                if (await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.UserManagement.UserProfileViewCompany, ct))
                 {
                     // HR can view any employee’s contact address within same company/branch
                     var result = await _contactAddressService.GetContactAddressListAsync(
@@ -114,7 +117,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                     return Ok(result);
                 }
-                else if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ViewOwn, ct))
+                else if (await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.UserManagement.UserProfileViewSelf, ct))
                 {
                     // Regular employee can view only their own contact address
                     var result = await _contactAddressService.GetContactAddressListAsync(
@@ -185,7 +188,7 @@ namespace HRMS_API.Controllers.UserManagement
                 }
 
                 // Check if the user has permission to add their own contact address
-                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+                if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreateSelf))
                 {
                     if (dto.UserId == userId)
                     {
@@ -197,7 +200,7 @@ namespace HRMS_API.Controllers.UserManagement
                     }
                 }
                 // HRs can create contact address for any employee
-                else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+                else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreate))
                 {
                     var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct);
                     if (targetUser == null)
@@ -270,7 +273,7 @@ namespace HRMS_API.Controllers.UserManagement
                 }
 
                 // HR permission — can update any employee contact address
-                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+                if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate, ct))
                 {
                     var targetData = await _contactAddressService.GetContactAddressByIdAsync(dto.AddressId, ct);
                     if (targetData == null)
@@ -294,7 +297,7 @@ namespace HRMS_API.Controllers.UserManagement
                 }
 
                 // Regular user — can update only their own contact address
-                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+                if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdateSelf, ct))
                 {
                     var targetData = await _contactAddressService.GetContactAddressByIdAsync(dto.AddressId, ct);
                     if (targetData == null)
@@ -353,7 +356,7 @@ namespace HRMS_API.Controllers.UserManagement
             try
             {
                
-                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+                if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDelete, ct))
                 {
                     await _contactAddressService.DeleteContactAddressAsync(addressId, userId, ct);
                     AppLogger.Info($"[Controller] Contact address deleted successfully by HR. AddressId={addressId}, UserId={userId}");
@@ -361,7 +364,7 @@ namespace HRMS_API.Controllers.UserManagement
                 }
 
               
-                else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+                else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDeleteSelf, ct))
                 {
                     if (userIdInPayload != userId)
                     {

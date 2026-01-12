@@ -37,6 +37,17 @@ namespace HRMS_Domain.Constants
             public const string UserViewSelf = "user.view.self";
             public const string UserViewReportingHead = "user.view.reportinghead";
 
+            public const string UserProfileCreate = "userprofile.create";
+            public const string UserProfileCreateSelf = "userprofile.create.self";
+            public const string UserProfileUpdate = "userprofile.update";
+            public const string UserProfileUpdateSelf = "userprofile.update.self";
+            public const string UserProfileDelete = "userprofile.delete";
+            public const string UserProfileDeleteSelf = "userprofile.delete.self";
+            public const string UserProfileViewAll = "userprofile.view.all";
+            public const string UserProfileViewCompany = "userprofile.view.company";
+            public const string UserProfileViewTeam = "userprofile.view.team";
+            public const string UserProfileViewSelf = "userprofile.view.self";
+
         }
 
         public class KnowledgeBase

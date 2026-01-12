@@ -3,6 +3,7 @@ using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserManagement.EmployeeAchievementService;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.EmployeeAchievement;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
@@ -82,12 +83,12 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
                 await _service.AddEmployeeAchievement(dto, userId);
                 return StatusCode(StatusCodes.Status201Created);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreate, cancellationToken))
             {
                 await _service.AddEmployeeAchievement(dto, userId);
                 return StatusCode(StatusCodes.Status201Created, "Achievement added successfully.");
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreateSelf, cancellationToken))
             {
                 if (dto.UserId != userId)
                 {
@@ -139,7 +140,7 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
                 return StatusCode(StatusCodes.Status200OK);
             }
 
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate, cancellationToken))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, cancellationToken);
                 if (targetUser.CompanyId != companyId)
@@ -149,7 +150,7 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
                 return Ok("Achievement updated successfully.");
             }
 
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdateSelf, cancellationToken))
             {
                 if (dto.UserId != userId)
                 {
@@ -185,14 +186,14 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
             if (callerUserId <= 0)
                 return Unauthorized("Invalid user information in token.");
             
-            if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
+            if (await _user.HasPermissionAsync(callerUserId, PermissionConstants.UserManagement.UserProfileViewCompany, cancellationToken))
             {
                 var data = await _service.GetEmployeeAchievementsAsync(
                     callerUserId, achievementId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
                 return Ok(data);
             }
             
-            else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
+            else if (await _user.HasPermissionAsync(callerUserId, PermissionConstants.UserManagement.UserProfileViewSelf, cancellationToken))
             {                
                 var data = await _service.GetEmployeeAchievementsAsync(
                     callerUserId, achievementId, null, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
@@ -224,12 +225,12 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeAchievementController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDelete, cancellationToken))
             {
                 await _service.DeleteEmployeeAchievement(achievementId, userId, reasonText);
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDeleteSelf, cancellationToken))
             {
                 await _service.DeleteEmployeeAchievement(achievementId, userId, reasonText);
             }
