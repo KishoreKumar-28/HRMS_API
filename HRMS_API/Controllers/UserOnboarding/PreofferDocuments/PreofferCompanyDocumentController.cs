@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
@@ -70,12 +71,12 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                 return await CreateDocumentAsync(dto, ct);
 
             // HR Permission (DocumentsManage)
-            if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
-            {
-                if (dto.CompanyId != loggedCompanyId)
-                    throw new ForbiddenException("You can only configure your own company pre-offer documents.");
-                return await CreateDocumentAsync(dto, ct);
-            }
+            //if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
+            //{
+            //    if (dto.CompanyId != loggedCompanyId)
+            //        throw new ForbiddenException("You can only configure your own company pre-offer documents.");
+            //    return await CreateDocumentAsync(dto, ct);
+            //}
 
 
             throw new ForbiddenException("You do not have permission to create Pre-offer company documents.");
@@ -115,12 +116,12 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             if (isSuperAdmin)
                 return await UpdateDocumentAsync(dto, ct);
 
-            if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
-            {
-                if (dto.CompanyId != loggedCompanyId)
-                    throw new ForbiddenException("You can only update and configure Pre-offer documents for your assigned company.");
-                return await UpdateDocumentAsync(dto, ct);
-            }
+            //if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
+            //{
+            //    if (dto.CompanyId != loggedCompanyId)
+            //        throw new ForbiddenException("You can only update and configure Pre-offer documents for your assigned company.");
+            //    return await UpdateDocumentAsync(dto, ct);
+            //}
 
 
             throw new ForbiddenException("You do not have permission to update Pre-offer Company Documents.");
@@ -153,13 +154,13 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             if (isSuperAdmin)
                 return await DeactivateDocumentAsync(id, reason, ct);
 
-            if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
-            {
-                var dto = await _preofferCompanyDocumentService.GetPreofferCompanyDocumentByIdAsync(id, ct);
-                if (dto.CompanyId != loggedCompanyId)
-                    throw new ForbiddenException("You can only update and configure Pre-offer documents for your assigned company.");
-                return await DeactivateDocumentAsync(id, reason, ct);
-            }
+            //if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
+            //{
+            //    var dto = await _preofferCompanyDocumentService.GetPreofferCompanyDocumentByIdAsync(id, ct);
+            //    if (dto.CompanyId != loggedCompanyId)
+            //        throw new ForbiddenException("You can only update and configure Pre-offer documents for your assigned company.");
+            //    return await DeactivateDocumentAsync(id, reason, ct);
+            //}
 
 
             throw new ForbiddenException("You do not have permission to deactivate Pre-offer company documents.");
@@ -193,8 +194,8 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             var isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, ct);
             if (isSuperAdmin)
                 return await GetByCompanyAsyncInternal(companyId, ct);
-            else if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct) ||
-                await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsView, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.Onboarding.DocumentsManage, ct) ||
+                await _user.HasPermissionAsync(userId, PermissionConstants.Onboarding.DocumentsView, ct))
             {
                 if (companyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view Pre-offer documents for your assigned company.");
@@ -227,8 +228,8 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             var isSuperAdmin = await _permissionValidator.IsSuperAdmin(userId, ct);
             if (isSuperAdmin)
                 return await GetByCompanyWithMasterAsyncInternal(companyId,type, ct);
-            else if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct) ||
-                await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsView, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.Onboarding.DocumentsManage, ct) ||
+                await _user.HasPermissionAsync(userId, PermissionConstants.Onboarding.DocumentsView, ct))
             {
                 if (companyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view Pre-offer documents for your assigned company.");

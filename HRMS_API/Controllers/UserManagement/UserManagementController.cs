@@ -81,7 +81,7 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return await GetUserListInternalAsync(companyId, branchId, userId, userName, departmentId, teamId, reportingToId, isActive, ct);
             }
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewCompany, ct))
             {
 
                 companyId ??= loggedCompanyId;
@@ -129,7 +129,7 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return await CreateUserInternalAsync(dto, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserCreate, ct))
             {
                 if (dto.CompanyId != loggedCompanyId)
                     throw new ForbiddenException("You can only create users for your own company.");
@@ -180,7 +180,7 @@ namespace HRMS_API.Controllers.UserManagement
             var loggedCompanyId = _user.CompanyId();
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
                 return await UpdateUserInternalAsync(dto, ct);
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserUpdate, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
@@ -224,7 +224,7 @@ namespace HRMS_API.Controllers.UserManagement
             var loggedCompanyId = _user.CompanyId();
             if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
                 return await DeleteUserInternalAsync(userId, loggedUserId, reason, ct);
-            if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageHr, ct))
+            if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserDelete, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
                 if (targetUser == null)
@@ -281,7 +281,7 @@ namespace HRMS_API.Controllers.UserManagement
                 var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText,userId, pageNo, pageSize, isActive, branchId, ct);
                 return Ok(result);
             }
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewCompany, ct))
             {
 
                 companyId ??= loggedCompanyId;
@@ -323,14 +323,14 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return await GetReportToListAsync(companyId, loggedUserId, ct);
             }
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewReportingHead, ct))
             {
                 if (companyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view users within your own company.");
 
                 return await GetReportToListAsync(companyId, loggedUserId, ct);
             }
-            else if(await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewOwn, ct))
+            else if(await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewSelf, ct))
             {
                 if (companyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view users within your own company.");
@@ -383,14 +383,14 @@ namespace HRMS_API.Controllers.UserManagement
             {
                 return await GetReportingToUsersListAsync(loggedUserId, companyId, branchId, departmentId, ct);
             }
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewCompany, ct))
             {
                 if (companyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view users within your own company.");
 
                 return await GetReportingToUsersListAsync(loggedUserId, companyId, branchId, departmentId, ct);
             }
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewSelf, ct))
             {
                 if (companyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view users within your own company.");
@@ -431,7 +431,7 @@ namespace HRMS_API.Controllers.UserManagement
 
             if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
                 return await UpdateUserProfileImageInternalAsync(userId, profileImageUrl, ct);
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewCompany, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
                 if (targetUser == null)
@@ -442,7 +442,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await UpdateUserProfileImageInternalAsync(userId, profileImageUrl, ct);
             }
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewSelf, ct))
             {
                 if (userId != loggedUserId)
                     return Forbid("You can only update profile images of your own.");
@@ -496,7 +496,7 @@ namespace HRMS_API.Controllers.UserManagement
                 var loggedCompanyId = _user.CompanyId();
                 if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
                      return await GetUserContactAndFamilyInternalAsync(userId, ct);
-                else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageHr, ct))
+                else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewCompany, ct))
                 {
                     var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
                     if (targetUser == null)
@@ -507,7 +507,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await GetUserContactAndFamilyInternalAsync(userId, ct);
                 }
-                else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewOwn, ct))
+                else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewSelf, ct))
                 {
                     if (userId != loggedUserId)
                         throw new ForbiddenException("You can only retrieve your own contact and family details.");
@@ -563,7 +563,7 @@ namespace HRMS_API.Controllers.UserManagement
                 var loggedCompanyId = _user.CompanyId();
                 if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
                     return await GetUserSkillProfile(userId, ct);
-                else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageHr, ct))
+                else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewCompany, ct))
                 {
                     var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
                     if (targetUser == null)
@@ -574,7 +574,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                     return await GetUserSkillProfile(userId, ct);
                 }
-                else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewOwn, ct))
+                else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewSelf, ct))
                 {
                     if (userId != loggedUserId)
                         throw new ForbiddenException("You can only view user skill of your own.");
@@ -629,7 +629,7 @@ namespace HRMS_API.Controllers.UserManagement
             var loggedCompanyId = _user.CompanyId();
             if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
                 return await GetViewUserInfo(userId, ct);
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewCompany, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
                 if (targetUser == null)
@@ -640,7 +640,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await GetViewUserInfo(userId, ct);
             }
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewSelf, ct))
             {
                 if (userId != loggedUserId)
                     throw new ForbiddenException("You can only view user personal info of your own.");
@@ -692,7 +692,7 @@ namespace HRMS_API.Controllers.UserManagement
             var loggedCompanyId = _user.CompanyId();
             if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
                 return await GetEmployeeProfileAsync(userId, ct);
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewCompany, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
                 if (targetUser == null)
@@ -703,7 +703,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await GetEmployeeProfileAsync(userId, ct);
             }
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewSelf, ct))
             {
                 if (userId != loggedUserId)
                     throw new ForbiddenException("You can only view your own employee profile.");
@@ -758,7 +758,7 @@ namespace HRMS_API.Controllers.UserManagement
             }
 
             // HR permission — can view any user's education details
-            if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ManageHr, ct))
+            if (await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.UserManagement.UserViewCompany, ct))
             {
                 var result = await _userManagementService.GetEmployeeEducationDetailsAsync(userId, ct);
                 AppLogger.Info($"[Controller] HR fetched education details for UserId={userId} by LoggedInUser={loggedInUserId}");
@@ -767,7 +767,7 @@ namespace HRMS_API.Controllers.UserManagement
             }
 
             //  Self-view permission — can view only own details
-            if (await _user.HasPermissionAsync(loggedInUserId, _options.UserManagement.ViewOwn, ct))
+            if (await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.UserManagement.UserViewSelf, ct))
             {
                 if (userId != loggedInUserId)
                 {
@@ -842,14 +842,14 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (await _user.HasPermissionAsync(logUserId, _options.UserManagement.ViewOwn))
+            if (await _user.HasPermissionAsync(logUserId, PermissionConstants.UserManagement.UserViewSelf))
             {
                 if (userId != logUserId)
                 {
                     throw new ForbiddenException("You are only allowed to view your own portfolio.");
                 }
             }
-            else if (!await _user.HasPermissionAsync(logUserId, _options.UserManagement.ManageHr))
+            else if (!await _user.HasPermissionAsync(logUserId, PermissionConstants.UserManagement.UserViewCompany))
             {
                 throw new ForbiddenException("You do not have permission to view employee portfolios.");
             }

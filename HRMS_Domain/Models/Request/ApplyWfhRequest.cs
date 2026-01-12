@@ -37,12 +37,6 @@ namespace HRMS_Domain.Models.Request
         public string WfhReason { get; set; } = null!;
 
         /// <summary>
-        /// Gets or sets additional remarks for the WFH application. Optional.
-        /// </summary>
-        [MaxLength(500, ErrorMessage = "Remarks cannot exceed {1} characters.")]
-        public string? Remarks { get; set; }
-
-        /// <summary>
         /// Gets or sets a value indicating whether the WFH is for medical reasons.
         /// </summary>
         [Required(ErrorMessage = "Is Medical Reason flag is required.")]

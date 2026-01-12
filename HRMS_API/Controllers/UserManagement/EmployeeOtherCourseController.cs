@@ -1,12 +1,14 @@
 ﻿using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -21,6 +23,7 @@ namespace HRMS_API.Controllers.UserManagement
     /// Endpoints require authentication and return standard HTTP status codes:
     /// 200 for success, 400 for bad requests, 401 for unauthorized, 404 for not found, and 500 for internal errors.
     /// </remarks>
+    [Authorize]
     [Route("api/employee-other-course")]
     [ApiController]
     public class EmployeeOtherCourseController : ControllerBase
@@ -89,7 +92,7 @@ namespace HRMS_API.Controllers.UserManagement
             PagedResult<EmployeeOtherCourseDto> result;
 
             // HR flow
-            if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, ct))
+            if (await _user.HasPermissionAsync(callerUserId, PermissionConstants.UserManagement.UserProfileViewCompany, ct))
             {
                 result = await _employeeOtherCourseService.GetEmployeeOtherCoursesAsync(
                     callerUserId,
@@ -104,7 +107,7 @@ namespace HRMS_API.Controllers.UserManagement
                     ct);
             }
             // User flow
-            else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(callerUserId, PermissionConstants.UserManagement.UserProfileViewSelf, ct))
             {
                 result = await _employeeOtherCourseService.GetEmployeeOtherCoursesAsync(
                     callerUserId,
@@ -164,14 +167,14 @@ namespace HRMS_API.Controllers.UserManagement
             }
 
             // HR permission — can create any employee record
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreate))
             {
                 await _employeeOtherCourseService.CreateEmployeeOtherCourseAsync(dto, userId, cancellationToken);
                 return StatusCode(StatusCodes.Status201Created);
             }
 
             // Regular user — can create only their own record
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreateSelf))
             {
                 if (dto.UserId != userId)
                     return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You are not allowed to create another user's record." });
@@ -220,14 +223,14 @@ namespace HRMS_API.Controllers.UserManagement
             }
 
             // HR permission — can update any employee record
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate))
             {
                 await _employeeOtherCourseService.UpdateEmployeeOtherCourseAsync(dto, userId, cancellationToken);
                 return Ok("Employee other course updated successfully.");
             }
 
             // Regular user — can update only their own record
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdateSelf))
             {
                 if (dto.UserId != userId)
                     return StatusCode(StatusCodes.Status403Forbidden, new { Message = "You are not allowed to update another user's record." });
@@ -271,8 +274,8 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
 
             // Only HR or owner can delete
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct) ||
-                await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDelete, ct) ||
+                await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDeleteSelf, ct))
             {
                 var result = await _employeeOtherCourseService.DeleteEmployeeOtherCourseAsync(id, userId, reason, ct);
                 return result
@@ -302,7 +305,7 @@ namespace HRMS_API.Controllers.UserManagement
 
             var userId = _user.UserIdInt();
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate, cancellationToken))
             {
                 await _employeeOtherCourseService.UpdateEmployeeOtherCourseStatus(courseId, statusId, userId, cancellationToken);
             }

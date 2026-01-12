@@ -37,6 +37,17 @@ namespace HRMS_Domain.Constants
             public const string UserViewSelf = "user.view.self";
             public const string UserViewReportingHead = "user.view.reportinghead";
 
+            public const string UserProfileCreate = "userprofile.create";
+            public const string UserProfileCreateSelf = "userprofile.create.self";
+            public const string UserProfileUpdate = "userprofile.update";
+            public const string UserProfileUpdateSelf = "userprofile.update.self";
+            public const string UserProfileDelete = "userprofile.delete";
+            public const string UserProfileDeleteSelf = "userprofile.delete.self";
+            public const string UserProfileViewAll = "userprofile.view.all";
+            public const string UserProfileViewCompany = "userprofile.view.company";
+            public const string UserProfileViewTeam = "userprofile.view.team";
+            public const string UserProfileViewSelf = "userprofile.view.self";
+
         }
 
         public class KnowledgeBase
@@ -50,6 +61,20 @@ namespace HRMS_Domain.Constants
             public const string KBDataUpdate = "knowledgebase.data.update";
             public const string KBDataViewCompany = "knowledgebase.data.view.company";
             public const string KBDataView = "knowledgebase.data.view";
+        }
+
+        public class Onboarding
+        {
+            public const string DocumentsManage = "onboarding.documents.manage";
+            public const string DocumentsOwn = "onboarding.documents.manage.own";
+            public const string DocumentsView = "onboarding.documents.view";           
+        }
+
+        public class TalentAcquisition
+        {
+            public const string PanelMasterManage = "talent.panelmaster.manage";
+            public const string MRFPrefixManage = "talent.mrfprefix.manage";
+
         }
     }
 }

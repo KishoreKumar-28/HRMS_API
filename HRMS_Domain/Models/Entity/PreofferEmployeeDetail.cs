@@ -29,31 +29,31 @@ public partial class PreofferEmployeeDetail
 
     public DateTime? EndDate { get; set; }
 
-    public decimal? AnnualCtc { get; set; }
+    public string? AnnualCtc { get; set; }
 
-    public decimal? Basic { get; set; }
+    public string? Basic { get; set; }
 
-    public decimal? Hra { get; set; }
+    public string? Hra { get; set; }
 
-    public decimal? Conveyance { get; set; }
+    public string? Conveyance { get; set; }
 
-    public decimal? MedicalAllowance { get; set; }
+    public string? MedicalAllowance { get; set; }
 
-    public decimal? SpecialAllowance { get; set; }
+    public string? SpecialAllowance { get; set; }
 
-    public decimal? ProvidentFund { get; set; }
+    public string? ProvidentFund { get; set; }
 
-    public decimal? Esi { get; set; }
+    public string? Esi { get; set; }
 
-    public decimal? Gratuity { get; set; }
+    public string? Gratuity { get; set; }
 
-    public decimal? PerformanceLinkedPay { get; set; }
+    public string? PerformanceLinkedPay { get; set; }
 
-    public decimal? RetentionPay { get; set; }
+    public string? RetentionPay { get; set; }
 
-    public decimal? HealthInsurance { get; set; }
+    public string? HealthInsurance { get; set; }
 
-    public decimal? GrossSalary { get; set; }
+    public string? GrossSalary { get; set; }
 
     public string? CandidateName { get; set; }
 

@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
@@ -83,7 +84,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreateLanguageData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreate, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
@@ -94,7 +95,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreateLanguageData(dto,userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreateSelf, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
@@ -151,7 +152,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return await UpdateLanguageData(dto, userId, ct);
             }
 
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate, ct))
             {
                 var targetData = await _languageDataService.GetLanguageDataListPagedAsync(null,dto.UserId,dto.LanguageDataId,null,null,null,ct);
                 var targetDto = targetData?.Items.FirstOrDefault();
@@ -171,7 +172,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await UpdateLanguageData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdateSelf, ct))
             {
                 var targetData = await _languageDataService.GetLanguageDataListPagedAsync(null, null, dto.LanguageDataId, null, null, null, ct);
                 var targetDto = targetData?.Items.FirstOrDefault();
@@ -229,7 +230,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await DeleteLanguageDataAsync(languageDataId, userId, reason, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDelete, ct))
             {
                 var targetData = await _languageDataService.GetLanguageDataListPagedAsync(null, null, languageDataId, null, null, null, ct);
                 var targetDto = targetData?.Items?.FirstOrDefault();
@@ -300,7 +301,7 @@ namespace HRMS_API.Controllers.UserManagement
                pageSize,
                ct);
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(loguserId, PermissionConstants.UserManagement.UserProfileViewCompany, ct))
             {
                 if (languageDataId.HasValue)
                 {
@@ -354,7 +355,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Ok(filteredResult);
 
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(loguserId, PermissionConstants.UserManagement.UserProfileViewSelf, ct))
             {
                 if (userId.HasValue && userId.Value != loguserId)
                     throw new ForbiddenException("You are only allowed to view your own language data.");
@@ -425,7 +426,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await UpdateLanguageDataStatus(languageDataId, statusId, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate, ct))
             {
                 var targetData = await _languageDataService.GetLanguageDataListAsync(userId, null, languageDataId, null, null);
                 var targetDto = targetData?.Items.FirstOrDefault();

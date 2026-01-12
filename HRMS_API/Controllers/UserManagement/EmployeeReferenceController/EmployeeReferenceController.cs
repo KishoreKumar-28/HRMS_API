@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserManagement.EmployeeReferenceService;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.EmployeeReference;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.Entity;
@@ -83,11 +84,11 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
                 return StatusCode(StatusCodes.Status201Created);
             }
 
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreate))
             {
                 await _service.AddEmployeeReference(dto, userId, cancellationToken);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreateSelf))
             {
                 if (dto.UserId == userId)
                 {
@@ -131,7 +132,7 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
                 return StatusCode(StatusCodes.Status201Created);
             }
 
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, cancellationToken);
                 if (targetUser.CompanyId != companyId)
@@ -139,7 +140,7 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
 
                 await _service.UpdateEmployeeReference(dto, userId, cancellationToken);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdateSelf))
             {
                 if (dto.UserId == userId)
                 {
@@ -167,13 +168,13 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
             if (callerUserId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
+            if (await _user.HasPermissionAsync(callerUserId, PermissionConstants.UserManagement.UserProfileViewCompany, cancellationToken))
             {
                 var data = await _service.GetEmployeeReferencesAsync(
                     callerUserId, referenceId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
                 return Ok(data);
             }
-            else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
+            else if (await _user.HasPermissionAsync(callerUserId, PermissionConstants.UserManagement.UserProfileViewSelf, cancellationToken))
             {
                 var data = await _service.GetEmployeeReferencesAsync(
                     callerUserId, referenceId, null, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
@@ -208,12 +209,12 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeReferenceController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDelete, cancellationToken))
             {
                 await _service.DeleteEmployeeReference(referenceId, userId, reasonText, cancellationToken);
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDeleteSelf, cancellationToken))
             {
                 await _service.DeleteEmployeeReference(referenceId, userId, reasonText, cancellationToken);
             }

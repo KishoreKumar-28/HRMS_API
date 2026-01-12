@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
@@ -84,7 +85,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreateDrivingData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreate, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct);
                 if (targetUser == null)
@@ -95,7 +96,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await CreateDrivingData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreateSelf, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync((int)dto.UserId, ct);
                 if (targetUser == null)
@@ -153,7 +154,7 @@ namespace HRMS_API.Controllers.UserManagement
                     throw new InvalidOperationException("Super admin no need to update user driving data.");
                 return await UpdateDrivingData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate, ct))
             {
                 var targetData = await _drivingDataService.GetDrivingDataListAsync(userId,null, dto.Dlid,true,null);
                 var targetDto = targetData?.Items?.FirstOrDefault();
@@ -173,7 +174,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 return await UpdateDrivingData(dto, userId, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdateSelf, ct))
             {
                 var targetData = await _drivingDataService.GetDrivingDataListAsync(userId, null, dto.Dlid, true, null);
                 var targetDto = targetData?.Items?.FirstOrDefault();
@@ -243,7 +244,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return await DeleteDrivingData(dlId, userId, reason, ct);
 
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDelete, ct))
             {
                 var targetData = await _drivingDataService.GetDrivingDataListAsync(userId, null, dlId, true, null);
                 var targetDto = targetData?.Items?.FirstOrDefault();
@@ -344,7 +345,7 @@ namespace HRMS_API.Controllers.UserManagement
                pageSize,
                ct);
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(loguserId, PermissionConstants.UserManagement.UserProfileViewCompany, ct))
             {
                 if (dlId.HasValue)
                 {
@@ -398,7 +399,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Ok(filteredResult);
 
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(loguserId, PermissionConstants.UserManagement.UserProfileViewSelf, ct))
             {
                 if (userId.HasValue && userId.Value != loguserId)
                     return Forbid("You are only allowed to view your own driving data.");

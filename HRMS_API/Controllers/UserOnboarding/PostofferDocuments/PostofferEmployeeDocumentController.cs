@@ -74,7 +74,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PostofferDocuments
                 return await CreateEmployeeDocumentAsync(dto, ct);
 
             // HR Permission (DocumentsManage)
-            if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.Onboarding.DocumentsManage, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dtoUserId, ct);
                 if (targetUser == null)
@@ -83,7 +83,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PostofferDocuments
                     throw new ForbiddenException("You can only configure your own company post-offer employee documents.");
                 return await CreateEmployeeDocumentAsync(dto, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsOwn, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.Onboarding.DocumentsOwn, ct))
             {
                 if (dtoUserId != userId)
                     throw new ForbiddenException("You can only create your own post-offer employee documents.");
@@ -128,7 +128,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PostofferDocuments
             if (isSuperAdmin)
                 return await UpdateEmployeeDocumentAsync(dto, ct);
 
-            if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.Onboarding.DocumentsManage, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dtoUserId, ct);
                 if (targetUser == null)
@@ -137,7 +137,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PostofferDocuments
                     throw new ForbiddenException("You can only update and configure post-offer documents for your assigned company.");
                 return await UpdateEmployeeDocumentAsync(dto, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsOwn, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.Onboarding.DocumentsOwn, ct))
             {
                 if (dtoUserId != userId)
                     throw new ForbiddenException("You can only update your own post-offer employee documents.");
@@ -179,7 +179,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PostofferDocuments
             if (isSuperAdmin)
                 return await DeactivateEmployeeDocumentAsync(id, reason, ct);
             var dto = await _postofferEmployeeDocumentService.GetPostofferEmployeeDocumentByIdAsync(id, ct);
-            if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsManage, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.Onboarding.DocumentsManage, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
@@ -188,7 +188,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PostofferDocuments
                     throw new ForbiddenException("You can only update and configure post-offer documents for your assigned company.");
                 return await DeactivateEmployeeDocumentAsync(id, reason, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.Onboarding.DocumentsOwn, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.Onboarding.DocumentsOwn, ct))
             {
                 if (dto.UserId != userId)
                     throw new ForbiddenException("You can only update your own post-offer employee documents.");
@@ -224,8 +224,8 @@ namespace HRMS_API.Controllers.UserOnboarding.PostofferDocuments
             var isSuperAdmin = await _permissionValidator.IsSuperAdmin(loggedUserId, ct);
             if (isSuperAdmin)
                 return await GetByEmployeeAsyncInternal(userId, type, ct);
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct) ||
-                await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsView, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsManage, ct) ||
+                await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsView, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(userId, ct);
                 if (targetUser == null)
@@ -234,7 +234,8 @@ namespace HRMS_API.Controllers.UserOnboarding.PostofferDocuments
                     throw new ForbiddenException("You can only view post-offer documents for your assigned company.");
                 return await GetByEmployeeAsyncInternal(userId, type, ct);
             }
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsOwn, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsOwn, ct) ||
+                await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsView, ct))
             {
                 if (userId != loggedUserId)
                     throw new ForbiddenException("You can only view your own post-offer employee documents.");
@@ -268,8 +269,8 @@ namespace HRMS_API.Controllers.UserOnboarding.PostofferDocuments
             var isSuperAdmin = await _permissionValidator.IsSuperAdmin(loggedUserId, ct);
             if (isSuperAdmin)
                 return await GetPostofferEmployeeDocumentByIdInternal(id, ct);
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct) ||
-                await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsView, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsManage, ct) ||
+                await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsView, ct))
             {
                 var dto = await _postofferEmployeeDocumentService.GetPostofferEmployeeDocumentByIdAsync(id, ct);
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
@@ -279,7 +280,8 @@ namespace HRMS_API.Controllers.UserOnboarding.PostofferDocuments
                     throw new ForbiddenException("You can only view post-offer documents for your assigned company.");
                 return await GetPostofferEmployeeDocumentByIdInternal(id, ct);
             }
-            else if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsOwn, ct))
+            else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsOwn, ct) ||
+                await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsView, ct))
             {
                 var dto = await _postofferEmployeeDocumentService.GetPostofferEmployeeDocumentByIdAsync(id, ct);
                 if (dto.UserId != loggedUserId)

@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserManagement.EmployeeBankInfoService;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.EmployeeBank;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
@@ -84,12 +85,12 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
                 return StatusCode(StatusCodes.Status201Created);
             }
 
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreate))
             {
                 await _service.AddEmployeeBankInfo(dto, userId, cancellationToken);
                 AppLogger.Info($"Employee Bank Info added successfully by HR user {userId} for employee {dto.UserId}.");
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreateSelf))
             {
                 if (dto.UserId != userId)
                 {
@@ -154,7 +155,7 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
                 await _service.UpdateEmployeeBankInfo(dto, userId);
                 return StatusCode(StatusCodes.Status201Created);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, cancellationToken);
 
@@ -164,7 +165,7 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
                 await _service.UpdateEmployeeBankInfo(dto, userId, cancellationToken);
                 AppLogger.Info($"Employee Bank Info updated successfully by HR user {userId} for employee {dto.UserId}.");
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdateSelf))
             {
                 if (dto.UserId != userId)
                 {
@@ -203,13 +204,13 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
             if (callerUserId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ManageHr, cancellationToken))
+            if (await _user.HasPermissionAsync(callerUserId, PermissionConstants.UserManagement.UserProfileViewCompany, cancellationToken))
             {
                 var data = await _service.GetEmployeeBankInfosAsync(
                     callerUserId, bankInfoId, targetUserId, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
                 return Ok(data);
             }
-            else if (await _user.HasPermissionAsync(callerUserId, _options.UserManagement.ViewOwn, cancellationToken))
+            else if (await _user.HasPermissionAsync(callerUserId, PermissionConstants.UserManagement.UserProfileViewSelf, cancellationToken))
             {
                 var data = await _service.GetEmployeeBankInfosAsync(
                     callerUserId, bankInfoId, null, searchText, pageNo, pageSize, companyId, branchId, cancellationToken);
@@ -240,12 +241,12 @@ namespace HRMS_API.Controllers.UserManagement.EmployeeBankInfoController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, cancellationToken))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDelete, cancellationToken))
             {
                 await _service.DeleteEmployeeBankInfo(bankInfoId, userId, reasonText, cancellationToken);
             }
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ViewOwn, cancellationToken))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileDeleteSelf, cancellationToken))
             {
                 await _service.DeleteEmployeeBankInfo(bankInfoId, userId, reasonText, cancellationToken);
             }
