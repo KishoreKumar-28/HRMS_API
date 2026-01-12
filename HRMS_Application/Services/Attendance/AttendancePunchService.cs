@@ -19,6 +19,7 @@ using HRMS_Infrastructure.Services.Biometric;
 using Microsoft.Extensions.Options;
 using SixLabors.ImageSharp.Drawing;
 using System.Net;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace HRMS_Application.Services.Attendance
 {
@@ -156,8 +157,16 @@ namespace HRMS_Application.Services.Attendance
             {
                 try
                 {
-                    bioPunches =
-                        await _biometricRepository.GetLogsBetween(empCode, WindowStartIST, WindowEndIST, ct);
+                    bioPunches =  await _biometricRepository.GetLogsBetween(
+                                        emp.CompanyId,
+                                        emp.BranchId,
+                                        empCode,
+                                        WindowStartIST,
+                                        WindowEndIST,
+                                        ct);
+
+                   /* bioPunches =
+                        await _biometricRepository.GetLogsBetween(empCode, WindowStartIST, WindowEndIST, ct);*/
                 }
                 catch (Exception ex)
                 {
@@ -268,8 +277,15 @@ namespace HRMS_Application.Services.Attendance
             {
                 try
                 {
-                    bioPunches =
-                        await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
+                    bioPunches = await _biometricRepository.GetLogsBetween(
+                                            emp.CompanyId,
+                                            emp.BranchId,
+                                            empCode,
+                                            windowStart,
+                                            windowEnd,
+                                            ct);
+                    /*bioPunches =
+                        await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);*/
                 }
                 catch (Exception ex)
                 {
@@ -472,8 +488,15 @@ namespace HRMS_Application.Services.Attendance
                     {
                         try
                         {
-                            bioPunches =
-                                await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
+                            bioPunches = await _biometricRepository.GetLogsBetween(
+                                                    emp.CompanyId,
+                                                    emp.BranchId,
+                                                    empCode,
+                                                    windowStart,
+                                                    windowEnd,
+                                                    ct);
+                            /*bioPunches =
+                                await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);*/
                         }
                         catch (Exception ex)
                         {
@@ -944,7 +967,14 @@ namespace HRMS_Application.Services.Attendance
                 {
                     try
                     {
-                        var hasBio = await _biometricRepository.HasCheckInAsync(empCode, today, ct);
+                        var hasBio = await _biometricRepository.HasCheckInAsync(
+                                                emp.CompanyId,
+                                                emp.BranchId,
+                                                empCode,
+                                                today,
+                                                ct);
+
+                        //var hasBio = await _biometricRepository.HasCheckInAsync(empCode, today, ct);
                         if (hasBio)
                             throw new InvalidOperationException("Already checked-in (Biometric).");
                     }
@@ -1074,7 +1104,13 @@ namespace HRMS_Application.Services.Attendance
             {
                 try
                 {
-                    hasBioIn = await _biometricRepository.HasCheckInAsync(empCode, date, ct);
+                    var hasBio = await _biometricRepository.HasCheckInAsync(
+                        emp.CompanyId,
+                        emp.BranchId,
+                        empCode,
+                        date,
+                        ct);
+                    //hasBioIn = await _biometricRepository.HasCheckInAsync(empCode, date, ct);
                 }
                 catch
                 {
@@ -1343,8 +1379,15 @@ namespace HRMS_Application.Services.Attendance
                     {
                         try
                         {
-                            bioPunches =
-                                await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);
+                            bioPunches = await _biometricRepository.GetLogsBetween(
+                                                    emp.CompanyId,
+                                                    emp.BranchId,
+                                                    empCode,
+                                                    windowStart,
+                                                    windowEnd,
+                                                    ct);
+                           /* bioPunches =
+                                await _biometricRepository.GetLogsBetween(empCode, windowStart, windowEnd, ct);*/
                         }
                         catch (Exception ex)
                         {

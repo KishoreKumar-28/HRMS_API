@@ -33,22 +33,18 @@ namespace HRMS_API.Controllers.Attendance
     {
         private readonly IAttendancePunchService _svc;
         private readonly CurrentUserAccessor _me;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>  
         /// Initializes a new instance of the <see cref="AttendancePunchesController"/> class.  
         /// </summary>  
         /// <param name="svc">The attendance punch service.</param>  
         /// <param name="me">The current user accessor.</param>  
-        /// <param name="permissions">Injected permission settings from configuration.</param>
         public AttendancePunchesController(
             IAttendancePunchService svc,
-            CurrentUserAccessor me,
-            IOptions<PermissionSettings> permissions)
+            CurrentUserAccessor me)
         {
             _svc = svc;
             _me = me;
-            _permissions = permissions.Value;
         }
 
         /// <summary>  
