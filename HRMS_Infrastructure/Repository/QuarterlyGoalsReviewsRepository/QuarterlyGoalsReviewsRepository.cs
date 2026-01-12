@@ -685,8 +685,7 @@ GetManagerEmployeeGoalDetailAsync(
             int userId,
             long? reviewId = null,
             CancellationToken ct = default)
-        {
-            // 🔹 Get quarterly review
+        {            
             var review = await _context.QuarterlyReviews
                 .AsNoTracking()
                 .FirstOrDefaultAsync(r =>
@@ -697,7 +696,6 @@ GetManagerEmployeeGoalDetailAsync(
             if (review == null)
                 return (null, 0, new(), null, new(), null);
 
-            // 🔥 FIX: Resolve GoalId using SAME Qid
             int goalId = await _context.QuarterlyGoals
                 .AsNoTracking()
                 .Where(g =>
@@ -706,7 +704,6 @@ GetManagerEmployeeGoalDetailAsync(
                 .Select(g => g.GoalId)
                 .FirstOrDefaultAsync(ct);
 
-            // 🔹 Check if employee submitted self-review
             bool hasSelfReview = await _context.GoalKrareviews
                 .AsNoTracking()
                 .AnyAsync(r =>
@@ -717,7 +714,6 @@ GetManagerEmployeeGoalDetailAsync(
                     r.IsActive == true,
                     ct);
 
-            // 🔹 If no self-review → return empty structure
             if (!hasSelfReview)
             {
                 if (goalId == 0)
@@ -755,7 +751,6 @@ GetManagerEmployeeGoalDetailAsync(
                 return (review, goalId, emptyReviews, null, new(), null);
             }
 
-            // 🔹 Fetch employee + manager reviews
             var reviews = await _context.GoalKrareviews
                 .AsNoTracking()
                 .Include(r => r.Kra)
@@ -1127,5 +1122,45 @@ GetManagerEmployeeGoalDetailAsync(
                 .First())
                 .ToListAsync(ct);
         }
+
+        public async Task<decimal> GetTotalWeightageAsync(
+        int quarterlyReviewId,
+        int employeeId,
+        CancellationToken ct)
+        {
+            return await _context.GoalKrareviews
+                .Where(r => r.QuarterlyReviewId == quarterlyReviewId &&
+                r.Kra.UserId == employeeId && r.IsActive == true)
+                .Select(r => r.Kra.WeightagePercent).Distinct().SumAsync(ct);
+        }
+
+        public async Task<decimal?> GetScoreAsync(
+        int quarterlyReviewId,
+        int employeeId,
+        string evaluationType,
+        CancellationToken ct)
+        {
+            return await _context.GoalKrareviews
+                .Where(r =>
+                r.QuarterlyReviewId == quarterlyReviewId &&
+                r.Kra.UserId == employeeId &&
+                r.EvaluationType == evaluationType &&
+                r.IsActive == true)
+                .SumAsync(r =>
+                (decimal?)(
+                r.Rating.Score * r.Kra.WeightagePercent / 100m
+                ), ct);
+        }
+
+        public async Task<RatingDefinition?> GetRatingDefinitionByScoreAsync(
+            decimal score,
+            CancellationToken ct)
+        {
+            return await _context.RatingDefinitions
+                .Where(r => r.IsActive == true && score >= r.Score)
+                .OrderByDescending(r => r.Score)
+                .FirstOrDefaultAsync(ct);
+        }
+
     }
 }

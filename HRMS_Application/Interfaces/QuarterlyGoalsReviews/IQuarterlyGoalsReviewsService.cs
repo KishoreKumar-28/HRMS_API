@@ -89,5 +89,10 @@ GetManagerEmployeeGoalDetailAsync(
         Task DisputeManagerReviewAsync(int quarterlyReviewId, int employeeId, CancellationToken ct = default);
         #endregion
 
+        Task<RatingScoreSummaryDto> GetScoreSummaryAsync(
+        int quarterlyReviewId,
+        int employeeId,
+        CancellationToken ct);
+
     }
 }

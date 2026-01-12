@@ -172,5 +172,20 @@ GetEmployeeReviewDetailAsync(
     int quarterlyReviewId,
     int managerId,
     CancellationToken ct);
+
+        Task<decimal?> GetScoreAsync(
+        int quarterlyReviewId,
+        int employeeId,
+        string evaluationType,
+        CancellationToken ct);
+
+        Task<decimal> GetTotalWeightageAsync(
+            int quarterlyReviewId,
+            int employeeId,
+            CancellationToken ct);
+
+        Task<RatingDefinition?> GetRatingDefinitionByScoreAsync(
+        decimal score,
+        CancellationToken ct);
     }
 }

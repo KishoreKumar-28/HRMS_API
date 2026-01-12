@@ -1141,6 +1141,30 @@ GetManagerEmployeeGoalDetailAsync(
                 .OrderBy(k => k.KraId)
                 .ToList();
 
+            var employeeOverallComment = overallComments
+        .Where(c => c.UserId == userId)
+        .OrderBy(c => c.CreatedAt)
+        .Select(c => new GoalKraOverallCommentGetDto
+        {
+            OverallCommentId = c.OverallCommentId,
+            CommentText = c.CommentText,
+            CommentedBy = c.User?.UserName ?? "N/A",
+            CreatedAt = c.CreatedAt
+        })
+        .FirstOrDefault();
+
+            var managerOverallComments = overallComments
+                .Where(c => c.UserId != userId)
+                .OrderBy(c => c.CreatedAt)
+                .Select(c => new GoalKraOverallCommentGetDto
+                {
+                    OverallCommentId = c.OverallCommentId,
+                    CommentText = c.CommentText,
+                    CommentedBy = c.User?.UserName ?? "N/A",
+                    CreatedAt = c.CreatedAt
+                })
+                .ToList();
+
             return new GoalKraReviewSummaryDto
             {
                 QuarterlyReviewId = review.ReviewId,
@@ -1156,15 +1180,8 @@ GetManagerEmployeeGoalDetailAsync(
                     CreatedBy = signOff.CreatedBy,
                     CreatedAt = signOff.CreatedAt
                 },
-                OverallComments = overallComments
-                    .OrderBy(c => c.CreatedAt)
-                    .Select(c => new GoalKraOverallCommentGetDto
-                    {
-                        OverallCommentId = c.OverallCommentId,
-                        CommentText = c.CommentText,
-                        CommentedBy = c.User?.UserName ?? "N/A",
-                        CreatedAt = c.CreatedAt
-                    }).ToList(),
+                EmployeeOverallComment = employeeOverallComment,
+                ManagerOverallComments = managerOverallComments,
                 QuarterlyReviewOutcome = outcome == null ? null : new QuarterlyReviewOutcomeGetDto
                 {
                     PerformanceScore = outcome.PerformanceScore,
@@ -1243,7 +1260,8 @@ GetManagerEmployeeGoalDetailAsync(
                     ApproveStatus = approveStatus,
                     Reviews = new(),
                     SignOffComment = null,
-                    OverallComments = new(),
+                    EmployeeOverallComment = new(),
+                    ManagerOverallComments = new(),
                     NineBoxOutcome = null,
                 };
             }).ToList();
@@ -1351,16 +1369,29 @@ GetManagerEmployeeGoalDetailAsync(
                 .OrderBy(k => k.KraId)
                 .ToList();
 
-            var overallWithRole = overallComments
+            var employeeOverallComment = overallComments
+        .Where(c => c.UserId == userId)
+        .OrderBy(c => c.CreatedAt)
+        .Select(c => new GoalKraOverallCommentGetDto
+        {
+            OverallCommentId = c.OverallCommentId,
+            CommentText = c.CommentText,
+            CommentedBy = c.User?.UserName ?? "N/A",
+            CreatedAt = c.CreatedAt
+        })
+        .FirstOrDefault();
+
+            var managerOverallComments = overallComments
+                .Where(c => c.UserId != userId)
                 .OrderBy(c => c.CreatedAt)
-                .Select(c => new OverallCommentWithRoleDto
+                .Select(c => new GoalKraOverallCommentGetDto
                 {
                     OverallCommentId = c.OverallCommentId,
                     CommentText = c.CommentText,
                     CommentedBy = c.User?.UserName ?? "N/A",
-                    CommentedRole = c.CreatedBy == userId ? "Employee" : "Manager",
                     CreatedAt = c.CreatedAt
-                }).ToList();
+                })
+                .ToList();
 
             return new ManagerGoalKraReviewGetDto
             {
@@ -1383,7 +1414,8 @@ GetManagerEmployeeGoalDetailAsync(
                     CreatedAt = signOff.CreatedAt
                 },
 
-                OverallComments = overallWithRole,
+                EmployeeOverallComment = employeeOverallComment,
+                ManagerOverallComments = managerOverallComments,
 
                 NineBoxOutcome = outcome == null ? null : new QuarterlyReviewOutcomeGetDto
                 {
@@ -1781,5 +1813,53 @@ GetManagerEmployeeGoalDetailAsync(
 
         #endregion
 
+
+        public async Task<RatingScoreSummaryDto> GetScoreSummaryAsync(
+        int quarterlyReviewId,
+        int employeeId,
+        CancellationToken ct)
+        {
+            var totalWeightage =
+                await _repo.GetTotalWeightageAsync(
+                    quarterlyReviewId,
+                    employeeId,
+                    ct);
+
+            if (totalWeightage != 100)
+                throw new InvalidOperationException(
+                    $"Invalid KRA weightage. Expected 100%, but found {totalWeightage}%.");
+
+
+            var employeeScore =
+                await _repo.GetScoreAsync(
+                    quarterlyReviewId,
+                    employeeId,
+                    TableConstants.Workforce,
+                    ct) ?? 0;
+
+            var managerScore =
+                await _repo.GetScoreAsync(
+                    quarterlyReviewId,
+                    employeeId,
+                    TableConstants.ReportingManager,
+                    ct) ?? 0;
+
+            employeeScore = Math.Round(employeeScore, 2, MidpointRounding.ToZero);
+            managerScore = Math.Round(managerScore, 2, MidpointRounding.ToZero);
+
+            var employeeRating =
+                await _repo.GetRatingDefinitionByScoreAsync(employeeScore, ct);
+
+            var managerRating =
+                await _repo.GetRatingDefinitionByScoreAsync(managerScore, ct);
+
+            return new RatingScoreSummaryDto
+            {
+                EmployeeScore = employeeScore,
+                EmployeeRating = employeeRating?.RatingName ?? "N/A",
+                ManagerScore = managerScore,
+                ManagerRating = managerRating?.RatingName ?? "N/A"
+            };
+        }
     }
 }
