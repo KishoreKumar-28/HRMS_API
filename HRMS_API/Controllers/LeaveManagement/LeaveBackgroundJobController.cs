@@ -1,5 +1,6 @@
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,7 +24,6 @@ namespace HRMS_API.Controllers.LeaveManagement
     {
         private readonly ILeaveBackgroundJobService _leaveBackgroundJobService;
         private readonly CurrentUserAccessor _user;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="LeaveBackgroundJobController"/> class.
@@ -38,7 +38,6 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             _leaveBackgroundJobService = leaveBackgroundJobService ?? throw new ArgumentNullException(nameof(leaveBackgroundJobService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
-            _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
         }
 
         /// <summary>
@@ -77,7 +76,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             // Validate user permissions
             var userId = _user.UserIdInt();
-            var hasPermission = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeaveEntitlement, ct);
+            var hasPermission = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.ManageLeaveEntitlement, ct);
 
             if (!hasPermission)
             {
@@ -155,7 +154,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             // Validate user permissions
             var userId = _user.UserIdInt();
-            var hasPermission = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeaveEntitlement, ct);
+            var hasPermission = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.ManageLeaveEntitlement, ct);
 
             if (!hasPermission)
             {
@@ -229,7 +228,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             // Validate user permissions
             var userId = _user.UserIdInt();
-            var hasPermission = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeaveEntitlement, ct);
+            var hasPermission = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.ManageLeaveEntitlement, ct);
 
             if (!hasPermission)
             {
@@ -292,7 +291,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             // Validate user permissions
             var userId = _user.UserIdInt();
-            var hasPermission = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeaveEntitlement, ct);
+            var hasPermission = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.ManageLeaveEntitlement, ct);
 
             if (!hasPermission)
             {

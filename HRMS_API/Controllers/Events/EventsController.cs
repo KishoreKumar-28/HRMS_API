@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Event;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Events;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
@@ -46,7 +47,7 @@ namespace HRMS_API.Controllers
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token");
 
-            if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.Events.EventCreate))
                 throw new SecurityException("You do not have permission to create events.");
 
             var eventIds = await _service.CreateEvent(dto, userId, cancellationToken);
@@ -75,7 +76,7 @@ namespace HRMS_API.Controllers
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token");
 
-            if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.Events.EventUpdate))
                 throw new SecurityException("You do not have permission to update events.");
 
             await _service.UpdateEvent(id, dto, userId, cancellationToken);
@@ -93,7 +94,7 @@ namespace HRMS_API.Controllers
         {
             var userId = _user.UserIdInt();
 
-            if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ViewOwn, cancellationToken))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.Events.EventView))
                 throw new SecurityException("You do not have permission to view events.");
 
             var ev = await _service.GetEventById(id, cancellationToken);
@@ -115,6 +116,11 @@ namespace HRMS_API.Controllers
         {
             // Assuming the current user's ID is fetched from the authenticated context
             var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user information in token");
+
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.Events.EventView))
+                return Forbid("You do not have permission to view events.");
 
             // Fetch events based on user ID, active status, and title.
             var events = await _service.GetAllEvents(isActive, userId, title, cancellationToken);
@@ -134,7 +140,7 @@ namespace HRMS_API.Controllers
         {
             var userId = _user.UserIdInt();
 
-            if (!await _user.HasPermissionAsync(userId, _permissions.UserManagement.ManageHr, cancellationToken))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.Events.EventDelete))
                 throw new SecurityException("You do not have permission to delete events.");
 
             await _service.DeleteEvent(id, userId, cancellationToken);
@@ -171,6 +177,9 @@ namespace HRMS_API.Controllers
             }
 
             var userId = _user.UserIdInt();
+
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.Events.EventView, ct))
+                throw new SecurityException("You do not have permission to view events.");
 
             var result = await _service.GetWhatsNewAsync(companyId, branchId, userId, ct);
 
@@ -234,6 +243,10 @@ namespace HRMS_API.Controllers
                     AppLogger.Warn($"[Controller] Unauthorized GetEventsWhatsNewLeaveReport attempt for User={userId}");
                     return Unauthorized("Invalid user information in token");
                 }
+
+                if (!await _user.HasPermissionAsync(userId, PermissionConstants.Events.EventViewOwn, ct))
+                    throw new SecurityException("You do not have permission to view your own leave report.");
+
                 var result = await _service.GetUserLeaveReportAsync(userId, ct);
                 return Ok(result);
             }

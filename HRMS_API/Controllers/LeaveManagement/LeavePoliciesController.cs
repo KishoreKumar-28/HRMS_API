@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
@@ -24,7 +25,6 @@ namespace HRMS_API.Controllers.LeaveManagement
     {
         private readonly ILeavePolicyService _service;
         private readonly CurrentUserAccessor _user;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the LeavePoliciesController class.
@@ -36,7 +36,6 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _user = user ?? throw new ArgumentNullException(nameof(user));
-            _permissions = permissions.Value ?? throw new ArgumentNullException(nameof(permissions));
         }
 
         /// <summary>
@@ -141,7 +140,7 @@ namespace HRMS_API.Controllers.LeaveManagement
             // Get the current user's ID
             var userId = _user.UserIdInt();
 
-            var canCreate = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
+            var canCreate = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.ManageLeavePolicies, new CancellationToken());
             if (!canCreate)
             {
                 return Forbid();
@@ -185,7 +184,7 @@ namespace HRMS_API.Controllers.LeaveManagement
             // Get the current user's ID
             var userId = _user.UserIdInt();
 
-            var canUpdate = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
+            var canUpdate = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.ManageLeavePolicies, new CancellationToken());
             if (!canUpdate)
             {
                 return Forbid();
@@ -230,7 +229,7 @@ namespace HRMS_API.Controllers.LeaveManagement
             // Get the current user's ID
             var userId = _user.UserIdInt();
 
-            var canDelete = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeavePolicies, new CancellationToken());
+            var canDelete = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.ManageLeavePolicies, new CancellationToken());
             if (!canDelete)
             {
                 return Forbid();

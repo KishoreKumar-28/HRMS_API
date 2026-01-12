@@ -8,10 +8,22 @@ namespace HRMS_Domain.Constants
 {
     public class PermissionConstants
     {
+        public static class LeaveManagement
+        {
+            public const string ManageLeaveEntitlement = "leave.manage.entitlement";
+            public const string LeaveActionApprover = "leave.action.approver";
+            public const string LeaveActionSelf = "leave.action.self";
+            public const string LeaveViewSelf = "leave.view.self";
+            public const string LeaveViewTeam = "leave.view.team";
+            public const string LeaveViewCompany = "leave.view.company";
+            public const string ManageLeavePolicies = "leave.manage.policies";
+        }
+
         public static class Holidays
         {
             public const string HolidayCreate = "holiday.create";
             public const string HolidayUpdate = "holiday.update";
+            public const string HolidayGet = "holiday.get";
             public const string HolidayView = "holiday.view";
             public const string HolidayDelete = "holiday.delete";
         }
