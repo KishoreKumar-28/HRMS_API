@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Masters;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.Entity;
@@ -140,7 +141,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var roleClaim = User.FindFirst("role")?.Value ??
@@ -211,7 +212,7 @@ namespace HRMS_API.Controllers.Masters
 
             if (!isSuperAdmin)
             {
-                if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                     throw new SecurityException("You do not have permission.");
 
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
@@ -275,7 +276,7 @@ namespace HRMS_API.Controllers.Masters
             if (!isSuperAdmin)
             {
                
-                if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                     throw new SecurityException("You do not have permission to delete roles.");
             }
             else
@@ -349,7 +350,7 @@ namespace HRMS_API.Controllers.Masters
                 AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
             }
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             await _masterService.AddCountryAsync(countryName, userId, ct);
@@ -379,7 +380,7 @@ namespace HRMS_API.Controllers.Masters
                 AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
             }
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var result = await _masterService.UpdateCountryAsync(id, countryName, userId, ct);
@@ -416,7 +417,7 @@ namespace HRMS_API.Controllers.Masters
                 AppLogger.Warn("Invalid or missing User ID in token.");
                 return Unauthorized("Invalid or missing User ID in token.");
             }
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var deleted = await _masterService.DeleteCountryAsync(id, userId, ct);
@@ -484,7 +485,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             await _masterService.AddStateAsync(stateName, userId, countryId, ct);
@@ -514,7 +515,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var result = await _masterService.UpdateStateAsync(id, stateName, countryId, userId, ct);
@@ -542,7 +543,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var deleted = await _masterService.DeleteStateAsync(id, userId, ct);
@@ -603,7 +604,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             await _masterService.AddCityAsync(cityName, stateId, userId, ct);
@@ -633,7 +634,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var result = await _masterService.UpdateCityAsync(id, cityName, stateId, userId, ct);
@@ -661,7 +662,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var deleted = await _masterService.DeleteCityAsync(id, userId, ct);
@@ -776,7 +777,7 @@ namespace HRMS_API.Controllers.Masters
                 return Unauthorized("Invalid or missing User ID in token.");
             }
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             // Extract role from token
@@ -861,7 +862,7 @@ namespace HRMS_API.Controllers.Masters
             if (!isSuperAdmin)
             {
                 // ✅ Permission check only for non-SuperAdmin
-                if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                     throw new SecurityException("You do not have permission to update departments.");
 
                 // ✅ Extract companyId from token
@@ -928,7 +929,7 @@ namespace HRMS_API.Controllers.Masters
             if (!isSuperAdmin)
             {
                 // Check permission
-                if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                     throw new SecurityException("You do not have permission to delete departments.");
 
                 // Extract companyId from token
@@ -1062,7 +1063,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             // Extract role from token
@@ -1136,7 +1137,7 @@ namespace HRMS_API.Controllers.Masters
             Guid? companyId = null;
             if (!isSuperAdmin)
             {
-                if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                     throw new SecurityException("You do not have permission.");
 
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
@@ -1184,7 +1185,7 @@ namespace HRMS_API.Controllers.Masters
 
             if (!isSuperAdmin)
             {
-                if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                     throw new SecurityException("You do not have permission.");
 
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
@@ -1254,7 +1255,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             await _masterService.AddLanguageAsync(languageName, userId, ct);
@@ -1281,7 +1282,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var result = await _masterService.UpdateLanguageAsync(id, languageName, userId, ct);
@@ -1311,7 +1312,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var deleted = await _masterService.DeleteLanguageAsync(id, userId, ct);
@@ -1428,7 +1429,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             // Extract role from token
@@ -1508,7 +1509,7 @@ namespace HRMS_API.Controllers.Masters
 
             if (!isSuperAdmin)
             {
-                if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                     throw new SecurityException("You do not have permission.");
 
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
@@ -1558,7 +1559,7 @@ namespace HRMS_API.Controllers.Masters
 
             if (!isSuperAdmin)
             {
-                if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+                if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                     throw new SecurityException("You do not have permission.");
 
                 var companyIdClaim = User.FindFirst("companyid")?.Value;
@@ -1839,7 +1840,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Adding achievement type '{typeName}' by UserId={userId}");
@@ -1873,7 +1874,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Updating achievement type Id={id} to '{typeName}' by UserId={userId}");
@@ -1911,7 +1912,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Deleting achievement type Id={id} by UserId={userId}");
@@ -1965,7 +1966,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Adding menu '{menuDto.MenuName}' by UserId={userId}");
@@ -2020,7 +2021,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Updating menu Id={id} to '{menuDto.MenuName}' by UserId={userId}");
@@ -2056,7 +2057,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Deleting menu Id={id} by UserId={userId}");
@@ -2152,7 +2153,7 @@ namespace HRMS_API.Controllers.Masters
             if (userId <= 0)
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Adding menu transactions for CompanyId={request.CompanyId} by UserId={userId}. PayloadCount={request.MenuTransactions.Count}");
@@ -2182,7 +2183,7 @@ namespace HRMS_API.Controllers.Masters
             if (userId <= 0)
                 return Unauthorized("Invalid User ID.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("Permission denied.");
 
             AppLogger.Info($"Updating menu transactions for CompanyId={companyId} by UserId={userId}");
@@ -2235,7 +2236,7 @@ namespace HRMS_API.Controllers.Masters
         //    }
 
         //    // Permission check
-        //    if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+        //    if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
         //        throw new SecurityException("You do not have permission.");
 
         //    AppLogger.Info($"[Controller] Deleting MenuTransactions → RoleId={roleId}, CompanyId={companyId}, UserId={userId}, IsSuperAdmin={isSuperAdmin}");
@@ -2308,7 +2309,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var dto = new MasterMetaInDto { MasterName = masterName, ColumnName = columnName, EndpointName = endpointName };
@@ -2347,7 +2348,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var dto = new MasterMetaInDto { MasterName = masterName, ColumnName = columnName, EndpointName = endpointName };
@@ -2385,7 +2386,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Deleting MasterMeta Id={id} by UserId={userId}");
@@ -2459,7 +2460,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Adding ShiftType '{shiftTypeName}' by UserId={userId}");
@@ -2493,7 +2494,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Updating ShiftType Id={id} to '{shiftTypeName}' by UserId={userId}");
@@ -2532,7 +2533,7 @@ namespace HRMS_API.Controllers.Masters
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             AppLogger.Info($"Deleting ShiftType Id={id} by UserId={userId}");
@@ -2617,7 +2618,7 @@ namespace HRMS_API.Controllers.Masters
 
                 return Ok(result);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
             {
                 var companyIdClaim = _user.CompanyId();
                 if (companyId.HasValue && companyIdClaim != companyId)
@@ -2694,7 +2695,7 @@ namespace HRMS_API.Controllers.Masters
                 AppLogger.Info($"ApproveCheckList '{checkListId}' added successfully by UserId={userId}.");
                 return StatusCode(StatusCodes.Status201Created);
             }
-            else if(await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            else if(await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
             {
                 var companyIdClaim = _user.CompanyId();
                 if (companyId.HasValue && companyIdClaim != companyId)
@@ -2760,7 +2761,7 @@ namespace HRMS_API.Controllers.Masters
                 AppLogger.Info($"ApproveCheckList '{checkListId}' updated successfully by UserId={userId}.");
                 return Ok();
             }
-            else if (await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
             {
                 var companyIdClaim = _user.CompanyId();
                 if (companyId.HasValue && companyIdClaim != companyId)

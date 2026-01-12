@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
@@ -107,7 +108,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (request == null)
                 return BadRequest("Request body is required.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var created = await _service.AddPreofferTemplateAsync(request, userId, ct);
@@ -147,7 +148,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (request == null)
                 return BadRequest("Request body is required.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var result = await _service.UpdatePreofferTemplateAsync(id, request, userId, ct);
@@ -179,7 +180,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var deleted = await _service.DeletePreofferTemplateAsync(id, userId, ct);

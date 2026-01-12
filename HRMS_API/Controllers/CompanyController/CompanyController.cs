@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.ICompanyService;
 using HRMS_Application.Services.CompanyService;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
@@ -117,7 +118,7 @@ namespace HRMS_API.Controllers.CompanyController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage))
             {
                 AppLogger.Warn($"User {userId} attempted to add a company without permission.");
                 return Forbid("You do not have permission to manage company master data.");
@@ -151,7 +152,7 @@ namespace HRMS_API.Controllers.CompanyController
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage))
             {
                 AppLogger.Warn($"User {userId} attempted to add a company without permission.");
                 return Forbid("You do not have permission to manage company master data.");
@@ -183,7 +184,7 @@ namespace HRMS_API.Controllers.CompanyController
             {
                 return Unauthorized("Invalid user information in token.");
             }
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage))
             {
                 AppLogger.Warn($"User {userId} attempted to delete a company without permission.");
                 return Forbid("You do not have permission to manage company master data.");
