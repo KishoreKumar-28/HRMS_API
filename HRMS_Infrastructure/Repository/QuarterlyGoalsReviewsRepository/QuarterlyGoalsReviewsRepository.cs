@@ -486,70 +486,21 @@ GetManagerEmployeeGoalDetailAsync(
 
         #region Quaters1to4
 
-        /// <summary>
-        /// Retrieves all quarterly goals, reviews, and quarter master configuration 
-        /// for a manager based on their company and the dynamically calculated fiscal year.
-        /// </summary>
-        /// <param name="managerId">
-        /// The user ID of the manager for whom the data is retrieved.
-        /// </param>
-        /// <param name="cancellationToken">
-        /// A token to cancel the asynchronous operation.
-        /// </param>
-        /// <returns>
-        /// A tuple containing:
-        /// <list type="bullet">
-        ///   <item>
-        ///     <description><see cref="IEnumerable{QuarterlyGoal}"/> - All goals within the fiscal year.</description>
-        ///   </item>
-        ///   <item>
-        ///     <description><see cref="IEnumerable{QuarterlyReview}"/> - All reviews within the fiscal year.</description>
-        ///   </item>
-        ///   <item>
-        ///     <description><see cref="List{QuarterMaster}"/> - Quarter master configuration (Q1–Q4) for the manager's company.</description>
-        ///   </item>
-        ///   <item>
-        ///     <description><see cref="string"/> - The name of the company.</description>
-        ///   </item>
-        ///   <item>
-        ///     <description><see cref="Guid"/> - The unique CompanyId.</description>
-        ///   </item>
-        ///   <item>
-        ///     <description><see cref="DateTime"/> - The calculated fiscal year start date.</description>
-        ///   </item>
-        ///   <item>
-        ///     <description><see cref="DateTime"/> - The calculated fiscal year end date.</description>
-        ///   </item>
-        /// </list>
-        /// If no manager or company is found, an empty result is returned.
-        /// If no quarter master configuration exists, an <see cref="InvalidOperationException"/> is thrown.
-        /// </returns>
-        /// <remarks>
-        /// This method:
-        /// <list type="number">
-        ///   <item>Fetches the manager and their associated company details.</item>
-        ///   <item>Retrieves all quarter master records for the company.</item>
-        ///   <item>Dynamically calculates fiscal year start and end based on Q1 and Q4 definitions.</item>
-        ///   <item>Retrieves goals and reviews that fall within the fiscal year and match the company's configuration.</item>
-        /// </list>
-        /// The fiscal year supports both same-year and cross-year configurations (e.g., July–June).
-        /// </remarks>
-
-
         public async Task<(IEnumerable<QuarterlyGoal> Goals,
-                   IEnumerable<QuarterlyReview> Reviews,
-                   List<QuarterMaster> Quarters,
-                   string CompanyName,
-                   Guid CompanyId,
-                   DateTime FiscalYearStart,
-                   DateTime FiscalYearEnd)>
-    GetManagerQuarterGoalsAndReviewsAsync(int managerId, CancellationToken cancellationToken = default)
+                           IEnumerable<QuarterlyReview> Reviews,
+                           List<QuarterMaster> Quarters,
+                           string CompanyName,
+                           Guid CompanyId,
+                           DateTime FiscalYearStart,
+                           DateTime FiscalYearEnd)>
+        GetManagerQuarterGoalsAndReviewsAsync(
+            int managerId,
+            CancellationToken cancellationToken = default)
         {
             var today = DateTime.UtcNow;
 
-            // Manager & company
             var manager = await _context.Users
-                .Include(u => u.Company)               
+                .Include(u => u.Company)
                 .FirstOrDefaultAsync(u => u.UserId == managerId, cancellationToken);
 
             if (manager == null || manager.CompanyId == Guid.Empty)
@@ -566,87 +517,79 @@ GetManagerEmployeeGoalDetailAsync(
             var companyId = manager.CompanyId;
             var companyName = manager.Company?.Name ?? string.Empty;
 
-            // Get quarter config for company
+            // ONLY Q1–Q4
             var quarters = await _context.QuarterMasters
                 .AsNoTracking()
-                .Where(q => q.CompanyId == companyId && q.IsActive == true)
+                .Where(q => q.CompanyId == companyId &&
+                            q.IsActive == true &&
+                            q.Title != "Annual Review")
                 .OrderBy(q => q.Qid)
                 .ToListAsync(cancellationToken);
 
             if (!quarters.Any())
-                throw new InvalidOperationException($"No QuarterMaster setup found for {companyName}.");
+                throw new InvalidOperationException("Quarter setup missing");
 
-            // Compute fiscal year dynamically
+            // Fiscal year logic (SAME AS MY GOALS)
             var q1 = quarters.First();
             var q4 = quarters.Last();
 
             int startMonth = DateTime.ParseExact(q1.FromMonth, "MMM", null).Month;
             int endMonth = DateTime.ParseExact(q4.EndMonth, "MMM", null).Month;
-            int currentYear = today.Year;
 
             DateTime fiscalStart;
             DateTime fiscalEnd;
 
-            if (startMonth <= endMonth)
+            if (today.Month >= startMonth)
             {
-                fiscalStart = DateTime.SpecifyKind(new DateTime(currentYear, startMonth, 1), DateTimeKind.Utc);
-                fiscalEnd = DateTime.SpecifyKind(
-                    new DateTime(currentYear, endMonth, DateTime.DaysInMonth(currentYear, endMonth)),
-                    DateTimeKind.Utc);
+                fiscalStart = new DateTime(today.Year, startMonth, 1, 0, 0, 0, DateTimeKind.Utc);
+                fiscalEnd = new DateTime(today.Year + 1, endMonth,
+                    DateTime.DaysInMonth(today.Year + 1, endMonth), 23, 59, 59, DateTimeKind.Utc);
             }
             else
             {
-                if (today.Month >= startMonth)
-                {
-                    fiscalStart = DateTime.SpecifyKind(new DateTime(currentYear, startMonth, 1), DateTimeKind.Utc);
-                    fiscalEnd = DateTime.SpecifyKind(
-                        new DateTime(currentYear + 1, endMonth, DateTime.DaysInMonth(currentYear + 1, endMonth)),
-                        DateTimeKind.Utc);
-                }
-                else
-                {
-                    fiscalStart = DateTime.SpecifyKind(new DateTime(currentYear - 1, startMonth, 1), DateTimeKind.Utc);
-                    fiscalEnd = DateTime.SpecifyKind(
-                        new DateTime(currentYear, endMonth, DateTime.DaysInMonth(currentYear, endMonth)),
-                        DateTimeKind.Utc);
-                }
+                fiscalStart = new DateTime(today.Year - 1, startMonth, 1, 0, 0, 0, DateTimeKind.Utc);
+                fiscalEnd = new DateTime(today.Year, endMonth,
+                    DateTime.DaysInMonth(today.Year, endMonth), 23, 59, 59, DateTimeKind.Utc);
             }
 
             int fiscalStartYear = fiscalStart.Year;
             int fiscalEndYear = fiscalEnd.Year;
 
-            // Get Goals for current fiscal (no next year)
             var goals = await _context.QuarterlyGoals
                 .AsNoTracking()
                 .Include(g => g.QidNavigation)
-                .Where(g => g.IsActive == true &&
-                            g.QidNavigation.CompanyId == companyId &&
-                            g.CreatedAt >= fiscalStart &&
-                            g.CreatedAt <= fiscalEnd &&
-                            (
-                                g.YearRange == fiscalStartYear.ToString() ||
-                                g.YearRange == $"{fiscalStartYear}-{fiscalEndYear}"
-                            ))
+                .Where(g =>
+                    g.IsActive == true &&
+                    g.QidNavigation.CompanyId == companyId &&
+                    g.CreatedAt >= fiscalStart &&
+                    g.CreatedAt <= fiscalEnd &&
+                    (
+                        g.YearRange == fiscalStartYear.ToString() ||   // Q1, Q2
+                        g.YearRange == fiscalEndYear.ToString() ||     // Q3, Q4
+                        g.YearRange == $"{fiscalStartYear}-{fiscalEndYear}"
+                    ))
                 .OrderBy(g => g.Qid)
                 .ToListAsync(cancellationToken);
 
-            // Get Reviews for same fiscal
             var reviews = await _context.QuarterlyReviews
                 .AsNoTracking()
                 .Include(r => r.QidNavigation)
-                .Where(r => r.IsActive == true &&
-                            r.QidNavigation.CompanyId == companyId &&
-                            r.CreatedAt >= fiscalStart &&
-                            r.CreatedAt <= fiscalEnd &&
-                            (
-                                r.YearRange == fiscalStartYear.ToString() ||
-                                r.YearRange == $"{fiscalStartYear}-{fiscalEndYear}"
-                            ))
+                .Where(r =>
+                    r.IsActive == true &&
+                    r.QidNavigation.CompanyId == companyId &&
+                    r.CreatedAt >= fiscalStart &&
+                    r.CreatedAt <= fiscalEnd &&
+                    (
+                        r.YearRange == fiscalStartYear.ToString() ||
+                        r.YearRange == fiscalEndYear.ToString() ||
+                        r.YearRange == $"{fiscalStartYear}-{fiscalEndYear}"
+                    ))
                 .OrderBy(r => r.Qid)
                 .ToListAsync(cancellationToken);
 
             return (goals, reviews, quarters, companyName, companyId, fiscalStart, fiscalEnd);
         }
+
 
 
         #endregion
@@ -737,96 +680,100 @@ GetManagerEmployeeGoalDetailAsync(
                            WorkforceSignOffComment? SignOff,
                            List<GoalKraoverallComment> OverallComments,
                            QuarterlyReviewOutcome? outCome)>
-        GetGoalReviewSummaryAsync(int quarterlyReviewId, int userId, long? reviewId = null, CancellationToken ct = default)
+        GetGoalReviewSummaryAsync(
+            int quarterlyReviewId,
+            int userId,
+            long? reviewId = null,
+            CancellationToken ct = default)
         {
-            var goal = await _context.QuarterlyReviews
+            // 🔹 Get quarterly review
+            var review = await _context.QuarterlyReviews
                 .AsNoTracking()
-                .FirstOrDefaultAsync(g =>
-                    g.ReviewId == quarterlyReviewId &&
-                    g.IsActive == true,
+                .FirstOrDefaultAsync(r =>
+                    r.ReviewId == quarterlyReviewId &&
+                    r.IsActive == true,
                     ct);
 
-            if (goal == null)
+            if (review == null)
                 return (null, 0, new(), null, new(), null);
-            
+
+            // 🔥 FIX: Resolve GoalId using SAME Qid
+            int goalId = await _context.QuarterlyGoals
+                .AsNoTracking()
+                .Where(g =>
+                    g.Qid == review.Qid &&
+                    g.IsActive == true)
+                .Select(g => g.GoalId)
+                .FirstOrDefaultAsync(ct);
+
+            // 🔹 Check if employee submitted self-review
             bool hasSelfReview = await _context.GoalKrareviews
                 .AsNoTracking()
                 .AnyAsync(r =>
-                    r.QuarterlyReviewId == quarterlyReviewId
-                    && r.Kra.UserId == userId
-                    && r.ReviewerId == userId
-                    && r.EvaluationType == TableConstants.Workforce
-                    && r.IsActive == true,
+                    r.QuarterlyReviewId == quarterlyReviewId &&
+                    r.Kra.UserId == userId &&
+                    r.ReviewerId == userId &&
+                    r.EvaluationType == TableConstants.Workforce &&
+                    r.IsActive == true,
                     ct);
 
-            int goalId = await _context.GoalKras
-                .AsNoTracking()
-                .Where(k =>
-                k.UserId == userId &&
-                k.IsActive == true)
-                .Select(k => k.GoalId)
-                .FirstOrDefaultAsync(ct);
-
+            // 🔹 If no self-review → return empty structure
             if (!hasSelfReview)
             {
-                //var quarterlyGoal = await _context.QuarterlyGoals
-                //    .AsNoTracking()
-                //    .Where(g =>
-                //    g.Qid == goal.Qid &&
-                //    g.CreatedBy == userId &&
-                //    g.IsActive == true)
-                //    .Select(g => g.GoalId)
-                //    .FirstOrDefaultAsync(ct);
-
                 if (goalId == 0)
-                {
-                    return (goal, 0, new List<GoalKrareview>(), null, new List<GoalKraoverallComment>(), null);
-                }
+                    return (review, 0, new(), null, new(), null);
 
-                var emptyReviews = await _context.GoalKras.AsNoTracking().Where(k => k.GoalId == goalId && k.UserId == userId && k.IsActive == true)
-                                    .OrderBy(k => k.CreatedAt).Select(k => new GoalKrareview
-                                    {
-                                        ReviewId = 0,
-                                        QuarterlyReviewId = quarterlyReviewId,
-                                        Kraid = k.Kraid,
-                                        Kra = new GoalKra
-                                        {
-                                            Kraid = k.Kraid,
-                                            KraTitle = k.KraTitle,
-                                            WeightagePercent = k.WeightagePercent,
-                                            KpiDescription = k.KpiDescription,
-                                            StartDate = k.StartDate,
-                                            EndDate = k.EndDate
-                                        },
-                                        EvaluationType = TableConstants.Workforce,
-                                        RatingId = 0,
-                                        SummaryComment = null,
-                                        Status = null,
-                                        GoalKrareviewComments = new List<GoalKrareviewComment>()
-                                    }).ToListAsync(ct);
+                var emptyReviews = await _context.GoalKras
+                    .AsNoTracking()
+                    .Where(k =>
+                        k.GoalId == goalId &&
+                        k.UserId == userId &&
+                        k.IsActive == true)
+                    .OrderBy(k => k.CreatedAt)
+                    .Select(k => new GoalKrareview
+                    {
+                        ReviewId = 0,
+                        QuarterlyReviewId = quarterlyReviewId,
+                        Kraid = k.Kraid,
+                        Kra = new GoalKra
+                        {
+                            Kraid = k.Kraid,
+                            KraTitle = k.KraTitle,
+                            WeightagePercent = k.WeightagePercent,
+                            KpiDescription = k.KpiDescription,
+                            StartDate = k.StartDate,
+                            EndDate = k.EndDate
+                        },
+                        EvaluationType = TableConstants.Workforce,
+                        RatingId = 0,
+                        SummaryComment = null,
+                        Status = null,
+                        GoalKrareviewComments = new List<GoalKrareviewComment>()
+                    })
+                    .ToListAsync(ct);
 
-
-                return (goal, goalId, emptyReviews, null, new List<GoalKraoverallComment>(), null);
+                return (review, goalId, emptyReviews, null, new(), null);
             }
 
+            // 🔹 Fetch employee + manager reviews
             var reviews = await _context.GoalKrareviews
                 .AsNoTracking()
                 .Include(r => r.Kra)
                 .Include(r => r.Status)
                 .Include(r => r.Rating)
-                .Include(r => r.GoalKrareviewComments).ThenInclude(c => c.User)
+                .Include(r => r.GoalKrareviewComments)
+                    .ThenInclude(c => c.User)
                 .Where(r =>
-                    r.QuarterlyReviewId == quarterlyReviewId
-                    && r.IsActive == true
-                    && (
-                        // self-review
-                        (r.Kra.UserId == userId &&
-                         r.ReviewerId == userId &&
+                    r.QuarterlyReviewId == quarterlyReviewId &&
+                    r.IsActive == true &&
+                    r.Kra.UserId == userId &&
+                    (
+                        // Employee self review
+                        (r.ReviewerId == userId &&
                          r.EvaluationType == TableConstants.Workforce)
 
-                        // manager review ON THIS USER
-                        || (r.Kra.UserId == userId &&
-                            r.EvaluationType == TableConstants.ReportingManager)
+                        // Manager review
+                        || r.EvaluationType == TableConstants.ReportingManager
                     ))
                 .OrderBy(r => r.Kra.CreatedAt)
                 .ToListAsync(ct);
@@ -835,30 +782,31 @@ GetManagerEmployeeGoalDetailAsync(
                 .AsNoTracking()
                 .Include(c => c.User)
                 .Where(c =>
-                    c.QuarterlyReviewId == quarterlyReviewId
-                    && c.IsActive == true
-                    && c.RevieweeId == userId)
+                    c.QuarterlyReviewId == quarterlyReviewId &&
+                    c.RevieweeId == userId &&
+                    c.IsActive == true)
                 .OrderBy(c => c.CreatedAt)
                 .ToListAsync(ct);
 
             var signOff = await _context.WorkforceSignOffComments
                 .AsNoTracking()
                 .FirstOrDefaultAsync(s =>
-                    s.QuarterlyReviewId == quarterlyReviewId
-                    && s.UserId == userId
-                    && s.IsActive == true,
+                    s.QuarterlyReviewId == quarterlyReviewId &&
+                    s.UserId == userId &&
+                    s.IsActive == true,
                     ct);
 
             var outcome = await _context.QuarterlyReviewOutcomes
                 .AsNoTracking()
                 .FirstOrDefaultAsync(o =>
-                o.QuarterlyReviewId == quarterlyReviewId &&
-                o.UserId == userId &&
-                o.IsActive == true,
-                ct);
+                    o.QuarterlyReviewId == quarterlyReviewId &&
+                    o.UserId == userId &&
+                    o.IsActive == true,
+                    ct);
 
-            return (goal, goalId, reviews, signOff, overallComments, outcome);
+            return (review, goalId, reviews, signOff, overallComments, outcome);
         }
+
 
         // Employee listing for reviews
 
