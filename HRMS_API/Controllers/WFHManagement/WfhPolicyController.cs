@@ -15,6 +15,12 @@ namespace HRMS_API.Controllers.WFHManagement
     /// <remarks>
     /// All endpoints require authentication and return standard HTTP status codes:
     /// 200 for success, 201 for creation, 400 for bad requests, 404 for not found, and 500 for internal errors.
+    ///
+    /// Requires permission(s):
+    /// <list type="bullet">
+    /// <item><description><c>WFHManagement.ViewWfhPolicies</c></description></item>
+    /// <item><description><c>WFHManagement.ManageWfhPolicies</c></description></item>
+    /// </list>
     /// </remarks>
     [Authorize]
     [Route("api/[controller]")]

@@ -15,26 +15,37 @@ namespace HRMS_API.Controllers.WFHManagement
     /// <summary>
     /// Provides API endpoints for managing work-from-home requests and related operations.
     /// </summary>
-    /// <remarks>This controller is secured with authorization and produces responses in JSON format.  All
-    /// routes are prefixed with "api/WFH".</remarks>
+    /// <remarks>
+    /// This controller is secured with authorization and produces responses in JSON format.
+    /// All routes are prefixed with "api/WFH".
+    ///
+    /// Requires permission(s):
+    /// <list type="bullet">
+    /// <item><description><c>WFHManagement.WfhActionSelf</c></description></item>
+    /// <item><description><c>WFHManagement.WfhActionApprover</c></description></item>
+    /// <item><description><c>WFHManagement.WfhViewSelf</c></description></item>
+    /// <item><description><c>WFHManagement.WfhViewTeam</c></description></item>
+    /// <item><description><c>WFHManagement.WfhViewCompany</c></description></item>
+    /// </list>
+    /// </remarks>
     [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     [Produces("application/json")]
-    public class WFHController : ControllerBase
+    public class WfhController : ControllerBase
     {
         private readonly IWfhTransactionService _wfhTransactionService;
         private readonly IWfhManagerService _wfhManagerService;
         private readonly CurrentUserAccessor _user;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="WFHController"/> class.
+        /// Initializes a new instance of the <see cref="WfhController"/> class.
         /// </summary>
         /// <param name="wfhTransactionService">The service used to manage work-from-home transactions.</param>
         /// <param name="wfhManagerService">The service used to manage work-from-home operations.</param>
         /// <param name="user">Provides information about the current user.</param>
         /// <param name="permissions">The permission settings used to determine access control for the controller's operations.</param>
-        public WFHController(IWfhTransactionService wfhTransactionService, IWfhManagerService wfhManagerService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions)
+        public WfhController(IWfhTransactionService wfhTransactionService, IWfhManagerService wfhManagerService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions)
         {
             _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(_wfhTransactionService));
             _wfhManagerService = wfhManagerService ?? throw new ArgumentNullException(nameof(_wfhManagerService));
@@ -314,9 +325,9 @@ namespace HRMS_API.Controllers.WFHManagement
         /// <summary>
         /// Retrieves a Work From Home (WFH) transaction by its unique identifier.
         /// </summary>
-        /// <remarks>The user's permissions are checked to determine whether they can view the requested
-        /// WFH transaction. Permissions are evaluated at the self, team, or company level. If the user lacks the
-        /// required permissions, the request is denied.</remarks>
+        /// <remarks>
+        /// Requires permission: <c>WfhManagement.WfhViewSelf</c>, <c>WfhManagement.WfhViewTeam</c>, or <c>WfhManagement.WfhViewCompany</c>
+        /// </remarks>
         /// <param name="id">The unique identifier of the WFH transaction to retrieve.</param>
         /// <param name="ct">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
         /// <returns>An <see cref="IActionResult"/> containing the WFH transaction details if found and accessible to the user;
@@ -386,11 +397,11 @@ namespace HRMS_API.Controllers.WFHManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> BulkWFHAction([FromBody] BulkWFHActionRequest request, CancellationToken ct)
         {
-            var userId = _user.UserIdInt();
+            var userId = _user.UserIdInt(); 
 
             var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhActionApprover, ct);
 
-            if (!canPerformAction)
+            if (!canPerformAction)      
             {
                 return Forbid();
             }

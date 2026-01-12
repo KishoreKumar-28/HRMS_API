@@ -15,6 +15,11 @@ namespace HRMS_API.Controllers.LeaveManagement
     /// <remarks>
     /// All endpoints require authentication and admin permissions.
     /// Returns standard HTTP status codes: 200 for success, 400 for bad requests, 403 for forbidden, and 500 for internal errors.
+    ///
+    /// Requires permission(s):
+    /// <list type="bullet">
+    /// <item><description><c>LeaveManagement.ManageLeaveEntitlement</c></description></item>
+    /// </list>
     /// </remarks>
     [Authorize]
     [Route("api/leave/background-jobs")]

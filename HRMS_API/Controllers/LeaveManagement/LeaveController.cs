@@ -19,6 +19,16 @@ namespace HRMS_API.Controllers.LeaveManagement
     /// <remarks>
     /// All endpoints require authentication and return standard HTTP status codes:
     /// 200 for success, 201 for creation, 400 for bad requests, 404 for not found, and 500 for internal errors.
+    ///
+    /// Requires permission(s):
+    /// <list type="bullet">
+    /// <item><description><c>LeaveManagement.ManageLeaveEntitlement</c></description></item>
+    /// <item><description><c>LeaveManagement.LeaveActionSelf</c></description></item>
+    /// <item><description><c>LeaveManagement.LeaveActionApprover</c></description></item>
+    /// <item><description><c>LeaveManagement.LeaveViewSelf</c></description></item>
+    /// <item><description><c>LeaveManagement.LeaveViewTeam</c></description></item>
+    /// <item><description><c>LeaveManagement.LeaveViewCompany</c></description></item>
+    /// </list>
     /// </remarks>
     [Authorize]
     [Route("api/[controller]")]
@@ -342,7 +352,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// Gets leave history based on provided filters.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>LeaveManagement.ViewLeaveSelf</c>, <c>LeaveManagement.ViewLeaveTeam</c>, or <c>LeaveManagement.ViewLeaveCompany</c>
+        /// Requires permission: <c>LeaveManagement.LeaveViewSelf</c>, <c>LeaveManagement.LeaveViewTeam</c>, or <c>LeaveManagement.LeaveViewCompany</c>
         /// </remarks>
         /// <param name="query">Query parameters for filtering leave history.</param>
         /// <param name="ct">Cancellation token.</param>

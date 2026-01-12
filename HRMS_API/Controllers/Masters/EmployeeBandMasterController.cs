@@ -12,6 +12,12 @@ namespace HRMS_API.Controllers.Masters
     /// <summary>
     /// API controller for managing employee band master data.
     /// </summary>
+    /// <remarks>
+    /// Requires permission(s):
+    /// <list type="bullet">
+    /// <item><description><c>GlobalMasters.ManageEmployeeBandMasters</c> (create/update/delete)</description></item>
+    /// </list>
+    /// </remarks>
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]

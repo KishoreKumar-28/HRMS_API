@@ -16,6 +16,11 @@ namespace HRMS_API.Controllers.Masters
     /// <remarks>
     /// All endpoints require authentication and return standard HTTP status codes:
     /// 200 for success, 201 for creation, 204 for no content, 400 for bad requests, 404 for not found, and 500 for internal errors.
+    ///
+    /// Requires permission(s):
+    /// <list type="bullet">
+    /// <item><description><c>GlobalMasters.ManageEmployeeTypesMasters</c> (create/update/delete)</description></item>
+    /// </list>
     /// </remarks>
     [Authorize]
     [Route("api/[controller]")]
