@@ -114,7 +114,8 @@ namespace HRMS_API.Controllers.Email
 
             var result = await _service.GetAsync(id, finalCompanyId, finalBranchId, ct);
             return Ok(result);
-        }
+        }
+
         /// <summary>  
         /// Updates an existing email configuration. (Super Admin or permitted users)  
         /// </summary>  

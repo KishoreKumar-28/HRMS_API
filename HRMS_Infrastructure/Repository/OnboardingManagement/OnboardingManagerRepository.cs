@@ -106,9 +106,12 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                         WorkforceId = permanentUser?.UserId,
                         WorkforceCreatedAt = permanentUser?.CreatedAt,
                         WorkforceCreatedBy = permanentUser?.CreatedBy,
-                        WorkforceEmployeeCode = permanentUser?.EmployeeCode
+                        WorkforceEmployeeCode = permanentUser?.EmployeeCode,
+                        CreatedAt = p.PreofferDetail.CreatedAt
                     };
-                }).ToList();
+                })
+                .OrderByDescending(c => c.CreatedAt) // Order by most recent first
+                .ToList();
 
                 var totalCount = candidateMrfList.Count;
                 var pagedList = candidateMrfList

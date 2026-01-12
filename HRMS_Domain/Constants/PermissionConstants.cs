@@ -30,12 +30,14 @@ namespace HRMS_Domain.Constants
             public const string UserCreate = "user.create";
             public const string UserUpdate = "user.update";
             public const string UserDelete = "user.delete";
+            
 
             public const string UserViewAll = "user.view.all";
             public const string UserViewCompany = "user.view.company";
             public const string UserViewTeam = "user.view.team";
             public const string UserViewSelf = "user.view.self";
             public const string UserViewReportingHead = "user.view.reportinghead";
+            public const string UserViewTeamAppraisal = "user.view.team.appraisal";
 
             public const string UserProfileCreate = "userprofile.create";
             public const string UserProfileCreateSelf = "userprofile.create.self";
@@ -47,6 +49,7 @@ namespace HRMS_Domain.Constants
             public const string UserProfileViewCompany = "userprofile.view.company";
             public const string UserProfileViewTeam = "userprofile.view.team";
             public const string UserProfileViewSelf = "userprofile.view.self";
+
 
         }
 
@@ -70,7 +73,7 @@ namespace HRMS_Domain.Constants
             public const string DocumentsView = "onboarding.documents.view";           
         }
 
-        public class TalentAcquisition
+        public static class TalentAcquisition
         {
             public const string PanelMasterManage = "talent.panelmaster.manage";
             public const string MRFPrefixManage = "talent.mrfprefix.manage";
@@ -131,5 +134,11 @@ namespace HRMS_Domain.Constants
         {
             public const string ShiftManagerViewTeam = "shift.viewteam";
         }
+
+        public static class GlobalMasters
+        {
+            public const string MastersManage = "global.masters.manage";
+        }
+          
     }
 }
