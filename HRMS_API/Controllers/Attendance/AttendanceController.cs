@@ -243,13 +243,6 @@ namespace HRMS_API.Controllers.Attendance
         /// </list>
         /// </remarks>
         /// <param name="req"></param>
-        /// <param name="fromDate">Start date for the report (inclusive).</param>
-        /// <param name="toDate">End date for the report (inclusive).</param>
-        /// <param name="departmentId"></param>
-        /// <param name="designationId"></param>
-        /// <param name="employeeIds"></param>
-        /// <param name="page"></param>
-        /// <param name="pageSize"></param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>
         /// <list type="bullet">
