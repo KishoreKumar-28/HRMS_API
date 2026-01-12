@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
@@ -27,22 +28,18 @@ namespace HRMS_API.Controllers.Attendance
     {
         private readonly IAttendanceService _svc;
         private readonly CurrentUserAccessor _me;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="AttendanceController"/>.
         /// </summary>
         /// <param name="svc">Service for attendance operations.</param>
         /// <param name="me">Accessor for the current logged-in user.</param>
-        /// <param name="permissions">Configured permission settings.</param>
         public AttendanceController(
             IAttendanceService svc,
-            CurrentUserAccessor me,
-            IOptions<PermissionSettings> permissions)
+            CurrentUserAccessor me)
         {
             _svc = svc;
             _me = me;
-            _permissions = permissions.Value;
         }
 
         /// <summary>
@@ -76,13 +73,13 @@ namespace HRMS_API.Controllers.Attendance
             var uid = _me.UserIdInt();
 
             var canViewAll = await _me.HasPermissionAsync(
-                uid, _permissions.AttendanceReport.ListViewAll, ct);
+                uid, PermissionConstants.AttendanceReport.ListViewAll, ct);
 
             var canViewTeam = await _me.HasPermissionAsync(
-                uid, _permissions.AttendanceReport.ListViewTeam, ct);
+                uid, PermissionConstants.AttendanceReport.ListViewTeam, ct);
 
             var canViewOwn = await _me.HasPermissionAsync(
-                uid, _permissions.AttendanceReport.ListViewOwn, ct);
+                uid, PermissionConstants.AttendanceReport.ListViewOwn, ct);
 
             if (!canViewAll && !canViewTeam && !canViewOwn)
                 throw new SecurityException("You do not have permission to view attendance data.");
@@ -123,13 +120,13 @@ namespace HRMS_API.Controllers.Attendance
             var uid = _me.UserIdInt();
 
             var canViewAll = await _me.HasPermissionAsync(
-                uid, _permissions.AttendanceReport.SummaryViewAll, ct);
+                uid, PermissionConstants.AttendanceReport.SummaryViewAll, ct);
 
             var canViewTeam = await _me.HasPermissionAsync(
-                uid, _permissions.AttendanceReport.SummaryViewTeam, ct);
+                uid, PermissionConstants.AttendanceReport.SummaryViewTeam, ct);
 
             var canViewOwn = await _me.HasPermissionAsync(
-                uid, _permissions.AttendanceReport.SummaryViewOwn, ct);
+                uid, PermissionConstants.AttendanceReport.SummaryViewOwn, ct);
 
             if (!canViewAll && !canViewTeam && !canViewOwn)
                 throw new SecurityException("You do not have permission to view attendance data.");
@@ -261,10 +258,10 @@ namespace HRMS_API.Controllers.Attendance
             var uid = _me.UserIdInt();
 
             var canViewAll = await _me.HasPermissionAsync(
-                uid, _permissions.AttendanceReport.LateViewAll, ct);
+                uid, PermissionConstants.AttendanceReport.LateViewAll, ct);
 
             var canViewTeam = await _me.HasPermissionAsync(
-                uid, _permissions.AttendanceReport.LateViewTeam, ct);
+                uid, PermissionConstants.AttendanceReport.LateViewTeam, ct);
 
             if (!canViewAll && !canViewTeam)
                 throw new SecurityException("You do not have permission to view attendance data.");

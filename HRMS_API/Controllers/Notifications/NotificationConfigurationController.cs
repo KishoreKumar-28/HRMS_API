@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.Notifications;
 using HRMS_Application.Interfaces.Permissions;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Notifications;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
@@ -35,7 +36,6 @@ namespace HRMS_API.Controllers.Notifications
     {
         private readonly INotificationConfigurationService _service;
         private readonly CurrentUserAccessor _user;
-        private readonly PermissionSettings _options;
         private readonly IUserPermissionValidator _permissionValidator;
         /// <summary>
         /// Initializes a new instance of the <see cref="NotificationConfigurationController"/> class.
@@ -48,19 +48,14 @@ namespace HRMS_API.Controllers.Notifications
         /// The <see cref="CurrentUserAccessor"/> instance used to access details
         /// of the currently authenticated user (e.g., UserId, CompanyId, BranchId).
         /// </param>
-        /// <param name="permissionSettings">
-        /// The <see cref="PermissionSettings"/> configuration instance containing
-        /// permission and access control settings for the current environment.
-        /// </param>
         /// <remarks>
         /// This constructor initializes controller dependencies that handle user context,
         /// authorization validation, and service-layer operations.
         /// </remarks>
-        public NotificationConfigurationController(INotificationConfigurationService service, CurrentUserAccessor currentUserAccessor, IOptions<PermissionSettings> options, IUserPermissionValidator userPermissionValidator)
+        public NotificationConfigurationController(INotificationConfigurationService service, CurrentUserAccessor currentUserAccessor, IUserPermissionValidator userPermissionValidator)
         {
             _service = service;
             _user = currentUserAccessor;
-            _options = options.Value;
             _permissionValidator = userPermissionValidator;
         }
 
@@ -84,7 +79,7 @@ namespace HRMS_API.Controllers.Notifications
             if (userId <= 0)
                 return Unauthorized("Invalid or missing user identity.");
             
-             if (! await _user.HasPermissionAsync(userId, _options.NotificationConfiguration.NotificationConfigurationManage))
+             if (! await _user.HasPermissionAsync(userId, PermissionConstants.NotificationConfiguration.NotificationConfigurationManage))
                 return Forbid("You do not have permission to create notification configurations.");
 
             await _service.CreateAsync(dto, userId, ct);
@@ -115,7 +110,7 @@ namespace HRMS_API.Controllers.Notifications
             if (userId <= 0)
                 return Unauthorized("Invalid or missing user identity.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.NotificationConfiguration.NotificationConfigurationManage))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.NotificationConfiguration.NotificationConfigurationManage))
                 return Forbid("You do not have permission to create notification configurations.");
 
             await _service.UpdateAsync(dto, userId, ct);
@@ -177,7 +172,7 @@ namespace HRMS_API.Controllers.Notifications
             if (userId <= 0)
                 return Unauthorized("Invalid or missing user identity.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.NotificationConfiguration.NotificationConfigurationManage))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.NotificationConfiguration.NotificationConfigurationManage))
                 return Forbid("You do not have permission to create notification configurations.");
 
             var success = await _service.SoftDeleteAsync(companyId, branchId, notificationConfigId, userId, ct);

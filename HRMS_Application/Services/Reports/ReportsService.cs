@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.Reports;
 using HRMS_Domain.Models.DTOs.Biometric;
 using HRMS_Domain.Models.DTOs.Response;
+using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Biometric;
 
@@ -14,6 +15,7 @@ namespace HRMS_Application.Services.Reports
     public class ReportsService : IReportService
     {
         private readonly IBiometricRepository _biometricRepository;
+        private readonly CurrentUserAccessor _me;
         private const int DefaultLookbackDays = 30;
         private const int MaxLookbackDays = 365;
 
@@ -22,9 +24,10 @@ namespace HRMS_Application.Services.Reports
         /// </summary>
         /// <param name="biometricRepository">Repository for accessing biometric data.</param>
         /// <exception cref="ArgumentNullException">Thrown when biometricRepository is null.</exception>
-        public ReportsService(IBiometricRepository biometricRepository)
+        public ReportsService(IBiometricRepository biometricRepository, CurrentUserAccessor me)
         {
             _biometricRepository = biometricRepository ?? throw new ArgumentNullException(nameof(biometricRepository));
+            _me = me ?? throw new ArgumentNullException(nameof(me));
         }
 
         /// <inheritdoc />
@@ -89,10 +92,18 @@ namespace HRMS_Application.Services.Reports
 
                 // Fetch biometric logs
                 var logs = await _biometricRepository.GetBiometricLogsForEmployeeCodesAsync(
+                                    _me.CompanyId(),
+                                    (short?)_me.BranchId(),
+                                    validEmployeeCodes,
+                                    windowStart,
+                                    windowEnd,
+                                    ct);
+
+                /*var logs = await _biometricRepository.GetBiometricLogsForEmployeeCodesAsync(
                     validEmployeeCodes,
                     windowStart,
                     windowEnd,
-                    ct);
+                    ct);*/
 
                 if (logs == null || !logs.Any())
                 {
