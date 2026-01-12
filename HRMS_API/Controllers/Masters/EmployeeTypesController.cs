@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Masters;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Masters;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
@@ -24,7 +25,6 @@ namespace HRMS_API.Controllers.Masters
     {
         private readonly IEmployeeTypeService _service;
         private readonly CurrentUserAccessor _user;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the EmployeeTypesController class.
@@ -36,7 +36,6 @@ namespace HRMS_API.Controllers.Masters
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _user = user ?? throw new ArgumentNullException(nameof(user));
-            _permissions = options?.Value ?? throw new ArgumentNullException(nameof(options));
         }
 
         /// <summary>
@@ -101,7 +100,7 @@ namespace HRMS_API.Controllers.Masters
         public async Task<IActionResult> Create([FromBody] EmployeeTypeDto empTypeDto)
         {
             int userId = _user.UserIdInt();
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.GlobalMasters.ManageEmployeeTypesMasters, default);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.ManageEmployeeTypesMasters, default);
 
             if (!canPerformAction)
             {
@@ -144,7 +143,7 @@ namespace HRMS_API.Controllers.Masters
         public async Task<IActionResult> Update(int id, [FromBody] EmployeeTypeDto empTypeDto)
         {
             int userId = _user.UserIdInt();
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.GlobalMasters.ManageEmployeeTypesMasters, default);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.ManageEmployeeTypesMasters, default);
 
             if (!canPerformAction)
             {
@@ -188,7 +187,7 @@ namespace HRMS_API.Controllers.Masters
         public async Task<IActionResult> Delete(int id)
         {
             int userId = _user.UserIdInt();
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.GlobalMasters.ManageEmployeeTypesMasters, default);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.ManageEmployeeTypesMasters, default);
 
             if (!canPerformAction)
             {

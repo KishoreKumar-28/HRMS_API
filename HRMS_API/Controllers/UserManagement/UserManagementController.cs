@@ -336,7 +336,7 @@ namespace HRMS_API.Controllers.UserManagement
                     throw new ForbiddenException("You can only view users within your own company.");
 
             //    return await GetReportToListAsync(companyId, loggedUserId, ct);
-            //}
+            }
 
             throw new ForbiddenException("You do not have permission to view users.");
         }
