@@ -29,7 +29,6 @@ namespace HRMS_API.Controllers.LeaveManagement
         private readonly ILeaveManagerService _leaveManagerService;
         private readonly ILeaveTransactionService _leaveTransactionService;
         private readonly CurrentUserAccessor _user;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="LeaveController"/> class.
@@ -43,7 +42,6 @@ namespace HRMS_API.Controllers.LeaveManagement
             _leaveManagerService = leaveManagerService ?? throw new ArgumentNullException(nameof(leaveManagerService));
             _leaveTransactionService = leaveTransactionService ?? throw new ArgumentNullException(nameof(leaveTransactionService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
-            _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
         }
 
         /// <summary>
@@ -69,7 +67,7 @@ namespace HRMS_API.Controllers.LeaveManagement
             // Get the current user's ID
             var userId = _user.UserIdInt();
 
-            var canCredit = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeaveEntitlement, ct);
+            var canCredit = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.ManageLeaveEntitlement, ct);
 
             if (!canCredit)
             {
@@ -108,7 +106,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             var userId = _user.UserIdInt();
 
-            var canApply = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionSelf, ct);
+            var canApply = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
 
             if (!canApply)
                 return Forbid();
@@ -149,7 +147,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             int userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionApprover, ct);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
 
             if (!canPerformAction)
             {
@@ -200,7 +198,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             int userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionApprover, ct);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
 
             if (!canPerformAction)
             {
@@ -251,7 +249,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             int userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionSelf, ct);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
 
             if (!canPerformAction)
             {
@@ -288,8 +286,8 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             int userId = _user.UserIdInt();
 
-            var canPerformActionSelf = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionSelf, ct);
-            var canPerformActionApprover = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionApprover, ct);
+            var canPerformActionSelf = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
+            var canPerformActionApprover = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
 
 
             if (!canPerformActionSelf && !canPerformActionApprover)
@@ -322,9 +320,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             var userId = _user.UserIdInt();
 
-            var canViewSelf = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewSelf, new CancellationToken());
-            var canViewTeam = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewTeam,  new());
-            var canViewCompany = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewCompany, new());
+            var canViewSelf = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveViewSelf, new CancellationToken());
+            var canViewTeam = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveViewTeam,  new());
+            var canViewCompany = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveViewCompany, new());
 
             if (!canViewSelf && !canViewTeam && !canViewCompany)
             {
@@ -357,9 +355,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             var userId = _user.UserIdInt();
 
-            var canViewSelf = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewSelf, ct);
-            var canViewTeam = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewTeam, ct);
-            var canViewCompany = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewCompany, ct);
+            var canViewSelf = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveViewSelf, ct);
+            var canViewTeam = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveViewTeam, ct);
+            var canViewCompany = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveViewCompany, ct);
 
             if (!canViewSelf && !canViewTeam && !canViewCompany)
             {
@@ -429,7 +427,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             var userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionApprover, ct);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
 
             if (!canPerformAction)
             {
