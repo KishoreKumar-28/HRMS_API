@@ -31,6 +31,15 @@ namespace HRMS_Domain.Constants
             public const string ViewWfhPolicies = "wfh.view.policies";
         }
 
+        public static class GlobalMasters
+        {
+            public const string GlobalManageMasters = "global.masters.manage";
+            public const string ManageLeaveTypesMasters = "global.masters.manage.leavetypes";
+            public const string ManageEmployeeGradeMasters = "global.masters.manage.employeegrades";
+            public const string ManageEmployeeTypesMasters = "global.masters.manage.employeetypes";
+            public const string ManageEmployeeBandMasters = "global.masters.manage.employeebands";
+        }
+
         public static class Holidays
         {
             public const string HolidayCreate = "holiday.create";
