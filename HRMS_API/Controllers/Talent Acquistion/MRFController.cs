@@ -1,7 +1,9 @@
 ﻿
 
+using HRMS_Application.Interfaces.StatusService;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
@@ -21,12 +23,14 @@ namespace HRMS_API.Controllers.MRF
         private readonly IMRFService _service;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
+        public readonly IStatusService _statusService;
 
-        public MrfMasterController(IMRFService service, CurrentUserAccessor user,IOptions<PermissionSettings> options)
+        public MrfMasterController(IMRFService service, CurrentUserAccessor user,IOptions<PermissionSettings> options,IStatusService statusService)
         {
             _service = service;
             _user = user;
             _options = options.Value;
+            _statusService = statusService;
         }
 
         [HttpGet("list")]
@@ -41,7 +45,9 @@ namespace HRMS_API.Controllers.MRF
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-                var result = await _service.GetMrfStatusSummaryAsync(
+            if (!await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.MRFViewSelf, ct))
+                throw new SecurityException("You do not have permission to create MRF.");
+            var result = await _service.GetMrfStatusSummaryAsync(
                 mrfId, isActive, pageNo, pageSize, loggedInUserId, searchText, ct);
 
             return Ok(result);
@@ -54,6 +60,9 @@ namespace HRMS_API.Controllers.MRF
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
+            if (!await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.MRFCreate, ct))
+                throw new SecurityException("You do not have permission to create MRF.");
+
             var result = await _service.CreateMrfMasterAsync(dto, loggedInUserId, ct);
             return result ? Ok("MRF created successfully.") : StatusCode(500, "Failed to create MRF.");
         }
@@ -72,7 +81,8 @@ namespace HRMS_API.Controllers.MRF
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
-
+            if (!await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.MRFDelete, ct))
+                throw new SecurityException("You do not have permission to create MRF.");
             var result = await _service.DeleteMrfMasterAsync(mrfId, loggedInUserId, ct);
             return result ? Ok("MRF deleted successfully.") : StatusCode(500, "Failed to delete MRF.");
         }
@@ -81,13 +91,27 @@ namespace HRMS_API.Controllers.MRF
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
-
-            if (!await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFManage, ct))
-                throw new SecurityException("You do not have permission.");
-
-            await _service.UpdateMrfStatusAsync(dto, loggedInUserId, ct);
-
-            return Ok(new { Message = $"MRF {dto.MrfId} updated with status {dto.StatusId} successfully." });
+            if (dto == null)
+                return BadRequest("Invalid MRF Status data input.");
+            var dtoStaus = await _statusService.GetStatusById(dto.StatusId, ct);
+            if (dtoStaus == null)
+                throw new InvalidOperationException("status not found in the system.");
+            if(await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.MRFApprove, ct) && StatusConstants.Approved == dtoStaus.StatusAction)
+            {
+                await _service.UpdateMrfStatusAsync(dto, loggedInUserId, ct);
+                return Ok(new { Message = $"MRF {dto.MrfId} updated with status {dto.StatusId} successfully." });
+            }
+            else if (await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.MRFReject, ct) && StatusConstants.Rejected == dtoStaus.StatusAction)
+            {
+                await _service.UpdateMrfStatusAsync(dto, loggedInUserId, ct);
+                return Ok(new { Message = $"MRF {dto.MrfId} updated with status {dto.StatusId} successfully." });
+            }
+            else if(await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.MRFHold, ct) && StatusConstants.OnHold == dtoStaus.StatusAction)
+            {
+                await _service.UpdateMrfStatusAsync(dto, loggedInUserId, ct);
+                return Ok(new { Message = $"MRF {dto.MrfId} updated with status {dto.StatusId} successfully." });
+            }
+            throw new SecurityException("You do not have permission to update MRF Status.");
         }
 
         //[HttpGet("approved/hrmanager")]
@@ -178,7 +202,7 @@ namespace HRMS_API.Controllers.MRF
 
             PagedResult<MrfMasterDto> result;
 
-            if (await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFViewHR, ct))
+            if (await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.MRFViewApproved, ct))
             {
                 //if (!await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFViewHR, ct))
                 //    throw new SecurityException("You do not have permission.");
@@ -193,7 +217,7 @@ namespace HRMS_API.Controllers.MRF
                     pageSize,
                     ct);
             }
-            else if (await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFView, ct))
+            else if (await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.MRFView, ct))
             {
                 //if (!await _user.HasPermissionAsync(loggedInUserId, _options.MRFPermissions.MRFView, ct))
                 //    throw new SecurityException("You do not have permission.");
@@ -224,9 +248,10 @@ namespace HRMS_API.Controllers.MRF
         public async Task<IActionResult> GetHRUsersAsync(CancellationToken ct = default)
         {
             var companyId = _user.CompanyId();
+            var branchId = (short)_user.BranchId();
             if (companyId == Guid.Empty)
                 return BadRequest("CompanyId is required.");
-            var hrUsers = await _service.GetHRUsersAsync(companyId, ct);
+            var hrUsers = await _service.GetHRUsersAsync(companyId, branchId, ct);
                 return Ok(hrUsers);
            
         }

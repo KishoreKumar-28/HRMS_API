@@ -17,5 +17,6 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<AttendancePolicy> UpdateAsync(AttendancePolicy oldEntity, AttendancePolicy newEntity, int userId, CancellationToken ct = default);
         Task ActivateAsync(AttendancePolicy oldEntity, AttendancePolicy newEntity, int userId, CancellationToken ct = default);
         Task DeleteAsync(AttendancePolicy oldEntity, AttendancePolicy newEntity, int userId, CancellationToken ct = default);
+
     }
 }

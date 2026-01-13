@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.Masters;
 using HRMS_Application.Interfaces.Permissions;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Approvals;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
@@ -19,6 +20,7 @@ namespace HRMS_API.Controllers.Approvals
     /// Provides a unified endpoint for updating the status of different checklists
     /// such as Achievements, Bank Info, Certification Courses, Core Skills, Membership, Language Data, and References.
     /// </summary>
+    [Authorize]
     [ApiController]
     [Route("api/approvals")]
     [Authorize] 
@@ -66,7 +68,7 @@ namespace HRMS_API.Controllers.Approvals
                     return Unauthorized("Invalid user information in token.");
                 }
              
-                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+                if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate, ct))
                 {
                     await _approvalService.UpdateChecklistStatusAsync(request, userId, ct);
 
@@ -117,7 +119,7 @@ namespace HRMS_API.Controllers.Approvals
                     return Unauthorized("Invalid user information in token.");
                 }
 
-                if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+                if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate, ct))
                 {
                     var companyId = _user.CompanyId();
                     var results = await _approvalService.GetAllPendingApprovalsAsync(companyId, searchText, pageNo, pageSize, ct);

@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.AssignShiftUser;
+using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Application.Interfaces.Masters;
@@ -35,6 +36,7 @@ namespace HRMS_Application.Services.WFHManagement
         private readonly IConflictResolutionService _conflictResolutionService;
         private readonly IEmployeeGradeService _employeeGradeService;
         private readonly IEmployeeTypeService _employeeTypeService;
+        private readonly IAttendancePunchService _attendancePunchService;
 
         public WfhManagerService(
             IUserManagementService userManagementService,
@@ -50,7 +52,8 @@ namespace HRMS_Application.Services.WFHManagement
             IWfhBalanceService wfhBalanceService,
             IConflictResolutionService conflictResolutionService,
             IEmployeeGradeService employeeGradeService,
-            IEmployeeTypeService employeeTypeService)
+            IEmployeeTypeService employeeTypeService,
+            IAttendancePunchService attendancePunchService)
         {
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _wfhTransactionService = wfhTransactionService ?? throw new ArgumentNullException(nameof(wfhTransactionService));
@@ -66,6 +69,7 @@ namespace HRMS_Application.Services.WFHManagement
             _conflictResolutionService = conflictResolutionService ?? throw new ArgumentNullException(nameof(conflictResolutionService));
             _employeeGradeService = employeeGradeService ?? throw new ArgumentNullException(nameof(employeeGradeService));
             _employeeTypeService = employeeTypeService ?? throw new ArgumentNullException(nameof(employeeTypeService));
+            _attendancePunchService = attendancePunchService ?? throw new ArgumentNullException(nameof(attendancePunchService));
         }
 
         public async Task<LeaveValidationResult> ApplyWfh(ApplyWfhRequest applyWfhRequest, int userId)
@@ -101,12 +105,15 @@ namespace HRMS_Application.Services.WFHManagement
                     uploadedDocumentUrl = await _wfhTransactionService.UploadWFHDocumentAsync(applyWfhRequest.WfhReasonDocument, userId);
                 }
 
+                // Effective Policy check for RequiresManagerApproval
                 var wfhPolicies = await _wfhPolicyService.GetWfhPolicyAsync(employeeDetails.CompanyId, employeeDetails.GradeId);
-                var wfhPolicy = wfhPolicies?.FirstOrDefault();
+                var wfhPolicy = wfhPolicies?.FirstOrDefault(wp => wp.IsActive
+                    && wp.EffectiveFrom <= applyWfhRequest.FromDate
+                    && (wp.EffectiveTo ?? DateOnly.MaxValue) >= applyWfhRequest.ToDate);
 
-                if (wfhPolicy == null || !wfhPolicy.IsActive)
+                if (wfhPolicy == null)
                 {
-                    return LeaveValidationResult.Invalid("No active work from home policy found");
+                    return LeaveValidationResult.Invalid("No active work from home policy found or policy not effective for the requested dates.");
                 }
 
                 // Validate Employee Grade is active
@@ -138,7 +145,6 @@ namespace HRMS_Application.Services.WFHManagement
                     ToDate = applyWfhRequest.ToDate,
                     NumberOfDays = totalCalendarDays,
                     WfhReason = applyWfhRequest.WfhReason,
-                    Remarks = applyWfhRequest.Remarks,
                     Status = defaultTransactionStatus,
                     IsMedical = applyWfhRequest.IsMedical,
                     WfhReasonDocument = uploadedDocumentUrl,
@@ -235,7 +241,7 @@ namespace HRMS_Application.Services.WFHManagement
             }
         }
 
-        public async Task<bool> ApproveWfh(long wfhTransactionId, int approvedBy)
+        public async Task<bool> ApproveWfh(long wfhTransactionId, int approvedBy, string? remarks = null)
         {
             AppLogger.Info($"ApproveWfh started for WfhTransactionId: {wfhTransactionId}");
             try
@@ -247,6 +253,12 @@ namespace HRMS_Application.Services.WFHManagement
                 if (wfhTransaction == null)
                 {
                     throw new ArgumentException("Cannot approve work from home request. Work from home transaction not found.");
+                }
+
+                // Set remarks if provided
+                if (!string.IsNullOrWhiteSpace(remarks))
+                {
+                    wfhTransaction.Remarks = remarks;
                 }
 
                 // Check Permission
@@ -373,6 +385,12 @@ namespace HRMS_Application.Services.WFHManagement
                 wfhTransaction.IsRead = true;
 
                 var updatedWfhTransaction = await _wfhTransactionService.UpdateWFHTransactionAsync(wfhTransaction);
+                //Recalculates the attendance for the approved WFH period
+                await RecalculateAttendanceIfRequiredAsync(
+                    wfhTransaction.WfhTransactionId,
+                    wfhTransaction.EmpId,
+                    wfhTransaction.FromDate,
+                    wfhTransaction.ToDate);
 
                 await _wfhNotificationService.NotifyWfhApplicationResponse(updatedWfhTransaction);
                 await _wfhEmailService.SendResponse(updatedWfhTransaction);
@@ -573,13 +591,19 @@ namespace HRMS_Application.Services.WFHManagement
             }
         }
 
-        public async Task<bool> RejectWfh(long wfhTransactionId, int rejectedBy)
+        public async Task<bool> RejectWfh(long wfhTransactionId, int rejectedBy, string? remarks = null)
         {
             AppLogger.Info($"RejectWfh started for WfhTransactionId: {wfhTransactionId}");
             try
             {
                 var wfhTransaction = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
                 if (wfhTransaction == null) return false;
+
+                // Set remarks if provided
+                if (!string.IsNullOrWhiteSpace(remarks))
+                {
+                    wfhTransaction.Remarks = remarks;
+                }
 
                 if (wfhTransaction.Status != LeaveStatusConstants.Pending)
                     return false;
@@ -604,7 +628,7 @@ namespace HRMS_Application.Services.WFHManagement
             }
         }
 
-        public async Task<bool> RevokeWfh(long wfhTransactionId, int cancelledBy)
+        public async Task<bool> RevokeWfh(long wfhTransactionId, int cancelledBy, string? remarks = null)
         {
             AppLogger.Info($"RevokeWfh started for WfhTransactionId: {wfhTransactionId}");
             try
@@ -613,6 +637,19 @@ namespace HRMS_Application.Services.WFHManagement
 
                 var txn = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
                 if (txn == null) return false;
+
+                // Append revoke remarks if provided
+                if (!string.IsNullOrWhiteSpace(remarks))
+                {
+                    if (string.IsNullOrWhiteSpace(txn.Remarks))
+                    {
+                        txn.Remarks = $"Revoke Remarks Below:\n{remarks}";
+                    }
+                    else
+                    {
+                        txn.Remarks = $"{txn.Remarks}\nRevoke Remarks Below:\n{remarks}";
+                    }
+                }
 
                 if (txn.Status != LeaveStatusConstants.Approved)
                     return false;
@@ -638,6 +675,14 @@ namespace HRMS_Application.Services.WFHManagement
                 }
 
                 AppLogger.Info($"RevokeWfh completed for WfhTransactionId: {wfhTransactionId}");
+
+                //Recalculates the attendance for the revoked WFH period
+                await RecalculateAttendanceIfRequiredAsync(
+                txn.WfhTransactionId,
+                txn.EmpId,
+                txn.FromDate,
+                txn.ToDate);
+
                 return true;
             }
             catch (Exception ex)
@@ -717,5 +762,31 @@ namespace HRMS_Application.Services.WFHManagement
             AppLogger.Info($"BulkWFHAction completed for status: {status}, actionedBy: {actionedBy}");
             return response;
         }
+        private async Task RecalculateAttendanceIfRequiredAsync(
+        long wfhTransactionId,
+        int empId,
+        DateOnly fromDate,
+        DateOnly toDate)
+        {
+            try
+            {
+                AppLogger.Info(
+                    $"[WFH][RecalcTrigger] Txn={wfhTransactionId} User={empId} " +
+                    $"Range={fromDate} → {toDate}");
+
+                await _attendancePunchService.RecalculateAttendanceAsync(
+                    empId,
+                    fromDate,
+                    toDate,
+                    CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                // ❗ DO NOT BLOCK WFH ACTION
+                AppLogger.Error(
+                    $"[WFH][RecalcFailed] Txn={wfhTransactionId} User={empId}", ex);
+            }
+        }
+
     }
 }

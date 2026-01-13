@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
@@ -27,22 +28,18 @@ namespace HRMS_API.Controllers.Attendance
     {
         private readonly IAttendanceService _svc;
         private readonly CurrentUserAccessor _me;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="AttendanceController"/>.
         /// </summary>
         /// <param name="svc">Service for attendance operations.</param>
         /// <param name="me">Accessor for the current logged-in user.</param>
-        /// <param name="permissions">Configured permission settings.</param>
         public AttendanceController(
             IAttendanceService svc,
-            CurrentUserAccessor me,
-            IOptions<PermissionSettings> permissions)
+            CurrentUserAccessor me)
         {
             _svc = svc;
             _me = me;
-            _permissions = permissions.Value;
         }
 
         /// <summary>
@@ -75,10 +72,19 @@ namespace HRMS_API.Controllers.Attendance
         {
             var uid = _me.UserIdInt();
 
-            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
-            var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ViewOwn, ct);
+            var canViewAll = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.ListViewAll, ct);
 
-            var result = await _svc.GetAttendanceListAsync(req, _me, ct, canViewAll, canViewOwn);
+            var canViewTeam = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.ListViewTeam, ct);
+
+            var canViewOwn = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.ListViewOwn, ct);
+
+            if (!canViewAll && !canViewTeam && !canViewOwn)
+                throw new SecurityException("You do not have permission to view attendance data.");
+
+            var result = await _svc.GetAttendanceListAsync(req, ct, canViewAll, canViewTeam, canViewOwn);
             return Ok(result);
         }
 
@@ -113,10 +119,19 @@ namespace HRMS_API.Controllers.Attendance
         {
             var uid = _me.UserIdInt();
 
-            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
-            var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ViewOwn, ct);
+            var canViewAll = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.SummaryViewAll, ct);
 
-            var result = await _svc.GetSummaryAsync(req, _me, ct, canViewAll, canViewOwn);
+            var canViewTeam = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.SummaryViewTeam, ct);
+
+            var canViewOwn = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.SummaryViewOwn, ct);
+
+            if (!canViewAll && !canViewTeam && !canViewOwn)
+                throw new SecurityException("You do not have permission to view attendance data.");
+
+            var result = await _svc.GetSummaryAsync(req, ct, canViewAll, canViewTeam, canViewOwn);
             return Ok(result);
         }
 
@@ -225,13 +240,6 @@ namespace HRMS_API.Controllers.Attendance
         /// </list>
         /// </remarks>
         /// <param name="req"></param>
-        /// <param name="fromDate">Start date for the report (inclusive).</param>
-        /// <param name="toDate">End date for the report (inclusive).</param>
-        /// <param name="departmentId"></param>
-        /// <param name="designationId"></param>
-        /// <param name="employeeIds"></param>
-        /// <param name="page"></param>
-        /// <param name="pageSize"></param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>
         /// <list type="bullet">
@@ -248,19 +256,24 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
-            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.UserManagement.ManageHr, ct);
 
-            if (!canViewAll)
-                throw new SecurityException("You do not have permission to view this report.");
+            var canViewAll = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.LateViewAll, ct);
+
+            var canViewTeam = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.LateViewTeam, ct);
+
+            if (!canViewAll && !canViewTeam)
+                throw new SecurityException("You do not have permission to view attendance data.");
 
             // Ensure date defaults
             var from = req.FromDate ?? DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
             var to = req.ToDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
 
             var result = await _svc.GetLateEarlyReportAsync(
-                from, to, _me, ct,
+                from, to, ct,
                 req.DepartmentId, req.DesignationId, req.EmployeeIds,
-                req.Page, req.PageSize, req.SearchText
+                req.Page, req.PageSize, req.SearchText, canViewAll, canViewTeam
             );
 
             return Ok(result);

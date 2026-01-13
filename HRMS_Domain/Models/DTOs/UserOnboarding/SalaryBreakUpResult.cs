@@ -28,6 +28,23 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public decimal MonthlySpecialAllowance => Math.Round(SpecialAllowance / 12);
     }
 
+    public class SalaryBreakupEncryptedResult
+    {
+        public string AnnualCTC { get; set; } = string.Empty;
+        public string CTCForSalary { get; set; } = string.Empty;
+        public string PFEmployerAnnual { get; set; } = string.Empty;
+        public string PerformanceLinkedPay { get; set; } = string.Empty;
+        public string RetentionPay { get; set; } = string.Empty;
+        public string MedicalInsuranceAmount { get; set; } = string.Empty;
+
+        public string Basic { get; set; } = string.Empty;
+        public string HRA { get; set; } = string.Empty;
+        public string Conveyance { get; set; } = string.Empty;
+        public string MedicalAllowance { get; set; } = string.Empty;
+        public string SpecialAllowance { get; set; } = string.Empty;
+        public string Gratuity { get; set; } = string.Empty;
+    }
+
     //public class SalaryBreakupWithESIResult
     //{
     //    public decimal MonthlyBasic { get; set; }
@@ -65,6 +82,25 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public decimal MonthlySpecialAllowance => Math.Round(SpecialAllowance / 12);
         public decimal EmployerPF { get; set; }
         public decimal EmployerESI { get; set; }
+    }
+    public class ESISalaryBreakupEncryptedResult
+    {
+        public string AnnualCTC { get; set; } = string.Empty;
+        public string CTCForSalary { get; set; } = string.Empty;
+        public string PFEmployerAnnual { get; set; } = string.Empty;
+        public string PerformanceLinkedPay { get; set; } = string.Empty;
+        public string RetentionPay { get; set; } = string.Empty;
+        public string MedicalInsuranceAmount { get; set; } = string.Empty;
+
+        public string Basic { get; set; } = string.Empty;
+        public string HRA { get; set; } = string.Empty;
+        public string Conveyance { get; set; } = string.Empty;
+        public string MedicalAllowance { get; set; } = string.Empty;
+        public string SpecialAllowance { get; set; } = string.Empty;
+
+        public string EmployerPF { get; set; } = string.Empty;
+        public string EmployerESI { get; set; } = string.Empty;
+        public string Gratuity { get; set; } = string.Empty;
     }
 
 }

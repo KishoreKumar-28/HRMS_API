@@ -52,7 +52,7 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
         Task<int?> GetUserIdByEmailAsync(string email, CancellationToken ct);
         Task<string?> GetUserRoleNameAsync(int userId, CancellationToken ct);
         Task<bool> IsCeoApprovedAsync(int mrfId, CancellationToken ct);
-        Task<IList<User>> GetHRUsersAsync(Guid companyId, CancellationToken ct = default);
+        Task<IList<User>> GetHRUsersAsync(Guid companyId,short branchId, CancellationToken ct = default);
         Task<bool> HasUserAlreadyApproveRejectAsync(int mrfId, int approvedBy, CancellationToken ct = default);
         Task<List<short>> GetHRRoleIdsAsync(Guid companyId, CancellationToken ct = default);
         Task<List<short>> GetCEORoleIdsAsync(Guid companyId, CancellationToken ct = default);

@@ -112,10 +112,10 @@ namespace HRMS_Application.Services.LeaveManagement
             ArgumentNullException.ThrowIfNull(leaveEntitlementDto, nameof(leaveEntitlementDto));
 
             decimal totalAllocated = leaveEntitlementDto.TotalAllocated;
-            decimal monthAllocation = leaveEntitlementDto.MonthAllocation ?? 0.0m;
             decimal carryForward = leaveEntitlementDto.CarryForward ?? 0.0m;
             decimal totalUsed = leaveEntitlementDto.TotalUsed;
-            decimal potentialBalance = (totalAllocated + monthAllocation + carryForward);
+            // TotalAllocated + CarryForward - TotalUsed = Balance
+            decimal potentialBalance = (totalAllocated + carryForward);
 
             if (totalUsed >= potentialBalance)
             {

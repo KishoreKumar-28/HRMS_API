@@ -2,6 +2,8 @@
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Services.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
+using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
@@ -9,6 +11,7 @@ using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using SendGrid.Helpers.Errors.Model;
 using System.ComponentModel.Design;
@@ -26,6 +29,7 @@ namespace HRMS_API.Controllers.UserManagement
     /// All endpoints require authentication and return standard HTTP status codes:
     /// 200 for success, 201 for creation, 400 for bad requests, 404 for not found, and 500 for internal errors.
     /// </remarks>
+   
     [Authorize]
     [Route("api/personal-data")]
     [ApiController]
@@ -64,6 +68,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 201 Created on success, 500 InternalServerError on failure.
         /// </returns>
         [HttpPost("create")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> CreatePersonalData([FromBody] PersonalDatumInDto dto, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
@@ -83,7 +88,7 @@ namespace HRMS_API.Controllers.UserManagement
                 //    throw new InvalidOperationException("Super admin cannot create or modify other users’ personal data.");
                 return await CreatePersonalDataAsync(dto, ct);
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserCreate, ct))
             {
                 var targetUser = await _userManagementService.GetUserByIdAsync(dto.UserId, ct);
                 if (targetUser == null)
@@ -114,6 +119,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK on success, 500 InternalServerError on failure.
         /// </returns>
         [HttpPut("update")]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> UpdatePersonalData([FromBody] PersonalDatumInDto dto, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
@@ -133,7 +139,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return await UpdatePersonalDataAsync(dto, ct);
               
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserUpdate, ct))
             {
                 var targetData = await _personalDataService.GetPersonalDataListAsync(null, dto.PersonalId, true, ct);
                 var targetDto = targetData?.FirstOrDefault();
@@ -172,6 +178,7 @@ namespace HRMS_API.Controllers.UserManagement
         /// 200 OK on success, 500 InternalServerError on failure.
         /// </returns>
         [HttpDelete("delete/{personalId}")]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<IActionResult> DeletePersonalData(
     int personalId,
     [FromQuery] string reason,
@@ -197,7 +204,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return await DeletePersonalDataAsync(personalId, userId, reason, ct);
                 
             }
-            else if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserDelete, ct))
             {
                 var targetPersonalData = await _personalDataService.GetPersonalDataListAsync(null,personalId,true, ct);
                 if (targetPersonalData == null || !targetPersonalData.Any())
@@ -267,7 +274,7 @@ namespace HRMS_API.Controllers.UserManagement
                     pageSize,
                     ct);
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ManageHr, ct))
+            else if (await _user.HasPermissionAsync(loguserId, PermissionConstants.UserManagement.UserProfileViewCompany, ct))
             {
                 if (personalId.HasValue)
                 {
@@ -321,7 +328,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Ok(filteredResult);
 
             }
-            else if (await _user.HasPermissionAsync(loguserId, _options.UserManagement.ViewOwn, ct))
+            else if (await _user.HasPermissionAsync(loguserId, PermissionConstants.UserManagement.UserProfileViewSelf, ct))
             {
                 if (userId.HasValue && userId.Value != loguserId)
                     throw new ForbiddenException("You are only allowed to view your own personal data.");

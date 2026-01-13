@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Scheduler;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Scheduler;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
@@ -27,22 +28,18 @@ namespace HRMS_API.Controllers.Scheduler
     {
         private readonly ISchedulerService _svc;
         private readonly CurrentUserAccessor _me;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="SchedulerController"/>.
         /// </summary>
         /// <param name="svc">Service for scheduler operations.</param>
         /// <param name="me">Accessor for the current logged-in user.</param>
-        /// <param name="permissions">Configured permission settings.</param>
         public SchedulerController(
             ISchedulerService svc,
-            CurrentUserAccessor me,
-            IOptions<PermissionSettings> permissions)
+            CurrentUserAccessor me)
         {
             _svc = svc;
             _me = me;
-            _permissions = permissions.Value;
         }
 
         /// <summary>
@@ -80,7 +77,7 @@ namespace HRMS_API.Controllers.Scheduler
             var uid = RequireUserId();
 
             // Check if user has permission to manage schedulers
-            var canManageScheduler = await _me.HasPermissionAsync(uid, _permissions.Attendance.ManualScheduler, ct);
+            var canManageScheduler = await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManualScheduler, ct);
             if (!canManageScheduler)
                 throw new SecurityException("You do not have permission to execute scheduler tasks.");
 
@@ -131,7 +128,7 @@ namespace HRMS_API.Controllers.Scheduler
             var uid = RequireUserId();
 
             // Check if user has permission to manage schedulers
-            var canManageScheduler = await _me.HasPermissionAsync(uid, _permissions.Attendance.ManualScheduler, ct);
+            var canManageScheduler = await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManualScheduler, ct);
             if (!canManageScheduler)
                 throw new SecurityException("You do not have permission to execute scheduler tasks.");
 
@@ -163,7 +160,7 @@ namespace HRMS_API.Controllers.Scheduler
 
             var canManage = await _me.HasPermissionAsync(
                 uid,
-                _permissions.Attendance.ManualScheduler,
+                PermissionConstants.Attendance.ManualScheduler,
                 ct);
 
             if (!canManage)

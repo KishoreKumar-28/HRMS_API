@@ -68,11 +68,11 @@ namespace HRMS_Application.Services.UserManagement
                 // If caller explicitly asked for a particular user, use that filter
                 entities = entities.Where(q => q.UserId == userId.Value).ToList();
             }
-            else
-            {
-                // No explicit user filter -> return only records for the logged-in user
-                entities = entities.Where(q => q.UserId == loggedInUserId).ToList();
-            }
+            //else
+            //{
+            //    // No explicit user filter -> return only records for the logged-in user
+            //    entities = entities.Where(q => q.UserId == loggedInUserId).ToList();
+            //}
 
             // Qualification filter (if provided)
             if (qualificationId.HasValue)
@@ -157,7 +157,7 @@ namespace HRMS_Application.Services.UserManagement
 
             // Get Pending status
             var status = await _context.Statuses
-                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+                .FirstOrDefaultAsync(x => x.StatusAction == StatusConstants.Pending, ct)
                 ?? throw new Exception("Pending status not found.");
 
             // Create entity
@@ -286,7 +286,7 @@ namespace HRMS_Application.Services.UserManagement
 
             // Set status to Pending
             var pendingStatus = await _context.Statuses
-                .FirstOrDefaultAsync(x => x.StatusAction == "Pending", ct)
+                .FirstOrDefaultAsync(x => x.StatusAction == StatusConstants.Pending, ct)
                 ?? throw new Exception("Pending status not found.");
             entity.StatusId = pendingStatus.StatusId;
 
@@ -402,9 +402,9 @@ namespace HRMS_Application.Services.UserManagement
             var newStatus = await _repo.GetStatusById(statusId, cancellationToken)
                 ?? throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
 
-            var pendingStatus = await _repo.GetStatusByAction("Pending", cancellationToken);
-            var approvedStatus = await _repo.GetStatusByAction("Approved", cancellationToken);
-            var rejectedStatus = await _repo.GetStatusByAction("Rejected", cancellationToken);
+            var pendingStatus = await _repo.GetStatusByAction(StatusConstants.Pending, cancellationToken);
+            var approvedStatus = await _repo.GetStatusByAction(StatusConstants.Approved, cancellationToken);
+            var rejectedStatus = await _repo.GetStatusByAction(StatusConstants.Rejected, cancellationToken);
 
             if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
                 throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");

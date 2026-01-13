@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Configuration;
 using Microsoft.Extensions.Options;
+using HRMS_Domain.Constants;
 
 namespace HRMS_API.Controllers.Permission
 {
@@ -26,19 +27,16 @@ namespace HRMS_API.Controllers.Permission
     {
         private readonly IPermissionModuleService _svc;
         private readonly CurrentUserAccessor _me;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="PermissionModuleController"/> class.
         /// </summary>
         /// <param name="svc">Service responsible for module operations.</param>
         /// <param name="me">Accessor for current logged-in user context.</param>
-        /// <param name="permissions"></param>
-        public PermissionModuleController(IPermissionModuleService svc, CurrentUserAccessor me, IOptions<PermissionSettings> permissions)
+        public PermissionModuleController(IPermissionModuleService svc, CurrentUserAccessor me)
         {
             _svc = svc;
             _me = me;
-            _permissions = permissions.Value;
         }
 
         /// <summary>
@@ -55,7 +53,7 @@ namespace HRMS_API.Controllers.Permission
             var uid = Guard.GetContextUserId(_me);
 
             // Permission Check
-            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to view permission modules.");
 
             AppLogger.Info($"[PermissionModules] GET ALL | User={uid}");
@@ -80,7 +78,7 @@ namespace HRMS_API.Controllers.Permission
         {
             var uid = Guard.GetContextUserId(_me);
 
-            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to view module details.");
 
             AppLogger.Info($"[PermissionModules] GET BY ID | User={uid}, Module={moduleId}");
@@ -106,7 +104,7 @@ namespace HRMS_API.Controllers.Permission
         {
             var uid = Guard.GetContextUserId(_me);
 
-            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to create permission modules.");
 
             Guard.NotEmpty(dto.ModuleName, nameof(dto.ModuleName));
@@ -132,7 +130,7 @@ namespace HRMS_API.Controllers.Permission
         {
             var uid = Guard.GetContextUserId(_me);
 
-            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to update permission modules.");
 
             Guard.Positive(dto.ModuleId, nameof(dto.ModuleId));
@@ -160,7 +158,7 @@ namespace HRMS_API.Controllers.Permission
         {
             var uid = Guard.GetContextUserId(_me);
 
-            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to delete permission modules.");
 
             AppLogger.Info($"[PermissionModules] DELETE | User={uid}, Id={moduleId}");

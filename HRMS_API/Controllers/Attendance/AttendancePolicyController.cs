@@ -1,6 +1,7 @@
 ﻿using System.Security;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
@@ -29,27 +30,23 @@ namespace HRMS_API.Controllers.Attendance
     /// </summary>
     [ApiController]
     [Route("api/attendance/policies")]
-    //[EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+    [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
     public sealed class AttendancePolicyController : ControllerBase
     {
         private readonly IAttendancePolicyService _service;
         private readonly CurrentUserAccessor _me;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="AttendancePolicyController"/> class.
         /// </summary>
         /// <param name="service">Service used to manage attendance policies.</param>
         /// <param name="me">Accessor for current user context.</param>
-        /// <param name="permissions">Permission settings injected from configuration.</param>
         public AttendancePolicyController(
             IAttendancePolicyService service,
-            CurrentUserAccessor me,
-            IOptions<PermissionSettings> permissions)
+            CurrentUserAccessor me)
         {
             _service = service;
             _me = me;
-            _permissions = permissions.Value;
         }
 
         /// <summary>
@@ -69,7 +66,7 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="403">If the user does not have <c>attendance.masters.view</c> permission.</response>
         /// <response code="404">If a requested policy by ID is not found.</response>
         [HttpGet]
-        //[EnableRateLimiting(PolicyNames.SlidingPerIp)]
+        [EnableRateLimiting(PolicyNames.SlidingPerIp)]
         public async Task<IActionResult> GetOrList(
             int? id,
             [FromQuery] bool? isActive,
@@ -79,7 +76,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct = default)
         {
             var userId = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(userId, _permissions.Attendance.ViewPolicies, ct))
+            if (!await _me.HasPermissionAsync(userId, PermissionConstants.Attendance.ViewPolicies, ct))
                 throw new SecurityException("You do not have permission to view attendance policies.");
 
             AppLogger.Info($"[Controller] AttendancePolicy GetOrList | Id={id}, Active={isActive}, Query={search}, Page={page}");
@@ -115,13 +112,13 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="400">Invalid request body.</response>
         /// <response code="403">If the user does not have manage permission.</response>
         [HttpPost]
-        //[EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<ActionResult<AttendancePolicyDto>> Create(
             [FromBody] AttendancePolicyCreateDto dto,
             CancellationToken ct)
         {
             var userId = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(userId, _permissions.Attendance.ManagePolicies, ct))
+            if (!await _me.HasPermissionAsync(userId, PermissionConstants.Attendance.ManagePolicies, ct))
                 throw new SecurityException("You do not have permission to create attendance policies.");
 
             var created = await _service.CreateAsync(dto, userId, _me.CompanyId(), (short)_me.BranchId(), ct);
@@ -140,12 +137,12 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="400">Invalid ID or request data.</response>
         /// <response code="403">If the user does not have manage permission.</response>
         [HttpPut("{id:int}")]
-        //[EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
+        [EnableRateLimiting(PolicyNames.ConcurrencyHeavy)]
         public async Task<ActionResult<AttendancePolicyDto>> Update(
             int id, [FromBody] AttendancePolicyUpdateDto dto, CancellationToken ct)
         {
             var userId = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(userId, _permissions.Attendance.ManagePolicies, ct))
+            if (!await _me.HasPermissionAsync(userId, PermissionConstants.Attendance.ManagePolicies, ct))
                 throw new SecurityException("You do not have permission to update attendance policies.");
 
             if (id <= 0) return BadRequest("Id must be greater than zero.");
@@ -166,13 +163,13 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="400">Invalid ID.</response>
         /// <response code="403">If the user does not have manage permission.</response>
         [HttpPost("{id:int}/activate")]
-        //[EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> Activate(
             int id, [FromQuery] bool active,
             CancellationToken ct)
         {
             var userId = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(userId, _permissions.Attendance.ManagePolicies, ct))
+            if (!await _me.HasPermissionAsync(userId, PermissionConstants.Attendance.ManagePolicies, ct))
                 throw new SecurityException("You do not have permission to activate/deactivate attendance policies.");
 
             if (id <= 0) return BadRequest("Id must be greater than zero.");
@@ -194,12 +191,12 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="400">Invalid ID.</response>
         /// <response code="403">If the user does not have manage permission.</response>
         [HttpDelete("{id:int}")]
-        //[EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+        [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> Delete(
             int id, CancellationToken ct)
         {
             var userId = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(userId, _permissions.Attendance.ManagePolicies, ct))
+            if (!await _me.HasPermissionAsync(userId, PermissionConstants.Attendance.ManagePolicies, ct))
                 throw new SecurityException("You do not have permission to delete attendance policies.");
 
             if (id <= 0) return BadRequest("Id must be greater than zero.");

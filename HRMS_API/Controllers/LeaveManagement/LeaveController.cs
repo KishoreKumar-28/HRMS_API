@@ -19,6 +19,16 @@ namespace HRMS_API.Controllers.LeaveManagement
     /// <remarks>
     /// All endpoints require authentication and return standard HTTP status codes:
     /// 200 for success, 201 for creation, 400 for bad requests, 404 for not found, and 500 for internal errors.
+    ///
+    /// Requires permission(s):
+    /// <list type="bullet">
+    /// <item><description><c>LeaveManagement.ManageLeaveEntitlement</c></description></item>
+    /// <item><description><c>LeaveManagement.LeaveActionSelf</c></description></item>
+    /// <item><description><c>LeaveManagement.LeaveActionApprover</c></description></item>
+    /// <item><description><c>LeaveManagement.LeaveViewSelf</c></description></item>
+    /// <item><description><c>LeaveManagement.LeaveViewTeam</c></description></item>
+    /// <item><description><c>LeaveManagement.LeaveViewCompany</c></description></item>
+    /// </list>
     /// </remarks>
     [Authorize]
     [Route("api/[controller]")]
@@ -29,7 +39,6 @@ namespace HRMS_API.Controllers.LeaveManagement
         private readonly ILeaveManagerService _leaveManagerService;
         private readonly ILeaveTransactionService _leaveTransactionService;
         private readonly CurrentUserAccessor _user;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="LeaveController"/> class.
@@ -43,7 +52,6 @@ namespace HRMS_API.Controllers.LeaveManagement
             _leaveManagerService = leaveManagerService ?? throw new ArgumentNullException(nameof(leaveManagerService));
             _leaveTransactionService = leaveTransactionService ?? throw new ArgumentNullException(nameof(leaveTransactionService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
-            _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
         }
 
         /// <summary>
@@ -69,7 +77,7 @@ namespace HRMS_API.Controllers.LeaveManagement
             // Get the current user's ID
             var userId = _user.UserIdInt();
 
-            var canCredit = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.ManageLeaveEntitlement, ct);
+            var canCredit = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.ManageLeaveEntitlement, ct);
 
             if (!canCredit)
             {
@@ -108,7 +116,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             var userId = _user.UserIdInt();
 
-            var canApply = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionSelf, ct);
+            var canApply = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
 
             if (!canApply)
                 return Forbid();
@@ -132,6 +140,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// Requires permission: <c>LeaveManagement.LeaveActionApprover</c>
         /// </remarks>
         /// <param name="id">Leave Transaction ID to approve.</param>
+        /// <param name="request">Optional request body containing remarks for the approval.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>HTTP 200 on successful approval, HTTP 400 if approval fails.</returns>
         /// <response code="200">If leave was successfully approved</response>
@@ -145,11 +154,11 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> ApproveLeave(long id, CancellationToken ct)
+        public async Task<IActionResult> ApproveLeave(long id, [FromBody] ApproveLeaveRequest? request, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionApprover, ct);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
 
             if (!canPerformAction)
             {
@@ -170,7 +179,7 @@ namespace HRMS_API.Controllers.LeaveManagement
                 return Forbid();
             }
 
-            var result = await _leaveManagerService.ApproveLeave(id, userId);
+            var result = await _leaveManagerService.ApproveLeave(id, userId, request?.Remarks);
             return result
                 ? Ok(new { message = "Leave request approved successfully" })
                 : BadRequest(new { message = "Failed to approve leave request" });
@@ -183,6 +192,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// Requires permission: <c>LeaveManagement.LeaveActionApprover</c>
         /// </remarks>
         /// <param name="id">Leave Transaction ID to reject.</param>
+        /// <param name="request">Optional request body containing remarks for the rejection.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>HTTP 200 on successful rejection, HTTP 400 if rejection fails.</returns>
         /// <response code="200">If leave was successfully rejected</response>
@@ -196,11 +206,11 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> RejectLeave(long id, CancellationToken ct)
+        public async Task<IActionResult> RejectLeave(long id, [FromBody] RejectLeaveRequest? request, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionApprover, ct);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
 
             if (!canPerformAction)
             {
@@ -221,7 +231,7 @@ namespace HRMS_API.Controllers.LeaveManagement
                 return Forbid();
             }
 
-            var result = await _leaveManagerService.RejectLeave(id, userId);
+            var result = await _leaveManagerService.RejectLeave(id, userId, request?.Remarks);
             return result
                 ? Ok(new { message = "Leave request rejected successfully" })
                 : BadRequest(new { message = "Failed to reject leave request" });
@@ -251,7 +261,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             int userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionSelf, ct);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
 
             if (!canPerformAction)
             {
@@ -271,6 +281,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// Requires permission: <c>LeaveManagement.LeaveActionSelf</c> or <c>LeaveManagement.LeaveActionApprover</c>
         /// </remarks>
         /// <param name="id">Leave Transaction ID to revoke.</param>
+        /// <param name="request">Optional request body containing remarks for the revocation. Remarks will be appended to existing remarks.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>HTTP 200 on successful revocation, HTTP 400 if revocation fails.</returns>
         /// <response code="200">If leave was successfully revoked</response>
@@ -284,12 +295,12 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> RevokeLeave(long id, CancellationToken ct)
+        public async Task<IActionResult> RevokeLeave(long id, [FromBody] RevokeLeaveRequest? request, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
 
-            var canPerformActionSelf = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionSelf, ct);
-            var canPerformActionApprover = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionApprover, ct);
+            var canPerformActionSelf = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
+            var canPerformActionApprover = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
 
 
             if (!canPerformActionSelf && !canPerformActionApprover)
@@ -297,7 +308,7 @@ namespace HRMS_API.Controllers.LeaveManagement
                 return Forbid();
             }
 
-            var result = await _leaveManagerService.RevokeLeave(id, userId);
+            var result = await _leaveManagerService.RevokeLeave(id, userId, request?.Remarks);
             return result
                 ? Ok(new { message = "Leave request cancelled successfully" })
                 : BadRequest(new { message = "Failed to cancel leave request" });
@@ -322,9 +333,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             var userId = _user.UserIdInt();
 
-            var canViewSelf = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewSelf, new CancellationToken());
-            var canViewTeam = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewTeam,  new());
-            var canViewCompany = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewCompany, new());
+            var canViewSelf = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveViewSelf, new CancellationToken());
+            var canViewTeam = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveViewTeam,  new());
+            var canViewCompany = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveViewCompany, new());
 
             if (!canViewSelf && !canViewTeam && !canViewCompany)
             {
@@ -341,7 +352,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// Gets leave history based on provided filters.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>LeaveManagement.ViewLeaveSelf</c>, <c>LeaveManagement.ViewLeaveTeam</c>, or <c>LeaveManagement.ViewLeaveCompany</c>
+        /// Requires permission: <c>LeaveManagement.LeaveViewSelf</c>, <c>LeaveManagement.LeaveViewTeam</c>, or <c>LeaveManagement.LeaveViewCompany</c>
         /// </remarks>
         /// <param name="query">Query parameters for filtering leave history.</param>
         /// <param name="ct">Cancellation token.</param>
@@ -357,9 +368,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             var userId = _user.UserIdInt();
 
-            var canViewSelf = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewSelf, ct);
-            var canViewTeam = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewTeam, ct);
-            var canViewCompany = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveViewCompany, ct);
+            var canViewSelf = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveViewSelf, ct);
+            var canViewTeam = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveViewTeam, ct);
+            var canViewCompany = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveViewCompany, ct);
 
             if (!canViewSelf && !canViewTeam && !canViewCompany)
             {
@@ -429,7 +440,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             var userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.LeaveManagement.LeaveActionApprover, ct);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
 
             if (!canPerformAction)
             {

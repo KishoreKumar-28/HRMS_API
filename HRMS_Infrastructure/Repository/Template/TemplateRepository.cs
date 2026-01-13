@@ -119,13 +119,14 @@ namespace HRMS_Infrastructure.Repository.Template
             }
         }
         /// <inheritdoc />
-        public async Task<bool> ExistsActiveTemplateForTypeAsync(int templateTypeId, Guid companyId, int? excludeId, CancellationToken ct = default)
+        public async Task<bool> ExistsActiveTemplateForTypeAsync(int templateTypeId, Guid companyId, short branchId, int? excludeId, CancellationToken ct = default)
         {
             return await _db.TemplateMasters
                 .AsNoTracking()
                 .AnyAsync(x =>
                     x.TemplateTypeId == templateTypeId &&
                     x.CompanyId == companyId &&
+                    x.BranchId == branchId &&
                     x.IsActive &&
                     (!excludeId.HasValue || x.TemplateId != excludeId.Value),
                     ct);
@@ -162,7 +163,9 @@ namespace HRMS_Infrastructure.Repository.Template
             {
                 var local = _db.Set<TemplateMaster>().Local.FirstOrDefault(x => x.TemplateId == newEntity.TemplateId);
                 if (local != null) _db.Entry(local).State = EntityState.Detached;
-
+                newEntity.CreatedByNavigation = null;
+                newEntity.UpdatedByNavigation= null;
+             
                 _db.Attach(newEntity);
                 _db.Entry(newEntity).State = EntityState.Modified;
                 await _db.SaveChangesAsync(ct);

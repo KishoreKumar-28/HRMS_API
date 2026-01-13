@@ -172,13 +172,10 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public User User { get; set; } = null!;
         public DailyAttendance? Attendance { get; set; }
         public List<LeaveTransaction> Leaves { get; set; } = new();
-        public HRMS_Domain.Models.Entity.AssignShift? Shift { get; set; }
         public DateOnly AttendanceDate { get; set; }
         public bool IsHoliday { get; set; }
         public bool IsWeekOff { get; set; }
         public AttendanceRegularization? ExistingRegularization { get; set; }
-        public List<AttendancePunch> WebPunches { get; set; } = new();
-        public List<BiometricPunchDto> BioPunches { get; set; } = new();
     }
 
 }

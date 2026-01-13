@@ -24,8 +24,11 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
 
         Task ReviewGoalKraAsync(int goalId, int userId, int managerUserId, string action, CancellationToken ct = default);
 
-        // manager        
-        Task<PagedResult<ManagerGoalKraGetDto>> GetManagerGoalAndKrasAsync(
+
+        // goals employee list for manager
+
+        Task<PagedResult<ManagerGoalKraGetDto>>
+GetManagerEmployeesForGoalAsync(
     int managerId,
     int goalId,
     int? userId,
@@ -33,6 +36,15 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
     int pageNumber,
     int pageSize,
     CancellationToken ct = default);
+
+        // goal's of the employee listing to manager
+
+        Task<ManagerGoalKraGetDto>
+GetManagerEmployeeGoalDetailAsync(
+    int managerId,
+    int goalId,
+    int userId,
+    CancellationToken ct);
 
         Task<(IEnumerable<QuarterlyGoalGetDto> Goals, IEnumerable<QuarterlyReviewGetDto> Reviews)>
     GetManagerQuarterGoalsAndReviewsAsync(int managerId, CancellationToken cancellationToken = default);
@@ -48,23 +60,39 @@ namespace HRMS_Application.Interfaces.QuarterlyGoalsReviews
         Task CreateKraOverallCommentAsync(GoalKraOverallCommentCreateDto dto, int userId, CancellationToken ct = default);
 
         Task<GoalKraReviewSummaryDto?> GetGoalReviewSummaryAsync(int goalId, int userId, long? reviewId = null, CancellationToken ct = default);
-        Task<PagedResult<ManagerGoalKraReviewGetDto>> GetManagerGoalKraReviewsAsync(
-    int managerId,
-    int quarterlyReviewId,
-    int? userId,
-    string? search,
-    int pageNumber,
-    int pageSize,
-    CancellationToken ct = default);
+
         Task ReviewQuarterlyReviewAsync(
             int quarterlyReviewId,
             int userId,
             int managerUserId,
             string action,
             CancellationToken ct = default);
+       
+        Task<PagedResult<ManagerGoalKraReviewGetDto>>
+        GetManagerEmployeesForReviewAsync(
+            int managerId,
+            int quarterlyReviewId,
+            int? userId,
+            string? search,
+            int pageNumber,
+            int pageSize,
+            CancellationToken ct);
+
+
+        Task<ManagerGoalKraReviewGetDto>
+            GetEmployeeReviewDetailAsync(
+            int managerId,
+            int quarterlyReviewId,
+            int userId,
+            CancellationToken ct);
         Task AddManagerKraAndOverallReplyAsync(ManagerKraReviewBulkDto dto, int managerId, CancellationToken ct = default);
         Task DisputeManagerReviewAsync(int quarterlyReviewId, int employeeId, CancellationToken ct = default);
         #endregion
+
+        Task<RatingScoreSummaryDto> GetScoreSummaryAsync(
+        int quarterlyReviewId,
+        int employeeId,
+        CancellationToken ct);
 
     }
 }

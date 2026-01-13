@@ -6,6 +6,7 @@ using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.Auth;
 using HRMS_Application.Interfaces.CompanyBranchWithAddress;
+using HRMS_Application.Interfaces.CompanyConfiguration;
 using HRMS_Application.Interfaces.CostCenter;
 using HRMS_Application.Interfaces.Dashboard;
 using HRMS_Application.Interfaces.Email;
@@ -52,6 +53,7 @@ using HRMS_Application.Services.Attendance;
 using HRMS_Application.Services.Auth;
 using HRMS_Application.Services.BackgroundService;
 using HRMS_Application.Services.CompanyBranchWithAddress;
+using HRMS_Application.Services.CompanyConfiguration;
 using HRMS_Application.Services.CompanyService;
 using HRMS_Application.Services.CostCenter;
 using HRMS_Application.Services.Dashboard;
@@ -103,6 +105,7 @@ using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Auth;
 using HRMS_Infrastructure.Interfaces.Biometric;
 using HRMS_Infrastructure.Interfaces.CompanyBranchWithAddressRepository;
+using HRMS_Infrastructure.Interfaces.CompanyConfiguration;
 using HRMS_Infrastructure.Interfaces.CostCenter;
 using HRMS_Infrastructure.Interfaces.Dashboard;
 using HRMS_Infrastructure.Interfaces.Email;
@@ -151,7 +154,9 @@ using HRMS_Infrastructure.Repository.AssignShiftRepository;
 using HRMS_Infrastructure.Repository.Attendance;
 using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.Auth;
+using HRMS_Infrastructure.Repository.Biometric;
 using HRMS_Infrastructure.Repository.CompanyBranchWithAddressRepository;
+using HRMS_Infrastructure.Repository.CompanyConfiguration;
 using HRMS_Infrastructure.Repository.CompanyRepo;
 using HRMS_Infrastructure.Repository.CostCenter;
 using HRMS_Infrastructure.Repository.Dashboard;
@@ -280,6 +285,17 @@ namespace HRMS_API.Extensions
             {
                 var opt = sp.GetRequiredService<IOptions<SendGridOptions>>().Value;
                 return new EmailSender(opt.ApiKey, opt.FromEmail, opt.FromName);
+            });
+            services.AddScoped<IAcsEmailSender>(sp =>
+            {
+                var config = sp.GetRequiredService<IConfiguration>();
+
+                return new AcsEmailSender(
+                    config["AzureCommunicationService:Endpoint"],
+                    config["AzureCommunicationService:AccessKey"],
+                    config["AzureCommunicationService:FromEmail"],
+                    config["AzureCommunicationService:FromName"]
+                );
             });
             services.AddScoped<ILeavePolicyRepository, LeavePolicyRepository>();
             services.AddScoped<ILeavePolicyService, LeavePolicyService>();
@@ -503,6 +519,10 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<ITalentAcquisitionCountRepo, TalentAcquisitionCountRepo>();
             services.AddScoped<ITalentAcquisitionCountService, TalentAcquisitionCountService>();
+
+            services.AddScoped<ICompanyConfigRepository, CompanyConfigRepository>();
+            services.AddScoped<ICompanyConfigService, CompanyConfigService>();
+            services.AddScoped<IBiometricContextResolver, BiometricContextResolver>();
 
             #region Offboarding
             services.AddScoped<INoticePeriodRepository, NoticePeriodRepository>();

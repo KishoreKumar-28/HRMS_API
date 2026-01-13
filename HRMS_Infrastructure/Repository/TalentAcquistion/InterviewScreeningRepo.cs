@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Context;
+﻿using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using Microsoft.EntityFrameworkCore;
@@ -273,8 +274,10 @@ namespace HRMS_Infrastructure.Repository.TalentAcquisition
         }
         public async Task<bool> HasRejectedInterviewAsync(int candidateScreeningId, CancellationToken ct)
         {
+            var rejectStatus = await _dbContext.Statuses.FirstOrDefaultAsync(s => s.StatusAction == StatusConstants.Rejected && s.IsActive == true, ct);
+            int rejectedStatusId = rejectStatus?.StatusId ?? throw new Exception("Rejected status not found in the system.");
             return await _dbContext.Interviews
-                .AnyAsync(i => i.CandidateScreeningId == candidateScreeningId && i.StatusId == 5, ct);
+                .AnyAsync(i => i.CandidateScreeningId == candidateScreeningId && i.StatusId == rejectedStatusId, ct);
         }
 
     }

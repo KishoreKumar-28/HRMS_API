@@ -7,6 +7,7 @@ using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.OnboardingMangement;
+using Microsoft.AspNetCore.Http;
 
 namespace HRMS_Application.Services.OnboardingMangement
 {
@@ -43,9 +44,9 @@ namespace HRMS_Application.Services.OnboardingMangement
         }
 
         /// <inheritdoc />
-        public async Task<PagedResult<CandidateMrfDto>> GetOnboardingUsers(Guid companyId, PaginationQuery query)
+        public async Task<PagedResult<CandidateMrfDto>> GetOnboardingUsers(Guid companyId, PaginationQuery query, int? branchId = null)
         {
-            var candidatesToOnboard = await _onboardingManagerRepository.GetAllCandidatesForOnboardingAsync(companyId, query);
+            var candidatesToOnboard = await _onboardingManagerRepository.GetAllCandidatesForOnboardingAsync(companyId, query, branchId);
             return candidatesToOnboard;
         }
 
@@ -92,7 +93,16 @@ namespace HRMS_Application.Services.OnboardingMangement
                 if (creatorUser == null)
                 {
                     AppLogger.Warn($"Creator user not found: {createdBy}");
-                    return null;
+                    return new CreateWorkforceResponse
+                    {
+                        UserId = 0,
+                        TempUserId = 0,
+                        StatusCode = StatusCodes.Status401Unauthorized,
+                        Message = $"Creator user not found: {createdBy}",
+                        ExperienceRecordsSaved = 0,
+                        PersonalDataSaved = false,
+                        UserDetails = null
+                    };
                 }
 
                 // Fetch candidate details for workforce creation
@@ -102,7 +112,16 @@ namespace HRMS_Application.Services.OnboardingMangement
                 if (candidateDetails == null)
                 {
                     AppLogger.Warn($"Candidate details not found for CandidateId: {request.CandidateId}");
-                    return null;
+                    return new CreateWorkforceResponse
+                    {
+                        UserId = 0,
+                        TempUserId = 0,
+                        StatusCode = StatusCodes.Status404NotFound,
+                        Message = $"Candidate details not found for CandidateId: {request.CandidateId}",
+                        ExperienceRecordsSaved = 0,
+                        PersonalDataSaved = false,
+                        UserDetails = null
+                    };
                 }
 
                 // Verify no duplicate user creation - check if workforce already exists for this candidate
@@ -121,6 +140,7 @@ namespace HRMS_Application.Services.OnboardingMangement
                         {
                             UserId = existingUser.UserId,
                             TempUserId = candidateDetails.TempUserId.Value,
+                            StatusCode = StatusCodes.Status409Conflict,
                             Message = $"Workforce user already exists with ID: {existingUser.UserId}. Duplicate creation prevented.",
                             ExperienceRecordsSaved = 0,
                             PersonalDataSaved = false,
@@ -156,7 +176,16 @@ namespace HRMS_Application.Services.OnboardingMangement
                 if (newUserId <= 0)
                 {
                     AppLogger.Error($"Failed to create user for CandidateId: {request.CandidateId}");
-                    return null;
+                    return new CreateWorkforceResponse
+                    {
+                        UserId = 0,
+                        TempUserId = candidateDetails.TempUserId ?? 0,
+                        StatusCode = StatusCodes.Status500InternalServerError,
+                        Message = $"Failed to create user for CandidateId: {request.CandidateId}",
+                        ExperienceRecordsSaved = 0,
+                        PersonalDataSaved = false,
+                        UserDetails = null
+                    };
                 }
 
                 // Fetch and save candidate experience as previous employment
@@ -176,6 +205,7 @@ namespace HRMS_Application.Services.OnboardingMangement
                 {
                     UserId = newUserId,
                     TempUserId = candidateDetails.TempUserId ?? 0,
+                    StatusCode = StatusCodes.Status201Created,
                     Message = $"Workforce user created successfully with ID: {newUserId}",
                     ExperienceRecordsSaved = experiencesSaved,
                     PersonalDataSaved = personalDataSaved,
@@ -196,6 +226,7 @@ namespace HRMS_Application.Services.OnboardingMangement
                 {
                     UserId = 0,
                     TempUserId = 0,
+                    StatusCode = StatusCodes.Status500InternalServerError,
                     Message = $"Error creating workforce: {ex.Message}",
                     ExperienceRecordsSaved = 0,
                     PersonalDataSaved = false,
@@ -269,12 +300,32 @@ namespace HRMS_Application.Services.OnboardingMangement
                 {
                     try
                     {
+                        // Validate required fields - StartDate must be present for valid previous employment
+                        if (!experience.StartDate.HasValue)
+                        {
+                            AppLogger.Warn($"Skipping experience record for CandidateId: {candidateId}, Company: {experience.CompanyName} - StartDate is null");
+                            continue;
+                        }
+
+                        // Convert DateOnly to DateTime with UTC kind for DB compatibility
+                        var fromDate = DateTime.SpecifyKind(
+                            experience.StartDate.Value.ToDateTime(TimeOnly.MinValue),
+                            DateTimeKind.Utc);
+
+                        DateTime? toDate = experience.EndDate.HasValue
+                            ? DateTime.SpecifyKind(
+                                experience.EndDate.Value.ToDateTime(TimeOnly.MinValue),
+                                DateTimeKind.Utc)
+                            : null;
+
                         var previousEmploymentDto = new PreviousEmploymentInDto
                         {
                             UserId = newUserId,
-                            CompanyName = experience.CompanyName ?? "Not Specified",
-                            FromDate = experience.StartDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.MinValue,
-                            ToDate = experience.EndDate?.ToDateTime(TimeOnly.MinValue),
+                            CompanyName = !string.IsNullOrWhiteSpace(experience.CompanyName) 
+                                ? experience.CompanyName 
+                                : "Not Specified",
+                            FromDate = fromDate,
+                            ToDate = toDate,
                             RoleId = null,
                             DesignationId = null,
                             Salary = null, // Not available in CandidateExperience
@@ -299,7 +350,9 @@ namespace HRMS_Application.Services.OnboardingMangement
                     }
                     catch (Exception ex)
                     {
-                        AppLogger.Error($"Error saving individual experience record for CandidateId: {candidateId}, Company: {experience.CompanyName}. Error: {ex.Message}");
+                        // Log inner exception for better debugging
+                        var innerMessage = ex.InnerException?.Message ?? "No inner exception";
+                        AppLogger.Error($"Error saving individual experience record for CandidateId: {candidateId}, Company: {experience.CompanyName}. Error: {ex.Message}. Inner Exception: {innerMessage}");
                     }
                 }
 
@@ -308,7 +361,8 @@ namespace HRMS_Application.Services.OnboardingMangement
             }
             catch (Exception ex)
             {
-                AppLogger.Error($"Error saving candidate experience as previous employment for CandidateId: {candidateId}. Error: {ex.Message}");
+                var innerMessage = ex.InnerException?.Message ?? "No inner exception";
+                AppLogger.Error($"Error saving candidate experience as previous employment for CandidateId: {candidateId}. Error: {ex.Message}. Inner Exception: {innerMessage}");
                 return 0;
             }
         }

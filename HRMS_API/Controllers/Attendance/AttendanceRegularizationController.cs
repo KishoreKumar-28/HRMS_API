@@ -1,6 +1,7 @@
 ﻿using System.Security;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
@@ -26,27 +27,23 @@ namespace HRMS_API.Controllers.Attendance
     /// </summary>
     [ApiController]
     [Route("api/attendance/regularizations")]
-    //[EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+    [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
     public sealed class AttendanceRegularizationController : ControllerBase
     {
         private readonly IAttendanceRegularizationService _svc;
         private readonly CurrentUserAccessor _me;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="AttendanceRegularizationController"/> class.
         /// </summary>
         /// <param name="svc">Service for attendance regularization operations.</param>
         /// <param name="me">Accessor for current user context.</param>
-        /// <param name="permissions">Injected permission configuration.</param>
         public AttendanceRegularizationController(
             IAttendanceRegularizationService svc,
-            CurrentUserAccessor me,
-            IOptions<PermissionSettings> permissions)
+            CurrentUserAccessor me)
         {
             _svc = svc;
             _me = me;
-            _permissions = permissions.Value;
         }
 
         /// <summary>
@@ -67,9 +64,9 @@ namespace HRMS_API.Controllers.Attendance
         {
             var uid = _me.UserIdInt();
 
-            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationView, ct);
-            var canViewTeam = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewTeam, ct);
-            var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewOwn, ct);
+            var canViewAll = await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.RegularizationView, ct);
+            var canViewTeam = await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.RegularizationViewTeam, ct);
+            var canViewOwn = await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.RegularizationViewOwn, ct);
 
             if (!canViewAll && !canViewTeam && !canViewOwn)
                 throw new ForbiddenException("You do not have permission to view the regularization attendances.");
@@ -118,7 +115,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewOwn, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.RegularizationViewOwn, ct))
                 throw new SecurityException("You do not have permission to view your pending attendances.");
 
             AppLogger.Info($"[Regularization] Get pending attendances | User={uid}");
@@ -139,7 +136,7 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<ActionResult<AttendanceRegularizationDto>> Apply([FromBody] AttendanceRegularizationCreateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationApply, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.RegularizationApply, ct))
                 throw new SecurityException("You do not have permission to apply for regularization.");
 
             AppLogger.Info($"[Regularization] Apply request | User={uid} AttendnceId={dto.AttendanceId}");
@@ -158,16 +155,28 @@ namespace HRMS_API.Controllers.Attendance
         /// <response code="403">If the user does not have <c>attendance.regularization.review</c> permission.</response>
         [HttpPost("review")]
         public async Task<ActionResult<AttendanceRegularizationDto>> Review(
-     [FromBody] AttendanceRegularizationReviewDto dto, CancellationToken ct)
+            [FromBody] AttendanceRegularizationReviewDto dto,
+            CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            var canReviewAll = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationReview, ct);
-            var canReviewTeam = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationReviewTeam, ct);
+
+            var canReviewAll = await _me.HasPermissionAsync(
+                uid,
+                PermissionConstants.Attendance.RegularizationReview,
+                ct);
+
+            var canReviewTeam = await _me.HasPermissionAsync(
+                uid,
+                PermissionConstants.Attendance.RegularizationReviewTeam,
+                ct);
 
             if (!canReviewAll && !canReviewTeam)
                 throw new SecurityException("You do not have permission to review regularization requests.");
 
-            var result = await _svc.ReviewAsync(dto, uid, ct, canReviewTeam);
+            // Restrict ONLY if user does NOT have global permission
+            var restrictToTeam = !canReviewAll;
+
+            var result = await _svc.ReviewAsync(dto, uid, ct, restrictToTeam);
             return Ok(result);
         }
 
@@ -184,15 +193,15 @@ namespace HRMS_API.Controllers.Attendance
                   [FromBody] AttendanceRegularizationBulkReviewDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            var canReviewAll = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationReview, ct);
-            var canReviewTeam = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationReviewTeam, ct);
+            var canReviewAll = await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.RegularizationReview, ct);
+            var canReviewTeam = await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.RegularizationReviewTeam, ct);
 
             if (!canReviewAll && !canReviewTeam)
                 throw new SecurityException("You do not have permission to bulk review regularization requests.");
 
             AppLogger.Info($"[Regularization] Bulk review | User={uid}, Count={dto.RegularizationIds.Count}");
-
-            var count = await _svc.ReviewBulkAsync(dto, uid, ct, canReviewTeam);
+            var restrictToTeam = !canReviewAll;
+            var count = await _svc.ReviewBulkAsync(dto, uid, ct, restrictToTeam);
             return Ok(new { message = count });
         }
 
@@ -213,9 +222,9 @@ namespace HRMS_API.Controllers.Attendance
                throw new UnauthorizedAccessException("Invalid or expired token.");
             AppLogger.Info($"[Regularization] Fetch details | UID={uid} | RegularizationId={regularizationId}");
 
-            var canViewAll = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationView, ct);
-            var canViewTeam = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewTeam, ct);
-            var canViewOwn = await _me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewOwn, ct);
+            var canViewAll = await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.RegularizationView, ct);
+            var canViewTeam = await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.RegularizationViewTeam, ct);
+            var canViewOwn = await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.RegularizationViewOwn, ct);
 
             if (!canViewAll && !canViewTeam && !canViewOwn)
                 throw new ForbiddenException("You do not have permission to view regularization details.");

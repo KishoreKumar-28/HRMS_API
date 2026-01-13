@@ -26,6 +26,8 @@ namespace HRMS_Domain.Models.DTOs.Attendance
          decimal HalfDayThresholdHours,
          bool EnforceLateCheckinStrictly,
          bool EnforceEarlyCheckoutStrictly,
+         bool IsLocationRestricted,
+         bool IsAutoPresent,
          bool IsActive,
          DateOnly EffectiveFrom,
          DateOnly? EffectiveTo,
@@ -56,6 +58,9 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public DateOnly? EffectiveTo { get; set; }
         public bool EnforceLateCheckinStrictly { get; set; }
         public bool EnforceEarlyCheckoutStrictly { get; set; }
+        public bool IsLocationRestricted { get; set; }
+        public bool IsAutoPresent { get; set; }
+
     }
     public sealed class AttendancePolicyUpdateDto
     {
@@ -101,6 +106,8 @@ namespace HRMS_Domain.Models.DTOs.Attendance
     int GracePeriodMinutes,
     bool EnforceLateCheckinStrictly,
     bool EnforceEarlyCheckoutStrictly,
+    bool IsLocationRestricted,
+    bool IsAutoPresent,
     decimal HalfDayThresholdHours
 );
 

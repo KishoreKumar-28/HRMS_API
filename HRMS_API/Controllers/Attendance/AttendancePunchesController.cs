@@ -1,6 +1,4 @@
-﻿
-
-using HRMS_Application.Interfaces.Attendance;
+﻿using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Utilities.JWT;
@@ -35,22 +33,18 @@ namespace HRMS_API.Controllers.Attendance
     {
         private readonly IAttendancePunchService _svc;
         private readonly CurrentUserAccessor _me;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>  
         /// Initializes a new instance of the <see cref="AttendancePunchesController"/> class.  
         /// </summary>  
         /// <param name="svc">The attendance punch service.</param>  
         /// <param name="me">The current user accessor.</param>  
-        /// <param name="permissions">Injected permission settings from configuration.</param>
         public AttendancePunchesController(
             IAttendancePunchService svc,
-            CurrentUserAccessor me,
-            IOptions<PermissionSettings> permissions)
+            CurrentUserAccessor me)
         {
             _svc = svc;
             _me = me;
-            _permissions = permissions.Value;
         }
 
         /// <summary>  
@@ -65,6 +59,7 @@ namespace HRMS_API.Controllers.Attendance
         [HttpPost("check-in")]
         public async Task<IActionResult> CheckIn([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
+            await _me.EnsureWebPunchAllowedAsync(ct);
             var uid = RequireUserId();
             dto = NormalizeAndValidate(dto);
             AppLogger.Info($"[Punch] CheckIn requested | User={uid} Location={dto.LocationId}");
@@ -77,6 +72,7 @@ namespace HRMS_API.Controllers.Attendance
         [HttpPost("break-out")]
         public async Task<IActionResult> BreakOut([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
+            await _me.EnsureWebPunchAllowedAsync(ct);
             var uid = RequireUserId();
             dto = NormalizeAndValidate(dto);
             AppLogger.Info($"[Punch] BreakOut requested | User={uid} Location={dto.LocationId}");
@@ -89,6 +85,7 @@ namespace HRMS_API.Controllers.Attendance
         [HttpPost("break-in")]
         public async Task<IActionResult> BreakIn([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
+            await _me.EnsureWebPunchAllowedAsync(ct);
             var uid = RequireUserId();
             dto = NormalizeAndValidate(dto);
             AppLogger.Info($"[Punch] BreakIn requested | User={uid} Location={dto.LocationId}");
@@ -101,8 +98,8 @@ namespace HRMS_API.Controllers.Attendance
         [HttpPost("check-out")]
         public async Task<IActionResult> CheckOut([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
+            await _me.EnsureWebPunchAllowedAsync(ct);
             var uid = RequireUserId();
-
             dto = NormalizeAndValidate(dto);
             AppLogger.Info($"[Punch] CheckOut requested | User={uid} Location={dto.LocationId}");
             return Ok(await _svc.CheckOutAsync(uid, dto, ct));
@@ -124,6 +121,28 @@ namespace HRMS_API.Controllers.Attendance
             AppLogger.Info($"[Punch] Timeline requested | User={uid} Date={d}");
             var res = await _svc.GetMyDayTimelineAsync(uid, d, ct);
             return Ok(res);
+        }
+
+        /// <summary>  
+        /// Retrieves the <b>live work summary</b> for the current user on a specific date.  
+        /// </summary>  
+        /// <param name="date">The date for which the live summary is requested (defaults to today if null).</param>  
+        /// <param name="ct">Cancellation token.</param>  
+        /// <returns>The live work summary for the user on the given date.</returns>  
+        /// <response code="200">Returns the live work summary for the user.</response>
+        /// <response code="403">If the user does not have <c>attendance.punches.view</c> permission.</response>
+        [HttpGet("me/live-summary")]
+        public async Task<IActionResult> MyLiveWorkSummary(
+            [FromQuery] DateOnly? date,
+            CancellationToken ct)
+        {
+            var uid = RequireUserId();
+            var d = date ?? DateOnly.FromDateTime(DateTime.Now);
+
+            AppLogger.Info($"[LiveSummary] Requested | User={uid} Date={d}");
+
+            var result = await _svc.GetMyLiveWorkSummaryAsync(uid, d, ct);
+            return Ok(result);
         }
 
 

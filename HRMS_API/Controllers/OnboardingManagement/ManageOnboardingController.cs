@@ -169,7 +169,8 @@ namespace HRMS_API.Controllers.OnboardingManagement
         {
             var userId = _currentUserAccessor.UserIdInt();
             var companyId = _currentUserAccessor.CompanyId();
-            var result = await _onboardingManagerService.GetOnboardingUsers(companyId, paginationQuery);
+            var branchId = _currentUserAccessor.BranchId();
+            var result = await _onboardingManagerService.GetOnboardingUsers(companyId, paginationQuery, branchId);
             return Ok(result);
         }
 
@@ -318,16 +319,16 @@ namespace HRMS_API.Controllers.OnboardingManagement
                 var createdBy = _currentUserAccessor.UserIdInt();
                 var result = await _onboardingManagerService.CreateWorkforceFromCandidateAsync(request, createdBy);
 
-               if (result is not null && result.UserId == 0)
+                if (result == null)
                 {
-                    return BadRequest(result);
+                    return BadRequest("Failed to create workforce user.");
                 }
 
-                return StatusCode(StatusCodes.Status201Created, result);
+                return StatusCode(result.StatusCode, result);
             }
             catch (Exception ex)
             {
-                // Log the exception details
+                AppLogger.Error($"Error creating workforce user: {ex.Message}", ex);
                 return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while creating workforce user.");
             }
         }

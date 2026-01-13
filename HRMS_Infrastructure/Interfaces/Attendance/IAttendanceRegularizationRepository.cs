@@ -17,7 +17,7 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<AttendanceRegularization> CreateAsync(AttendanceRegularization entity, CancellationToken ct);
         Task<AttendanceRegularization> UpdateAsync(AttendanceRegularization entity, CancellationToken ct);
         Task UpdateManyAsync(IEnumerable<AttendanceRegularization> entities, CancellationToken ct);
-        Task<int> GetStatusIdAsync(string statusCode, CancellationToken ct);
+        Task<AttendanceStatusMaster> GetStatusIdAsync(string statusCode, CancellationToken ct);
         Task<int?> GetReviewerForUserAsync(int userId, CancellationToken ct);
         Task MarkAttendanceAsPresentAsync(long attendanceId, int updatedBy, CancellationToken ct);
         Task<IReadOnlyList<PendingRegularizationDto>> GetPendingAttendancesForUserAsync(int userId, DateOnly from, DateOnly to, CancellationToken ct);
@@ -31,7 +31,6 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<User> GetUserDetailsAsync(int userId, CancellationToken ct);
         Task<EmployeeAttendancePolicy?> GetPolicyByUserIdAsync(int userId, CancellationToken ct);
         Task<string> GetStatusCodeByIdAsync(int statusId, CancellationToken ct);
-        Task<List<PendingRegularizationRowDto>> GetUsersPendingRegularizationForDateAsync(DateOnly date, CancellationToken ct);
         Task<string> GetUserEmailByIdAsync(int userId, CancellationToken ct);
         Task<AssignedShiftTimeOnly?> GetShiftForDateAsync(int userId, DateOnly date, CancellationToken ct);
         Task<string?> GetEmployeeCodeAsync(int userId, CancellationToken ct);

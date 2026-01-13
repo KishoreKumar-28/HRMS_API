@@ -28,7 +28,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
         }
 
         /// <inheritdoc/>
-        public async Task<PagedResult<CandidateMrfDto>> GetAllCandidatesForOnboardingAsync(Guid companyId, PaginationQuery query)
+        public async Task<PagedResult<CandidateMrfDto>> GetAllCandidatesForOnboardingAsync(Guid companyId, PaginationQuery query, int? branchId = null)
         {
             try
             {
@@ -50,28 +50,35 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     };
                 }
 
-                // Get all TempUsers with accepted post-offers for the company
-                var candidatesQuery = await _context.TempUsers
-                    .Include(tu => tu.Candidate)
-                        .ThenInclude(cs => cs.Mrf)
-                    .Include(tu => tu.PreofferEmployeeDetails)
-                    .Where(tu => tu.CompanyId == companyId
-                              && tu.IsActive
-                              && tu.PreofferEmployeeDetails.Any(ped => ped.IsActive == true && ped.PostofferStatusId == acceptedStatus))
-                    .Select(tu => new
+                // Get all PreOfferEmployeeDetails with accepted post-offers for the company and branch
+                var preofferQuery = _context.PreofferEmployeeDetails
+                    .Include(ped => ped.TempUser)
+                        .ThenInclude(tu => tu.Candidate)
+                            .ThenInclude(c => c.Mrf)
+                    .Where(ped => ped.PreofferStatusId == acceptedStatus && ped.IsActive == true);
+
+                // Apply branchId filter if provided
+                if (branchId.HasValue)
+                {
+                    preofferQuery = preofferQuery.Where(ped => ped.TempUser.BranchId == branchId.Value);
+                }
+
+                var preofferList = await preofferQuery
+                    .Select(ped => new
                     {
-                        TempUser = tu,
-                        CandidateId = tu.CandidateId,
-                        CandidateName = tu.Candidate.CandidateName,
-                        MrfId = tu.Candidate.Mrfid,
-                        MrfNumber = tu.Candidate.Mrf != null ? tu.Candidate.Mrf.MrfNumber : "N/A",
-                        Position = tu.Candidate.Mrf != null ? tu.Candidate.Mrf.PositionName : "N/A",
-                        HubLocation = tu.Candidate.Mrf != null ? tu.Candidate.Mrf.Location : "N/A"
+                        PreofferDetail = ped,
+                        CandidateId = ped.TempUser.CandidateId,
+                        CandidateName = ped.TempUser.Candidate.CandidateName,
+                        MrfId = ped.TempUser.Candidate.Mrfid,
+                        MrfNumber = ped.TempUser.Candidate.Mrf != null ? ped.TempUser.Candidate.Mrf.MrfNumber : "N/A",
+                        Position = ped.TempUser.Candidate.Mrf != null ? ped.TempUser.Candidate.Mrf.PositionName : "N/A",
+                        HubLocation = ped.TempUser.Candidate.Mrf != null ? ped.TempUser.Candidate.Mrf.Location : "N/A",
+                        TempUserId = ped.TempUserId
                     })
                     .ToListAsync();
 
-                // Get permanent user records for these temp users
-                var tempUserIds = candidatesQuery.Select(c => c.TempUser.TempUserId).ToList();
+                // Get permanent user records for these temp users (including employee code in single query)
+                var tempUserIds = preofferList.Select(p => p.TempUserId).Distinct().ToList();
                 var permanentUsers = await _context.Users
                     .Where(u => tempUserIds.Contains(u.TempUserId ?? 0) && u.IsActive == true)
                     .Select(u => new
@@ -79,27 +86,32 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                         u.TempUserId,
                         u.UserId,
                         u.CreatedAt,
-                        u.CreatedBy
+                        u.CreatedBy,
+                        u.EmployeeCode
                     })
                     .ToListAsync();
 
-                var candidateMrfList = candidatesQuery.Select(c =>
+                var candidateMrfList = preofferList.Select(p =>
                 {
-                    var permanentUser = permanentUsers.FirstOrDefault(pu => pu.TempUserId == c.TempUser.TempUserId);
+                    var permanentUser = permanentUsers.FirstOrDefault(pu => pu.TempUserId == p.TempUserId);
                     return new CandidateMrfDto
                     {
-                        MrfId = c.MrfId.ToString(),
-                        MrfNumber = c.MrfNumber,
-                        Position = c.Position,
-                        HubLocation = c.HubLocation,
-                        CandidateId = c.CandidateId.ToString(),
-                        CandidateName = c.CandidateName,
+                        MrfId = p.MrfId.ToString(),
+                        MrfNumber = p.MrfNumber,
+                        Position = p.Position,
+                        HubLocation = p.HubLocation,
+                        CandidateId = p.CandidateId.ToString(),
+                        CandidateName = p.CandidateName,
                         IsWorkforceCreated = permanentUser != null,
                         WorkforceId = permanentUser?.UserId,
                         WorkforceCreatedAt = permanentUser?.CreatedAt,
-                        WorkforceCreatedBy = permanentUser?.CreatedBy
+                        WorkforceCreatedBy = permanentUser?.CreatedBy,
+                        WorkforceEmployeeCode = permanentUser?.EmployeeCode,
+                        CreatedAt = p.PreofferDetail.CreatedAt
                     };
-                }).ToList();
+                })
+                .OrderByDescending(c => c.CreatedAt) // Order by most recent first
+                .ToList();
 
                 var totalCount = candidateMrfList.Count;
                 var pagedList = candidateMrfList
@@ -107,7 +119,8 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     .Take(query.PageSize)
                     .ToList();
 
-                AppLogger.Info($"Retrieved {totalCount} candidates for onboarding. Page {query.PageNumber} of {(totalCount + query.PageSize - 1) / query.PageSize}");
+                var branchFilter = branchId.HasValue ? $" with BranchId: {branchId.Value}" : string.Empty;
+                AppLogger.Info($"Retrieved {totalCount} candidates for onboarding{branchFilter}. Page {query.PageNumber} of {(totalCount + query.PageSize - 1) / query.PageSize}");
 
                 return new PagedResult<CandidateMrfDto>
                 {
@@ -171,7 +184,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     CandidateId = tu.CandidateId.ToString(),
                     Name = tu.Candidate.CandidateName ?? "Unknown",
                     Designation = tu.Candidate.Mrf != null ? tu.Candidate.Mrf.PositionName : "N/A",
-                    OfferStatus = tu.Candidate.IsOfferReleased == true ? "Accepted" : "Pending",
+                    OfferStatus = tu.Candidate.IsOfferReleased == true ? StatusConstants.Accepted : StatusConstants.Pending,
                     UpdateDOJ = tu.JoiningDate
                 })
                 .ToListAsync();
@@ -401,7 +414,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                     ConfirmedDate = null,
                     RelievedDate = null,
                     ProbationMonths = preofferDetail.ProbationPeriod,
-                    JoiningDate = tempUser.JoiningDate,
+                    JoiningDate = DateOnly.FromDateTime(preofferDetail.Doj),
                     EmpTypeId = tempUser.EmpTypeId ?? preofferDetail.EmpTypId,
                     Gender = tempUser.Gender ?? tempUser.Candidate?.Gender,
                     GradeId = preofferDetail.GradeId,
@@ -597,7 +610,7 @@ namespace HRMS_Infrastructure.Repository.OnboardingManagement
                         {
                             i.Feedback,
                             i.IsInterviewComplete,
-                            StatusAction = i.Status != null ? i.Status.StatusAction : "Pending"
+                            StatusAction = i.Status != null ? i.Status.StatusAction : StatusConstants.Pending
                         }).ToList()
                     })
                     .ToListAsync();

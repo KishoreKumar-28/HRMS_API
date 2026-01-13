@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using System.Security;
+using static HRMS_Domain.Constants.PermissionConstants;
 
 namespace HRMS_API.Controllers.Talent_Acquistion
 {
@@ -73,7 +75,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
                 return Unauthorized("Invalid or missing User ID in token.");
 
             // Permission check
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.TalentAcquisition.PanelMasterManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var isSuperAdmin = _user.IsSuperAdmin();
@@ -131,7 +133,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.TalentAcquisition.PanelMasterManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var roleClaim = User.FindFirst("role")?.Value ??
@@ -207,7 +209,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.TalentAcquisition.PanelMasterManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var updated = await _panelService.UpdatePanelMemberAsync(
@@ -250,7 +252,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userId, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.TalentAcquisition.PanelMasterManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var deleted = await _panelService.DeletePanelMemberAsync(id, userId, ct);
@@ -298,7 +300,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (!int.TryParse(_user.UserId, out int userIdFromToken))
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            if (!await _user.HasPermissionAsync(userIdFromToken, _options.GlobalMasters.GlobalManageMasters, ct))
+            if (!await _user.HasPermissionAsync(userIdFromToken, PermissionConstants.TalentAcquisition.PanelMasterManage, ct))
                 throw new SecurityException("You do not have permission.");
 
             var roleClaim = User.FindFirst("role")?.Value ??
@@ -307,13 +309,15 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             var isSuperAdmin = string.Equals(roleClaim, "Super Admin", StringComparison.OrdinalIgnoreCase);
 
             Guid resolvedCompanyId;
-
+            int branchId= _user.BranchId();
+            short? resolvedBranchTd = branchId>0?(short?)branchId: null;
             if (isSuperAdmin)
             {
                 if (!companyId.HasValue || companyId == Guid.Empty)
                     return BadRequest("SuperAdmin must specify a valid companyId.");
 
                 resolvedCompanyId = companyId.Value;
+                resolvedBranchTd = null;
             }
             else
             {
@@ -330,6 +334,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
                 isPrimary,
                 isSecondary,
                 resolvedCompanyId,
+                resolvedBranchTd,
                 searchText,
                 pageNo,
                 pageSize,

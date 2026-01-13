@@ -26,78 +26,120 @@ namespace HRMS_Application.Services.Attendance
         private readonly IAttendanceRepository _repo;
         private readonly IBiometricRepository _bioRepo;
         private readonly IAttendancePunchRepository _punchRepo;
+        private readonly CurrentUserAccessor _me;
 
 
-        public AttendanceService(IAttendanceRepository repo, IBiometricRepository bioRepo, IAttendancePunchRepository punchRepo)
+        public AttendanceService(IAttendanceRepository repo, IBiometricRepository bioRepo, IAttendancePunchRepository punchRepo, CurrentUserAccessor me)
         {
             _repo = repo;
             _bioRepo = bioRepo;
             _punchRepo = punchRepo;
+            _me = me;
         }
         #region Attendance List
         public async Task<PagedResult<EmployeeAttendanceGroupDto>> GetAttendanceListAsync(
             AttendanceListRequestDto req,
-            CurrentUserAccessor me,
             CancellationToken ct,
             bool canViewAll,
+            bool canViewTeam,
             bool canViewOwn)
         {
-            var companyId = me.CompanyId();
-            var branchId = (short)me.BranchId();
-            var currentUserId = me.UserIdInt();
+            var companyId = _me.CompanyId();
+            var branchId = (short)_me.BranchId();
+            var currentUserId = _me.UserIdInt();
 
             List<int>? employeeIds = null;
-            if (canViewAll) employeeIds = req.EmployeeIds?.ToList();
-            else if (canViewOwn) employeeIds = new List<int> { currentUserId };
-            else if (req.EmployeeIds != null && req.EmployeeIds.Any()) employeeIds = req.EmployeeIds;
+
+            if (canViewAll)
+            {
+                employeeIds = req.EmployeeIds?.ToList();
+            }
+            else if (canViewTeam)
+            {
+                var teamUserIds = await _me.GetReportingTeamUserIdsAsync(currentUserId, ct);
+
+                if (teamUserIds == null || teamUserIds.Count == 0)
+                {
+                    return EmptyPaged<EmployeeAttendanceGroupDto>(req.Page, req.PageSize);
+                }
+
+                if (req.EmployeeIds?.Any() == true)
+                    employeeIds = req.EmployeeIds;
+                else
+                    employeeIds = teamUserIds;
+            }
+            else if (canViewOwn)
+            {
+                employeeIds = new() { currentUserId };
+            }
+
 
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var from = req.FromDate ?? new DateOnly(today.Year, today.Month, 1);
             var to = req.ToDate ?? new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
             if (to >= today) to = today.AddDays(-1);
 
-            // 1. Capture data + search
+            /* =====================================================
+               SOURCE DATA
+            ===================================================== */
+
             var captureData = await _repo.GetCaptureAttendanceAsync(
                 companyId, branchId, from, to,
                 req.DepartmentId, req.DivisionId, req.DesignationId,
-                employeeIds, req.AttendanceStatus, req.RegularizationStatus,
-                req.LeaveStatus, req.SearchText, ct);
-            var holiday = await _repo.GetHolidaysAsync(
-                                0,
-                                from,
-                                to,
-                                ct
-                            );
+                employeeIds, null, null,
+                null, req.SearchText, ct);
+            bool hasStatusFilter = !string.IsNullOrWhiteSpace(req.AttendanceStatus) ||
+                                    !string.IsNullOrWhiteSpace(req.RegularizationStatus) ||
+                                    req.LeaveStatus.HasValue;
 
-            // Convert to fast lookup
-            var holidayDates = holiday
-                .Select(h => h.Date)
-                .ToHashSet();
+            HashSet<int>? eligibleUserIds = null;
 
-            // 2. User list
-            var userIds = captureData.Select(x => x.UserId).Distinct().ToList();
-            if (employeeIds != null)
+            if (hasStatusFilter)
             {
-                var existing = userIds.Where(x => x.HasValue).Select(x => x.Value).ToHashSet();
-                var toAdd = employeeIds
-                    .Where(id => !existing.Contains(id))
-                    .Select(id => (int?)id);
-                userIds.AddRange(toAdd);
+                eligibleUserIds = captureData
+                    .Where(x =>
+                        (string.IsNullOrWhiteSpace(req.AttendanceStatus) ||
+                            x.AttendanceStatus == req.AttendanceStatus) &&
+                        (string.IsNullOrWhiteSpace(req.RegularizationStatus) ||
+                            x.RegularizationStatus == req.RegularizationStatus) &&
+                        (!req.LeaveStatus.HasValue ||
+                            x.LeaveStatus == req.LeaveStatus)
+                    )
+                    .Select(x => (int)x.UserId)
+                    .Distinct()
+                    .ToHashSet();
             }
 
-            // 3. Shifts
+            var statusMasters = await _repo.GetAttendanceStatusMastersAsync(ct);
+            var statusById = statusMasters.ToDictionary(x => x.StatusId);
+
+            var captureByUserDate = captureData
+                .GroupBy(x => (x.UserId, x.AttendanceDate))
+                .ToDictionary(g => g.Key, g => g.First());
+
+            var userIds = eligibleUserIds != null
+                ? eligibleUserIds.Select(x => (int?)x).ToList()
+                : captureData.Select(x => x.UserId).Distinct().ToList();
+
+            /* =====================================================
+               SHIFTS + PUNCHES (OLD LOGIC — UNCHANGED)
+            ===================================================== */
+
             var assignShifts = userIds.Any()
                 ? await _repo.GetAssignShiftsForUsersAsync(userIds, from, to, ct)
                 : new Dictionary<int, List<AssignShift>>();
 
-            // 4. Web punches (UTC stored)
-            var webPunches = userIds.Any()
+            var ist = TimeZoneInfo.FindSystemTimeZoneById("India Standard Time");
+
+            var (useWeb, useBio) = await ResolvePunchSourceAsync(ct);
+
+            AppLogger.Info($"[AttendanceList] Source | Web={useWeb}, Bio={useBio}");
+
+            var webPunches = (useWeb && userIds.Any())
                 ? await _repo.GetAttendancePunchesForUsersAsync(from, to, userIds, ct)
                 : new List<AttendancePunch>();
 
-            var ist = TimeZoneInfo.FindSystemTimeZoneById("India Standard Time");
 
-            // Convert web punches to IST and group by (user, date)
             var webPunchesMap = webPunches
                 .GroupBy(p =>
                 {
@@ -109,104 +151,124 @@ namespace HRMS_Application.Services.Attendance
                     g => g.OrderBy(x => TimeZoneInfo.ConvertTimeFromUtc(x.PunchDateTime, ist)).ToList()
                 );
 
-            // 5. Biometric logs (already in LOCAL TIME)
             var empCodeByUser = captureData
                 .GroupBy(x => x.UserId)
                 .ToDictionary(
                     g => g.Key,
-                    g => g.Select(x => x.EmployeeCode).FirstOrDefault() ?? ""
+                    g => g.Select(x => x.EmployeeCode).FirstOrDefault() ?? string.Empty
                 );
 
-            var empCodes = empCodeByUser.Values.Where(c => !string.IsNullOrWhiteSpace(c)).Distinct().ToList();
+            var empCodes = empCodeByUser.Values
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Distinct()
+                .ToList();
+            var bioLogs = new List<BiometricPunchDto>();
 
-            // Fetch all logs in range
-            var bioLogs = empCodes.Any()
-                ? await _bioRepo.GetBiometricLogsForEmployeeCodesAsync(
-                    empCodes,
-                    from.ToDateTime(TimeOnly.MinValue),
-                    to.ToDateTime(new TimeOnly(23, 59, 59)),
-                    ct)
-                : new List<BiometricPunchDto>();
+            if (useBio && empCodes.Any())
+            {
+                try
+                {
+                    bioLogs = await _bioRepo.GetBiometricLogsForEmployeeCodesAsync(
+                        companyId,
+                        branchId,
+                        empCodes,
+                        from.ToDateTime(TimeOnly.MinValue),
+                        to.ToDateTime(new TimeOnly(23, 59, 59)),
+                        ct);
 
-            // Group ONLY by employee code (correct)
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error("Error fetching biometric logs", ex);
+                }
+            }
             var bioLogsByEmp = bioLogs
                 .GroupBy(b => b.EmployeeCode)
-                .ToDictionary(
-                    g => g.Key,
-                    g => g.OrderBy(x => x.LogDate).ToList()
-                );
-
-            // 6. Capture lookup
-            var captureByUserDate = captureData
-                .GroupBy(c => (c.UserId, c.AttendanceDate))
-                .ToDictionary(g => g.Key, g => g.First());
+                .ToDictionary(g => g.Key, g => g.OrderBy(x => x.LogDate).ToList());
 
             var results = new List<EmployeeAttendanceGroupDto>();
 
+            /* =====================================================
+               USER LOOP
+            ===================================================== */
+
             foreach (var userId in userIds.OrderBy(x => x))
             {
-                var anyRow = captureData.FirstOrDefault(x => x.UserId == userId);
-                var empCode = anyRow?.EmployeeCode ?? empCodeByUser.GetValueOrDefault(userId, "");
-                var userName = anyRow?.UserName ?? "";
-                var email = anyRow?.Email ?? "";
-                var deptName = anyRow?.DepartmentName ?? "";
-                var desigName = anyRow?.DesignationName ?? "";
-                var divName = anyRow?.DivisionName ?? "";
-                var roleName = anyRow?.RoleName ?? "";
-                var branchName = anyRow?.BranchName ?? "";
-                var companyName = anyRow?.CompanyName ?? "";
-                var empTypeName = anyRow?.EmpTypeName ?? "";
-                var reportingManager = anyRow?.ReportingManager ?? "";
-                var joiningDate = anyRow?.JoiningDate ?? DateOnly.MinValue;
+                var userRows = captureData.Where(x => x.UserId == userId).ToList();
+                if (!userRows.Any()) continue;
+
+                var u = userRows.First();
+                var joiningDate = u.JoiningDate ?? DateOnly.MinValue;
+                var effectiveFrom = from < joiningDate ? joiningDate : from;
+
+                decimal present = 0, leave = 0, lop = 0, holiday = 0, weekoff = 0, absent = 0;
 
                 var items = new List<EmployeeAttendanceItemDto>();
-                var effectiveFrom = from < joiningDate ? joiningDate : from;
-                // Get biometric logs for this employee
-                bioLogsByEmp.TryGetValue(empCode, out var bioForEmp);
-                var userLeaves = await _repo.GetLeavesAsync((int)userId, from, to, ct);
-                var userDetails = await _repo.GetUserDetailsAsync((int)userId!, ct);
+                bioLogsByEmp.TryGetValue(u.EmployeeCode ?? "", out var bioForEmp);
+                var userDetails = await _repo.GetUserDetailsAsync((int)userId, ct);
                 var policy = userDetails?.EmployeeAttendancePolicies
-                                         ?.FirstOrDefault(ep => ep.IsActive)
+                                         ?.FirstOrDefault(p => p.IsActive)
                                          ?.Policy;
-                var leaveRanges = userLeaves
-                                    .Select(l => new
-                                    {
-                                        From = l.FromDate,
-                                        To = l.ToDate
-                                    })
-                                    .ToList();
+
+                decimal policyStandardHours = policy?.StandardWorkingHours ?? 0m;
+
 
                 for (var day = effectiveFrom; day <= to; day = day.AddDays(1))
                 {
-                    if (day < joiningDate)
-                        continue;
+                    captureByUserDate.TryGetValue((userId, day), out var att);
 
-                    // Shift
+                    /* ---------------- HALF-DAY COUNTING ---------------- */
+
+                    void CountHalf(int? statusId)
+                    {
+                        if (!statusId.HasValue) return;
+                        if (!statusById.TryGetValue(statusId.Value, out var s)) return;
+
+                        if (s.IsHoliday) holiday += 0.5m;
+                        else if (s.IsWeekOff) weekoff += 0.5m;
+                        else if (s.IsPresent || s.IsWfh) present += 0.5m;
+                        else if (s.IsLeave) leave += 0.5m;
+                        else if (s.IsLossOfPay) lop += 0.5m;
+                        else if (s.IsAbsent) absent += 0.5m;
+                    }
+
+                    if (att != null)
+                    {
+                        CountHalf(att.FirstHalfStatusId);
+                        CountHalf(att.SecondHalfStatusId);
+                    }
+                    else
+                    {
+                        absent += 1m;
+                    }
+
+                    /* ---------------- SHIFT WINDOW (OLD LOGIC) ---------------- */
+
                     assignShifts.TryGetValue((int)userId, out var shifts);
                     var shift = shifts?.FirstOrDefault(s => s.ShiftDate == day);
-                    var isWeekOff = shift?.Shift?.ShiftCode == AttendanceConstants.WeekOffCode;
                     var crossMidnight = shift?.Shift?.CrossMidnight ?? false;
 
-                    // Build local window
                     DateTime localStart, localEnd;
 
                     if (crossMidnight)
                     {
-                        localStart = day.ToDateTime(new TimeOnly(12, 0));     
-                        localEnd = day.AddDays(1).ToDateTime(new TimeOnly(12, 0))
-                                    .AddTicks(-1);                        
+                        localStart = day.ToDateTime(new TimeOnly(12, 0));
+                        localEnd = day.AddDays(1).ToDateTime(new TimeOnly(12, 0)).AddTicks(-1);
                     }
                     else
                     {
-                        localStart = day.ToDateTime(TimeOnly.MinValue);   
-                        localEnd = day.ToDateTime(new TimeOnly(23, 59, 59))
-                                    .AddTicks(9999);
+                        localStart = day.ToDateTime(TimeOnly.MinValue);
+                        localEnd = day.ToDateTime(new TimeOnly(23, 59, 59)).AddTicks(9999);
                     }
 
-                    // Web punches for the day
-                    webPunchesMap.TryGetValue(((int UserId, DateOnly))(userId, DateOnly.FromDateTime(localStart.Date)), out var todaysWebRaw);
+                    /* ---------------- WEB PUNCHES ---------------- */
 
-                    // Convert raw UTC web logs to IST before filtering
+                    webPunchesMap.TryGetValue(
+     ((int)userId!, DateOnly.FromDateTime(localStart.Date)),
+     out var todaysWebRaw
+ );
+
+
                     var todaysWebLogs = todaysWebRaw?
                         .Select(p => new
                         {
@@ -217,128 +279,96 @@ namespace HRMS_Application.Services.Attendance
                         .OrderBy(x => x.IST)
                         .ToList();
 
-                    DateTime? webIn = null;
-                    DateTime? webOut = null;
+                    DateTime? webIn = todaysWebLogs?
+                        .FirstOrDefault(x => x.Raw.PunchType.PunchTypeCode == AttendanceConstants.PTCheckIn)
+                        ?.IST;
 
-                    if (todaysWebLogs != null && todaysWebLogs.Any())
-                    {
-                        var inPunch = todaysWebLogs.FirstOrDefault(x => x.Raw.PunchType.PunchTypeCode == AttendanceConstants.PTCheckIn);
-                        var outPunch = todaysWebLogs.LastOrDefault(x => x.Raw.PunchType.PunchTypeCode == AttendanceConstants.PTCheckOut);
+                    DateTime? webOut = todaysWebLogs?
+                        .LastOrDefault(x => x.Raw.PunchType.PunchTypeCode == AttendanceConstants.PTCheckOut)
+                        ?.IST;
 
-                        webIn = inPunch?.IST;
-                        webOut = outPunch?.IST;
+                    /* ---------------- BIO PUNCHES ---------------- */
 
-                    }
-
-                    // Biometric logs for this emp (already local time)
                     DateTime? bioIn = null;
                     DateTime? bioOut = null;
 
-                    if (bioForEmp != null && bioForEmp.Any())
+                    if (bioForEmp != null)
                     {
                         var todaysBioLogs = bioForEmp
                             .Where(b => b.LogDate >= localStart && b.LogDate <= localEnd)
                             .OrderBy(b => b.LogDate)
                             .ToList();
 
-                        if (todaysBioLogs.Any())
-                        {
-
-                            var bioInPunch = todaysBioLogs.FirstOrDefault(b => b.Direction.ToLower() == "in");
-                            var bioOutPunch = todaysBioLogs.LastOrDefault(b => b.Direction.ToLower() == "out");
-
-                            bioIn = bioInPunch?.LogDate;
-                            bioOut = bioOutPunch?.LogDate;
-
-                        }
+                        bioIn = todaysBioLogs.FirstOrDefault(b => b.Direction.Equals("in", StringComparison.OrdinalIgnoreCase))?.LogDate;
+                        bioOut = todaysBioLogs.LastOrDefault(b => b.Direction.Equals("out", StringComparison.OrdinalIgnoreCase))?.LogDate;
                     }
 
-                    // Capture row
-                    captureByUserDate.TryGetValue((userId, day), out var capRow);
-                    var isHoliday = holidayDates.Contains(day);
-                    bool isLeave = leaveRanges.Any(lr => day >= lr.From && day <= lr.To);
-                    var totalMin = HoursToMinutes(capRow?.TotalHours);
-                    var workMin = HoursToMinutes(capRow?.WorkingHours);
-                    
-                    decimal policyStandardHours = policy?.StandardWorkingHours ?? 0m;
-                    var standardMin = HoursToMinutes(policyStandardHours);
+                    /* ---------------- EXTRA HOURS ---------------- */
 
+                    var workMin = HoursToMinutes(att?.WorkingHours);
+                    var standardMin = HoursToMinutes(policyStandardHours);
                     var extraMin = Math.Max(0, workMin - standardMin);
                     var extraHours = MinutesToDecimalHHmm(extraMin);
-                    var status = capRow?.AttendanceStatus
-                                        ?? AttendanceConstants.Absent;
-                    if (isHoliday)
-                        status = AttendanceConstants.Holiday;
-                    else if (isWeekOff)
-                        status = AttendanceConstants.WeekOff;
-                    else if (isLeave)
-                        status = AttendanceConstants.Leave;
 
                     items.Add(new EmployeeAttendanceItemDto
                     {
                         AttendanceDate = day,
-                        ShiftName = shift?.Shift?.ShiftName ?? capRow?.AssignedShiftName ?? "",
-                        AttendanceStatus = status ?? "",
-                        RegularizationStatus = capRow?.RegularizationStatus ?? "",
-                        LeaveStatus = LeaveStatusConstants.ToDisplayText(capRow?.LeaveStatus ?? -1),
+                        ShiftName = att?.AssignedShiftName ?? shift?.Shift?.ShiftName ?? "",
+                        AttendanceStatus = att?.AttendanceStatus ?? AttendanceConstants.Absent,
+                        FirstHalfAttendanceStatus = att?.FirstHalfStatusCode ?? "A",
+                        SecondHalfAttendanceStatus = att?.SecondHalfStatusCode ?? "A",
+                        AttendanceStatusCode = att?.AttendanceStatusCode ?? "AA",
+                        RegularizationStatus = att?.RegularizationStatus ?? "",
+                        LeaveStatus = LeaveStatusConstants.ToDisplayText(att?.LeaveStatus ?? -1),
+
                         WebCheckInTime = webIn != null ? TimeZoneInfo.ConvertTimeToUtc(webIn.Value, ist) : null,
                         WebCheckOutTime = webOut != null ? TimeZoneInfo.ConvertTimeToUtc(webOut.Value, ist) : null,
-
                         BioCheckInTime = bioIn != null ? TimeZoneInfo.ConvertTimeToUtc(bioIn.Value, ist) : null,
                         BioCheckOutTime = bioOut != null ? TimeZoneInfo.ConvertTimeToUtc(bioOut.Value, ist) : null,
 
-                        WorkingHours = capRow?.WorkingHours ?? 0,
-                        BreakHours = capRow?.BreakHours ?? 0,
-                        ExtraHours = extraHours,
+                        WorkingHours = att?.WorkingHours ?? 0,
+                        BreakHours = att?.BreakHours ?? 0,
+                        ExtraHours = extraHours
                     });
                 }
 
-                // Summary counts EXACTLY as per view (correct logic)
-                double presentDays = items.Count(x => x.AttendanceStatus == AttendanceConstants.Present);
-                double leaveDays = items.Count(x => x.AttendanceStatus == AttendanceConstants.Leave);
-                double weekoffs = items.Count(x => x.AttendanceStatus == AttendanceConstants.WeekOff);
-                double holidays = items.Count(x => x.AttendanceStatus == AttendanceConstants.Holiday);
-                double lop = items.Count(x => x.LeaveStatus.Contains("LOSS"));
-
-                double total = (to.DayNumber - effectiveFrom.DayNumber) + 1;
-                double absent = total - (presentDays + leaveDays + weekoffs + holidays);
-
                 results.Add(new EmployeeAttendanceGroupDto
                 {
-                    EmployeeCode = empCode,
-                    EmployeeName = userName,
-                    Email = email,
-                    DepartmentName = deptName,
-                    DesignationName = desigName,
-                    DivisionName = divName,
-                    RoleName = roleName,
-                    BranchName = branchName,
-                    CompanyName = companyName,
-                    EmpTypeName = empTypeName,
-                    ReportingManager = reportingManager,
+                    EmployeeCode = u.EmployeeCode,
+                    EmployeeName = u.UserName,
+                    Email = u.Email,
+                    DepartmentName = u.DepartmentName,
+                    DesignationName = u.DesignationName,
+                    DivisionName = u.DivisionName,
+                    RoleName = u.RoleName,
+                    BranchName = u.BranchName,
+                    CompanyName = u.CompanyName,
+                    EmpTypeName = u.EmpTypeName,
+                    ReportingManager = u.ReportingManager,
 
-                    Present = presentDays,
-                    Leave = leaveDays,
-                    LOP = lop,
-                    Offs = weekoffs,
-                    Holiday = holidays,
-                    Absent = absent,
-                    OdOtOs = items.Count(x => x.AttendanceStatus is "OD" or "OT" or "OS"),
+                    Present = (double)present,
+                    Leave = (double)leave,
+                    LOP = (double)lop,
+                    Holiday = (double)holiday,
+                    Offs = (double)weekoff,
+                    Absent = (double)absent,
 
                     Attendance = items.OrderBy(x => x.AttendanceDate).ToList()
                 });
             }
 
-            // Pagination
+            /* =====================================================
+               PAGINATION
+            ===================================================== */
+
             var page = req.Page <= 0 ? 1 : req.Page;
-            var size = req.PageSize <= 0 ? 25 : req.PageSize;
+            var size = req.PageSize <= 0 ? 20 : req.PageSize;
 
             return new PagedResult<EmployeeAttendanceGroupDto>(
-                page, size, results.Count,
-                results.OrderBy(r => r.EmployeeCode)
-                       .Skip((page - 1) * size)
-                       .Take(size)
-                       .ToList()
+                page,
+                size,
+                results.Count,
+                results.Skip((page - 1) * size).Take(size).ToList()
             );
         }
 
@@ -347,28 +377,37 @@ namespace HRMS_Application.Services.Attendance
         #region Attendance Summary
         public async Task<PagedResult<AttendanceSummaryDto>> GetSummaryAsync(
             AttendanceSummaryRequestDto req,
-            CurrentUserAccessor me,
             CancellationToken ct,
             bool canViewAll,
+            bool canViewTeam,
             bool canViewOwn)
         {
-            var companyId = me.CompanyId();
-            var branchId = (short)me.BranchId();
-            int currentUserId = me.UserIdInt();
+            var companyId = _me.CompanyId();
+            var branchId = (short)_me.BranchId();
+            int currentUserId = _me.UserIdInt();
 
             List<int>? employeeIds = null;
-
             if (canViewAll)
             {
                 employeeIds = req.EmployeeIds?.ToList();
             }
-            else if (canViewOwn && !canViewAll)
+            else if (canViewTeam)
             {
-                employeeIds = new List<int> { currentUserId };
+                var teamUserIds = await _me.GetReportingTeamUserIdsAsync(currentUserId, ct);
+
+                if (teamUserIds == null || teamUserIds.Count == 0)
+                {
+                    return EmptyPaged<AttendanceSummaryDto>(req.Page, req.PageSize);
+                }
+
+                if (req.EmployeeIds?.Any() == true)
+                    employeeIds = req.EmployeeIds;
+                else
+                    employeeIds = teamUserIds;
             }
-            else if (req.EmployeeIds != null && req.EmployeeIds.Any())
+            else if (canViewOwn)
             {
-                employeeIds = req.EmployeeIds.ToList();
+                employeeIds = new() { currentUserId };
             }
 
             var data = await _repo.GetAttendanceSummaryAsync(
@@ -421,6 +460,7 @@ namespace HRMS_Application.Services.Attendance
                     var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
                     var holiday = holidays.FirstOrDefault(h => h.Date == d);
                     var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
+                    bool isWfh = await _punchRepo.HasApprovedWfhAsync(userId, d, ct);
 
                     if (holiday != null)
                     {
@@ -433,6 +473,10 @@ namespace HRMS_Application.Services.Attendance
                     else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
                     {
                         status = AttendanceConstants.WeekOff;
+                    }
+                    else if (isWfh)
+                    {
+                        status = AttendanceConstants.WorkFromHome;
                     }
                     else if (leave != null)
                     {
@@ -522,6 +566,7 @@ namespace HRMS_Application.Services.Attendance
                 var att = attendances.FirstOrDefault(a => a.AttendanceDate == d);
                 var holiday = holidays.FirstOrDefault(h => h.Date == d);
                 var leave = leaves.FirstOrDefault(l => d >= l.FromDate && d <= l.ToDate);
+                bool isWfh = await _punchRepo.HasApprovedWfhAsync(userId, d, ct);
 
                 string status;
                 string? leaveType = null;
@@ -539,6 +584,10 @@ namespace HRMS_Application.Services.Attendance
                 else if (shift != null && shift.Shift.ShiftCode == AttendanceConstants.WeekOffCode)
                 {
                     status = AttendanceConstants.WeekOff;
+                }
+                else if (isWfh)
+                {
+                    status = AttendanceConstants.WorkFromHome;
                 }
                 else if (d > today)
                 {
@@ -586,6 +635,7 @@ namespace HRMS_Application.Services.Attendance
         public async Task<List<CalendarRosterDto>> GetCalendarRosterAsync(
             int userId, int year, int month, CancellationToken ct)
         {
+            var (useWeb, useBio) = await ResolvePunchSourceAsync(ct);
             var first = new DateOnly(year, month, 1);
             var last = first.AddMonths(1).AddDays(-1);
 
@@ -669,7 +719,9 @@ namespace HRMS_Application.Services.Attendance
                     var (winStart, winEnd) = AttendanceMergeHelper.GetShiftWindowStatic(d, crossMidnight);
 
                     // 2. WEB punches (stored in UTC) – ensure Kind = Utc
-                    var allWeb = await _punchRepo.ListPunchesBetweenAsync(userId, winStart, winEnd, ct);
+                    var allWeb = useWeb
+                        ? await _punchRepo.ListPunchesBetweenAsync(userId, winStart, winEnd, ct)
+                        : new List<AttendancePunch>();
                     var webInWindow = allWeb
                         .Select(p =>
                         {
@@ -681,7 +733,20 @@ namespace HRMS_Application.Services.Attendance
                     // 3. BIO punches (stored in IST local time) → convert to UTC
                     var emp = await _repo.GetUserBasicAsync(userId, ct);
                     var empCode = emp?.EmployeeCode ?? "";
-                    var bio = await _bioRepo.GetLogsBetween(empCode, winStart, winEnd, ct);
+                    var bio = new List<BiometricPunchDto>();
+
+                    if (useBio)
+                    {
+                        try
+                        {
+                            bio = await _bioRepo.GetLogsBetween(emp.companyId, emp.branchId, empCode, winStart, winEnd, ct);
+                        }
+                        catch (Exception ex)
+                        {
+                            AppLogger.Error("Error fetching biometric logs for calendar roster", ex);
+                        }
+                    }
+
 
                     var bioAsUtc = bio
                         .Select(b =>
@@ -757,37 +822,83 @@ namespace HRMS_Application.Services.Attendance
 
         #region Late/Early Report
         public async Task<PagedResult<LateEarlyReportDto>> GetLateEarlyReportAsync(
-    DateOnly from,
-    DateOnly to,
-    CurrentUserAccessor me,
-    CancellationToken ct,
-    int? departmentId,
-    int? designationId,
-    List<int>? employeeIds,
-    int page,
-    int pageSize,
-    string SearchText)
+            DateOnly from,
+            DateOnly to,
+            CancellationToken ct,
+            int? departmentId,
+            int? designationId,
+            List<int>? employeeIds,
+            int page,
+            int pageSize,
+            string searchText,
+            bool canViewAll,
+            bool canViewTeam)
         {
-            var companyId = me.CompanyId();
-            var branchId = (short)me.BranchId();
+            var companyId = _me.CompanyId();
+            var branchId = (short)_me.BranchId();
+            var currentUserId = _me.UserIdInt();
+
+            List<int>? scopedEmployeeIds = null;
+
+            if (canViewAll)
+            {
+                // HR / Admin: unrestricted
+                scopedEmployeeIds = employeeIds;
+            }
+            else if (canViewTeam)
+            {
+                // Manager: if employeeIds are provided, trust request
+                if (employeeIds?.Any() == true)
+                {
+                    scopedEmployeeIds = employeeIds;
+                }
+                else
+                {
+                    var teamUserIds = await _me.GetReportingTeamUserIdsAsync(currentUserId, ct);
+
+                    if (teamUserIds == null || teamUserIds.Count == 0)
+                        return EmptyPaged<LateEarlyReportDto>(page, pageSize);
+
+                    scopedEmployeeIds = teamUserIds;
+                }
+            }
+            else
+            {
+                // No permission
+                return EmptyPaged<LateEarlyReportDto>(page, pageSize);
+            }
 
             var raw = await _repo.GetLateEarlyReportAsync(
-    companyId, branchId, from, to, departmentId, designationId, employeeIds, SearchText, ct);
+                companyId,
+                branchId,
+                from,
+                to,
+                departmentId,
+                designationId,
+                scopedEmployeeIds,
+                searchText,
+                ct);
 
-            var domainList = raw.Select(r => MapToLateEarlyReportDto(r)).ToList();
+            var mapped = raw
+                .Select(MapToLateEarlyReportDto)
+                .ToList();
 
-            int total = domainList.Count();
-            var paged = domainList
+            var total = mapped.Count;
+
+            var paged = mapped
                 .OrderBy(x => x.AttendanceDate)
                 .ThenBy(x => x.EmployeeCode)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToList();
 
-            return new PagedResult<LateEarlyReportDto>(page, pageSize, total, paged);
-
+            return new PagedResult<LateEarlyReportDto>(
+                page <= 0 ? 1 : page,
+                pageSize <= 0 ? 20 : pageSize,
+                total,
+                paged
+            );
         }
-
 
         #endregion
 
@@ -822,12 +933,8 @@ namespace HRMS_Application.Services.Attendance
                 raw.EmployeeCode,
                 raw.EmployeeName,
                 DateOnly.FromDateTime(raw.AttendanceDate),
-                raw.CheckInTime.HasValue
-                    ? TimeOnly.FromTimeSpan(raw.CheckInTime.Value)
-                    : (TimeOnly?)null,
-                raw.CheckOutTime.HasValue
-                    ? TimeOnly.FromTimeSpan(raw.CheckOutTime.Value)
-                    : (TimeOnly?)null,
+                raw.CheckInTime,
+                raw.CheckOutTime,
                 raw.TotalHours,
                 raw.WorkingHours,
                 raw.AttendanceStatus,
@@ -858,25 +965,42 @@ namespace HRMS_Application.Services.Attendance
             decimal formatted = hours + (minutes / 100m);
             return Math.Round(formatted, 2, MidpointRounding.AwayFromZero);
         }
-        private static int HoursToMinutes(decimal? hours)
+        private static int HoursToMinutes(decimal? hhmm)
         {
-            if (hours == null || hours <= 0)
+            if (hhmm == null || hhmm <= 0)
                 return 0;
 
-            // Whole hours
-            int h = (int)Math.Floor(hours.Value);
+            int hours = (int)Math.Floor(hhmm.Value);
 
-            // Fractional part represents minutes
-            decimal fraction = hours.Value - h;
+            // HH.MM → minutes (base 100)
+            int minutes = (int)Math.Round((hhmm.Value - hours) * 100m);
 
-            // Convert fraction → minutes (base 60, NOT base 100)
-            int minutes = (int)Math.Round(fraction * 60m, MidpointRounding.AwayFromZero);
-
-            // Safety clamp
             if (minutes < 0) minutes = 0;
             if (minutes >= 60) minutes = 59;
 
-            return (h * 60) + minutes;
+            return (hours * 60) + minutes;
+        }
+        private async Task<(bool useWeb, bool useBio)> ResolvePunchSourceAsync(
+    CancellationToken ct)
+        {
+            var source = await _me.GetAttendanceSourceAsync(ct);
+
+            return source switch
+            {
+                AttendanceSource.WebOnly => (true, false),
+                AttendanceSource.BiometricOnly => (false, true),
+                AttendanceSource.Hybrid => (true, true),
+                _ => (true, true)
+            };
+        }
+        private static PagedResult<T> EmptyPaged<T>(int page, int pageSize)
+        {
+            return new PagedResult<T>(
+                page <= 0 ? 1 : page,
+                pageSize <= 0 ? 20 : pageSize,
+                0,
+                Array.Empty<T>()
+            );
         }
 
     }

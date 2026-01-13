@@ -1,0 +1,131 @@
+trigger:
+  - none
+
+pool:
+  # vmImage: 'windows-latest'
+  name: HRMS-PRD
+
+variables:
+  buildConfiguration: 'Release'
+  dotnetVersion: '9.0.x'
+  deployPath: 'C:\inetpub\wwwroot\HRMS\API_Dev'   # IIS deployment path
+
+stages:
+- stage: Build
+  displayName: 'Build and Publish API'
+  jobs:
+  - job: Build
+    displayName: 'Build and Publish API'
+    steps:
+      # Install .NET SDK
+      - task: UseDotNet@2
+        displayName: 'Install .NET SDK'
+        inputs:
+          packageType: 'sdk'
+          version: '$(dotnetVersion)'
+
+      # Auto-detect API .csproj
+      - task: PowerShell@2
+        displayName: 'Detect API .csproj'
+        inputs:
+          targetType: 'inline'
+          script: |
+            Write-Host "Searching for API .csproj file..."
+            $projectFiles = Get-ChildItem -Path "$(Build.SourcesDirectory)" -Recurse -Filter "*.csproj" | Where-Object { $_.FullName -match "API" }
+            if ($projectFiles.Count -eq 0) {
+                Write-Host "ERROR: No API .csproj files found!"
+                exit 1
+            }
+            $apiProject = $projectFiles[0].FullName
+            Write-Host "✅ Found API project: $apiProject"
+            Write-Host "##vso[task.setvariable variable=ApiProjectPath]$apiProject"
+
+      # Restore dependencies
+      - task: DotNetCoreCLI@2
+        displayName: 'Restore API Dependencies'
+        inputs:
+          command: 'restore'
+          projects: '$(ApiProjectPath)'
+
+      # Build API
+      - task: DotNetCoreCLI@2
+        displayName: 'Build API'
+        inputs:
+          command: 'build'
+          projects: '$(ApiProjectPath)'
+          arguments: '--configuration $(buildConfiguration)'
+
+      # Publish API to folder
+      - task: DotNetCoreCLI@2
+        displayName: 'Publish API to Folder'
+        inputs:
+          command: 'publish'
+          projects: '$(ApiProjectPath)'
+          arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)/publish'
+
+      # Publish folder as artifact (no ZIP)
+      - task: PublishBuildArtifacts@1
+        displayName: 'Publish Folder Artifact'
+        inputs:
+          pathToPublish: '$(Build.ArtifactStagingDirectory)/publish'
+          artifactName: 'drop'
+
+- stage: Deploy
+  displayName: 'Deploy API to IIS'
+  jobs:
+  - deployment: DeployToVM
+    displayName: 'Deploy API to Windows VM'
+    environment:
+      name: 'HRMS_PRD'
+      resourceName: 'VM-KRYPTOSPORTA'
+      resourceType: 'virtualMachine'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          # Download artifact (folder or ZIP)
+          - task: DownloadBuildArtifacts@0
+            displayName: 'Download Artifact'
+            inputs:
+              buildType: 'current'
+              artifactName: 'drop'
+              downloadPath: '$(Pipeline.Workspace)/drop'
+
+          # Deploy API to IIS fully extracted
+          - task: PowerShell@2
+            displayName: 'Deploy API to IIS (Fully Extracted)'
+            inputs:
+              targetType: 'inline'
+              script: |
+                $artifactPath = "$(Pipeline.Workspace)/drop"
+                $deployFolder = "$(deployPath)"
+
+                Write-Host "Stopping IIS..."
+                Stop-Service -Name W3SVC -Force
+
+                # Clean deploy folder but preserve wwwroot
+                if (Test-Path $deployFolder) {
+                    Write-Host "Cleaning old files (preserve wwwroot)..."
+                    $items = Get-ChildItem -Path $deployFolder
+                    foreach ($item in $items) {
+                        if ($item.Name -ieq "wwwroot") { continue }
+                        Remove-Item -Recurse -Force $item.FullName
+                    }
+                } else {
+                    New-Item -ItemType Directory -Force -Path $deployFolder
+                }
+
+                # Check if artifact is a ZIP (DevOps may wrap folder artifacts)
+                $zipFiles = Get-ChildItem -Path $artifactPath -Filter "*.zip" -Recurse
+                if ($zipFiles.Count -gt 0) {
+                    Write-Host "Artifact is zipped internally, extracting..."
+                    foreach ($zip in $zipFiles) {
+                        Expand-Archive -Path $zip.FullName -DestinationPath $deployFolder -Force
+                    }
+                } else {
+                    Write-Host "Artifact is a folder, copying contents..."
+                    Copy-Item -Path "$artifactPath\*" -Destination $deployFolder -Recurse -Force
+                }
+
+                Write-Host "✅ Deployment completed. IIS folder now contains fully extracted API files."
+                IISReset

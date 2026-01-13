@@ -36,7 +36,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive(userId, nameof(userId));
 
-            var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)
+            var pendingStatus = await _repo.GetStatusByActionAsync(StatusConstants.Pending, ct)
                                ?? throw new InvalidOperationException("Pending status not found.");
 
             var entity = new EmployeeReference
@@ -111,7 +111,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
        
             var oldValue = entity;
 
-            var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct)
+            var pendingStatus = await _repo.GetStatusByActionAsync(StatusConstants.Pending, ct)
                                ?? throw new InvalidOperationException("Pending status not found.");
 
             entity.ReferrerName = dto.ReferrerName;
@@ -216,9 +216,9 @@ namespace HRMS_Application.Services.UserManagement.EmployeeReferenceService
             var newStatus = await _repo.GetStatusByIdAsync(statusId, ct)
                 ?? throw new ArgumentException($"Status ID '{statusId}' not found in the database.");
 
-            var pendingStatus = await _repo.GetStatusByActionAsync("Pending", ct);
-            var approvedStatus = await _repo.GetStatusByActionAsync("Approved", ct);
-            var rejectedStatus = await _repo.GetStatusByActionAsync("Rejected", ct);
+            var pendingStatus = await _repo.GetStatusByActionAsync(StatusConstants.Pending, ct);
+            var approvedStatus = await _repo.GetStatusByActionAsync(StatusConstants.Approved, ct);
+            var rejectedStatus = await _repo.GetStatusByActionAsync(StatusConstants.Rejected, ct);
 
             if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
                 throw new Exception("Required statuses (Pending/Approved/Rejected) are not properly configured in the database.");

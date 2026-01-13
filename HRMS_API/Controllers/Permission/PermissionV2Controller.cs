@@ -1,6 +1,7 @@
 ﻿using System.Security;
 using HRMS_Application.Interfaces.Permissions;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Permission;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
@@ -19,22 +20,18 @@ namespace HRMS_API.Controllers.Permission
     {
         private readonly IPermissionV2Service _svc;
         private readonly CurrentUserAccessor _me;
-        private readonly PermissionSettings _permissions;
         /// <summary>  
         /// Initializes a new instance of the <see cref="PermissionV2Controller"/> class.  
         /// </summary>  
         /// <param name="svc">The service for managing permissions.</param>  
         /// <param name="me">The current user accessor.</param>  
-        /// <param name="permissions">The permission settings.</param>  
 
         public PermissionV2Controller(
             IPermissionV2Service svc,
-            CurrentUserAccessor me,
-            IOptions<PermissionSettings> permissions)
+            CurrentUserAccessor me)
         {
             _svc = svc;
             _me = me;
-            _permissions = permissions.Value;
         }
 
         #region ===== MODULES & ROLE MAPPINGS =====
@@ -47,7 +44,7 @@ namespace HRMS_API.Controllers.Permission
         public async Task<ActionResult<IEnumerable<ModulePermissionListDto>>> GetModulePermissionList(CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to view permission modules.");
 
             AppLogger.Info($"[PermissionsV2] GetModulePermissionList | User={uid}");
@@ -71,7 +68,7 @@ namespace HRMS_API.Controllers.Permission
             var uid = _me.UserIdInt();
 
             // Permission check
-            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to view role-permission mappings.");
 
             // Access control
@@ -100,7 +97,7 @@ namespace HRMS_API.Controllers.Permission
         {
             var uid = _me.UserIdInt();
 
-            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to manage role-permission assignments.");
 
             if (dtos == null || !dtos.Any())
@@ -138,7 +135,7 @@ namespace HRMS_API.Controllers.Permission
             CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to view permissions.");
 
             AppLogger.Info($"[PermissionsV2] GetPermissions | User={uid}, Search={search}");
@@ -155,7 +152,7 @@ namespace HRMS_API.Controllers.Permission
         public async Task<ActionResult<PermissionV2Dto>> GetPermissionById(int id, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to view permissions.");
 
             var permission = await _svc.GetPermissionByIdAsync(id, uid, ct);
@@ -170,7 +167,7 @@ namespace HRMS_API.Controllers.Permission
         public async Task<ActionResult<PermissionV2Dto>> CreatePermission([FromBody] PermissionV2CreateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to manage permissions.");
 
             AppLogger.Info($"[PermissionsV2] CreatePermission | User={uid}, Name={dto.PermissionName}");
@@ -186,7 +183,7 @@ namespace HRMS_API.Controllers.Permission
         public async Task<ActionResult<PermissionV2Dto>> UpdatePermission([FromBody] PermissionV2UpdateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to update permissions.");
 
             AppLogger.Info($"[PermissionsV2] UpdatePermission | User={uid}, Id={dto.PermissionId}");
@@ -203,7 +200,7 @@ namespace HRMS_API.Controllers.Permission
         public async Task<ActionResult> DeletePermission(int id, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.PermissionsManagement.ManagePermissions, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.PermissionsManagement.ManagePermissions, ct))
                 throw new SecurityException("You do not have permission to delete permissions.");
 
             AppLogger.Info($"[PermissionsV2] DeletePermission | User={uid}, Id={id}");

@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
@@ -48,7 +49,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
                 return await CreateMrfPrefixAsync(dto, ct);
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.TalentAcquisition.MRFPrefixManage, ct))
             {
                 if (dto.CompanyId != loggedCompanyId)
                     throw new ForbiddenException("You can only create prefixes for your own company.");
@@ -82,7 +83,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
                 return await UpdateMrfPrefixAsync(dto, ct);
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.TalentAcquisition.MRFPrefixManage, ct))
             {
                 if (dto.CompanyId != loggedCompanyId)
                     throw new ForbiddenException("You can only update prefixes for your own company.");
@@ -113,7 +114,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
                 return await DeleteMrfPrefixAsync(prefixId, reason, ct);
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.TalentAcquisition.MRFPrefixManage, ct))
             {
                 var dto = await _mrfPrefixService.GetPrefixByIdAsync(prefixId, ct);
                 if (dto == null)
@@ -154,7 +155,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (await _permissionValidator.IsSuperAdmin(userId, ct))
                 return Ok(await _mrfPrefixService.GetPrefixesPagedAsync(searchText, companyId, isActive, pageNo, pageSize, ct));
 
-            if (await _user.HasPermissionAsync(userId, _options.UserManagement.ManageHr, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.TalentAcquisition.MRFPrefixManage, ct))
                 return Ok(await _mrfPrefixService.GetPrefixesPagedAsync(searchText, loggedCompanyId, isActive, pageNo, pageSize, ct));
 
             throw new ForbiddenException("You do not have permission to view MRF prefixes.");

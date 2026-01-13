@@ -2,6 +2,7 @@
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
@@ -83,7 +84,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
 
             if (loggedCompanyId == Guid.Empty)
                 return BadRequest("Invalid company information in token.");
-            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsManage, ct))
             {
 
                 var result = _preofferEmployeeDetailService.CalculateSalaryBreakup(annualCTC, pfMonthly, performancePay, retentionPay, medicalInsurance);
@@ -120,7 +121,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
 
             if (loggedCompanyId == Guid.Empty)
                 return BadRequest("Invalid company information in token.");
-            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsManage, ct))
             {
 
                 var result = _preofferEmployeeDetailService.CalculateESISalaryBreakup(annualCTC, pfMonthly, performancePay, retentionPay, medicalInsurance);
@@ -138,7 +139,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                 return Unauthorized("Invalid user information in token.");
             if (loggedCompanyId == Guid.Empty)
                 return BadRequest("Invalid company information in token.");
-            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsManage, ct))
             {
                 var result = await _preofferEmployeeDetailService.CreatePreofferEmployeeDetailAsync(dto, ct);
                 return Ok(result);
@@ -165,7 +166,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                 return Unauthorized("Invalid user information in token.");
             if (loggedCompanyId == Guid.Empty)
                 return BadRequest("Invalid company information in token.");
-            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsView, ct))
+            if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsView, ct))
             {
                 var result = await _preofferEmployeeDetailService.GetPreofferEmployeeDetailByTempUserIdAsync(tempUserId, ct);
                 return Ok(result);
@@ -194,7 +195,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                 return Unauthorized("Invalid user information in token.");
             if (loggedCompanyId == Guid.Empty)
                 return BadRequest("Invalid company information in token.");
-            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsManage, ct))
             {
                 var result = await _preofferEmployeeDetailService.UpdatePreofferEmployeeDetailAsync(dto, ct);
                 return Ok(result);
@@ -213,7 +214,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         [HttpPost("preoffer-acceptance")]
         public async Task<IActionResult> ProfferAcceptance(int tempUserId, CancellationToken ct)
         {
-                var result = await _preofferEmployeeDetailService.UpdateAcceptOffer(tempUserId, ct);
+                var result = await _preofferEmployeeDetailService.UpdateAcceptOffer(tempUserId, ct);                
                 return Ok(result); 
         }
         /// <summary>
@@ -251,7 +252,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                 return Unauthorized("Invalid user information in token.");
             if (loggedCompanyId == Guid.Empty)
                 return BadRequest("Invalid company information in token.");
-            if (await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsManage, ct))
+            if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsManage, ct))
             {
                 var result = await _preofferEmployeeDetailService.SendAppointmentLetter(tempUserId, ct);
                 return Ok(result);
@@ -350,7 +351,7 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
                 return BadRequest("Invalid company information.");
 
             // Check permissions
-            if (!await _user.HasPermissionAsync(loggedUserId, _options.Onboarding.DocumentsView, ct))
+            if (!await _user.HasPermissionAsync(loggedUserId, PermissionConstants.Onboarding.DocumentsView, ct))
             {
                 throw new ForbiddenException("You do not have permission to view preoffer/postoffer letters.");
             }

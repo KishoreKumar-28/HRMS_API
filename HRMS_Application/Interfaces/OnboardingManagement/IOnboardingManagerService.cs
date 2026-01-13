@@ -18,10 +18,11 @@ namespace HRMS_Application.Interfaces.OnboardingManagement
         /// </summary>
         /// <param name="companyId">The unique identifier of the company for which onboarding users are to be retrieved.</param>
         /// <param name="query">The pagination parameters that define the page size, number, and sorting options for the result set.</param>
+        /// <param name="branchId">The branch Id</param>
         /// <returns>A task that represents the asynchronous operation. The task result contains a paged collection of onboarding
         /// user data transfer objects. The collection will be empty if no onboarding users are found for the specified
         /// company.</returns>
-        Task<PagedResult<CandidateMrfDto>> GetOnboardingUsers(Guid companyId, PaginationQuery query);
+        Task<PagedResult<CandidateMrfDto>> GetOnboardingUsers(Guid companyId, PaginationQuery query, int? branchId = null);
 
         /// <summary>
         /// Retrieves a paged list of candidates with their DOJ information for the specified company.

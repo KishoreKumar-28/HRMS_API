@@ -30,5 +30,13 @@ namespace HRMS_Domain.Constants
         public const string Rejected = "REJECTED";
         public const string Expired = "EXPIRED";
         public const string Joined = "JOINED";
+        public const string Mixed = "MIXED";
+        public const string WorkFromHome = "WORK_FROM_HOME";
+    }
+    public static class HolidayTypeConstants
+    {
+        public const string NationalHoliday = "National Holiday";
+        public const string RegionalHoliday = "Regional Holiday";
+        public const string OptionalHoliday = "Optional Holiday";
     }
 }
