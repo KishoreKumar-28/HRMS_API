@@ -147,8 +147,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 currentApproval.EditedBy = updatedBy;
                 currentApproval.UpdatedAt = DateTime.UtcNow;
 
-                await _repository.UpdateEmployeeApprovalAsync(currentApproval);
-                AppLogger.Info($"[SubmitApprovalAsync] Approval record updated successfully - ApprovalId: {currentApproval.ApprovalId}");
+                var updateResult = await _repository.UpdateEmployeeApprovalAsync(currentApproval);
+                AppLogger.Info($"[SubmitApprovalAsync] Approval record updated successfully - ApprovalId: {currentApproval.ApprovalId}, Updated Decision: {updateResult.Decision}");
 
                 // 6. Prepare offboarding update
                 AppLogger.Info($"[SubmitApprovalAsync] Step 6: Preparing offboarding update - OffboardId: {offboardId}");
