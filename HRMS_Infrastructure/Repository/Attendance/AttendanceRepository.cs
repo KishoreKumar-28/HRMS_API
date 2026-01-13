@@ -161,7 +161,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     u.EmployeeCode,
                     u.Department!.DepartmentName ?? string.Empty,
                     u.Team!.TeamName ?? string.Empty,
-                    u.JoiningDate))
+                    u.JoiningDate,
+                    u.CompanyId,
+                    u.BranchId))
                 .FirstOrDefaultAsync(ct);
         }
         public async Task<User?> GetUserDetailsAsync(int userId, CancellationToken ct)
@@ -214,7 +216,9 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     u.EmployeeCode,
                     u.Department!.DepartmentName ?? string.Empty,
                     u.Team!.TeamName ?? string.Empty,
-                    u.JoiningDate))
+                    u.JoiningDate,
+                    u.CompanyId,
+                    u.BranchId))
                 .ToListAsync(ct);
         }
 

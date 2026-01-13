@@ -525,7 +525,13 @@ namespace HRMS_Infrastructure.Repository.Attendance
                         var (start, end) = AttendanceMergeHelper.GetShiftWindowStatic(d, cross);
                         try
                         {
-                            bio = await _biometricRepository.GetLogsBetween(u.EmployeeCode, start, end, ct);
+                            bio = await _biometricRepository.GetLogsBetween(
+                                                                u.CompanyId,
+                                                                u.BranchId,
+                                                                u.EmployeeCode,
+                                                                start,
+                                                                end,
+                                                                ct);
                         }
                         catch (Exception ex)
                         {

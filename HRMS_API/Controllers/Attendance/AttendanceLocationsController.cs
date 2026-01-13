@@ -2,6 +2,7 @@
 using System.Security;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
@@ -24,22 +25,18 @@ namespace HRMS_API.Controllers.Attendance
     {
         private readonly IAttendanceLocationService _svc;
         private readonly CurrentUserAccessor _me;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>  
         /// Initializes a new instance of the <see cref="AttendanceLocationsController"/> class.  
         /// </summary>  
         /// <param name="svc">The service for managing attendance locations.</param>  
         /// <param name="me">The accessor for the current user.</param>  
-        /// <param name="permissions">The permissions configuration.</param>  
         public AttendanceLocationsController(
             IAttendanceLocationService svc,
-            CurrentUserAccessor me,
-            IOptions<PermissionSettings> permissions)
+            CurrentUserAccessor me)
         {
             _svc = svc;
             _me = me;
-            _permissions = permissions.Value;
         }
 
         /// <summary>  
@@ -58,7 +55,7 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> GetOrList([FromQuery] int? id, [FromQuery] bool? isActive, [FromQuery] string? q, CancellationToken ct)
         {
             var userId = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(userId, _permissions.Attendance.ViewMasters, ct))
+            if (!await _me.HasPermissionAsync(userId, PermissionConstants.Attendance.ViewMasters, ct))
                 throw new SecurityException("You do not have permission to view attendance locations.");
 
             AppLogger.Info($"[Controller] GetOrList called. Id={id}, IsActive={isActive}, Query={q}");
@@ -91,7 +88,7 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> Create([FromBody] LocationCreateDto dto, CancellationToken ct)
         {
             var userId = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(userId, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(userId, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to create attendance locations.");
 
             RequireUserId(out var uid);
@@ -120,7 +117,7 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> Update(int id, [FromBody] LocationUpdateDto dto, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
         {
             var userId = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(userId, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(userId, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to update attendance locations.");
 
             if (id <= 0) return BadRequest("id must be greater than zero.");
@@ -149,7 +146,7 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> Activate(int id, [FromQuery] bool active, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
         {
             var userId = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(userId, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(userId, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to activate/deactivate attendance locations.");
 
             if (id <= 0) return BadRequest("id must be greater than zero.");
@@ -177,7 +174,7 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> Delete(int id, [FromHeader(Name = "X-Reason")] string? reason, CancellationToken ct)
         {
             var userId = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(userId, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(userId, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to delete attendance locations.");
 
             if (id <= 0) return BadRequest("id must be greater than zero.");

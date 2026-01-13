@@ -77,7 +77,7 @@ namespace HRMS_API.Controllers.UserManagement
                 return Unauthorized("Invalid user information in token.");
             }
            
-            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
+            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct) || await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewAll, ct))
             {
                 return await GetUserListInternalAsync(companyId, branchId, userId, userName, departmentId, teamId, reportingToId, isActive, ct);
             }
@@ -276,7 +276,7 @@ namespace HRMS_API.Controllers.UserManagement
 
             if (loggedUserId <= 0)
                 return Unauthorized("Invalid user information in token.");
-            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
+            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct) || await _user.HasPermissionAsync(loggedUserId,PermissionConstants.UserManagement.UserViewAll,ct))
             {
                 var result = await _userManagementService.GetUserListPagedAsync(companyId, searchText,userId, pageNo, pageSize, isActive, branchId, ct);
                 return Ok(result);
@@ -335,7 +335,7 @@ namespace HRMS_API.Controllers.UserManagement
                 if (companyId != loggedCompanyId)
                     throw new ForbiddenException("You can only view users within your own company.");
 
-                return await GetReportToListAsync(companyId, loggedUserId, ct);
+            //    return await GetReportToListAsync(companyId, loggedUserId, ct);
             }
 
             throw new ForbiddenException("You do not have permission to view users.");
@@ -379,7 +379,7 @@ namespace HRMS_API.Controllers.UserManagement
             if (loggedUserId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
+            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct) || await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewAll, ct))
             {
                 return await GetReportingToUsersListAsync(loggedUserId, companyId, branchId, departmentId, ct);
             }
@@ -429,7 +429,7 @@ namespace HRMS_API.Controllers.UserManagement
             var loggedCompanyId = _user.CompanyId();
 
 
-            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
+            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct) || await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewAll, ct))
                 return await UpdateUserProfileImageInternalAsync(userId, profileImageUrl, ct);
             else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserProfileViewCompany, ct))
             {
@@ -494,7 +494,7 @@ namespace HRMS_API.Controllers.UserManagement
                 }
 
                 var loggedCompanyId = _user.CompanyId();
-                if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
+                if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct) || await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewAll, ct))
                      return await GetUserContactAndFamilyInternalAsync(userId, ct);
                 else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserProfileViewCompany, ct))
                 {
@@ -561,7 +561,7 @@ namespace HRMS_API.Controllers.UserManagement
                 }
 
                 var loggedCompanyId = _user.CompanyId();
-                if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
+                if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct) || await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewAll, ct))
                     return await GetUserSkillProfile(userId, ct);
                 else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserProfileViewCompany, ct))
                 {
@@ -627,7 +627,7 @@ namespace HRMS_API.Controllers.UserManagement
             }
 
             var loggedCompanyId = _user.CompanyId();
-            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
+            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct) || await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewAll, ct))
                 return await GetViewUserInfo(userId, ct);
             else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserProfileViewCompany, ct))
             {
@@ -690,7 +690,7 @@ namespace HRMS_API.Controllers.UserManagement
             }
 
             var loggedCompanyId = _user.CompanyId();
-            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct))
+            if (await _permissionValidator.IsSuperAdmin(loggedUserId, ct) || await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserViewAll, ct))
                 return await GetEmployeeProfileAsync(userId, ct);
             else if (await _user.HasPermissionAsync(loggedUserId, PermissionConstants.UserManagement.UserProfileViewCompany, ct))
             {

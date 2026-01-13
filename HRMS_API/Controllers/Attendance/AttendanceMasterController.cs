@@ -3,6 +3,7 @@ using System.Security;
 using System.Text.RegularExpressions;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
@@ -43,7 +44,6 @@ namespace HRMS_API.Controllers.Attendance
         private readonly IRegTypeService _rtype;
         private readonly IAttendanceDeviceService _adevice;
         private readonly CurrentUserAccessor _me;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="AttendanceMasterController"/> class.
@@ -55,7 +55,6 @@ namespace HRMS_API.Controllers.Attendance
         /// <param name="rtype">Service for managing regularization types.</param>
         /// <param name="adevice">Service for managing attendance devices.</param>
         /// <param name="me">Accessor for current user context.</param>
-        /// <param name="permissions">Permission configuration (bound from appsettings).</param>
         public AttendanceMasterController(
             IAttendanceStatusService status,
             IPunchTypeService ptype,
@@ -63,8 +62,7 @@ namespace HRMS_API.Controllers.Attendance
             IDeviceTypeService dtype,
             IRegTypeService rtype,
             IAttendanceDeviceService adevice,
-            CurrentUserAccessor me,
-            IOptions<PermissionSettings> permissions)
+            CurrentUserAccessor me)
         {
             _status = status;
             _ptype = ptype;
@@ -73,7 +71,6 @@ namespace HRMS_API.Controllers.Attendance
             _rtype = rtype;
             _adevice = adevice;
             _me = me;
-            _permissions = permissions.Value;
         }
 
         // =====================================================================
@@ -109,7 +106,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ViewMasters, ct))
                 throw new SecurityException("You do not have permission to view master data.");
 
             if (id.HasValue && id.Value > 0)
@@ -138,7 +135,7 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> CreateStatus([FromBody] StatusCreateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (dto is null)
@@ -170,7 +167,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)
@@ -204,7 +201,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)
@@ -234,7 +231,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)
@@ -279,7 +276,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ViewMasters, ct))
                 throw new SecurityException("You do not have permission to view master data.");
 
             if (id.HasValue && id.Value > 0)
@@ -309,7 +306,7 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> CreatePunchType([FromBody] PunchTypeCreateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (dto is null)
@@ -341,7 +338,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)
@@ -375,7 +372,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)
@@ -405,7 +402,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)
@@ -449,7 +446,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ViewMasters, ct))
                 throw new SecurityException("You do not have permission to view master data.");
 
             if (id.HasValue && id.Value > 0)
@@ -478,7 +475,7 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> CreatePunchMode([FromBody] PunchModeCreateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (dto is null)
@@ -510,7 +507,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)
@@ -544,7 +541,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)
@@ -574,7 +571,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)
@@ -618,7 +615,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ViewMasters, ct))
                 throw new SecurityException("You do not have permission to view master data.");
 
             if (id.HasValue && id.Value > 0)
@@ -647,7 +644,7 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> CreateDeviceType([FromBody] DeviceTypeCreateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (dto is null)
@@ -679,7 +676,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)
@@ -713,7 +710,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)
@@ -743,7 +740,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)
@@ -787,7 +784,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ViewMasters, ct))
                 throw new SecurityException("You do not have permission to view master data.");
 
             if (id.HasValue && id.Value > 0)
@@ -817,7 +814,7 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> CreateRegularizationType([FromBody] RegTypeCreateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (dto is null)
@@ -849,7 +846,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)
@@ -883,7 +880,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)
@@ -913,7 +910,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)
@@ -957,7 +954,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ViewMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ViewMasters, ct))
                 throw new SecurityException("You do not have permission to view master data.");
 
             if (id.HasValue && id.Value > 0)
@@ -986,7 +983,7 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> CreateAttendanceDevice([FromBody] AttendanceDeviceCreateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (dto is null)
@@ -1020,7 +1017,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)
@@ -1054,7 +1051,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)
@@ -1084,7 +1081,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.ManageMasters, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.ManageMasters, ct))
                 throw new SecurityException("You do not have permission to manage master data.");
 
             if (id <= 0)

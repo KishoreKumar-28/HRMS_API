@@ -154,6 +154,7 @@ using HRMS_Infrastructure.Repository.AssignShiftRepository;
 using HRMS_Infrastructure.Repository.Attendance;
 using HRMS_Infrastructure.Repository.Audit;
 using HRMS_Infrastructure.Repository.Auth;
+using HRMS_Infrastructure.Repository.Biometric;
 using HRMS_Infrastructure.Repository.CompanyBranchWithAddressRepository;
 using HRMS_Infrastructure.Repository.CompanyConfiguration;
 using HRMS_Infrastructure.Repository.CompanyRepo;
@@ -521,6 +522,7 @@ namespace HRMS_API.Extensions
 
             services.AddScoped<ICompanyConfigRepository, CompanyConfigRepository>();
             services.AddScoped<ICompanyConfigService, CompanyConfigService>();
+            services.AddScoped<IBiometricContextResolver, BiometricContextResolver>();
 
             #region Offboarding
             services.AddScoped<INoticePeriodRepository, NoticePeriodRepository>();

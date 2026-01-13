@@ -1,6 +1,7 @@
 ﻿using System.Security;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Utilities.JWT;
@@ -24,27 +25,23 @@ namespace HRMS_API.Controllers.Attendance
     /// </summary>
     [ApiController]
     [Route("api/attendance/employee-policies")]
-    //[EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
+    [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
     public sealed class EmployeeAttendancePolicyController : ControllerBase
     {
         private readonly IEmployeeAttendancePolicyService _service;
         private readonly CurrentUserAccessor _me;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="EmployeeAttendancePolicyController"/> class.
         /// </summary>
         /// <param name="service">Service for managing employee attendance policies.</param>
         /// <param name="me">Accessor for the current logged-in user context.</param>
-        /// <param name="permissions">Permission configuration settings injected from appsettings.json.</param>
         public EmployeeAttendancePolicyController(
             IEmployeeAttendancePolicyService service,
-            CurrentUserAccessor me,
-            IOptions<PermissionSettings> permissions)
+            CurrentUserAccessor me)
         {
             _service = service;
             _me = me;
-            _permissions = permissions.Value;
         }
 
 
@@ -70,7 +67,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.EmployeePolicyView, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.EmployeePolicyView, ct))
                 throw new SecurityException("You do not have permission to view employee attendance policies.");
 
             var result = await _service.ListAsync(
@@ -100,7 +97,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.EmployeePolicyManage, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.EmployeePolicyManage, ct))
                 throw new SecurityException("You do not have permission to assign employee attendance policies.");
 
             var created = await _service.CreateAsync(
@@ -128,7 +125,7 @@ namespace HRMS_API.Controllers.Attendance
             int id, [FromBody] EmployeeAttendancePolicyUpdateDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.EmployeePolicyManage, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.EmployeePolicyManage, ct))
                 throw new SecurityException("You do not have permission to update employee attendance policies.");
 
             if (id <= 0) return BadRequest("Id must be greater than zero.");
@@ -159,7 +156,7 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.EmployeePolicyManage, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.EmployeePolicyManage, ct))
                 throw new SecurityException("You do not have permission to activate/deactivate employee attendance policies.");
 
             if (id <= 0) return BadRequest("Id must be greater than zero.");
@@ -190,7 +187,7 @@ namespace HRMS_API.Controllers.Attendance
             int id, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Attendance.EmployeePolicyManage, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.EmployeePolicyManage, ct))
                 throw new SecurityException("You do not have permission to delete employee attendance policies.");
 
             if (id <= 0) return BadRequest("Id must be greater than zero.");
