@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Mvc;
@@ -40,7 +41,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (_user.CompanyId() == Guid.Empty)
                 return Unauthorized("Invalid or missing Company ID in token.");
 
-            if (!await _user.HasPermissionAsync(loggedInUserId, _options.HRAllocations.AllocationView, ct))
+            if (!await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.Allocation, ct))
                 throw new SecurityException("You do not have permission.");
 
             short? branchId = (short?)_user.BranchId();
@@ -55,7 +56,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user information in token.");
-            if (!await _user.HasPermissionAsync(loggedInUserId, _options.HRAllocations.AllocationManage, ct))
+            if (!await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.MRFAssign, ct))
                 throw new SecurityException("You do not have permission.");
 
             var result = await _service.CreateAllocationAsync(dto, loggedInUserId, ct);
@@ -67,7 +68,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user information in token.");
-            if (!await _user.HasPermissionAsync(loggedInUserId, _options.HRAllocations.AllocationManage, ct))
+            if (!await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.MRFReAssign, ct))
                 throw new SecurityException("You do not have permission.");
             var result = await _service.UpdateAllocationAsync(dto, loggedInUserId, ct);
             return result ? Ok("HR Allocation updated successfully.") : StatusCode(500, "Failed to update HR Allocation.");
@@ -94,7 +95,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user information in token.");
 
-            if (!await _user.HasPermissionAsync(loggedInUserId, _options.HRAllocations.AllocationHrView, ct))
+            if (!await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.AllocationSelf, ct))
                 throw new SecurityException("You do not have permission.");
 
             var result = await _service.GetAllocationsForUserAsync(
