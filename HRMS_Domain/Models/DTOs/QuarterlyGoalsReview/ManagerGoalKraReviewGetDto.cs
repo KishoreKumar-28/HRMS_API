@@ -22,7 +22,8 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public string? ApproveStatus { get; set; }
         public List<KraWiseReviewGetDto> Reviews { get; set; } = new();
         public WorkforceSignOffGetDto? SignOffComment { get; set; }
-        public List<OverallCommentWithRoleDto> OverallComments { get; set; } = new();
+        public GoalKraOverallCommentGetDto? EmployeeOverallComment { get; set; }
+        public List<GoalKraOverallCommentGetDto> ManagerOverallComments { get; set; } = new();
         public QuarterlyReviewOutcomeGetDto? NineBoxOutcome { get; set; }
     }
     public class GoalKraReviewGetDto
@@ -62,14 +63,4 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
 
         public List<GoalKraReviewCommentGetDto> Comments { get; set; } = new();
     }
-
-    public class OverallCommentWithRoleDto
-    {
-        public long OverallCommentId { get; set; }
-        public string CommentText { get; set; } = string.Empty;
-        public string CommentedBy { get; set; } = string.Empty;
-        public string CommentedRole { get; set; } = string.Empty;
-        public DateTime? CreatedAt { get; set; }
-    }
-
 }

@@ -70,10 +70,10 @@ namespace HRMS_API.Controllers.HolidayController
             
             if (dto.BranchId <= 0)
                 return BadRequest("BranchId must be greater than zero.");
-            
+
             if (!await _user.HasPermissionAsync(userId, PermissionConstants.Holidays.HolidayCreate))
                 return Forbid("You do not have permission to manage holiday master data.");
-            
+
             await _service.AddHoliday(dto, userId, ct);
             
             AppLogger.Info($"[HolidayController] Holiday '{dto.HolidayName}' added successfully by User={userId}");
@@ -110,10 +110,10 @@ namespace HRMS_API.Controllers.HolidayController
             
             if (dto.BranchId <= 0)
                 return BadRequest("BranchId must be greater than zero.");
-            
+
             if (!await _user.HasPermissionAsync(userId, PermissionConstants.Holidays.HolidayUpdate))
                 return Forbid("You do not have permission to manage holiday master data.");
-            
+
             await _service.UpdateHoliday(dto, userId, ct);
             
             AppLogger.Info($"[HolidayController] Holiday '{dto.HolidayId}' updated successfully by User={userId}");
@@ -171,13 +171,12 @@ namespace HRMS_API.Controllers.HolidayController
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetHolidayList([FromQuery] Guid companyId, [FromQuery] short branchId, [FromQuery] string? holidayTypeFilter = null, [FromQuery] int? year = null, [FromQuery] string? fromDate = null, [FromQuery] string? toDate = null, CancellationToken cancellationToken = default)
         {
-
             var userId = _user.UserIdInt();
 
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            if (!await _user.HasPermissionAsync(userId, PermissionConstants.Holidays.HolidayGet))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.Holidays.HolidayView))
                 return Forbid("You do not have permission to view holiday data.");
 
             if (companyId == Guid.Empty)
@@ -233,7 +232,7 @@ namespace HRMS_API.Controllers.HolidayController
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            if (!await _user.HasPermissionAsync(userId, PermissionConstants.Holidays.HolidayGet))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.Holidays.HolidayView))
                 return Forbid("You do not have permission to view holiday data.");
 
             if (companyId == Guid.Empty)
@@ -289,10 +288,10 @@ namespace HRMS_API.Controllers.HolidayController
             
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
-            
+
             if (!await _user.HasPermissionAsync(userId, PermissionConstants.Holidays.HolidayDelete))
                 return Forbid("You do not have permission to delete holiday master data.");
-            
+
             await _service.DeleteHolidays(holidayId, userId, companyId, branchId, ct);
             
             AppLogger.Warn($"[HolidayController] Holiday {holidayId} deleted by User={userId}");

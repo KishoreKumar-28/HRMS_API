@@ -122,6 +122,12 @@ namespace HRMS_API.Controllers
             if (!await _user.HasPermissionAsync(userId, PermissionConstants.Events.EventView))
                 return Forbid("You do not have permission to view events.");
 
+            if (userId <= 0)
+                return Unauthorized("Invalid user information in token");
+
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.Events.EventView))
+                return Forbid("You do not have permission to view events.");
+
             // Fetch events based on user ID, active status, and title.
             var events = await _service.GetAllEvents(isActive, userId, title, cancellationToken);
 
