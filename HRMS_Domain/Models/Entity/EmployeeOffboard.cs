@@ -55,7 +55,9 @@ public partial class EmployeeOffboard
 
     public long? AuditId { get; set; }
 
-    public virtual AuditLog? Audit { get; set; }
-
     public virtual User Emp { get; set; } = null!;
+
+    public virtual OffboardExitReason ExitReason { get; set; } = null!;
+
+    public virtual OffboardExitType ExitType { get; set; } = null!;
 }
