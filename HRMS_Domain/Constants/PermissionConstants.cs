@@ -71,17 +71,13 @@ namespace HRMS_Domain.Constants
         public static class GlobalMasters
         {
             /// <summary>Grants access to manage global master data.</summary>
-            public const string GlobalManageMasters = "global.masters.manage";
-
+            public const string MastersManage = "global.masters.manage";
             /// <summary>Grants access to create/update/delete leave type masters.</summary>
             public const string ManageLeaveTypesMasters = "global.masters.manage.leavetypes";
-
             /// <summary>Grants access to create/update/delete employee grade masters.</summary>
             public const string ManageEmployeeGradeMasters = "global.masters.manage.employeegrades";
-
             /// <summary>Grants access to create/update/delete employee type masters.</summary>
             public const string ManageEmployeeTypesMasters = "global.masters.manage.employeetypes";
-
             /// <summary>Grants access to create/update/delete employee band masters.</summary>
             public const string ManageEmployeeBandMasters = "global.masters.manage.employeebands";
         }
@@ -109,7 +105,7 @@ namespace HRMS_Domain.Constants
             public const string UserCreate = "user.create";
             public const string UserUpdate = "user.update";
             public const string UserDelete = "user.delete";
-            
+
 
             public const string UserViewAll = "user.view.all";
             public const string UserViewCompany = "user.view.company";
@@ -136,8 +132,8 @@ namespace HRMS_Domain.Constants
         {
             public const string KBMasterCreate = "knowledgebase.master.create";
             public const string KBMasterUpdate = "knowledgebase.master.update";
-            public const string KBMasterViewCompany= "knowledgebase.master.view.company";
-            public const string KBMasterView= "knowledgebase.master.view";
+            public const string KBMasterViewCompany = "knowledgebase.master.view.company";
+            public const string KBMasterView = "knowledgebase.master.view";
 
             public const string KBDataCreate = "knowledgebase.data.create";
             public const string KBDataUpdate = "knowledgebase.data.update";
@@ -149,7 +145,7 @@ namespace HRMS_Domain.Constants
         {
             public const string DocumentsManage = "onboarding.documents.manage";
             public const string DocumentsOwn = "onboarding.documents.manage.own";
-            public const string DocumentsView = "onboarding.documents.view";           
+            public const string DocumentsView = "onboarding.documents.view";
         }
 
         public static class TalentAcquisition
@@ -158,6 +154,7 @@ namespace HRMS_Domain.Constants
             public const string MRFPrefixManage = "talent.mrfprefix.manage";
 
         }
+
         public static class AttendanceReport
         {
             public const string ListViewAll = "attendance.report.listview.all";
@@ -169,6 +166,7 @@ namespace HRMS_Domain.Constants
             public const string LateViewAll = "attendance.report.lateview.all";
             public const string LateViewTeam = "attendance.report.lateview.team";
         }
+
         public static class Attendance
         {
             public const string ViewMasters = "attendance.masters.view";
@@ -192,32 +190,31 @@ namespace HRMS_Domain.Constants
 
             public const string ManualScheduler = "attendance.scheduler";
         }
+
         public static class Company
         {
             public const string ManageConfig = "company.manage.config";
             public const string ViewConfig = "company.view.config";
         }
+
         public static class PermissionsManagement
         {
             public const string ManagePermissions = "permissions.manage";
         }
+
         public static class NotificationConfiguration
         {
             public const string NotificationConfigurationManage = "notification.configuration.manage";
         }
+
         public static class EmailConfiguration
         {
             public const string EmailConfigManage = "email.configuration.manage";
         }
+
         public static class ShiftPermissions
         {
             public const string ShiftManagerViewTeam = "shift.viewteam";
         }
-
-        public static class GlobalMasters
-        {
-            public const string MastersManage = "global.masters.manage";
-        }
-          
     }
 }
