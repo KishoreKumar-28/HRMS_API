@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.CompanyConfiguration;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.CompanyConfiguration;
 using HRMS_Domain.Utilities.JWT;
@@ -21,23 +22,20 @@ namespace HRMS_API.Controllers.CompanyConfiguration
     {
         private readonly ICompanyConfigService _svc;
         private readonly CurrentUserAccessor _me;
-        private readonly PermissionSettings _permissions;
 
         public CompanyConfigController(
             ICompanyConfigService svc,
-            CurrentUserAccessor me,
-            IOptions<PermissionSettings> permissions)
+            CurrentUserAccessor me)
         {
             _svc = svc;
             _me = me;
-            _permissions = permissions.Value;
         }
 
         [HttpGet("{companyId:guid}")]
         public async Task<IActionResult> Get(Guid companyId, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Company.ManageConfig, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Company.ManageConfig, ct))
                 throw new SecurityException("You do not have permission to view company configuration.");
 
             AppLogger.Info($"[CompanyConfig] Get | Company={companyId} | By={uid}");
@@ -52,7 +50,7 @@ namespace HRMS_API.Controllers.CompanyConfiguration
             CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            if (!await _me.HasPermissionAsync(uid, _permissions.Company.ManageConfig, ct))
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Company.ManageConfig, ct))
                 throw new SecurityException("You do not have permission to manage company configuration.");
 
             Validate(dto);

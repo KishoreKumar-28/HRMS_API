@@ -4,7 +4,8 @@
       "commandName": "Project",
       "launchBrowser": true,
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "BIO_DB_ENCRYPTION_KEY": "BIO_DB_SECRET_2026"
       },
       "dotnetRunMessages": true,
       "applicationUrl": "http://localhost:5254"
@@ -13,7 +14,8 @@
       "commandName": "Project",
       "launchBrowser": true,
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "BIO_DB_ENCRYPTION_KEY": "BIO_DB_SECRET_2026"
       },
       "dotnetRunMessages": true,
       "applicationUrl": "https://localhost:7139;http://localhost:5254"
@@ -22,7 +24,8 @@
       "commandName": "IISExpress",
       "launchBrowser": true,
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "BIO_DB_ENCRYPTION_KEY": "BIO_DB_SECRET_2026"
       }
     }
   },

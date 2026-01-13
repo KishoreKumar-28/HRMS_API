@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Email;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
@@ -21,16 +22,13 @@ namespace HRMS_API.Controllers.Email
     {
         private readonly IEmailConfigurationService _service;
         private readonly CurrentUserAccessor _me;
-        private readonly PermissionSettings _permissions;
 
         public EmailConfigurationController(
             IEmailConfigurationService service,
-            CurrentUserAccessor me,
-            IOptions<PermissionSettings> permissions)
+            CurrentUserAccessor me)
         {
             _service = service;
             _me = me;
-            _permissions = permissions.Value;
         }
 
         /// <summary>  
@@ -42,7 +40,7 @@ namespace HRMS_API.Controllers.Email
         public async Task<IActionResult> Save([FromBody] EmailConfigurationDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            var canManage = await _me.HasPermissionAsync(uid, _permissions.EmailConfiguration.EmailConfigManage, ct);
+            var canManage = await _me.HasPermissionAsync(uid, PermissionConstants.EmailConfiguration.EmailConfigManage, ct);
 
             if (!canManage)
                 throw new SecurityException("You do not have permission to manage email configurations.");
@@ -82,7 +80,7 @@ namespace HRMS_API.Controllers.Email
 
             var uid = _me.UserIdInt();
             var isSuperAdmin = _me.IsSuperAdmin();
-            var canView = await _me.HasPermissionAsync(uid, _permissions.EmailConfiguration.EmailConfigManage, ct);
+            var canView = await _me.HasPermissionAsync(uid, PermissionConstants.EmailConfiguration.EmailConfigManage, ct);
             if (!isSuperAdmin && !canView)
                 throw new SecurityException("You do not have permission to view email configurations.");
 
@@ -116,7 +114,8 @@ namespace HRMS_API.Controllers.Email
 
             var result = await _service.GetAsync(id, finalCompanyId, finalBranchId, ct);
             return Ok(result);
-        }
+        }
+
         /// <summary>  
         /// Updates an existing email configuration. (Super Admin or permitted users)  
         /// </summary>  
@@ -124,7 +123,7 @@ namespace HRMS_API.Controllers.Email
         public async Task<IActionResult> Update(long id, [FromBody] EmailConfigurationDto dto, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            var canManage = await _me.HasPermissionAsync(uid, _permissions.EmailConfiguration.EmailConfigManage, ct);
+            var canManage = await _me.HasPermissionAsync(uid, PermissionConstants.EmailConfiguration.EmailConfigManage, ct);
             if (!canManage)
                 throw new SecurityException("You do not have permission to update email configurations.");
 
@@ -146,7 +145,7 @@ namespace HRMS_API.Controllers.Email
         public async Task<IActionResult> SoftDelete(long id, CancellationToken ct)
         {
             var uid = _me.UserIdInt();
-            var canManage = await _me.HasPermissionAsync(uid, _permissions.EmailConfiguration.EmailConfigManage, ct);
+            var canManage = await _me.HasPermissionAsync(uid, PermissionConstants.EmailConfiguration.EmailConfigManage, ct);
             if (!canManage)
                 throw new SecurityException("You do not have permission to delete email configurations.");
 

@@ -116,6 +116,11 @@ namespace HRMS_API.Controllers
         {
             // Assuming the current user's ID is fetched from the authenticated context
             var userId = _user.UserIdInt();
+            if (userId <= 0)
+                return Unauthorized("Invalid user information in token");
+
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.Events.EventView))
+                return Forbid("You do not have permission to view events.");
 
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token");

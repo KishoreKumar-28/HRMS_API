@@ -1759,6 +1759,16 @@ namespace HRMS_Application.Services.UserManagement
             return await _userManagement.GetByTempIdAsync(tempUserId, ct);
         }
 
+        public async Task<List<User>> GetAllReporteesAsync(int managerId, CancellationToken ct = default)
+        {
+            return await _userManagement.GetAllReporteesAsync(managerId, ct);
+        }
+        public async Task<List<int>> GetAllReporteeIdsAsync(
+    int managerId,
+    CancellationToken ct = default)
+        {
+            return await _userManagement.GetAllReporteeIdsAsync(managerId, ct);
+        }
     }
 }
 

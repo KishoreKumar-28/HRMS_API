@@ -4,209 +4,149 @@ using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Biometric;
 using Microsoft.Data.SqlClient;
-using Microsoft.Extensions.Configuration;
 
 namespace HRMS_Infrastructure.Services.Biometric
 {
-    /// <inheritdoc />
     public sealed class BiometricRepository : IBiometricRepository
     {
-        private readonly string _connStr;
-        private readonly IAuditRepository _audit;
+        private readonly IBiometricContextResolver _resolver;
 
-        public BiometricRepository(IConfiguration config, IAuditRepository audit)
+        public BiometricRepository(
+            IBiometricContextResolver resolver,
+            IAuditRepository audit)
         {
-            _connStr = config.GetConnectionString("BiometricConnection")
-                ?? throw new InvalidOperationException("BiometricConnection not configured.");
-
-            _audit = audit;
+            _resolver = resolver;
         }
 
-        /// <inheritdoc />
+        private static string ResolveTable(string pattern, DateOnly date) =>
+            pattern.Replace("{MM}", date.Month.ToString())
+                   .Replace("{YYYY}", date.Year.ToString());
+
         public async Task<(DateTime? inTime, DateTime? outTime)> GetInOutAsync(
+            Guid companyId,
+            short? branchId,
             string employeeCode,
             DateOnly date,
-            CancellationToken ct = default)
+            CancellationToken ct)
         {
-            Guid jobId = Guid.NewGuid();
-            AppLogger.Info($"[BioRepo.GetInOut] START | EmpCode={employeeCode} Date={date}");
+            var ctx = await _resolver.ResolveAsync(companyId, branchId, ct);
+            if (ctx == null) return (null, null);
 
-            await _audit.AddAsync(
-                "BiometricRepository",
-                jobId.ToString(),
-                employeeCode,
-                new { employeeCode, date },
-                "[BIO_INOUT_START]",
-                1,
-                ct);
+            using var conn = new SqlConnection(ctx.ConnectionString);
+            string table = ResolveTable(ctx.TablePattern, date);
 
-            try
-            {
-                using var conn = new SqlConnection(_connStr);
-                string table = $"DeviceLogs_{date.Month}_{date.Year}";
+            string sql = $@"
+            SELECT
+                MIN([{ctx.DateTimeColumnName}]) AS InTime,
+                MAX([{ctx.DateTimeColumnName}]) AS OutTime
+            FROM [{table}]
+            WHERE [{ctx.UserColumnName}] = @empCode
+              AND CAST([{ctx.DateTimeColumnName}] AS date) = @dt";
 
-                string sql = $@"
-                    SELECT MIN(LogDate) AS InTime, MAX(LogDate) AS OutTime
-                    FROM [{table}]
-                    WHERE UserId = @empCode
-                      AND DeviceId IN (19, 20)
-                      AND CAST(LogDate AS date) = @dt;";
-
-                var result = await conn.QuerySingleOrDefaultAsync<(DateTime?, DateTime?)>(
-                    sql,
-                    new
-                    {
-                        empCode = employeeCode,
-                        dt = date.ToDateTime(TimeOnly.MinValue)
-                    });
-
-                await _audit.AddAsync(
-                    "BiometricRepository",
-                    jobId.ToString(),
-                    employeeCode,
-                    new { employeeCode, date, result },
-                    "[BIO_INOUT_COMPLETE]",
-                    1,
-                    ct);
-
-                AppLogger.Info($"[BioRepo.GetInOut] COMPLETE | EmpCode={employeeCode} In={result.Item1} Out={result.Item2}");
-                return result;
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error($"[BioRepo.GetInOut] ERROR | EmpCode={employeeCode} | {ex.Message}", ex);
-
-                await _audit.AddAsync(
-                    "BiometricRepository",
-                    jobId.ToString(),
-                    employeeCode,
-                    new { employeeCode, date, ex.Message },
-                    "[BIO_INOUT_ERROR]",
-                    1,
-                    ct);
-
-                throw;
-            }
+            return await conn.QuerySingleOrDefaultAsync<(DateTime?, DateTime?)>(
+                sql,
+                new
+                {
+                    empCode = employeeCode,
+                    dt = date.ToDateTime(TimeOnly.MinValue)
+                });
         }
 
-        /// <inheritdoc />
         public async Task<bool> HasCheckInAsync(
+            Guid companyId,
+            short? branchId,
             string employeeCode,
             DateOnly date,
-            CancellationToken ct = default)
+            CancellationToken ct)
         {
-            AppLogger.Info($"[BioRepo.HasCheckIn] START | EmpCode={employeeCode} Date={date}");
-
-            try
-            {
-                var (inTime, _) = await GetInOutAsync(employeeCode, date, ct);
-                bool result = inTime.HasValue;
-
-                AppLogger.Info($"[BioRepo.HasCheckIn] COMPLETE | EmpCode={employeeCode} HasIn={result}");
-                return result;
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error($"[BioRepo.HasCheckIn] ERROR | EmpCode={employeeCode} | {ex.Message}", ex);
-                throw;
-            }
+            var (inTime, _) =
+                await GetInOutAsync(companyId, branchId, employeeCode, date, ct);
+            return inTime.HasValue;
         }
 
-        /// <inheritdoc />
         public async Task<List<BiometricPunchDto>> GetLogsBetween(
+            Guid companyId,
+            short? branchId,
             string empCode,
             DateTime start,
             DateTime end,
             CancellationToken ct)
         {
-            Guid jobId = Guid.NewGuid();
-            AppLogger.Info($"[BioRepo.GetLogsBetween] START | EmpCode={empCode} Window={start}→{end}");
+            var ctx = await _resolver.ResolveAsync(companyId, branchId, ct);
+            if (ctx == null) return new();
 
-            await _audit.AddAsync(
-                "BiometricRepository",
-                jobId.ToString(),
-                empCode,
-                new { empCode, start, end },
-                "[BIO_LOGS_START]",
-                1,
-                ct);
+            using var conn = new SqlConnection(ctx.ConnectionString);
+            string table = ResolveTable(ctx.TablePattern, DateOnly.FromDateTime(start));
 
-            try
-            {
-                using var conn = new SqlConnection(_connStr);
+            string sql = $@"
+            SELECT
+                [{ctx.DateTimeColumnName}] AS LogDate,
+                {(ctx.DirectionColumnName != null ? $"[{ctx.DirectionColumnName}]" : "NULL")} AS Direction
+            FROM [{table}]
+            WHERE [{ctx.UserColumnName}] = @empCode
+              AND [{ctx.DateTimeColumnName}] BETWEEN @start AND @end
+            ORDER BY [{ctx.DateTimeColumnName}]";
 
-                string table = $"DeviceLogs_{start.Month}_{start.Year}";
-                string sql = $@"
-                    SELECT LogDate, Direction
-                    FROM [{table}]
-                    WHERE UserId = @empCode
-                      AND LogDate BETWEEN @start AND @end
-                    ORDER BY LogDate";
-
-                var result = (await conn.QueryAsync<BiometricPunchDto>(sql, new { empCode, start, end }))
-                    .ToList();
-
-                await _audit.AddAsync(
-                    "BiometricRepository",
-                    jobId.ToString(),
-                    empCode,
-                    new { Count = result.Count, start, end },
-                    "[BIO_LOGS_COMPLETE]",
-                    1,
-                    ct);
-
-                AppLogger.Info($"[BioRepo.GetLogsBetween] COMPLETE | EmpCode={empCode} Count={result.Count}");
-                return result;
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error($"[BioRepo.GetLogsBetween] ERROR | EmpCode={empCode} | {ex.Message}", ex);
-
-                await _audit.AddAsync(
-                    "BiometricRepository",
-                    jobId.ToString(),
-                    empCode,
-                    new { empCode, start, end, ex.Message },
-                    "[BIO_LOGS_ERROR]",
-                    1,
-                    ct);
-
-                throw;
-            }
+            return (await conn.QueryAsync<BiometricPunchDto>(
+                sql, new { empCode, start, end })).ToList();
         }
         public async Task<List<BiometricPunchDto>> GetBiometricLogsForEmployeeCodesAsync(
-            List<string> empCodes, DateTime startUtc, DateTime endUtc, CancellationToken ct)
+    Guid companyId,
+    short? branchId,
+    List<string> employeeCodes,
+    DateTime start,
+    DateTime end,
+    CancellationToken ct)
         {
-            var all = new List<BiometricPunchDto>();
-            using var conn = new SqlConnection(_connStr);
+            if (employeeCodes == null || employeeCodes.Count == 0)
+                return new List<BiometricPunchDto>();
 
-            var months = Enumerable.Range(0, ((endUtc - startUtc).Days + 2))
-                                   .Select(i => startUtc.AddDays(i))
-                                   .GroupBy(d => new { d.Month, d.Year })
-                                   .Select(g => g.Key)
-                                   .ToList();
+            // 1️⃣ Resolve biometric context ONCE
+            var ctx = await _resolver.ResolveAsync(companyId, branchId, ct);
+            if (ctx == null)
+                return new List<BiometricPunchDto>();
+
+            using var conn = new SqlConnection(ctx.ConnectionString);
+
+            var results = new List<BiometricPunchDto>();
+
+            // 2️⃣ Determine affected months (same as your earlier logic)
+            var months = Enumerable.Range(0, (end.Date - start.Date).Days + 1)
+                .Select(d => start.Date.AddDays(d))
+                .GroupBy(d => new { d.Year, d.Month })
+                .Select(g => g.Key);
 
             foreach (var m in months)
             {
-                string table = $"DeviceLogs_{m.Month}_{m.Year}";
+                ct.ThrowIfCancellationRequested();
+
+                string table = ctx.TablePattern
+                    .Replace("{MM}", m.Month.ToString("D2"))
+                    .Replace("{YYYY}", m.Year.ToString());
+
                 string sql = $@"
-                                SELECT 
-                                    UserId AS EmployeeCode,
-                                    LogDate,
-                                    Direction
-                                FROM [{table}]
-                                WHERE UserId IN @empCodes
-                                  AND LogDate BETWEEN @s AND @e
-                                ORDER BY LogDate
-                            ";
+            SELECT
+                [{ctx.UserColumnName}] AS EmployeeCode,
+                [{ctx.DateTimeColumnName}] AS LogDate,
+                {(ctx.DirectionColumnName != null ? $"[{ctx.DirectionColumnName}]" : "NULL")} AS Direction
+            FROM [{table}]
+            WHERE [{ctx.UserColumnName}] IN @empCodes
+              AND [{ctx.DateTimeColumnName}] BETWEEN @start AND @end
+            ORDER BY [{ctx.DateTimeColumnName}];";
 
-                var rows = await conn.QueryAsync<BiometricPunchDto>(sql,
-                    new { empCodes, s = startUtc, e = endUtc });
+                var rows = await conn.QueryAsync<BiometricPunchDto>(
+                    sql,
+                    new
+                    {
+                        empCodes = employeeCodes,
+                        start,
+                        end
+                    });
 
-                all.AddRange(rows);
+                results.AddRange(rows);
             }
 
-            return all;
+            return results;
         }
     }
 }
