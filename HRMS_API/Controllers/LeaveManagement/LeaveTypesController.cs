@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
@@ -14,6 +15,11 @@ namespace HRMS_API.Controllers.LeaveManagement
     /// <remarks>
     /// All endpoints require authentication and return standard HTTP status codes:
     /// 200 for success, 201 for creation, 204 for no content, 400 for bad requests, 404 for not found, and 500 for internal errors.
+    ///
+    /// Requires permission(s):
+    /// <list type="bullet">
+    /// <item><description><c>GlobalMasters.ManageLeaveTypesMasters</c> (create/update/delete)</description></item>
+    /// </list>
     /// </remarks>
     [Authorize]
     [Route("api/[controller]")]
@@ -23,7 +29,6 @@ namespace HRMS_API.Controllers.LeaveManagement
     {
         private readonly ILeaveTypeService _service;
         private readonly CurrentUserAccessor _user;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the LeaveTypesController class.
@@ -35,7 +40,6 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _user = user ?? throw new ArgumentNullException(nameof(user));
-            _permissions = options?.Value ?? throw new ArgumentNullException(nameof(options));
         }
 
         /// <summary>
@@ -100,7 +104,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         public async Task<IActionResult> Create([FromBody] LeaveTypeDto leaveTypeDto)
         {
             int userId = _user.UserIdInt();
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.GlobalMasters.ManageLeaveTypesMasters, default);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.ManageLeaveTypesMasters, default);
 
             if (!canPerformAction)
             {
@@ -143,7 +147,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         public async Task<IActionResult> Update(int id, [FromBody] LeaveTypeDto leaveTypeDto)
         {
             int userId = _user.UserIdInt();
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.GlobalMasters.ManageLeaveTypesMasters, default);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.ManageLeaveTypesMasters, default);
 
             if (!canPerformAction)
             {
@@ -187,7 +191,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         public async Task<IActionResult> Delete(int id)
         {
             int userId = _user.UserIdInt();
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.GlobalMasters.ManageLeaveTypesMasters, default);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.ManageLeaveTypesMasters, default);
 
             if (!canPerformAction)
             {

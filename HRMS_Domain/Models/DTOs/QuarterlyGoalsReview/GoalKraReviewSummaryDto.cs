@@ -15,26 +15,11 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public int GoalId { get; set; }
         public List<KraWiseReviewGetDto> Reviews { get; set; } = new();
         public WorkforceSignOffGetDto? SignOffComment { get; set; }
-        public List<GoalKraOverallCommentGetDto> OverallComments { get; set; } = new();
+        public GoalKraOverallCommentGetDto? EmployeeOverallComment { get; set; }
+        public List<GoalKraOverallCommentGetDto> ManagerOverallComments { get; set; } = new();
         public QuarterlyReviewOutcomeGetDto? QuarterlyReviewOutcome { get; set; }
     }
-
-    public class GoalKraReviewItemDto
-    {
-        public long ReviewId { get; set; }
-        public int KraId { get; set; }
-        public string KraTitle { get; set; } = string.Empty;
-        public decimal WeightagePercent { get; set; }
-        public string? KpiDescription { get; set; }
-        public DateOnly StartDate { get; set; }
-        public DateOnly EndDate { get; set; }
-        public string? EvaluationType { get; set; }
-        public short RatingId { get; set; }
-        public string RatingName { get; set; } = string.Empty;
-        public string? SummaryComment { get; set; }
-        public string? StatusName { get; set; }
-        public List<GoalKraReviewCommentGetDto> Comments { get; set; } = new();
-    }
+    
 
     public class GoalKraReviewCommentGetDto
     {
