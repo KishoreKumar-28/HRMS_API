@@ -1,11 +1,10 @@
-﻿using HRMS_Domain.Models.DTOs.UserManagement;
-using HRMS_Domain.Models.DTOs.Attendance;
-using System;
+﻿using System;
 using System.Collections.Generic;
+using HRMS_Domain.Models.DTOs.Attendance;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-using HRMS_Domain.Models.DTOs.UserManagement;
-using HRMS_Domain.Models.DTOs.Attendance;
+
 namespace HRMS_Domain.Context;
 
 public partial class HRMSDbContext : DbContext
@@ -15,7 +14,6 @@ public partial class HRMSDbContext : DbContext
     {
     }
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
-
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
@@ -308,17 +306,6 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
-        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -2243,6 +2230,8 @@ public partial class HRMSDbContext : DbContext
 
             entity.HasIndex(e => e.QuarterlyReviewId, "idx_overall_quarterly");
 
+            entity.HasIndex(e => e.StatusId, "idx_overallcomment_status");
+
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
@@ -2259,6 +2248,11 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.RevieweeId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_overall_reviewee");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.GoalKraoverallComments)
+                .HasForeignKey(d => d.StatusId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_overallcomment_status");
 
             entity.HasOne(d => d.User).WithMany(p => p.GoalKraoverallCommentUsers)
                 .HasForeignKey(d => d.UserId)
@@ -4295,6 +4289,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.EmployeeCode).HasMaxLength(50);
             entity.Property(e => e.Esi).HasColumnName("ESI");
             entity.Property(e => e.Esiemployee).HasColumnName("ESIEmployee");
+            entity.Property(e => e.FinancialYearStartMonth).HasDefaultValue((short)4);
             entity.Property(e => e.Hra).HasColumnName("HRA");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
@@ -4903,7 +4898,16 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
+        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
 
+        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
             entity.HasKey(e => e.SignOffId).HasName("WorkforceSignOffComment_pkey");
