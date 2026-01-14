@@ -1237,11 +1237,31 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 // Check Permission
                 var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelf, new CancellationToken());
+                var canSelfOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelfOverride, new CancellationToken());
 
-                if (!canPerformActionSelf)
-                {
+                var isProxy = leaveTransaction.EmpId != loggedInUserId;
+
+                // Self users can withdraw only their own leave.
+                // Proxy withdraw is allowed only via LeaveActionSelfOverride.
+                if ((isProxy && !canSelfOverride) || (!isProxy && !canPerformActionSelf && !canSelfOverride))
                     return false;
+
+                var actorUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                    .FirstOrDefault()?.UserName;
+
+                if (isProxy && canSelfOverride)
+                {
+                    var proxyActor = string.IsNullOrWhiteSpace(actorUserName)
+                        ? loggedInUserId.ToString()
+                        : $"{actorUserName} ({loggedInUserId})";
+
+                    var proxyNote = $"ProxyWithdraw by {proxyActor} at {DateTime.UtcNow:O}";
+                    leaveTransaction.Remarks = string.IsNullOrWhiteSpace(leaveTransaction.Remarks)
+                        ? proxyNote
+                        : $"{leaveTransaction.Remarks}\n{proxyNote}";
                 }
+
+                leaveTransaction.ActionByUserName = actorUserName;
 
                 // 2. If the leave is not approved, withraw the leave transaction.
                 if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Pending)

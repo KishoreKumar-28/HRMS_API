@@ -263,6 +263,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// </summary>
         /// <remarks>
         /// Requires permission: <c>LeaveManagement.LeaveActionSelf</c>
+        /// If withdrawing for another employee, also requires: <c>LeaveManagement.LeaveActionSelfOverride</c>
         /// </remarks>
         /// <param name="id">Leave Transaction ID to withdraw.</param>
         /// <param name="ct">Cancellation token.</param>
@@ -282,12 +283,20 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             int userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
+            var canSelf = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
+            var canSelfOverride = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionSelfOverride, ct);
 
-            if (!canPerformAction)
-            {
+            if (!canSelf && !canSelfOverride)
                 return Forbid();
-            }
+
+            // Enforce proxy-withdraw permission only when withdrawing someone else's leave.
+            // (Service layer also enforces this defensively.)
+            var leaveTransactionDto = await _leaveTransactionService.GetLeaveTransactionByIdAsync(id);
+            if (leaveTransactionDto == null)
+                return NotFound(new { message = "leave transaction not found." });
+
+            if (leaveTransactionDto.EmpId != userId && !canSelfOverride)
+                return Forbid();
 
             var result = await _leaveManagerService.WithdrawLeave(id, userId);
             return result
