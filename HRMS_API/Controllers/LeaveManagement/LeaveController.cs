@@ -28,6 +28,7 @@ namespace HRMS_API.Controllers.LeaveManagement
     /// <item><description><c>LeaveManagement.LeaveViewSelf</c></description></item>
     /// <item><description><c>LeaveManagement.LeaveViewTeam</c></description></item>
     /// <item><description><c>LeaveManagement.LeaveViewCompany</c></description></item>
+    /// <item><description><c>LeaveManagement.LeaveActionOverride</c> (apply/approve on behalf of others)</description></item>
     /// </list>
     /// </remarks>
     [Authorize]
@@ -99,7 +100,9 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// </summary>
         /// <remarks>
         /// Requires permission: <c>LeaveManagement.LeaveActionSelf</c>
+        /// If applying for another employee (query parameter <c>empId</c> != current user), also requires: <c>LeaveManagement.LeaveActionOverride</c>
         /// </remarks>
+        /// <param name="empId">Optional target employee ID. If provided and different from current user, the current user is applying on behalf of this employee.</param>
         /// <param name="applyLeaveRequest">The leave application details.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>HTTP 200 on successful application, HTTP 400 if application fails.</returns>
@@ -112,21 +115,31 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> ApplyLeave([FromBody] ApplyLeaveRequest applyLeaveRequest, CancellationToken ct)
+        public async Task<IActionResult> ApplyLeave([FromQuery] int? empId, [FromBody] ApplyLeaveRequest applyLeaveRequest, CancellationToken ct)
         {
-            var userId = _user.UserIdInt();
+            var loggedInUserId = _user.UserIdInt();
 
-            var canApply = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
+            var targetEmpId = empId ?? loggedInUserId;
+            var isProxy = targetEmpId != loggedInUserId;
 
-            if (!canApply)
+            var canApplySelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
+            if (!canApplySelf)
                 return Forbid();
+
+            if (isProxy)
+            {
+                // Override permission must always be checked against the acting (logged-in) user only.
+                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionOverride, ct);
+                if (!canOverride)
+                    return Forbid();
+            }
 
             if (applyLeaveRequest == null)
             {
                 return BadRequest(new { message = "ApplyLeaveRequest cannot be null." });
             }
 
-            var result = await _leaveManagerService.ApplyLeave(applyLeaveRequest, userId);
+            var result = await _leaveManagerService.ApplyLeave(applyLeaveRequest, targetEmpId);
 
             return result.CanApply
                 ? Ok(new { message = "Leave applied successfully", data = result.Data })
@@ -138,6 +151,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// </summary>
         /// <remarks>
         /// Requires permission: <c>LeaveManagement.LeaveActionApprover</c>
+        /// Users with <c>LeaveManagement.LeaveActionOverride</c> can approve without being an approver.
         /// </remarks>
         /// <param name="id">Leave Transaction ID to approve.</param>
         /// <param name="request">Optional request body containing remarks for the approval.</param>
@@ -156,14 +170,16 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> ApproveLeave(long id, [FromBody] ApproveLeaveRequest? request, CancellationToken ct)
         {
-            int userId = _user.UserIdInt();
+            int loggedInUserId = _user.UserIdInt();
+            var targetApproverId = loggedInUserId;
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
+            var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
+            // Override permission must always be checked against the acting (logged-in) user only.
+            var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionOverride, ct);
 
-            if (!canPerformAction)
-            {
+            // Either an approver (normal flow) or a superuser (override flow) can approve.
+            if (!canApprove && !canOverride)
                 return Forbid();
-            }
 
             var leaveTransactionDto = await _leaveTransactionService.GetLeaveTransactionByIdAsync(id);
 
@@ -172,14 +188,17 @@ namespace HRMS_API.Controllers.LeaveManagement
                 return NotFound(new { message = "leave transaction not found." });
             }
 
-            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
-
-            if (!reportingTeamUserIds.Contains(leaveTransactionDto.EmpId))
+            if (!canOverride)
             {
-                return Forbid();
+                var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(targetApproverId, ct);
+
+                if (!reportingTeamUserIds.Contains(leaveTransactionDto.EmpId))
+                {
+                    return Forbid();
+                }
             }
 
-            var result = await _leaveManagerService.ApproveLeave(id, userId, request?.Remarks);
+            var result = await _leaveManagerService.ApproveLeave(id, targetApproverId, request?.Remarks);
             return result
                 ? Ok(new { message = "Leave request approved successfully" })
                 : BadRequest(new { message = "Failed to approve leave request" });
