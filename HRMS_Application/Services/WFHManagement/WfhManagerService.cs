@@ -36,6 +36,8 @@ namespace HRMS_Application.Services.WFHManagement
         private readonly IEmployeeGradeService _employeeGradeService;
         private readonly IEmployeeTypeService _employeeTypeService;
         private readonly IAttendancePunchService _attendancePunchService;
+        private const int BackwardWfhDaysLimit = -60;
+        private const int ForwardWfhDaysLimit = 180;
 
         public WfhManagerService(
             IUserManagementService userManagementService,
@@ -311,7 +313,7 @@ namespace HRMS_Application.Services.WFHManagement
                         ? loggedInUserId.ToString()
                         : $"{actorUserName} ({loggedInUserId})";
 
-                    var proxyNote = $"ProxyApprove (override) by {proxyActor} at {DateTime.UtcNow:O}";
+                    var proxyNote = $"ProxyApprove by {proxyActor} at {DateTime.UtcNow:O}";
                     wfhTransaction.Remarks = string.IsNullOrWhiteSpace(wfhTransaction.Remarks)
                         ? proxyNote
                         : $"{wfhTransaction.Remarks}\n{proxyNote}";
@@ -344,8 +346,8 @@ namespace HRMS_Application.Services.WFHManagement
                 // Validate Work from Home application Backward and Forward dates
                 // Backward work from home requests are allowed only up to 60 days from the current date.
                 // Forward work from home requests are allowed only up to 180 days from the current date.
-                var backwardLimitDate = currentDate.AddDays(-60);
-                var forwardLimitDate = currentDate.AddDays(180);
+                var backwardLimitDate = currentDate.AddDays(BackwardWfhDaysLimit);
+                var forwardLimitDate = currentDate.AddDays(ForwardWfhDaysLimit);
                 if (wfhTransaction.FromDate < backwardLimitDate)
                 {
                     throw new ArgumentException("Work from home request cannot be approved for dates earlier than 60 days from today.");
