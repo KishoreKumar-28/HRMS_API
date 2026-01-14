@@ -53,6 +53,8 @@ public partial class Status
 
     public virtual ICollection<EmployeeReference> EmployeeReferences { get; set; } = new List<EmployeeReference>();
 
+    public virtual ICollection<GoalKraoverallComment> GoalKraoverallComments { get; set; } = new List<GoalKraoverallComment>();
+
     public virtual ICollection<GoalKrareview> GoalKrareviews { get; set; } = new List<GoalKrareview>();
 
     public virtual ICollection<GoalKra> GoalKras { get; set; } = new List<GoalKra>();

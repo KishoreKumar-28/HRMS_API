@@ -1011,12 +1011,17 @@ GetManagerEmployeeGoalDetailAsync(
             if (!allReviewed)
                 throw new InvalidOperationException("You can only add an overall comment once all KRAs under this goal are reviewed.");
 
+            var pendingWithManagerStatus =
+                await _repo.GetStatusByActionAsync(TableConstants.PendingWithManager, ct)
+                ?? throw new InvalidOperationException("Pending with Manager status not configured.");
+
             var comment = new GoalKraoverallComment
             {
                 QuarterlyReviewId = dto.QuarterlyReviewId,
                 CommentText = dto.CommentText,
                 UserId = userId,
                 RevieweeId = dto.RevieweeId,
+                StatusId = pendingWithManagerStatus.StatusId,
                 IsActive = true,
                 CreatedBy = userId,
                 CreatedAt = DateTime.UtcNow
@@ -1028,7 +1033,7 @@ GetManagerEmployeeGoalDetailAsync(
                 TableConstants.GoalKraoverallComment,
                 comment.OverallCommentId.ToString(),
                 null,
-                new { comment.OverallCommentId, comment.QuarterlyReviewId, comment.UserId },
+                new { comment.OverallCommentId, comment.QuarterlyReviewId, comment.UserId, comment.StatusId },
                 "Employee submitted overall comment after completing all KRA reviews.",
                 userId,
                 ct
@@ -1153,6 +1158,7 @@ GetManagerEmployeeGoalDetailAsync(
             OverallCommentId = c.OverallCommentId,
             CommentText = c.CommentText,
             CommentedBy = c.User?.UserName ?? "N/A",
+            StatusName = c.Status?.StatusAction ?? "N/A",
             CreatedAt = c.CreatedAt
         })
         .FirstOrDefault();
@@ -1165,6 +1171,7 @@ GetManagerEmployeeGoalDetailAsync(
                     OverallCommentId = c.OverallCommentId,
                     CommentText = c.CommentText,
                     CommentedBy = c.User?.UserName ?? "N/A",
+                    StatusName = c.Status?.StatusAction ?? "N/A",
                     CreatedAt = c.CreatedAt
                 })
                 .ToList();
@@ -1385,6 +1392,7 @@ GetManagerEmployeeGoalDetailAsync(
             OverallCommentId = c.OverallCommentId,
             CommentText = c.CommentText,
             CommentedBy = c.User?.UserName ?? "N/A",
+            StatusName = c.Status?.StatusAction ?? "N/A",
             CreatedAt = c.CreatedAt
         })
         .FirstOrDefault();
@@ -1397,6 +1405,7 @@ GetManagerEmployeeGoalDetailAsync(
                     OverallCommentId = c.OverallCommentId,
                     CommentText = c.CommentText,
                     CommentedBy = c.User?.UserName ?? "N/A",
+                    StatusName = c.Status?.StatusAction ?? "N/A",
                     CreatedAt = c.CreatedAt
                 })
                 .ToList();
@@ -1523,20 +1532,32 @@ GetManagerEmployeeGoalDetailAsync(
                 review.EditedAt = DateTime.UtcNow;
             }
 
-            await _repo.UpdateGoalKraReviewsBulkAsync(reviews, ct);
+            await _repo.UpdateGoalKraReviewsBulkAsync(reviewsToUpdate, ct);
+
+            var overallComments =
+                await _repo.GetOverallCommentsByQuarterAndUserAsync(
+                    quarterlyReviewId, userId, ct);
+
+            foreach (var comment in overallComments.Where(c =>
+            c.IsActive == true &&
+            c.StatusId != disputedStatus.StatusId))
+            {
+                comment.StatusId = newStatus.StatusId;
+                comment.EditedBy = managerUserId;
+                comment.EditedAt = DateTime.UtcNow;
+            }
+
+            await _repo.UpdateGoalKraOverallCommentsBulkAsync(overallComments, ct);
 
             await _audit.AddAsync(
                 TableConstants.GoalKrareview,
                 $"QuarterlyReviewId={quarterlyReviewId}-UserId={userId}",
                 null,
-                reviews.Select(r => new
-                {
-                    r.ReviewId,
-                    r.Kraid,
-                    r.StatusId,
-                    r.EditedBy,
-                    r.EditedAt
-                }),
+                 new
+                 {
+                     QuarterlyReviewId = quarterlyReviewId,
+                     Status = newStatus.StatusAction
+                 },
                 auditMessage,
                 managerUserId,
                 ct
@@ -1608,11 +1629,14 @@ GetManagerEmployeeGoalDetailAsync(
             var managerKraReviews = new List<GoalKrareview>();
             var managerKraComments = new List<GoalKrareviewComment>();
 
-            var status = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
+            var pendingWithManagerStatus =
+                await _repo.GetStatusByActionAsync(TableConstants.PendingWithManager, ct)
                 ?? throw new InvalidOperationException("Pending with Manager status not configured.");
 
-            var hasOverallComment = await _repo.GetEmployeeOverallCommentAsync(dto.QuarterlyReviewId, dto.EmployeeId, ct)
-                    ?? throw new InvalidOperationException("Employee overall comment not found for this review.");
+            // Employee must have submitted overall comment
+            var employeeOverall =
+                await _repo.GetEmployeeOverallCommentAsync(dto.QuarterlyReviewId, dto.EmployeeId, ct)
+                ?? throw new InvalidOperationException("Employee overall comment not found for this review.");
 
             var latestManagerReviews = await _repo.GetLatestManagerReviewsAsync(
                 dto.QuarterlyReviewId,
@@ -1620,13 +1644,10 @@ GetManagerEmployeeGoalDetailAsync(
                 ct);
 
             bool canReReview = latestManagerReviews.Any(r =>
-            r.Status?.StatusAction != null &&
-            r.Status.StatusAction.Equals(
-                "Disputed by Employee",
-                StringComparison.OrdinalIgnoreCase));
-           
+            r.Status?.StatusAction == TableConstants.DisputedByEmployee);
+
             if (!canReReview && latestManagerReviews.Any())
-            {
+            {   
                 throw new InvalidOperationException(
                     "Manager cannot re-review. Re-review is allowed only when the employee has disputed the review.");
             }
@@ -1656,7 +1677,7 @@ GetManagerEmployeeGoalDetailAsync(
                     RatingId = item.RatingId,
                     SummaryComment = item.SummaryComment,
                     QuarterlyReviewId = dto.QuarterlyReviewId,
-                    StatusId = status.StatusId,
+                    StatusId = pendingWithManagerStatus.StatusId,
                     IsActive = true,
                     CreatedBy = managerId,
                     CreatedAt = DateTime.UtcNow,
@@ -1673,14 +1694,15 @@ GetManagerEmployeeGoalDetailAsync(
                 if (string.IsNullOrWhiteSpace(item.CommentText))
                     continue;
 
-                var createdManagerReview = managerKraReviews.FirstOrDefault(r => r.Kraid == item.KraId);
+                var createdReview = managerKraReviews
+                    .FirstOrDefault(r => r.Kraid == item.KraId);
 
-                if (createdManagerReview == null)
+                if (createdReview == null)
                     continue;
 
                 managerKraComments.Add(new GoalKrareviewComment
                 {
-                    ReviewId = createdManagerReview.ReviewId,
+                    ReviewId = createdReview.ReviewId,
                     CommentText = item.CommentText,
                     UserId = managerId,
                     IsActive = true,
@@ -1765,15 +1787,13 @@ GetManagerEmployeeGoalDetailAsync(
 
             if (!string.IsNullOrWhiteSpace(dto.OverallReplyComment))
             {
-                var employeeOverall = await _repo.GetEmployeeOverallCommentAsync(dto.QuarterlyReviewId, dto.EmployeeId, ct)
-                    ?? throw new InvalidOperationException("Employee overall comment not found for this review.");
-
                 managerOverallReply = new GoalKraoverallComment
                 {
                     QuarterlyReviewId = dto.QuarterlyReviewId,
                     CommentText = dto.OverallReplyComment,
                     UserId = managerId,
                     RevieweeId = dto.EmployeeId,
+                    StatusId = pendingWithManagerStatus.StatusId,
                     IsActive = true,
                     CreatedBy = managerId,
                     CreatedAt = DateTime.UtcNow
@@ -1805,12 +1825,38 @@ GetManagerEmployeeGoalDetailAsync(
 
             await _repo.UpdateGoalKraReviewsBulkAsync(managerReviews, ct);
 
+            var managerOverallComments =
+                await _repo.GetManagerOverallCommentsAsync(
+                    quarterlyReviewId,
+                    employeeId,
+                    ct);
+
+            foreach (var comment in managerOverallComments)
+            {
+                comment.StatusId = disputeStatus.StatusId;
+                comment.EditedBy = employeeId;
+                comment.EditedAt = DateTime.UtcNow;
+            }
+
+            if (managerOverallComments.Any())
+            {
+                await _repo.UpdateGoalKraOverallCommentsBulkAsync(
+                    managerOverallComments,
+                    ct);
+            }
+
             await _audit.AddAsync(
                 "GoalKRAReview",
                 $"Dispute-Q{quarterlyReviewId}-E{employeeId}",
                 null,
-                new { employeeId, quarterlyReviewId },
-                "Employee disputed manager review",
+                new
+                {
+                    QuarterlyReviewId = quarterlyReviewId,
+                    EmployeeId = employeeId,
+                    ManagerReviewCount = managerReviews.Count,
+                    ManagerOverallCommentCount = managerOverallComments.Count
+                },
+                "Employee disputed manager review and manager overall comment",
                 employeeId,
                 ct
                 );

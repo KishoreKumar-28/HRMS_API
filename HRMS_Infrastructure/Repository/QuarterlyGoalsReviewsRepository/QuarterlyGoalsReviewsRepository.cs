@@ -779,6 +779,7 @@ GetManagerEmployeeGoalDetailAsync(
             var overallComments = await _context.GoalKraoverallComments
                 .AsNoTracking()
                 .Include(c => c.User)
+                .Include(c => c.Status)
                 .Where(c =>
                     c.QuarterlyReviewId == quarterlyReviewId &&
                     c.RevieweeId == userId &&
@@ -935,10 +936,12 @@ GetManagerEmployeeGoalDetailAsync(
             var overallComments = await _context.GoalKraoverallComments
                 .AsNoTracking()
                 .Include(c => c.User)
+                .Include(c => c.Status)
                 .Where(c =>
                     c.QuarterlyReviewId == quarterlyReviewId &&
                     c.RevieweeId == userId &&
                     c.IsActive == true)
+                .OrderBy(c => c.CreatedAt)
                 .ToListAsync(ct);
 
             var signOff = await _context.WorkforceSignOffComments
@@ -1167,6 +1170,43 @@ GetManagerEmployeeGoalDetailAsync(
                 .Where(r => r.IsActive == true && score >= r.Score)
                 .OrderByDescending(r => r.Score)
                 .FirstOrDefaultAsync(ct);
+        }
+
+
+        public async Task<List<GoalKraoverallComment>>GetManagerOverallCommentsAsync(
+            int quarterlyReviewId,
+            int employeeId,
+            CancellationToken ct)
+        {
+            return await _context.GoalKraoverallComments
+                .Where(c =>
+                    c.QuarterlyReviewId == quarterlyReviewId &&
+                    c.RevieweeId == employeeId &&
+                    c.UserId != employeeId &&
+                    c.IsActive == true)
+                .ToListAsync(ct);
+        }
+
+        public async Task<List<GoalKraoverallComment>>GetOverallCommentsByQuarterAndUserAsync(
+            int quarterlyReviewId,
+            int employeeId,
+            CancellationToken ct)
+        {
+            return await _context.GoalKraoverallComments
+                .Where(c =>
+                    c.QuarterlyReviewId == quarterlyReviewId &&
+                    c.RevieweeId == employeeId &&
+                    c.IsActive == true)
+                .ToListAsync(ct);
+        }
+
+
+        public async Task UpdateGoalKraOverallCommentsBulkAsync(
+            List<GoalKraoverallComment> comments,
+            CancellationToken ct)
+        {
+            _context.GoalKraoverallComments.UpdateRange(comments);
+            await _context.SaveChangesAsync(ct);
         }
 
     }
