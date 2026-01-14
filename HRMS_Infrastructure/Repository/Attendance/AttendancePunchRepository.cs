@@ -56,6 +56,17 @@ namespace HRMS_Infrastructure.Repository.Attendance
             if (id == 0) throw new InvalidOperationException($"Attendance status '{statusCode}' not found/active.");
             return id;
         }
+
+        public async Task<AttendanceStatusMaster> GetStatusAsync(
+    int statusId,
+    CancellationToken ct)
+        {
+            return await _db.AttendanceStatusMasters
+                .AsNoTracking()
+                .Where(s => s.StatusId == statusId && s.IsActive)
+                .FirstAsync(ct);
+        }
+
         public async Task<AttendancePunch> InsertPunchAsync(AttendancePunch entity, CancellationToken ct = default)
         {
             _db.AttendancePunches.Add(entity);
@@ -148,6 +159,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 existing.WorkingHours = daily.WorkingHours;
                 existing.BreakHours = daily.BreakHours;
                 existing.AttendanceStatusId = daily.AttendanceStatusId;
+                existing.EditedBy = daily.EditedBy;
+                existing.EditedAt = DateTime.UtcNow;
             }
 
             await _db.SaveChangesAsync(ct);
@@ -504,5 +517,28 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     r.IsActive)
                 .FirstOrDefaultAsync(ct);
         }
+
+        /// Validates whether attendance is frozen for a user on a given date.
+        public async Task EnsureAttendanceNotFrozenAsync(
+    int userId,
+    DateOnly date,
+    CancellationToken ct)
+        {
+            var isFrozen = await _db.DailyAttendances
+                .AsNoTracking()
+                .Where(d =>
+                    d.UserId == userId &&
+                    d.AttendanceDate == date &&
+                    d.IsActive)
+                .Select(d => d.IsFreezed)
+                .FirstOrDefaultAsync(ct);
+
+            if (isFrozen)
+            {
+                throw new InvalidOperationException(
+                    $"Attendance is frozen for the selected date ({date}).");
+            }
+        }
+
     }
 }

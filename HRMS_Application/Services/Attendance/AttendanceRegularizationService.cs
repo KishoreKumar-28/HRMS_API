@@ -16,6 +16,8 @@ using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Biometric;
+using HRMS_Infrastructure.Repository.Attendance;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
@@ -288,6 +290,9 @@ namespace HRMS_Application.Services.Attendance
             AttendanceRegularizationCreateDto dto, int createdBy, CancellationToken ct)
         {
             Guard.NotNull(dto, nameof(dto));
+            /// Validates whether attendance is frozen for a user on a given date.
+            await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(createdBy, dto.AttendanceDate, ct);
+
             var alreadyExists = await _repo.ExistsAsync(createdBy, dto.AttendanceDate, ct);
             if (alreadyExists)
                 throw new InvalidOperationException($"You have already applied for regularization on {dto.AttendanceDate:dd-MMM-yyyy}.");
@@ -407,6 +412,9 @@ namespace HRMS_Application.Services.Attendance
             if (restrictToTeam && entity.User.ReportingTo != reviewerUserId)
                 throw new UnauthorizedAccessException("You can only review your team’s requests.");
 
+            /// Validates whether attendance is frozen for a user on a given date.
+            await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(entity.UserId, entity.AttendanceDate, ct);
+
             var newStatus = dto.Approve ? AttendanceConstants.Approved : AttendanceConstants.Rejected;
             var newStatusId = await _repo.GetStatusIdAsync(newStatus, ct);
             entity.StatusId = newStatusId.StatusId;
@@ -511,6 +519,9 @@ namespace HRMS_Application.Services.Attendance
 
             foreach (var e in items)
             {
+                /// Validates whether attendance is frozen for a user on a given date.
+                await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(e.UserId, e.AttendanceDate, ct);
+
                 e.StatusId = newStatusId.StatusId;
                 e.ReviewerUserId = reviewerUserId;
                 e.ReviewerComments = dto.ReviewerComments;

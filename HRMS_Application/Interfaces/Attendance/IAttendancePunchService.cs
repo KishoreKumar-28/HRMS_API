@@ -63,5 +63,11 @@ namespace HRMS_Application.Interfaces.Attendance
         /// </summary>
         Task RecalculateAttendanceForNightShiftAsync(DateOnly date, CancellationToken ct);
         Task<LiveWorkSummaryDto> GetMyLiveWorkSummaryAsync(int uid, DateOnly d, CancellationToken ct);
+        Task ManualUpdateAttendanceAsync(
+               ManualAttendanceUpdateDto dto,
+               CancellationToken ct);
+        Task FreezeAttendanceRangeAsync(
+              AttendanceFreezeRequestDto dto,
+              CancellationToken ct);
     }
 }
