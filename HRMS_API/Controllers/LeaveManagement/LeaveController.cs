@@ -24,11 +24,12 @@ namespace HRMS_API.Controllers.LeaveManagement
     /// <list type="bullet">
     /// <item><description><c>LeaveManagement.ManageLeaveEntitlement</c></description></item>
     /// <item><description><c>LeaveManagement.LeaveActionSelf</c></description></item>
+    /// <item><description><c>LeaveManagement.LeaveActionSelfOverride</c> (apply on behalf of other employees)</description></item>
     /// <item><description><c>LeaveManagement.LeaveActionApprover</c></description></item>
     /// <item><description><c>LeaveManagement.LeaveViewSelf</c></description></item>
     /// <item><description><c>LeaveManagement.LeaveViewTeam</c></description></item>
     /// <item><description><c>LeaveManagement.LeaveViewCompany</c></description></item>
-    /// <item><description><c>LeaveManagement.LeaveActionOverride</c> (apply/approve on behalf of others)</description></item>
+    /// <item><description><c>LeaveManagement.LeaveActionOverride</c> (approve/reject/revoke override actions)</description></item>
     /// </list>
     /// </remarks>
     [Authorize]
@@ -100,9 +101,8 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// </summary>
         /// <remarks>
         /// Requires permission: <c>LeaveManagement.LeaveActionSelf</c>
-        /// If applying for another employee (query parameter <c>empId</c> != current user), also requires: <c>LeaveManagement.LeaveActionOverride</c>
+        /// If applying for another employee (request body <c>EmpId</c> != current user), also requires: <c>LeaveManagement.LeaveActionSelfOverride</c>
         /// </remarks>
-        /// <param name="empId">Optional target employee ID. If provided and different from current user, the current user is applying on behalf of this employee.</param>
         /// <param name="applyLeaveRequest">The leave application details.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>HTTP 200 on successful application, HTTP 400 if application fails.</returns>
@@ -208,6 +208,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// </summary>
         /// <remarks>
         /// Requires permission: <c>LeaveManagement.LeaveActionApprover</c>
+        /// Users with <c>LeaveManagement.LeaveActionOverride</c> can reject without being an approver.
         /// </remarks>
         /// <param name="id">Leave Transaction ID to reject.</param>
         /// <param name="request">Optional request body containing remarks for the rejection.</param>
@@ -228,12 +229,11 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             int userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
+            var canApprove = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
+            var canOverride = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionOverride, ct);
 
-            if (!canPerformAction)
-            {
+            if (!canApprove && !canOverride)
                 return Forbid();
-            }
 
             var leaveTransactionDto = await _leaveTransactionService.GetLeaveTransactionByIdAsync(id);
 
@@ -242,11 +242,14 @@ namespace HRMS_API.Controllers.LeaveManagement
                 return NotFound(new { message = "leave transaction not found." });
             }
 
-            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
-
-            if (!reportingTeamUserIds.Contains(leaveTransactionDto.EmpId))
+            if (!canOverride)
             {
-                return Forbid();
+                var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
+
+                if (!reportingTeamUserIds.Contains(leaveTransactionDto.EmpId))
+                {
+                    return Forbid();
+                }
             }
 
             var result = await _leaveManagerService.RejectLeave(id, userId, request?.Remarks);
@@ -297,6 +300,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// </summary>
         /// <remarks>
         /// Requires permission: <c>LeaveManagement.LeaveActionSelf</c> or <c>LeaveManagement.LeaveActionApprover</c>
+        /// Users with <c>LeaveManagement.LeaveActionOverride</c> can revoke (override flow).
         /// </remarks>
         /// <param name="id">Leave Transaction ID to revoke.</param>
         /// <param name="request">Optional request body containing remarks for the revocation. Remarks will be appended to existing remarks.</param>
@@ -319,9 +323,10 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             var canPerformActionSelf = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
             var canPerformActionApprover = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
+            var canOverride = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionOverride, ct);
 
 
-            if (!canPerformActionSelf && !canPerformActionApprover)
+            if (!canPerformActionSelf && !canPerformActionApprover && !canOverride)
             {
                 return Forbid();
             }

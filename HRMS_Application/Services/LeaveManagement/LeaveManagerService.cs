@@ -1058,23 +1058,46 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.Remarks = remarks;
                 }
 
-                // Check Permission
+                // Check Permission (normal approver OR superuser override)
                 var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover);
-                if (!canApprove)
+                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionOverride, new());
+                if (!canApprove && !canOverride)
                     return false;
 
-                var isProxy = rejectedBy != loggedInUserId;
-                if (isProxy)
+                if (canOverride)
                 {
-                    var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionOverride, new());
-                    if (!canOverride)
-                        return false;
+                    var loggedInUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                        .FirstOrDefault()?.UserName;
+
+                    var proxyActor = string.IsNullOrWhiteSpace(loggedInUserName)
+                        ? loggedInUserId.ToString()
+                        : $"{loggedInUserName} ({loggedInUserId})";
+
+                    var proxyNote = $"ProxyReject by {proxyActor} at {DateTime.UtcNow:O}";
+                    leaveTransaction.Remarks = string.IsNullOrWhiteSpace(leaveTransaction.Remarks)
+                        ? proxyNote
+                        : $"{leaveTransaction.Remarks}\n{proxyNote}";
+
+                    leaveTransaction.ActionByUserName = loggedInUserName;
+                }
+                else
+                {
+                    var actorUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                        .FirstOrDefault()?.UserName;
+                    leaveTransaction.ActionByUserName = actorUserName;
                 }
 
-                // Check is Reporting Manager (evaluate based on the approver identity being used)
-                var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(rejectedBy, new());
-                if (!reportingTeamUserIds.Contains(leaveTransaction.EmpId))
+                var isProxy = rejectedBy != loggedInUserId;
+                if (isProxy && !canOverride)
                     return false;
+
+                // Check is Reporting Manager unless superuser override is granted
+                if (!canOverride)
+                {
+                    var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(rejectedBy, new());
+                    if (!reportingTeamUserIds.Contains(leaveTransaction.EmpId))
+                        return false;
+                }
 
                 if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Pending)
                 {
@@ -1128,10 +1151,34 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Check Permission
                 var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelf, new CancellationToken());
                 var canPerformActionApprover = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover, new CancellationToken());
+                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionOverride, new CancellationToken());
 
-                if (!canPerformActionSelf && !canPerformActionApprover)
+                if (!canPerformActionSelf && !canPerformActionApprover && !canOverride)
                 {
                     return false;
+                }
+
+                if (canOverride)
+                {
+                    var loggedInUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                        .FirstOrDefault()?.UserName;
+
+                    var proxyActor = string.IsNullOrWhiteSpace(loggedInUserName)
+                        ? loggedInUserId.ToString()
+                        : $"{loggedInUserName} ({loggedInUserId})";
+
+                    var proxyNote = $"ProxyRevoke by {proxyActor} at {DateTime.UtcNow:O}";
+                    leaveTransaction.Remarks = string.IsNullOrWhiteSpace(leaveTransaction.Remarks)
+                        ? proxyNote
+                        : $"{leaveTransaction.Remarks}\n{proxyNote}";
+
+                    leaveTransaction.ActionByUserName = loggedInUserName;
+                }
+                else
+                {
+                    var actorUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                        .FirstOrDefault()?.UserName;
+                    leaveTransaction.ActionByUserName = actorUserName;
                 }
 
                 // 2. If the leave is approved, Revokes the leave transaction.
