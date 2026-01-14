@@ -1098,6 +1098,8 @@ GetManagerEmployeeGoalDetailAsync(
                             RatingName = r.Rating?.RatingName ?? "",
                             StatusName = r.Status?.StatusAction ?? "N/A",
                             ReviewerType = "Manager",
+                            MeasurementCriteria = r.Kra.MeasurementCriteria,
+                            Remarks = r.Kra.Remarks,
                             Comments = r.GoalKrareviewComments
                                 .OrderBy(c => c.CreatedAt)
                                 .Select(c => new GoalKraReviewCommentGetDto
@@ -1124,6 +1126,8 @@ GetManagerEmployeeGoalDetailAsync(
                             RatingName = empReview.Rating?.RatingName ?? "",
                             StatusName = empReview.Status?.StatusAction ?? "N/A",
                             ReviewerType = "Employee",
+                            MeasurementCriteria = empReview.Kra.MeasurementCriteria,
+                            Remarks = empReview.Kra.Remarks,
                             Comments = empReview.GoalKrareviewComments
                                 .OrderBy(c => c.CreatedAt)
                                 .Select(c => new GoalKraReviewCommentGetDto
@@ -1327,6 +1331,8 @@ GetManagerEmployeeGoalDetailAsync(
                         RatingName = r.Rating?.RatingName ?? "",
                         StatusName = r.Status?.StatusAction ?? "N/A",
                         ReviewerType = "Manager",
+                        MeasurementCriteria = r.Kra.MeasurementCriteria,
+                        Remarks = r.Kra.Remarks,
                         Comments = r.GoalKrareviewComments
                         .OrderBy(c => c.CreatedAt)
                         .Select(c => new GoalKraReviewCommentGetDto
@@ -1353,6 +1359,8 @@ GetManagerEmployeeGoalDetailAsync(
                             RatingName = employeeReview.Rating?.RatingName ?? "",
                             StatusName = employeeReview.Status?.StatusAction ?? "N/A",
                             ReviewerType = "Employee",
+                            MeasurementCriteria = employeeReview.Kra.MeasurementCriteria,
+                            Remarks = employeeReview.Kra.Remarks,
                             Comments = employeeReview.GoalKrareviewComments
                                 .Select(c => new GoalKraReviewCommentGetDto
                                 {
@@ -1747,6 +1755,7 @@ GetManagerEmployeeGoalDetailAsync(
                 PotentialLevel = dto.PotentialLevel,
                 NineBoxId = nineBoxCategory.NineBoxId,
                 CategoryName = nineBoxCategory.CategoryName,
+                IsActive = true,
                 CreatedBy = managerId,
                 CreatedAt = DateTime.UtcNow
             };
@@ -1814,10 +1823,10 @@ GetManagerEmployeeGoalDetailAsync(
         #endregion
 
 
-        public async Task<RatingScoreSummaryDto> GetScoreSummaryAsync(
-        int quarterlyReviewId,
-        int employeeId,
-        CancellationToken ct)
+        public async Task<RatingScoreSummaryDto> GetMyScoreSummaryAsync(
+            int quarterlyReviewId,
+            int employeeId,
+            CancellationToken ct)
         {
             var totalWeightage =
                 await _repo.GetTotalWeightageAsync(
@@ -1829,29 +1838,35 @@ GetManagerEmployeeGoalDetailAsync(
                 throw new InvalidOperationException(
                     $"Invalid KRA weightage. Expected 100%, but found {totalWeightage}%.");
 
+            // Employee self score
+            var employeeScore = await _repo.GetScoreAsync(
+                quarterlyReviewId,
+                employeeId,
+                TableConstants.Workforce,
+                ct);
 
-            var employeeScore =
-                await _repo.GetScoreAsync(
-                    quarterlyReviewId,
-                    employeeId,
-                    TableConstants.Workforce,
-                    ct) ?? 0;
+            // Manager score given to this employee
+            var managerScore = await _repo.GetScoreAsync(
+                quarterlyReviewId,
+                employeeId,
+                TableConstants.ReportingManager,
+                ct);
 
-            var managerScore =
-                await _repo.GetScoreAsync(
-                    quarterlyReviewId,
-                    employeeId,
-                    TableConstants.ReportingManager,
-                    ct) ?? 0;
+            employeeScore = employeeScore.HasValue
+                ? Math.Round(employeeScore.Value, 2, MidpointRounding.ToZero)
+                : null;
 
-            employeeScore = Math.Round(employeeScore, 2, MidpointRounding.ToZero);
-            managerScore = Math.Round(managerScore, 2, MidpointRounding.ToZero);
+            managerScore = managerScore.HasValue
+                ? Math.Round(managerScore.Value, 2, MidpointRounding.ToZero)
+                : null;
 
-            var employeeRating =
-                await _repo.GetRatingDefinitionByScoreAsync(employeeScore, ct);
+            var employeeRating = employeeScore.HasValue
+                ? await _repo.GetRatingDefinitionByScoreAsync(employeeScore.Value, ct)
+                : null;
 
-            var managerRating =
-                await _repo.GetRatingDefinitionByScoreAsync(managerScore, ct);
+            var managerRating = managerScore.HasValue
+                ? await _repo.GetRatingDefinitionByScoreAsync(managerScore.Value, ct)
+                : null;
 
             return new RatingScoreSummaryDto
             {
@@ -1861,5 +1876,62 @@ GetManagerEmployeeGoalDetailAsync(
                 ManagerRating = managerRating?.RatingName ?? "N/A"
             };
         }
+
+
+        public async Task<RatingScoreSummaryDto> GetMyTeamEmployeeScoreSummaryAsync(
+            int quarterlyReviewId,
+            int employeeId,       
+            int managerId,        
+            CancellationToken ct)
+        {            
+            var totalWeightage =
+                await _repo.GetTotalWeightageAsync(
+                    quarterlyReviewId,
+                    employeeId,
+                    ct);
+
+            if (totalWeightage != 100)
+                throw new InvalidOperationException(
+                    $"Invalid KRA weightage. Expected 100%, but found {totalWeightage}%.");
+
+            // Employee self score
+            var employeeScore = await _repo.GetScoreAsync(
+                quarterlyReviewId,
+                employeeId,
+                TableConstants.Workforce,
+                ct);
+
+            // Manager score (managerId already filtered by EvaluationType)
+            var managerScore = await _repo.GetScoreAsync(
+                quarterlyReviewId,
+                employeeId,
+                TableConstants.ReportingManager,
+                ct);
+
+            employeeScore = employeeScore.HasValue
+                ? Math.Round(employeeScore.Value, 2, MidpointRounding.ToZero)
+                : null;
+
+            managerScore = managerScore.HasValue
+                ? Math.Round(managerScore.Value, 2, MidpointRounding.ToZero)
+                : null;
+
+            var employeeRating = employeeScore.HasValue
+                ? await _repo.GetRatingDefinitionByScoreAsync(employeeScore.Value, ct)
+                : null;
+
+            var managerRating = managerScore.HasValue
+                ? await _repo.GetRatingDefinitionByScoreAsync(managerScore.Value, ct)
+                : null;
+
+            return new RatingScoreSummaryDto
+            {
+                EmployeeScore = employeeScore,
+                EmployeeRating = employeeRating?.RatingName ?? "N/A",
+                ManagerScore = managerScore,
+                ManagerRating = managerRating?.RatingName ?? "N/A"
+            };
+        }
+
     }
 }
