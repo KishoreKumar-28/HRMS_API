@@ -4,7 +4,8 @@ using System;
 using System.Collections.Generic;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
-
+using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.DTOs.Attendance;
 namespace HRMS_Domain.Context;
 
 public partial class HRMSDbContext : DbContext
@@ -36,6 +37,10 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<AuditLog> AuditLogs { get; set; }
 
     public virtual DbSet<AuthToken> AuthTokens { get; set; }
+
+    public virtual DbSet<BiometricConnectionMaster> BiometricConnectionMasters { get; set; }
+
+    public virtual DbSet<BiometricPunchTableConfig> BiometricPunchTableConfigs { get; set; }
 
     public virtual DbSet<Branch> Branches { get; set; }
 
@@ -110,6 +115,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<EmployeeOtherCourse> EmployeeOtherCourses { get; set; }
 
     public virtual DbSet<EmployeePrefixMaster> EmployeePrefixMasters { get; set; }
+
+    public virtual DbSet<EmployeeProbation> EmployeeProbations { get; set; }
 
     public virtual DbSet<EmployeeQualification> EmployeeQualifications { get; set; }
 
@@ -656,6 +663,32 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_authtoken_user");
+        });
+
+        modelBuilder.Entity<BiometricConnectionMaster>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("BiometricConnectionMaster_pkey");
+
+            entity.ToTable("BiometricConnectionMaster");
+
+            entity.HasIndex(e => new { e.CompanyId, e.BranchId, e.DeviceTypeId }, "UQ_BioConn_CompanyBranchDeviceType").IsUnique();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+        });
+
+        modelBuilder.Entity<BiometricPunchTableConfig>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("BiometricPunchTableConfig_pkey");
+
+            entity.ToTable("BiometricPunchTableConfig");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.BiometricConnection).WithMany(p => p.BiometricPunchTableConfigs)
+                .HasForeignKey(d => d.BiometricConnectionId)
+                .HasConstraintName("BiometricPunchTableConfig_BiometricConnectionId_fkey");
         });
 
         modelBuilder.Entity<Branch>(entity =>
@@ -1839,11 +1872,6 @@ public partial class HRMSDbContext : DbContext
                 .HasMaxLength(200)
                 .HasDefaultValueSql("NULL::character varying");
 
-            entity.HasOne(d => d.Audit).WithMany(p => p.EmployeeOffboards)
-                .HasForeignKey(d => d.AuditId)
-                .OnDelete(DeleteBehavior.Cascade)
-                .HasConstraintName("fk_leavepolicy_audit");
-
             entity.HasOne(d => d.Emp).WithMany(p => p.EmployeeOffboards)
                 .HasForeignKey(d => d.EmpId)
                 .HasConstraintName("fk_employeeoffboards_user");
@@ -1918,6 +1946,29 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EmpTypeId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_employee_prefix_emptype");
+        });
+
+        modelBuilder.Entity<EmployeeProbation>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("EmployeeProbation_pkey");
+
+            entity.ToTable("EmployeeProbation");
+
+            entity.Property(e => e.Id).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("now()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsAutoTriggered).HasDefaultValue(false);
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("now()");
+
+            entity.HasOne(d => d.HrStatus).WithMany(p => p.EmployeeProbationHrStatuses)
+                .HasForeignKey(d => d.HrStatusId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_EmployeeProbation_HrStatus");
+
+            entity.HasOne(d => d.ManagerStatus).WithMany(p => p.EmployeeProbationManagerStatuses)
+                .HasForeignKey(d => d.ManagerStatusId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_EmployeeProbation_ManagerStatus");
         });
 
         modelBuilder.Entity<EmployeeQualification>(entity =>

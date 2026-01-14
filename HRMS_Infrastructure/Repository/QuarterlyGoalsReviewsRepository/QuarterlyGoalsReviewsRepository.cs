@@ -700,7 +700,8 @@ GetManagerEmployeeGoalDetailAsync(
                 .AsNoTracking()
                 .Where(g =>
                     g.Qid == review.Qid &&
-                    g.IsActive == true)
+                    g.IsActive == true &&
+                    g.YearRange == review.YearRange)
                 .Select(g => g.GoalId)
                 .FirstOrDefaultAsync(ct);
 
