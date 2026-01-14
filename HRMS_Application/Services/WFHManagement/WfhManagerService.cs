@@ -77,6 +77,20 @@ namespace HRMS_Application.Services.WFHManagement
             {
                 ArgumentNullException.ThrowIfNull(applyWfhRequest, nameof(applyWfhRequest));
 
+                var loggedInUserId = _user.UserIdInt();
+                var isProxy = userId != loggedInUserId;
+
+                var canApplySelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionSelf);
+                if (!canApplySelf)
+                    return LeaveValidationResult.Invalid("You do not have permission to apply for WFH.");
+
+                if (isProxy)
+                {
+                    var canSelfOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionSelfOverride);
+                    if (!canSelfOverride)
+                        return LeaveValidationResult.Invalid("You do not have permission to apply WFH on behalf of other employees.");
+                }
+
                 var defaultTransactionStatus = LeaveStatusConstants.Pending;
                 var currentYear = (short)DateTime.UtcNow.Year;
                 var createdWfhTransactionDto = new WfhTransactionDto();
@@ -151,6 +165,29 @@ namespace HRMS_Application.Services.WFHManagement
                     CreatedAt = DateTime.UtcNow,
                     IsActive = true
                 };
+
+                if (isProxy)
+                {
+                    var actorUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                        .FirstOrDefault()?.UserName;
+
+                    var proxyActor = string.IsNullOrWhiteSpace(actorUserName)
+                        ? loggedInUserId.ToString()
+                        : $"{actorUserName} ({loggedInUserId})";
+
+                    var proxyNote = $"ProxyApply (override) by {proxyActor} at {DateTime.UtcNow:O}";
+                    wfhTransaction.Remarks = string.IsNullOrWhiteSpace(wfhTransaction.Remarks)
+                        ? proxyNote
+                        : $"{wfhTransaction.Remarks}\n{proxyNote}";
+
+                    wfhTransaction.ActionByUserName = actorUserName;
+                }
+                else
+                {
+                    var actorUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                        .FirstOrDefault()?.UserName;
+                    wfhTransaction.ActionByUserName = actorUserName;
+                }
 
                 createdWfhTransactionDto = await _wfhTransactionService.CreateWFHTransactionAsync(wfhTransaction);
 
@@ -260,17 +297,45 @@ namespace HRMS_Application.Services.WFHManagement
                 }
 
                 // Check Permission
-                if (!await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionApprover))
+                var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionApprover);
+                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionApproverOverride);
+                if (!canApprove && !canOverride)
                     throw new ArgumentException("Cannot approve work from home request. User does not have permission.");
+
+                if (canOverride)
+                {
+                    var actorUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                        .FirstOrDefault()?.UserName;
+
+                    var proxyActor = string.IsNullOrWhiteSpace(actorUserName)
+                        ? loggedInUserId.ToString()
+                        : $"{actorUserName} ({loggedInUserId})";
+
+                    var proxyNote = $"ProxyApprove (override) by {proxyActor} at {DateTime.UtcNow:O}";
+                    wfhTransaction.Remarks = string.IsNullOrWhiteSpace(wfhTransaction.Remarks)
+                        ? proxyNote
+                        : $"{wfhTransaction.Remarks}\n{proxyNote}";
+
+                    wfhTransaction.ActionByUserName = actorUserName;
+                }
+                else
+                {
+                    var actorUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                        .FirstOrDefault()?.UserName;
+                    wfhTransaction.ActionByUserName = actorUserName;
+                }
 
                 // Check Employee Details
                 var employeeDetails = (await _userManagementService.GetUserListAsync(userId: wfhTransaction.EmpId)).FirstOrDefault();
                 if (employeeDetails == null) throw new ArgumentException("Employee not found.");
 
                 // Check is Reporting Manager
-                var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, new());
-                if (!reportingTeamUserIds.Contains(wfhTransaction.EmpId))
-                    throw new ArgumentException("Cannot approve work from home request. User is not a reporting manager.");
+                if (!canOverride)
+                {
+                    var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, new());
+                    if (!reportingTeamUserIds.Contains(wfhTransaction.EmpId))
+                        throw new ArgumentException("Cannot approve work from home request. User is not a reporting manager.");
+                }
 
                 // Validate the work from home application exists and is pending approval.
                 if (wfhTransaction.Status != LeaveStatusConstants.Pending)
@@ -594,6 +659,8 @@ namespace HRMS_Application.Services.WFHManagement
             AppLogger.Info($"RejectWfh started for WfhTransactionId: {wfhTransactionId}");
             try
             {
+                var loggedInUserId = _user.UserIdInt();
+
                 var wfhTransaction = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
                 if (wfhTransaction == null) return false;
 
@@ -605,6 +672,35 @@ namespace HRMS_Application.Services.WFHManagement
 
                 if (wfhTransaction.Status != LeaveStatusConstants.Pending)
                     return false;
+
+                var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionApprover);
+                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionApproverOverride);
+                if (!canApprove && !canOverride)
+                    return false;
+
+                if (!canOverride)
+                {
+                    var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, new());
+                    if (!reportingTeamUserIds.Contains(wfhTransaction.EmpId))
+                        return false;
+                }
+
+                var actorUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                    .FirstOrDefault()?.UserName;
+
+                if (canOverride)
+                {
+                    var proxyActor = string.IsNullOrWhiteSpace(actorUserName)
+                        ? loggedInUserId.ToString()
+                        : $"{actorUserName} ({loggedInUserId})";
+
+                    var proxyNote = $"ProxyReject by {proxyActor} at {DateTime.UtcNow:O}";
+                    wfhTransaction.Remarks = string.IsNullOrWhiteSpace(wfhTransaction.Remarks)
+                        ? proxyNote
+                        : $"{wfhTransaction.Remarks}\n{proxyNote}";
+                }
+
+                wfhTransaction.ActionByUserName = actorUserName;
 
                 wfhTransaction.Status = LeaveStatusConstants.Rejected;
                 wfhTransaction.StatusChangedBy = rejectedBy;
@@ -631,6 +727,7 @@ namespace HRMS_Application.Services.WFHManagement
             AppLogger.Info($"RevokeWfh started for WfhTransactionId: {wfhTransactionId}");
             try
             {
+                var loggedInUserId = _user.UserIdInt();
                 var currentYear = (short)DateTime.UtcNow.Year;
 
                 var txn = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
@@ -651,6 +748,37 @@ namespace HRMS_Application.Services.WFHManagement
 
                 if (txn.Status != LeaveStatusConstants.Approved)
                     return false;
+
+                var canSelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionSelf, new());
+                var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionApprover, new());
+                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionApproverOverride, new());
+
+                if (!canSelf && !canApprove && !canOverride)
+                    return false;
+
+                if (!canOverride && canApprove)
+                {
+                    var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, new());
+                    if (!reportingTeamUserIds.Contains(txn.EmpId))
+                        return false;
+                }
+
+                var actorUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                    .FirstOrDefault()?.UserName;
+
+                if (canOverride)
+                {
+                    var proxyActor = string.IsNullOrWhiteSpace(actorUserName)
+                        ? loggedInUserId.ToString()
+                        : $"{actorUserName} ({loggedInUserId})";
+
+                    var proxyNote = $"ProxyRevoke by {proxyActor} at {DateTime.UtcNow:O}";
+                    txn.Remarks = string.IsNullOrWhiteSpace(txn.Remarks)
+                        ? proxyNote
+                        : $"{txn.Remarks}\n{proxyNote}";
+                }
+
+                txn.ActionByUserName = actorUserName;
 
                 txn.Status = LeaveStatusConstants.Revoked;
                 txn.StatusChangedBy = cancelledBy;
@@ -695,12 +823,37 @@ namespace HRMS_Application.Services.WFHManagement
             AppLogger.Info($"WithdrawWfh started for WfhTransactionId: {wfhTransactionId}");
             try
             {
+                var loggedInUserId = _user.UserIdInt();
                 var txn = await _wfhTransactionService.GetWFHTransactionByIdAsync(wfhTransactionId);
                 if (txn == null) return false;
 
                 if (txn.Status != LeaveStatusConstants.Pending)
                     // Only pending WFH requests can be withdrawn
                     return false;
+
+                var canSelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionSelf, new());
+                var canSelfOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionSelfOverride, new());
+
+                var isProxy = txn.EmpId != loggedInUserId;
+                if ((isProxy && !canSelfOverride) || (!isProxy && !canSelf && !canSelfOverride))
+                    return false;
+
+                var actorUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                    .FirstOrDefault()?.UserName;
+
+                if (isProxy && canSelfOverride)
+                {
+                    var proxyActor = string.IsNullOrWhiteSpace(actorUserName)
+                        ? loggedInUserId.ToString()
+                        : $"{actorUserName} ({loggedInUserId})";
+
+                    var proxyNote = $"ProxyWithdraw  by {proxyActor} at {DateTime.UtcNow:O}";
+                    txn.Remarks = string.IsNullOrWhiteSpace(txn.Remarks)
+                        ? proxyNote
+                        : $"{txn.Remarks}\n{proxyNote}";
+                }
+
+                txn.ActionByUserName = actorUserName;
 
                 txn.Status = LeaveStatusConstants.Withdrawn;
                 txn.StatusChangedBy = withdrawnBy;
@@ -760,6 +913,7 @@ namespace HRMS_Application.Services.WFHManagement
             AppLogger.Info($"BulkWFHAction completed for status: {status}, actionedBy: {actionedBy}");
             return response;
         }
+
         private async Task RecalculateAttendanceIfRequiredAsync(
         long wfhTransactionId,
         int empId,

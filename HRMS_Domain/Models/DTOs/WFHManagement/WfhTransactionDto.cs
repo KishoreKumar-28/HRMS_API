@@ -83,6 +83,11 @@ namespace HRMS_Domain.Models.DTOs.WFHManagement
         public int? StatusChangedBy { get; set; }
 
         /// <summary>
+        /// Gets or sets the username of the user who performed the latest action (apply/approve/reject/withdraw/revoke).
+        /// </summary>
+        public string? ActionByUserName { get; set; }
+
+        /// <summary>
         /// Gets or sets a value indicating whether the WFH is for medical reasons.
         /// </summary>
         [Required(ErrorMessage = "IsMedical is required.")]
