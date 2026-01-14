@@ -32,6 +32,7 @@ using HRMS_Application.Interfaces.Reports;
 using HRMS_Application.Interfaces.Scheduler;
 using HRMS_Application.Interfaces.Shared;
 using HRMS_Application.Interfaces.StatusService;
+using HRMS_Application.Interfaces.StatutoryReport;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Interfaces.Template;
 using HRMS_Application.Interfaces.TemplateType;
@@ -80,6 +81,7 @@ using HRMS_Application.Services.Reports;
 using HRMS_Application.Services.Scheduler;
 using HRMS_Application.Services.Shared;
 using HRMS_Application.Services.StatusService;
+using HRMS_Application.Services.StatutoryReport;
 using HRMS_Application.Services.TalentAcquisition;
 using HRMS_Application.Services.Template;
 using HRMS_Application.Services.TemplateType;
@@ -129,6 +131,7 @@ using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
 using HRMS_Infrastructure.Interfaces.QuarterMasterRepository;
 using HRMS_Infrastructure.Interfaces.Reimbursement;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
+using HRMS_Infrastructure.Interfaces.StatutoryReport;
 using HRMS_Infrastructure.Interfaces.TalentAcquisition;
 using HRMS_Infrastructure.Interfaces.Template;
 using HRMS_Infrastructure.Interfaces.TemplateType;
@@ -177,6 +180,7 @@ using HRMS_Infrastructure.Repository.Preoffer;
 using HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository;
 using HRMS_Infrastructure.Repository.QuarterMasterRepository;
 using HRMS_Infrastructure.Repository.StatusRepo;
+using HRMS_Infrastructure.Repository.StatutoryReport;
 using HRMS_Infrastructure.Repository.TalentAcquisition;
 using HRMS_Infrastructure.Repository.TalentAcquistion;
 using HRMS_Infrastructure.Repository.Template;
@@ -537,6 +541,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IOffboardApprovalService, OffboardApprovalService>();
             #endregion
 
+            services.AddScoped<IStatutoryReportRepo, StatutoryReportRepo>();
+            services.AddScoped<IStatutoryReportService, StatutoryReportService>();
             return services;
         }
 
