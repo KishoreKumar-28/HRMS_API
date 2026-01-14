@@ -730,5 +730,76 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             });
         }
 
+        /// <summary>
+        /// Gets the logged-in employee's score summary for a quarterly review.
+        /// Shows both employee self score and manager score.
+        /// </summary>
+        /// <param name="quarterlyReviewId">Quarterly Review ID</param>
+        /// <param name="ct">Cancellation token</param>
+        /// <returns>Score summary</returns>
+        [HttpGet("my-score")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetMyScore(
+            [FromQuery] int quarterlyReviewId,
+            CancellationToken ct)
+        {
+            int employeeId = _user.UserIdInt();
+            if (employeeId <= 0)
+                return Unauthorized("Invalid or missing user identity.");
+
+            var result = await _service.GetMyScoreSummaryAsync(
+                quarterlyReviewId,
+                employeeId,
+                ct);
+
+            if (result == null)
+                return NotFound(new { message = "Score summary not found." });
+
+            return Ok(result);
+        }
+
+
+        /// <summary>
+        /// Gets score summary for a reporting employee under the logged-in manager.
+        /// Shows both employee self score and manager score.
+        /// </summary>
+        /// <param name="quarterlyReviewId">Quarterly Review ID</param>
+        /// <param name="employeeId">Employee User ID</param>
+        /// <param name="ct">Cancellation token</param>
+        /// <returns>Score summary</returns>
+        [HttpGet("my-team-employee-score")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetMyTeamEmployeeScore(
+            [FromQuery] int quarterlyReviewId,
+            [FromQuery] int employeeId,
+            CancellationToken ct)
+        {
+            int managerId = _user.UserIdInt();
+            if (managerId <= 0)
+                return Unauthorized("Invalid or missing user identity.");
+
+            if (employeeId <= 0)
+                return BadRequest("Invalid employee id.");           
+
+            var result = await _service.GetMyTeamEmployeeScoreSummaryAsync(
+                quarterlyReviewId,
+                employeeId,
+                managerId,
+                ct);
+
+            if (result == null)
+                return NotFound(new { message = "Score summary not found for this employee." });
+
+            return Ok(result);
+        }
+
+
     }
 }

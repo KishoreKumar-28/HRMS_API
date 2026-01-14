@@ -739,7 +739,9 @@ GetManagerEmployeeGoalDetailAsync(
                             WeightagePercent = k.WeightagePercent,
                             KpiDescription = k.KpiDescription,
                             StartDate = k.StartDate,
-                            EndDate = k.EndDate
+                            EndDate = k.EndDate,
+                            MeasurementCriteria = k.MeasurementCriteria,
+                            Remarks = k.Remarks
                         },
                         EvaluationType = TableConstants.Workforce,
                         RatingId = 0,
@@ -1130,9 +1132,13 @@ GetManagerEmployeeGoalDetailAsync(
         CancellationToken ct)
         {
             return await _context.GoalKrareviews
-                .Where(r => r.QuarterlyReviewId == quarterlyReviewId &&
-                r.Kra.UserId == employeeId && r.IsActive == true)
-                .Select(r => r.Kra.WeightagePercent).Distinct().SumAsync(ct);
+        .Where(r =>
+            r.QuarterlyReviewId == quarterlyReviewId &&
+            r.Kra.UserId == employeeId &&
+            r.IsActive == true)
+        .GroupBy(r => r.Kraid)
+        .Select(g => g.First().Kra.WeightagePercent)
+        .SumAsync(ct);
         }
 
         public async Task<decimal?> GetScoreAsync(
