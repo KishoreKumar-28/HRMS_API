@@ -166,5 +166,10 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         /// Gets or sets the audit ID associated with the leave transaction.
         /// </summary>
         public long? AuditId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the name of the user who performed the latest action (e.g., approver/proxy).
+        /// </summary>
+        public string? ActionByUserName { get; set; }
     }
 }
