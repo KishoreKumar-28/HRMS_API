@@ -91,5 +91,14 @@ namespace HRMS_Domain.Models.Request
         /// </summary>
         [StringLength(15, ErrorMessage = "Employee Contact Number must be {1} characters or less.")]
         public string? EmployeeContactNumber { get; set; } = null!;
+
+
+        /// <summary>
+        /// Gets or sets the employee ID for the leave application. 
+        /// <remarks>
+        /// (Optional) by default, it can be fetched from the logged-in user context. Only set this when applying leave on behalf of another employee.
+        /// </remarks>
+        /// </summary>
+        public int? EmpId { get; set; } = null!;
     }
 }

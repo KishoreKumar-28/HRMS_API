@@ -33,6 +33,12 @@ namespace HRMS_Domain.Constants
 
             /// <summary>Grants access to create/update/delete leave policies.</summary>
             public const string ManageLeavePolicies = "leave.manage.policies";
+
+            /// <summary>Grants access to apply leave on behalf of other employees (proxy apply/withdraw).</summary>
+            public const string LeaveActionSelfOverride = "leave.action.self.override";
+
+            /// <summary>Grants access to perform leave actions (approve/reject/revoke) on behalf of other employees.</summary>
+            public const string LeaveActionApproverOverride = "leave.action.approver.override";
         }
 
         /// <summary>
