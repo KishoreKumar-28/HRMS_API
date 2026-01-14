@@ -38,7 +38,7 @@ namespace HRMS_Domain.Constants
             public const string LeaveActionSelfOverride = "leave.action.self.override";
 
             /// <summary>Grants access to perform leave actions (approve/reject/revoke) on behalf of other employees.</summary>
-            public const string LeaveActionOverride = "leave.action.override";
+            public const string LeaveActionApproverOverride = "leave.action.approver.override";
         }
 
         /// <summary>

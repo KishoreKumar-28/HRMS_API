@@ -703,7 +703,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 // Check Permission (normal approver OR superuser override)
                 var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover);
-                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionOverride);
+                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride);
                 if (!canApprove && !canOverride)
                     throw new ArgumentException("Cannot approve leave request. User does not have permission.");
 
@@ -1060,7 +1060,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 // Check Permission (normal approver OR superuser override)
                 var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover);
-                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionOverride, new());
+                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride, new());
                 if (!canApprove && !canOverride)
                     return false;
 
@@ -1151,7 +1151,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Check Permission
                 var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelf, new CancellationToken());
                 var canPerformActionApprover = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover, new CancellationToken());
-                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionOverride, new CancellationToken());
+                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride, new CancellationToken());
 
                 if (!canPerformActionSelf && !canPerformActionApprover && !canOverride)
                 {

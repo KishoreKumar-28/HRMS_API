@@ -174,7 +174,7 @@ namespace HRMS_API.Controllers.LeaveManagement
             var targetApproverId = loggedInUserId;
 
             var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
-            var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionOverride, ct);
+            var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride, ct);
 
             // Either an approver (normal flow) or a superuser (override flow) can approve.
             if (!canApprove && !canOverride)
@@ -230,7 +230,7 @@ namespace HRMS_API.Controllers.LeaveManagement
             int userId = _user.UserIdInt();
 
             var canApprove = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
-            var canOverride = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionOverride, ct);
+            var canOverride = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride, ct);
 
             if (!canApprove && !canOverride)
                 return Forbid();
@@ -332,7 +332,7 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             var canPerformActionSelf = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
             var canPerformActionApprover = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
-            var canOverride = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionOverride, ct);
+            var canOverride = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride, ct);
 
 
             if (!canPerformActionSelf && !canPerformActionApprover && !canOverride)
