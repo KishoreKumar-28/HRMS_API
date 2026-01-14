@@ -27,7 +27,6 @@ namespace HRMS_Application.Services.WFHManagement
         private readonly IAssignShiftService _assignShiftService;
         private readonly IHolidayService _holidayService;
         private readonly CurrentUserAccessor _user;
-        private readonly PermissionSettings _permissions;
         private readonly IWfhEmailService _wfhEmailService;
         private readonly INotificationService _notificationService;
         private readonly IWfhNotificationService _wfhNotificationService;
@@ -60,7 +59,6 @@ namespace HRMS_Application.Services.WFHManagement
             _assignShiftService = assignShiftService ?? throw new ArgumentNullException(nameof(assignShiftService));
             _holidayService = holidayService ?? throw new ArgumentNullException(nameof(holidayService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
-            _permissions = permissions?.Value ?? throw new ArgumentNullException(nameof(permissions));
             _wfhEmailService = wfhEmailService ?? throw new ArgumentNullException(nameof(wfhEmailService));
             _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
             _wfhNotificationService = wfhNotificationService ?? throw new ArgumentNullException(nameof(wfhNotificationService));
@@ -262,7 +260,7 @@ namespace HRMS_Application.Services.WFHManagement
                 }
 
                 // Check Permission
-                if (!await _user.HasPermissionAsync(loggedInUserId, _permissions.WFHManagement.WfhActionApprover))
+                if (!await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionApprover))
                     throw new ArgumentException("Cannot approve work from home request. User does not have permission.");
 
                 // Check Employee Details
@@ -518,9 +516,9 @@ namespace HRMS_Application.Services.WFHManagement
                 int loggedInUserId = _user.UserIdInt();
                 Guid loggedInUserCompanyId = _user.CompanyId();
 
-                bool canViewSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.WFHManagement.WfhViewSelf);
-                bool canViewTeam = await _user.HasPermissionAsync(loggedInUserId, _permissions.WFHManagement.WfhViewTeam);
-                bool canViewCompany = await _user.HasPermissionAsync(loggedInUserId, _permissions.WFHManagement.WfhViewCompany);
+                bool canViewSelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhViewSelf);
+                bool canViewTeam = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhViewTeam);
+                bool canViewCompany = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhViewCompany);
 
                 var dbQuery = new WfhHistoryQuery();
                 // Always prioritize self access if query requests only own records
