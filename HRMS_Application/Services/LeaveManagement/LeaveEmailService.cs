@@ -70,6 +70,7 @@ namespace HRMS_Application.Services.LeaveManagement
             var leaveTypeName = leaveTypeDetails.LeaveTypeName;
             var leaveTypeShortCode = leaveTypeDetails.ShortCode;
             var leaveStatus = LeaveStatusConstants.ToDisplayText(leaveTransactionDto.LeaveStatus);
+            var actionByUserName = leaveTransactionDto.ActionByUserName ?? string.Empty;
 
             // Format dates separately for the new template
             var fromDateFormatted = leaveTransactionDto.FromDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
@@ -86,6 +87,7 @@ namespace HRMS_Application.Services.LeaveManagement
                                     .Replace("{{LeaveTypeName}}", leaveTypeName)
                                     .Replace("{{LeaveTypeShortCode}}", leaveTypeShortCode)
                                     .Replace("{{LeaveStatus}}", leaveStatus)
+                                    .Replace("{{ActionByUserName}}", actionByUserName)
                                     .Replace("{{FromDate}}", fromDateFormatted)
                                     .Replace("{{ToDate}}", toDateFormatted)
                                     .Replace("{{PortalUrl}}", $"{_portalBaseUrl.TrimEnd('/')}{_leavebaseUrl}");
@@ -142,6 +144,7 @@ namespace HRMS_Application.Services.LeaveManagement
             var employeeName = $"{empData.Name}";
             var leaveTypeName = leaveTypeDetails.LeaveTypeName;
             var leaveTypeShortCode = leaveTypeDetails.ShortCode;
+            var actionByUserName = leaveTransactionDto.ActionByUserName ?? string.Empty;
 
             // Format dates separately for the new template
             var fromDateFormatted = leaveTransactionDto.FromDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
@@ -158,6 +161,7 @@ namespace HRMS_Application.Services.LeaveManagement
                                    .Replace("{{ManagerName}}", managerName)
                                    .Replace("{{LeaveTypeName}}", leaveTypeName)
                                    .Replace("{{EmployeeName}}", employeeName)
+                                   .Replace("{{ActionByUserName}}", actionByUserName)
                                    .Replace("{{FromDate}}", fromDateFormatted)
                                    .Replace("{{ToDate}}", toDateFormatted)
                                    .Replace("{{PortalUrl}}", _portalBaseUrl);

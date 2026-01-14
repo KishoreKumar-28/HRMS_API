@@ -41,7 +41,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 .Replace("{{LeaveTypeName}}", leaveTransaction.LeaveTypeName)
                 .Replace("{{FromDate}}", leaveTransaction.FromDate.ToString("dd-MM-yyyy"))
                 .Replace("{{ToDate}}", leaveTransaction.ToDate.ToString("dd-MM-yyyy"))
-                .Replace("{{LeaveStatus}}", leaveTransaction.LeaveStatusName);
+                .Replace("{{LeaveStatus}}", leaveTransaction.LeaveStatusName)
+                .Replace("{{ActionByUserName}}", leaveTransaction.ActionByUserName ?? string.Empty);
             string action = notificationConfigData.Action;
             string entityId = leaveTransaction.LeaveTransactionId.ToString();
 
@@ -74,7 +75,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 .Replace("{{LeaveTypeName}}", leaveTransaction.LeaveTypeName)
                 .Replace("{{EmployeeName}}", user.UserName)
                 .Replace("{{FromDate}}", leaveTransaction.FromDate.ToString("dd-MM-yyyy"))
-                .Replace("{{ToDate}}", leaveTransaction.ToDate.ToString("dd-MM-yyyy"));
+                .Replace("{{ToDate}}", leaveTransaction.ToDate.ToString("dd-MM-yyyy"))
+                .Replace("{{ActionByUserName}}", leaveTransaction.ActionByUserName ?? string.Empty);
             string action = notificationConfigData.Action;
             string entityId = leaveTransaction.LeaveTransactionId.ToString();
 

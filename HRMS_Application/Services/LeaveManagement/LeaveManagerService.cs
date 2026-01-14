@@ -720,6 +720,14 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.Remarks = string.IsNullOrWhiteSpace(leaveTransaction.Remarks)
                         ? proxyNote
                         : $"{leaveTransaction.Remarks}\n{proxyNote}";
+
+                    leaveTransaction.ActionByUserName = loggedInUserName;
+                }
+                else
+                {
+                    var approverUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                        .FirstOrDefault()?.UserName;
+                    leaveTransaction.ActionByUserName = approverUserName;
                 }
 
                 var isProxy = approvedBy != loggedInUserId;
