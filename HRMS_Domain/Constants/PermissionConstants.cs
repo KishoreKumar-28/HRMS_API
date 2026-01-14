@@ -22,9 +22,6 @@ namespace HRMS_Domain.Constants
             /// <summary>Grants access for employees to apply/withdraw/revoke their own leave requests.</summary>
             public const string LeaveActionSelf = "leave.action.self";
 
-            /// <summary>Grants access to perform leave actions (apply/approve/reject/revoke/withdraw) on behalf of other employees.</summary>
-            public const string LeaveActionOverride = "leave.action.override";
-
             /// <summary>Grants access to view the requesting user's own leave transactions.</summary>
             public const string LeaveViewSelf = "leave.view.self";
 
@@ -35,7 +32,13 @@ namespace HRMS_Domain.Constants
             public const string LeaveViewCompany = "leave.view.company";
 
             /// <summary>Grants access to create/update/delete leave policies.</summary>
-            public const string ManageLeavePolicies = "leave.manage.policies";
+            public const string ManageLeavePolicies = "leave.manage.policies";\
+
+            /// <summary>Grants access to apply leave on behalf of other employees (proxy apply/withdraw).</summary>
+            public const string LeaveActionSelfOverride = "leave.action.self.override";
+
+            /// <summary>Grants access to perform leave actions (approve/reject/revoke) on behalf of other employees.</summary>
+            public const string LeaveActionOverride = "leave.action.override";
         }
 
         /// <summary>

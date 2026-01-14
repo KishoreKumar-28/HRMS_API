@@ -407,8 +407,8 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 if (isProxy)
                 {
-                    var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionOverride, new CancellationToken());
-                    if (!canOverride)
+                    var canSelfOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelfOverride, new CancellationToken());
+                    if (!canSelfOverride)
                         return LeaveValidationResult.Invalid("You do not have permission to apply leave on behalf of other employees.");
                 }
 

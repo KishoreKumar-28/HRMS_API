@@ -115,11 +115,16 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> ApplyLeave([FromQuery] int? empId, [FromBody] ApplyLeaveRequest applyLeaveRequest, CancellationToken ct)
+        public async Task<IActionResult> ApplyLeave([FromBody] ApplyLeaveRequest applyLeaveRequest, CancellationToken ct)
         {
+            if (applyLeaveRequest == null)
+            {
+                return BadRequest(new { message = "ApplyLeaveRequest cannot be null." });
+            }
+
             var loggedInUserId = _user.UserIdInt();
 
-            var targetEmpId = empId ?? loggedInUserId;
+            var targetEmpId = applyLeaveRequest.EmpId ?? loggedInUserId;
             var isProxy = targetEmpId != loggedInUserId;
 
             var canApplySelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
@@ -128,15 +133,10 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             if (isProxy)
             {
-                // Override permission must always be checked against the acting (logged-in) user only.
-                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionOverride, ct);
-                if (!canOverride)
+                // Proxy apply permission must always be checked against the acting (logged-in) user only.
+                var canSelfOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelfOverride, ct);
+                if (!canSelfOverride)
                     return Forbid();
-            }
-
-            if (applyLeaveRequest == null)
-            {
-                return BadRequest(new { message = "ApplyLeaveRequest cannot be null." });
             }
 
             var result = await _leaveManagerService.ApplyLeave(applyLeaveRequest, targetEmpId);
@@ -174,7 +174,6 @@ namespace HRMS_API.Controllers.LeaveManagement
             var targetApproverId = loggedInUserId;
 
             var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
-            // Override permission must always be checked against the acting (logged-in) user only.
             var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionOverride, ct);
 
             // Either an approver (normal flow) or a superuser (override flow) can approve.
