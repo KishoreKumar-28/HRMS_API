@@ -33,6 +33,12 @@ namespace HRMS_Domain.Constants
 
             /// <summary>Grants access to create/update/delete leave policies.</summary>
             public const string ManageLeavePolicies = "leave.manage.policies";
+
+            /// <summary>Grants access to apply leave on behalf of other employees (proxy apply/withdraw).</summary>
+            public const string LeaveActionSelfOverride = "leave.action.self.override";
+
+            /// <summary>Grants access to perform leave actions (approve/reject/revoke) on behalf of other employees.</summary>
+            public const string LeaveActionApproverOverride = "leave.action.approver.override";
         }
 
         /// <summary>
@@ -48,6 +54,12 @@ namespace HRMS_Domain.Constants
 
             /// <summary>Grants access for employees to apply/withdraw/revoke their own WFH requests.</summary>
             public const string WfhActionSelf = "wfh.action.self";
+
+            /// <summary>Grants access to apply/withdraw WFH on behalf of other employees (proxy).</summary>
+            public const string WfhActionSelfOverride = "wfh.action.self.override";
+
+            /// <summary>Grants access to approve/reject/revoke WFH on behalf of other employees (override).</summary>
+            public const string WfhActionApproverOverride = "wfh.action.approver.override";
 
             /// <summary>Grants access to view the requesting user's own WFH transactions.</summary>
             public const string WfhViewSelf = "wfh.view.self";

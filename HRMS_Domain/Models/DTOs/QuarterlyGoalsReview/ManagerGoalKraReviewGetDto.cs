@@ -60,7 +60,8 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public string RatingName { get; set; } = string.Empty;
         public string StatusName { get; set; } = string.Empty;
         public string ReviewerType { get; set; } = string.Empty;
-
+        public string? MeasurementCriteria { get; set; }
+        public string? Remarks { get; set; }
         public List<GoalKraReviewCommentGetDto> Comments { get; set; } = new();
     }
 }
