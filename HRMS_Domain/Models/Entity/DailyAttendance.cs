@@ -41,6 +41,12 @@ public partial class DailyAttendance
 
     public bool IsAutoMarked { get; set; }
 
+    public bool IsManuallyOverridden { get; set; }
+
+    public bool IsFreezed { get; set; }
+
+    public string? ManualOverrideRemarks { get; set; }
+
     public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
 
     public virtual AttendanceStatusMaster AttendanceStatus { get; set; } = null!;

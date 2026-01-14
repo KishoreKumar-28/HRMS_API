@@ -39,6 +39,8 @@ public partial class AttendanceStatusMaster
 
     public bool CountsAsPaid { get; set; }
 
+    public bool IsHalfDayApplicable { get; set; }
+
     public virtual ICollection<AttendanceRegularization> AttendanceRegularizations { get; set; } = new List<AttendanceRegularization>();
 
     public virtual ICollection<CompOffMaster> CompOffMasters { get; set; } = new List<CompOffMaster>();

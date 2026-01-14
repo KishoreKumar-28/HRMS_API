@@ -4,12 +4,15 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.StatutoryReport;
 using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Security;
 
+
 namespace HRMS_API.Controllers.StatutoryReport
 {
+    [Authorize]
     [Route("api/statutory-report")]
     [ApiController]
     public class StatutoryReportController : ControllerBase
