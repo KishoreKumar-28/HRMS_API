@@ -57,6 +57,12 @@ public partial class SalaryBreakUp
 
     public bool? IsActive { get; set; }
 
+    public short FinancialYearStartMonth { get; set; }
+
+    public short EffectiveFromMonth { get; set; }
+
+    public int EffectiveFromYear { get; set; }
+
     public virtual User? CreatedByNavigation { get; set; }
 
     public virtual User? EditedByNavigation { get; set; }

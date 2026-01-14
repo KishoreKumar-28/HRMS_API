@@ -34,6 +34,7 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public long OverallCommentId { get; set; }
         public string CommentText { get; set; } = string.Empty;
         public string CommentedBy { get; set; } = string.Empty;
+        public string StatusName { get; set; } = string.Empty;
         public DateTime? CreatedAt { get; set; }
     }
 

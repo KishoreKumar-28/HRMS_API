@@ -187,5 +187,19 @@ GetEmployeeReviewDetailAsync(
         Task<RatingDefinition?> GetRatingDefinitionByScoreAsync(
         decimal score,
         CancellationToken ct);
+
+        Task<List<GoalKraoverallComment>> GetManagerOverallCommentsAsync(
+            int quarterlyReviewId,
+            int employeeId,
+            CancellationToken ct);
+
+        Task<List<GoalKraoverallComment>> GetOverallCommentsByQuarterAndUserAsync(
+            int quarterlyReviewId,
+            int employeeId,
+            CancellationToken ct);
+
+        Task UpdateGoalKraOverallCommentsBulkAsync(
+            List<GoalKraoverallComment> comments,
+            CancellationToken ct);
     }
 }
