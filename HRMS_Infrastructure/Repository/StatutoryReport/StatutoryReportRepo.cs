@@ -23,6 +23,7 @@ namespace HRMS_Infrastructure.Repository.StatutoryReport
                 .Include(u => u.Department)
                 .Include(u => u.Team)
                 .Include(u => u.Designation)
+                .Include(u=>u.Grade)
                 .Include(u => u.EmployeeAttendancePolicies)
                 .ThenInclude(u => u.Policy)
                 .Where(u => u.UserId == userId)

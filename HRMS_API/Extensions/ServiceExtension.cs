@@ -549,7 +549,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IStatutoryReportService, StatutoryReportService>();
             services.AddScoped<ISalaryBreakUpRepo, SalaryBreakUpRepo>();
             services.AddScoped<ISalaryBreakUpService, SalaryBreakUpService>();
-
+            services.AddScoped<IPayrollProcessRepo, PayrollProcessRepo>();
+            services.AddScoped<IPayrollProcessService, PayrollProcessService>();
             return services;
         }
 

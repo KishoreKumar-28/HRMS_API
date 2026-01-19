@@ -1,9 +1,8 @@
-﻿using HRMS_Domain.Models.DTOs.Attendance;
-
+﻿
+using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.DTOs.Attendance;
 using System;
 using System.Collections.Generic;
-using HRMS_Domain.Models.DTOs.Attendance;
-using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -224,6 +223,14 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
 
+    public virtual DbSet<PayrollDeduction> PayrollDeductions { get; set; }
+
+    public virtual DbSet<PayrollEarning> PayrollEarnings { get; set; }
+
+    public virtual DbSet<PayrollEmployee> PayrollEmployees { get; set; }
+
+    public virtual DbSet<PayrollRun> PayrollRuns { get; set; }
+
     public virtual DbSet<Permission> Permissions { get; set; }
 
     public virtual DbSet<PermissionModule> PermissionModules { get; set; }
@@ -319,6 +326,7 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
+
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -3551,6 +3559,76 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("PasswordResetTokens_UserId_fkey");
         });
 
+        modelBuilder.Entity<PayrollDeduction>(entity =>
+        {
+            entity.HasKey(e => e.PayrollDeductionId).HasName("PayrollDeductions_pkey");
+
+            entity.Property(e => e.Amount).HasPrecision(12, 2);
+            entity.Property(e => e.ComponentCode).HasMaxLength(50);
+            entity.Property(e => e.ComponentName).HasMaxLength(100);
+
+            entity.HasOne(d => d.PayrollEmployee).WithMany(p => p.PayrollDeductions)
+                .HasForeignKey(d => d.PayrollEmployeeId)
+                .HasConstraintName("PayrollDeductions_PayrollEmployeeId_fkey");
+        });
+
+        modelBuilder.Entity<PayrollEarning>(entity =>
+        {
+            entity.HasKey(e => e.PayrollEarningId).HasName("PayrollEarnings_pkey");
+
+            entity.Property(e => e.Amount).HasPrecision(12, 2);
+            entity.Property(e => e.ComponentCode).HasMaxLength(50);
+            entity.Property(e => e.ComponentName).HasMaxLength(100);
+
+            entity.HasOne(d => d.PayrollEmployee).WithMany(p => p.PayrollEarnings)
+                .HasForeignKey(d => d.PayrollEmployeeId)
+                .HasConstraintName("PayrollEarnings_PayrollEmployeeId_fkey");
+        });
+
+        modelBuilder.Entity<PayrollEmployee>(entity =>
+        {
+            entity.HasKey(e => e.PayrollEmployeeId).HasName("PayrollEmployee_pkey");
+
+            entity.ToTable("PayrollEmployee");
+
+            entity.HasIndex(e => new { e.PayrollRunId, e.UserId }, "PayrollEmployee_PayrollRunId_UserId_key").IsUnique();
+
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Gross).HasPrecision(12, 2);
+            entity.Property(e => e.Lopdays)
+                .HasDefaultValue(0)
+                .HasColumnName("LOPDays");
+            entity.Property(e => e.NetPay).HasPrecision(12, 2);
+            entity.Property(e => e.TotalDeductions).HasPrecision(12, 2);
+            entity.Property(e => e.TotalEarnings).HasPrecision(12, 2);
+
+            entity.HasOne(d => d.PayrollRun).WithMany(p => p.PayrollEmployees)
+                .HasForeignKey(d => d.PayrollRunId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("PayrollEmployee_PayrollRunId_fkey");
+        });
+
+        modelBuilder.Entity<PayrollRun>(entity =>
+        {
+            entity.HasKey(e => e.PayrollRunId).HasName("PayrollRun_pkey");
+
+            entity.ToTable("PayrollRun");
+
+            entity.HasIndex(e => new { e.CompanyId, e.Month, e.Year }, "PayrollRun_CompanyId_Month_Year_key").IsUnique();
+
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.RunDate)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasDefaultValueSql("'Draft'::character varying");
+        });
+
         modelBuilder.Entity<Permission>(entity =>
         {
             entity.HasKey(e => e.PermissionId).HasName("Permissions_pkey");
@@ -4916,16 +4994,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
-        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
 
-        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {
             entity.HasKey(e => e.SignOffId).HasName("WorkforceSignOffComment_pkey");

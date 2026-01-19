@@ -26,4 +26,9 @@ namespace HRMS_Domain.Constants
         public const string Accepted = "Accepted";
         public const string Expired = "Expired";
     }
+    public static class PayrollStatus
+    {
+        public const string Draft = "Draft";
+        public const string Finalized = "Finalized";
+    }
 }
