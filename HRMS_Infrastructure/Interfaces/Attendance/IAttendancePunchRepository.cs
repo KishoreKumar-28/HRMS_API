@@ -15,6 +15,7 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<int> GetPunchModeIdByCodeAsync(string code, CancellationToken ct = default);
         Task<int> GetStatusIdByCodeAsync(string statusCode, CancellationToken ct = default);
         Task<int> GetStatusIdByShortCodeAsync(string statusCode, CancellationToken ct = default);
+        Task<AttendanceStatusMaster> GetStatusAsync(int statusId, CancellationToken ct);
         Task<AssignedShiftDto?> GetAssignedShiftAsync(int userId, DateOnly date, CancellationToken ct = default);
         Task<AttendancePunch> InsertPunchAsync(AttendancePunch entity, CancellationToken ct = default);
         Task<List<AttendancePunch>> ListDayPunchesAsync(int userId, DateOnly attendanceDate, bool? crossMidnight = null, TimeOnly? shiftStart = null, TimeOnly? shiftEnd = null, CancellationToken ct = default);
@@ -50,5 +51,21 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
     int userId,
     DateOnly date,
     CancellationToken ct);
+
+        /// <summary>
+        /// Validates whether attendance is frozen for a user on a given date.
+        /// Throws exception if frozen.
+        /// </summary>
+        Task EnsureAttendanceNotFrozenAsync(
+            int userId,
+            DateOnly date,
+            CancellationToken ct);
+        Task<IReadOnlyList<DailyAttendance>> ListFreezeAsync(
+    int? userId,
+    bool? isFreezed,
+    DateOnly? fromDate,
+    DateOnly? toDate,
+    CancellationToken ct);
+
     }
 }

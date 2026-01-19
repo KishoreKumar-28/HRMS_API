@@ -9,7 +9,7 @@ namespace HRMS_Application.Interfaces.Attendance
 {
     public interface IAttendanceStatusService
     {
-        Task<PagedResult<StatusOutDto>> ListAsync(bool? isActive, string? q, int page = 1, int pageSize = 12, CancellationToken ct = default);
+        Task<PagedResult<StatusOutDto>> ListAsync(bool? isActive, bool? isHalfDayApplicable, string? q, int page = 1, int pageSize = 12, CancellationToken ct = default);
         Task<StatusOutDto?> GetAsync(int id, CancellationToken ct = default);
         Task<StatusOutDto> CreateAsync(StatusCreateDto dto, int createdBy, string reason, CancellationToken ct = default);
         Task<StatusOutDto> UpdateAsync(int id, StatusUpdateDto dto, int editedBy, string reason, CancellationToken ct = default);

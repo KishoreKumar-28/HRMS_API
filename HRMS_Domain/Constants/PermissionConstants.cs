@@ -223,6 +223,10 @@ namespace HRMS_Domain.Constants
             public const string EmployeePolicyManage = "attendance.employee-policy.manage";
 
             public const string ManualScheduler = "attendance.scheduler";
+            public const string ManualOverride = "attendance.manual.override";
+            public const string Freeze = "attendance.freeze";
+            public const string Unfreeze = "attendance.unfreeze";
+            public const string FreezeView = "attendance.freeze.view";
         }
 
         public static class Company
