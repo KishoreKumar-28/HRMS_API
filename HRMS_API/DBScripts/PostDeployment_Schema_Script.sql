@@ -13118,7 +13118,7 @@ ADD COLUMN "ManualOverrideRemarks" VARCHAR(500);
 ALTER TABLE "AttendanceStatusMaster"
 ADD COLUMN "IsHalfDayApplicable" BOOLEAN NOT NULL DEFAULT FALSE;
 
-=============================================
+-- =============================================
 -- GoalKRAOverallComment Enhancement
 -- =============================================
 
@@ -13137,7 +13137,105 @@ REFERENCES public."Status" ("StatusId")
 ON UPDATE NO ACTION
 ON DELETE RESTRICT;
 
-=============================================
+-- OFFBOARDING PHASE 2
+
+-- ================================
+-- ClearanceType -- Static Master
+-- ================================	
+CREATE TABLE IF NOT EXISTS "ClearanceType" (
+    "ClearanceTypeId" INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    "ClearanceName" VARCHAR(100) NOT NULL, -- IT Clearance, HR Clearance, Admin Clearance
+
+	"IsActive" BOOLEAN NOT NULL DEFAULT TRUE,
+    "CreatedBy" INT NOT NULL,
+    "EditedBy" INT,
+    "CreatedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "UpdatedAt" TIMESTAMPTZ,
+    "AuditId" BIGINT
+    
+);
+
+
+-- ================================
+-- OffboardingChecklistTemplate - Static Master
+-- ================================
+
+CREATE TABLE IF NOT EXISTS "OffboardingChecklistTemplate" (
+	"TemplateId" BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+
+    "ClearanceTypeId" SMALLINT NOT NULL,
+    "ItemLabel" VARCHAR(200) NOT NULL,
+    "DisplayOrder" INT NOT NULL DEFAULT 1,
+
+    "IsActive" BOOLEAN NOT NULL DEFAULT TRUE,
+    "CreatedBy" INT NOT NULL,
+    "EditedBy" INT,
+    "CreatedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "UpdatedAt" TIMESTAMPTZ,
+    "AuditId" BIGINT,
+
+    CONSTRAINT fk_template_clearance_type
+        FOREIGN KEY ("ClearanceTypeId")
+        REFERENCES "ClearanceType"("ClearanceTypeId")
+        ON DELETE CASCADE
+);
+	
+-- ================================
+-- EmployeeOffboardingClearance -- one row per clearance per offboarding -- ITClearance is one clearance, HR Clearance is another one so 2 in total
+-- ================================
+
+CREATE TABLE IF NOT EXISTS "EmployeeOffboardingClearance" (
+	"EmployeeClearanceId" BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    "OffboardId" BIGINT NOT NULL,
+
+    "ClearanceTypeId" SMALLINT NOT NULL,
+
+    "Status" VARCHAR(30) NOT NULL DEFAULT 'Open', -- Open, InProgress, Completed
+    "CompletedAt" TIMESTAMPTZ,
+    "CompletedBy" INT,
+
+    "IsActive" BOOLEAN NOT NULL DEFAULT TRUE,
+    "CreatedBy" INT NOT NULL,
+    "EditedBy" INT,
+    "CreatedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "UpdatedAt" TIMESTAMPTZ,
+    "AuditId" BIGINT,
+
+    CONSTRAINT fk_emp_clearance_offboard
+        FOREIGN KEY ("OffboardId")
+        REFERENCES "EmployeeOffboards"("OffboardId")
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_emp_clearance_type
+        FOREIGN KEY ("ClearanceTypeId")
+        REFERENCES "ClearanceType"("ClearanceTypeId")
+		
+);
+
+-- ================================
+-- EmployeeOffboardingChecklist
+-- ================================
+CREATE TABLE IF NOT EXISTS "EmployeeOffboardingChecklist" (
+    "ChecklistId" BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    "EmployeeClearanceId" BIGINT NOT NULL,
+
+    "ItemLabel" VARCHAR(200) NOT NULL,
+    "IsChecked" BOOLEAN, -- NULL = not answered, TRUE = Yes, FALSE = No
+
+    "UpdatedBy" INT,
+    "UpdatedAt" TIMESTAMPTZ,
+    "IsActive" BOOLEAN NOT NULL DEFAULT TRUE,
+
+    CONSTRAINT fk_emp_clearance_checklist
+        FOREIGN KEY ("EmployeeClearanceId")
+        REFERENCES "EmployeeOffboardingClearance"("EmployeeClearanceId")
+        ON DELETE CASCADE
+);
+
+
+
+
+-- =============================================
 -- Error Handling and Commit
 -- =============================================
 
