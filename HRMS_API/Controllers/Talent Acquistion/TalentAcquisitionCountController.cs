@@ -3,6 +3,7 @@ using HRMS_Application.Interfaces.Permissions;
 using HRMS_Application.Interfaces.TalentAcquisition;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
@@ -79,7 +80,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
 
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
-            if (await _user.HasPermissionAsync(userId, _options.MRFPermissions.MRFApprove, ct))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.TalentAcquisition.MRFApprove, ct))
             {
                 var count = await _talentAcquisitionCountService.GetCEOPendingMRFCountAsync(companyId, ct);
                 return Ok(count);
@@ -105,17 +106,11 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            if (await _user.HasPermissionAsync(userId, _options.MRFPermissions.MRFManage, ct) || await _user.HasPermissionAsync(userId, _options.MRFPermissions.MRFViewHR, ct))
-            {
+ 
                 var count = await _talentAcquisitionCountService.GetHRAssignMRFCountAsync(companyId, userId,branchId, ct);
            
                 return Ok(count);
-            }
-            else
-            {
-                var ret = new HRAssignMRFCountDto();
-                return Ok(ret);
-            }
+            
 
         }
         /// <summary>
@@ -132,17 +127,10 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
 
-            if (await _user.HasPermissionAsync(userId, _options.MRFPermissions.MRFManage, ct) || await _user.HasPermissionAsync(userId, _options.MRFPermissions.MRFViewHR, ct))
-            {
                 var count = await _talentAcquisitionCountService.GetHRAssignmentsCountAsync(userId, ct);
 
                 return Ok(count);
-            }
-            else
-            {
-                var ret = new HRAssignmentsCountDto();
-                return Ok(ret);
-            }
+          
 
         }
         /// <summary>
@@ -158,16 +146,10 @@ namespace HRMS_API.Controllers.Talent_Acquistion
             var userId = _user.UserIdInt();
             if (userId <= 0)
                 return Unauthorized("Invalid user information in token.");
-            if (await _user.HasPermissionAsync(userId, _options.CandidateScreenings.CandidateManage, ct) || await _user.HasPermissionAsync(userId, _options.CandidateScreenings.CandidateHRManage, ct))
-            {
+           
                 var count = await _talentAcquisitionCountService.GetManagerCandidatePendingCountAsync(userId, ct);
                 return Ok(count);
-            }
-            else
-            {
-                var ret = new ManagerCandidatePendingCountDto();
-                return Ok(ret);
-            }
+           
         }
     }
 }

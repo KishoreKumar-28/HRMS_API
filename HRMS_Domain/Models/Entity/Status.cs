@@ -45,9 +45,15 @@ public partial class Status
 
     public virtual ICollection<EmployeeOtherCourse> EmployeeOtherCourses { get; set; } = new List<EmployeeOtherCourse>();
 
+    public virtual ICollection<EmployeeProbation> EmployeeProbationHrStatuses { get; set; } = new List<EmployeeProbation>();
+
+    public virtual ICollection<EmployeeProbation> EmployeeProbationManagerStatuses { get; set; } = new List<EmployeeProbation>();
+
     public virtual ICollection<EmployeeQualification> EmployeeQualifications { get; set; } = new List<EmployeeQualification>();
 
     public virtual ICollection<EmployeeReference> EmployeeReferences { get; set; } = new List<EmployeeReference>();
+
+    public virtual ICollection<GoalKraoverallComment> GoalKraoverallComments { get; set; } = new List<GoalKraoverallComment>();
 
     public virtual ICollection<GoalKrareview> GoalKrareviews { get; set; } = new List<GoalKrareview>();
 

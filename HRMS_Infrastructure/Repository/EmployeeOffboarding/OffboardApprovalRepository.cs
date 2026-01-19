@@ -1,6 +1,7 @@
 ﻿using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
@@ -137,7 +138,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 
             try
             {
-                var offboardApproval = await _context.OffboardApprovals.FindAsync(offboardApprovalDto.OffboardId);
+                var offboardApproval = await _context.OffboardApprovals.FindAsync(offboardApprovalDto.ApprovalId);
                 if (offboardApproval == null)
                     return new();
 
@@ -183,10 +184,11 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 
                 return updatedDto;
             }
-            catch
-            {
+            catch (Exception ex) {
                 await transaction.RollbackAsync();
                 // TODO: log error
+                AppLogger.Error($"[UpdateEmployeeApprovalAsync] Error occurred while updating employee approval - OffboardId: {offboardApprovalDto.OffboardId} Error: {ex.Message}");
+
                 throw;
             }
         }

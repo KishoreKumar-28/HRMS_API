@@ -22,7 +22,9 @@ namespace HRMS_API.Controllers.WFHManagement
     /// Requires permission(s):
     /// <list type="bullet">
     /// <item><description><c>WFHManagement.WfhActionSelf</c></description></item>
+    /// <item><description><c>WFHManagement.WfhActionSelfOverride</c> (apply/withdraw on behalf of other employees)</description></item>
     /// <item><description><c>WFHManagement.WfhActionApprover</c></description></item>
+    /// <item><description><c>WFHManagement.WfhActionApproverOverride</c> (approve/reject/revoke override actions)</description></item>
     /// <item><description><c>WFHManagement.WfhViewSelf</c></description></item>
     /// <item><description><c>WFHManagement.WfhViewTeam</c></description></item>
     /// <item><description><c>WFHManagement.WfhViewCompany</c></description></item>
@@ -58,6 +60,7 @@ namespace HRMS_API.Controllers.WFHManagement
         /// </summary>
         /// <remarks>
         /// Requires permission: <c>WfhManagement.WfhActionSelf</c>
+        /// If applying for another employee (request body <c>EmpId</c> != current user), also requires: <c>WfhManagement.WfhActionSelfOverride</c>
         /// </remarks>
         /// <param name="applyWfhRequest">The work-from-home application details.</param>
         /// <param name="ct">Cancellation token.</param>
@@ -73,19 +76,27 @@ namespace HRMS_API.Controllers.WFHManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> ApplyWfh([FromBody] ApplyWfhRequest applyWfhRequest, CancellationToken ct)
         {
-            var userId = _user.UserIdInt();
-
-            var canApply = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhActionSelf, ct);
-
-            if (!canApply)
-                return Forbid();
-
             if (applyWfhRequest == null)
             {
                 return BadRequest(new { message = "ApplyWfhRequest cannot be null." });
             }
 
-            var result = await _wfhManagerService.ApplyWfh(applyWfhRequest, userId);
+            var loggedInUserId = _user.UserIdInt();
+            var targetEmpId = applyWfhRequest.EmpId ?? loggedInUserId;
+            var isProxy = targetEmpId != loggedInUserId;
+
+            var canApplySelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionSelf, ct);
+            if (!canApplySelf)
+                return Forbid();
+
+            if (isProxy)
+            {
+                var canSelfOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionSelfOverride, ct);
+                if (!canSelfOverride)
+                    return Forbid();
+            }
+
+            var result = await _wfhManagerService.ApplyWfh(applyWfhRequest, targetEmpId);
 
             return result.CanApply
                 ? Ok(new { message = "Wfh applied successfully", data = result.Data })
@@ -97,6 +108,7 @@ namespace HRMS_API.Controllers.WFHManagement
         /// </summary>
         /// <remarks>
         /// Requires permission: <c>WfhManagement.WfhActionApprover</c>
+        /// Users with <c>WfhManagement.WfhActionApproverOverride</c> can approve without being an approver.
         /// </remarks>
         /// <param name="id">Work-from-home Transaction ID to approve.</param>
         /// <param name="request">Optional request body containing remarks for the approval.</param>
@@ -115,14 +127,14 @@ namespace HRMS_API.Controllers.WFHManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> ApproveWfh(long id, [FromBody] ApproveWfhRequest? request, CancellationToken ct)
         {
-            int userId = _user.UserIdInt();
+            int loggedInUserId = _user.UserIdInt();
+            var targetApproverId = loggedInUserId;
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhActionApprover, ct);
+            var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionApprover, ct);
+            var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionApproverOverride, ct);
 
-            if (!canPerformAction)
-            {
+            if (!canApprove && !canOverride)
                 return Forbid();
-            }
 
             var wfhTransactionDto = await _wfhManagerService.GetWfhTransactionByIdAsync(id);
 
@@ -131,14 +143,17 @@ namespace HRMS_API.Controllers.WFHManagement
                 return NotFound(new { message = "Work from home transaction not found." });
             }
 
-            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
-
-            if (!reportingTeamUserIds.Contains(wfhTransactionDto.EmpId))
+            if (!canOverride)
             {
-                return Forbid();
+                var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(targetApproverId, ct);
+
+                if (!reportingTeamUserIds.Contains(wfhTransactionDto.EmpId))
+                {
+                    return Forbid();
+                }
             }
 
-            var result = await _wfhManagerService.ApproveWfh(id, userId, request?.Remarks);
+            var result = await _wfhManagerService.ApproveWfh(id, targetApproverId, request?.Remarks);
             return result
                 ? Ok(new { message = "Work from home request approved successfully" })
                 : BadRequest(new { message = "Failed to approve Work from home request" });
@@ -149,6 +164,7 @@ namespace HRMS_API.Controllers.WFHManagement
         /// </summary>
         /// <remarks>
         /// Requires permission: <c>WfhManagement.WfhActionApprover</c>
+        /// Users with <c>WfhManagement.WfhActionApproverOverride</c> can reject without being an approver.
         /// </remarks>
         /// <param name="id">Work-from-home Transaction ID to reject.</param>
         /// <param name="request">Optional request body containing remarks for the rejection.</param>
@@ -167,14 +183,13 @@ namespace HRMS_API.Controllers.WFHManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> RejectWfh(long id, [FromBody] RejectWfhRequest? request, CancellationToken ct)
         {
-            int userId = _user.UserIdInt();
+            int loggedInUserId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhActionApprover, ct);
+            var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionApprover, ct);
+            var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.WFHManagement.WfhActionApproverOverride, ct);
 
-            if (!canPerformAction)
-            {
+            if (!canApprove && !canOverride)
                 return Forbid();
-            }
 
             var wfhTransactionDto = await _wfhManagerService.GetWfhTransactionByIdAsync(id);
 
@@ -183,14 +198,17 @@ namespace HRMS_API.Controllers.WFHManagement
                 return NotFound(new { message = "Work from home transaction not found." });
             }
 
-            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
-
-            if (!reportingTeamUserIds.Contains(wfhTransactionDto.EmpId))
+            if (!canOverride)
             {
-                return Forbid();
+                var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, ct);
+
+                if (!reportingTeamUserIds.Contains(wfhTransactionDto.EmpId))
+                {
+                    return Forbid();
+                }
             }
 
-            var result = await _wfhManagerService.RejectWfh(id, userId, request?.Remarks);
+            var result = await _wfhManagerService.RejectWfh(id, loggedInUserId, request?.Remarks);
             return result
                 ? Ok(new { message = "Work from home request rejected successfully" })
                 : BadRequest(new { message = "Failed to reject Work from home request" });
@@ -201,6 +219,7 @@ namespace HRMS_API.Controllers.WFHManagement
         /// </summary>
         /// <remarks>
         /// Requires permission: <c>WfhManagement.WfhActionSelf</c>
+        /// If withdrawing for another employee, also requires: <c>WfhManagement.WfhActionSelfOverride</c>
         /// </remarks>
         /// <param name="id">Work-from-home Transaction ID to withdraw.</param>
         /// <param name="ct">Cancellation token.</param>
@@ -220,12 +239,11 @@ namespace HRMS_API.Controllers.WFHManagement
         {
             int userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhActionSelf, ct);
+            var canSelf = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhActionSelf, ct);
+            var canSelfOverride = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhActionSelfOverride, ct);
 
-            if (!canPerformAction)
-            {
+            if (!canSelf && !canSelfOverride)
                 return Forbid();
-            }
 
             var wfhTransactionDto = await _wfhManagerService.GetWfhTransactionByIdAsync(id);
 
@@ -233,6 +251,9 @@ namespace HRMS_API.Controllers.WFHManagement
             {
                 return NotFound(new { message = "Work from home transaction not found." });
             }
+
+            if (wfhTransactionDto.EmpId != userId && !canSelfOverride)
+                return Forbid();
 
 
             var result = await _wfhManagerService.WithdrawWfh(id, userId);
@@ -246,6 +267,7 @@ namespace HRMS_API.Controllers.WFHManagement
         /// </summary>
         /// <remarks>
         /// Requires permission: <c>WfhManagement.WfhActionSelf</c> or <c>WfhManagement.WfhActionApprover</c>
+        /// Users with <c>WfhManagement.WfhActionApproverOverride</c> can revoke (override flow).
         /// </remarks>
         /// <param name="id">Work-from-home Transaction ID to revoke.</param>
         /// <param name="request">Optional request body containing remarks for the revocation.</param>
@@ -268,8 +290,9 @@ namespace HRMS_API.Controllers.WFHManagement
 
             var canPerformActionSelf = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhActionSelf, ct);
             var canPerformActionApprover = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhActionApprover, ct);
+            var canOverride = await _user.HasPermissionAsync(userId, PermissionConstants.WFHManagement.WfhActionApproverOverride, ct);
 
-            if (!canPerformActionSelf && !canPerformActionApprover)
+            if (!canPerformActionSelf && !canPerformActionApprover && !canOverride)
             {
                 return Forbid();
             }

@@ -551,6 +551,12 @@ public partial class User
 
     public virtual ICollection<RolePermission> RolePermissionEditedByNavigations { get; set; } = new List<RolePermission>();
 
+    public virtual ICollection<SalaryBreakUp> SalaryBreakUpCreatedByNavigations { get; set; } = new List<SalaryBreakUp>();
+
+    public virtual ICollection<SalaryBreakUp> SalaryBreakUpEditedByNavigations { get; set; } = new List<SalaryBreakUp>();
+
+    public virtual ICollection<SalaryBreakUp> SalaryBreakUpUsers { get; set; } = new List<SalaryBreakUp>();
+
     public virtual Shift? Shift { get; set; }
 
     public virtual ICollection<ShiftAllowance> ShiftAllowanceCreatedByNavigations { get; set; } = new List<ShiftAllowance>();

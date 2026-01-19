@@ -180,6 +180,11 @@ INSERT INTO public."Permissions" VALUES (85, 'talent.mrf.view.self', 'Allows use
 INSERT INTO public."Permissions" VALUES (86, 'wfh.withdraw.self', 'Allows the user to withdraw the applied WFH', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 7);
 INSERT INTO public."Permissions" VALUES (87, 'attendance.punches.use', 'Allows punch in/out actions', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
 INSERT INTO public."Permissions" VALUES (88, 'attendance.punches.view', 'Allows viewing punch records', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (89, 'leave.action.self.override', 'Allows applying/withdrawing leave on behalf of other employees (proxy)', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 6);
+INSERT INTO public."Permissions" VALUES (90, 'leave.action.approver.override', 'Allows approve/reject/revoke leave on behalf of other employees (override)', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 6);
+
+INSERT INTO public."Permissions" VALUES (91, 'wfh.action.self.override', 'Allows applying/withdrawing WFH on behalf of other employees (proxy)', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 7);
+INSERT INTO public."Permissions" VALUES (92, 'wfh.action.approver.override', 'Allows approve/reject/revoke WFH on behalf of other employees (override)', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 7);
 
 
 

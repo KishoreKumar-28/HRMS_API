@@ -387,5 +387,23 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
             return updatedOffboarding;
         }
+
+        public async Task<EmployeeOffboardDto?> UpdateLastWorkingDayAsync(long offboardId, DateOnly employmentEndDate, int changedBy)
+        {
+            if (offboardId <= 0)
+                throw new ArgumentException("Invalid offboardId.");
+
+            var existing = await _repository.GetByIdAsync(offboardId);
+            if (existing == null || existing.OffboardId == 0)
+                return null;
+
+            existing.EmploymentEndDate = employmentEndDate;
+            existing.EmploymentEndDateChangedBy = changedBy;
+            existing.EditedBy = changedBy;
+            existing.UpdatedAt = DateTime.UtcNow;
+
+            var updated = await _repository.UpdateEmployeeOffboardAsync(existing);
+            return updated;
+        }
     }
 }
