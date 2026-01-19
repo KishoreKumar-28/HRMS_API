@@ -227,6 +227,10 @@ namespace HRMS_Domain.Constants
             public const string Freeze = "attendance.freeze";
             public const string Unfreeze = "attendance.unfreeze";
             public const string FreezeView = "attendance.freeze.view";
+
+            public const string CompOffViewOwn = "attendance.compoff.view.own";
+            public const string CompOffViewTeam = "attendance.compoff.view.team";
+            public const string CompOffApprover = "attendance.compoff.approver";
         }
 
         public static class Company
