@@ -1,4 +1,7 @@
-﻿using System;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.DTOs.Attendance;
+
+using System;
 using System.Collections.Generic;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.UserManagement;
@@ -306,6 +309,16 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -598,6 +611,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsAbsent).HasDefaultValue(false);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsHalfDayApplicable).HasDefaultValue(false);
             entity.Property(e => e.IsHoliday).HasDefaultValue(false);
             entity.Property(e => e.IsLeave).HasDefaultValue(false);
             entity.Property(e => e.IsLossOfPay).HasDefaultValue(false);
@@ -1290,6 +1304,9 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.IsAutoMarked).HasDefaultValue(false);
+            entity.Property(e => e.IsFreezed).HasDefaultValue(false);
+            entity.Property(e => e.IsManuallyOverridden).HasDefaultValue(false);
+            entity.Property(e => e.ManualOverrideRemarks).HasMaxLength(500);
             entity.Property(e => e.TotalHours).HasPrecision(5, 2);
             entity.Property(e => e.WorkingHours).HasPrecision(5, 2);
 
@@ -4280,10 +4297,11 @@ public partial class HRMSDbContext : DbContext
 
         modelBuilder.Entity<SalaryBreakUp>(entity =>
         {
-            entity
-                .HasNoKey()
-                .ToTable("SalaryBreakUp");
+            entity.HasKey(e => e.SalaryBreakUpId).HasName("pk_salarybreakup_id");
 
+            entity.ToTable("SalaryBreakUp");
+
+            entity.Property(e => e.SalaryBreakUpId).UseIdentityAlwaysColumn();
             entity.Property(e => e.AnnualCtc).HasColumnName("AnnualCTC");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.EmployeeCode).HasMaxLength(50);
@@ -4293,22 +4311,22 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.Hra).HasColumnName("HRA");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
-            entity.HasOne(d => d.CreatedByNavigation).WithMany()
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.SalaryBreakUpCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_salarybreakup_createdby");
 
-            entity.HasOne(d => d.EditedByNavigation).WithMany()
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.SalaryBreakUpEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_salarybreakup_editedby");
 
-            entity.HasOne(d => d.TempUser).WithMany()
+            entity.HasOne(d => d.TempUser).WithMany(p => p.SalaryBreakUps)
                 .HasForeignKey(d => d.TempUserId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_salarybreakup_tempuser");
 
-            entity.HasOne(d => d.User).WithMany()
+            entity.HasOne(d => d.User).WithMany(p => p.SalaryBreakUpUsers)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("fk_salarybreakup_user");
         });
