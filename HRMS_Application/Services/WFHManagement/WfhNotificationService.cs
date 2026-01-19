@@ -42,7 +42,8 @@ namespace HRMS_Application.Services.WFHManagement
             string message = notificationConfigData.Description
                 .Replace("{{FromDate}}", wfhTransaction.FromDate.ToString("dd-MM-yyyy"))
                 .Replace("{{ToDate}}", wfhTransaction.ToDate.ToString("dd-MM-yyyy"))
-                .Replace("{{EmployeeName}}", employee.UserName);
+                .Replace("{{EmployeeName}}", employee.UserName)
+                .Replace("{{ActionByUserName}}", wfhTransaction.ActionByUserName ?? string.Empty);
             string action = notificationConfigData.Action;
             string entityId = wfhTransaction.WfhTransactionId.ToString();
 
@@ -66,7 +67,8 @@ namespace HRMS_Application.Services.WFHManagement
             string message = notificationConfigData.Description
                 .Replace("{{FromDate}}", wfhTransaction.FromDate.ToString("dd-MM-yyyy"))
                 .Replace("{{ToDate}}", wfhTransaction.ToDate.ToString("dd-MM-yyyy"))
-                .Replace("{{WFHStatus}}", wfhTransaction.StatusName ?? string.Empty);
+                .Replace("{{WFHStatus}}", wfhTransaction.StatusName ?? string.Empty)
+                .Replace("{{ActionByUserName}}", wfhTransaction.ActionByUserName ?? string.Empty);
             string action = notificationConfigData.Action;
             string entityId = wfhTransaction.WfhTransactionId.ToString();
 

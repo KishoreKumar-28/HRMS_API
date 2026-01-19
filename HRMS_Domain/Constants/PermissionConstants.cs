@@ -33,6 +33,12 @@ namespace HRMS_Domain.Constants
 
             /// <summary>Grants access to create/update/delete leave policies.</summary>
             public const string ManageLeavePolicies = "leave.manage.policies";
+
+            /// <summary>Grants access to apply leave on behalf of other employees (proxy apply/withdraw).</summary>
+            public const string LeaveActionSelfOverride = "leave.action.self.override";
+
+            /// <summary>Grants access to perform leave actions (approve/reject/revoke) on behalf of other employees.</summary>
+            public const string LeaveActionApproverOverride = "leave.action.approver.override";
         }
 
         /// <summary>
@@ -48,6 +54,12 @@ namespace HRMS_Domain.Constants
 
             /// <summary>Grants access for employees to apply/withdraw/revoke their own WFH requests.</summary>
             public const string WfhActionSelf = "wfh.action.self";
+
+            /// <summary>Grants access to apply/withdraw WFH on behalf of other employees (proxy).</summary>
+            public const string WfhActionSelfOverride = "wfh.action.self.override";
+
+            /// <summary>Grants access to approve/reject/revoke WFH on behalf of other employees (override).</summary>
+            public const string WfhActionApproverOverride = "wfh.action.approver.override";
 
             /// <summary>Grants access to view the requesting user's own WFH transactions.</summary>
             public const string WfhViewSelf = "wfh.view.self";
@@ -150,6 +162,28 @@ namespace HRMS_Domain.Constants
 
         public static class TalentAcquisition
         {
+            public const string MRFCreate = "talent.mrf.create";// To add
+            public const string MRFDelete = "talent.mrf.delete";
+            public const string MRFView = "talent.mrf.view";
+            public const string MRFViewSelf = "talent.mrf.view.self";
+            public const string MRFViewApproved = "talent.mrf.view.approved"; // To add
+
+            public const string MRFApprove = "talent.mrf.approve";
+            public const string MRFReject = "talent.mrf.reject";
+            public const string MRFHold = "talent.mrf.onhold";
+
+            public const string MRFAssign = "talent.mrf.assign";
+            public const string MRFReAssign = "talent.mrf.reassign";
+            public const string Allocation = "talent.allocation"; // To add
+            public const string AllocationSelf = "talent.allocation.self";// To add
+
+            public const string MyCandidate = "talent.my.candidate"; // To Add
+            public const string MRFCandidate = "talent.mrf.candidate";
+            public const string CandidateCreate = "talent.candidate.create";// To Add
+            public const string CandidateDelete = "talent.candidate.delete";// To Add
+            public const string CandidateAction = "talent.candidate.action";
+            public const string ScheduleInterview = "talent.schedule.interview";
+
             public const string PanelMasterManage = "talent.panelmaster.manage";
             public const string MRFPrefixManage = "talent.mrfprefix.manage";
 
@@ -220,5 +254,7 @@ namespace HRMS_Domain.Constants
         {
             public const string ShiftManagerViewTeam = "shift.viewteam";
         }
+          
+
     }
 }

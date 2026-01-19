@@ -188,6 +188,21 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         }
 
         /// <summary>
+        /// Updates the employee's Last Working Day (LWD) for an offboarding record.
+        /// </summary>
+        /// <param name="offboardId">The offboarding record ID.</param>
+        /// <param name="request">Request containing the updated LWD.</param>
+        /// <returns>The updated offboarding record.</returns>
+        [HttpPut("{offboardId}/lwd")]
+        public async Task<IActionResult> UpdateLastWorkingDay(long offboardId, [FromBody] UpdateLastWorkingDayRequestDto request)
+        {
+
+            var changedBy = _user.UserIdInt();
+            var result = await _service.UpdateLastWorkingDayAsync(offboardId, request.EmploymentEndDate, changedBy);
+            return result == null ? NotFound() : Ok(result);
+        }
+
+        /// <summary>
         /// Withdraws a resignation for a specific offboarding record and employee.
         /// </summary>
         /// <param name="offboardId">The offboarding record ID.</param>

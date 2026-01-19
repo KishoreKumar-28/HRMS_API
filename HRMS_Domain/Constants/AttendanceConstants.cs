@@ -32,6 +32,11 @@ namespace HRMS_Domain.Constants
         public const string Joined = "JOINED";
         public const string Mixed = "MIXED";
         public const string WorkFromHome = "WORK_FROM_HOME";
+        public const string SickLeave = "SICK_LEAVE";
+        public const string MarriageLeave = "MARRIAGE_LEAVE";
+        public const string PaternityLeave = "PATERNITY_LEAVE";
+        public const string MaternityLeave = "MATERNITY_LEAVE";
+        public const string CompOff = "COMPENSATORY_OFF";
     }
     public static class HolidayTypeConstants
     {

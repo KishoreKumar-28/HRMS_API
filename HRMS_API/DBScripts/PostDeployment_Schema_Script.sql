@@ -13119,6 +13119,25 @@ ALTER TABLE "AttendanceStatusMaster"
 ADD COLUMN "IsHalfDayApplicable" BOOLEAN NOT NULL DEFAULT FALSE;
 
 =============================================
+-- GoalKRAOverallComment Enhancement
+-- =============================================
+
+ALTER TABLE public."GoalKRAOverallComment"
+ADD COLUMN "StatusId" integer;
+
+
+ALTER TABLE public."GoalKRAOverallComment"
+ALTER COLUMN "StatusId" SET NOT NULL;
+
+
+ALTER TABLE public."GoalKRAOverallComment"
+ADD CONSTRAINT fk_overallcomment_status
+FOREIGN KEY ("StatusId")
+REFERENCES public."Status" ("StatusId")
+ON UPDATE NO ACTION
+ON DELETE RESTRICT;
+
+=============================================
 -- Error Handling and Commit
 -- =============================================
 

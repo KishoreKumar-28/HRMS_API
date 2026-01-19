@@ -64,5 +64,12 @@ namespace HRMS_Domain.Models.Request
         /// </summary>
         [MaxLength(50, ErrorMessage = "Emergency Contact cannot exceed {1} characters.")]
         public string? EmergencyContact { get; set; } = null!;
+
+        /// <summary>
+        /// Optional target employee id. If not provided, the request is applied for the logged-in user.
+        /// If provided and different from the logged-in user, proxy permission is required.
+        /// </summary>
+        public int? EmpId { get; set; }
+
     }
 }
