@@ -55,6 +55,12 @@ namespace HRMS_Domain.Constants
             /// <summary>Grants access for employees to apply/withdraw/revoke their own WFH requests.</summary>
             public const string WfhActionSelf = "wfh.action.self";
 
+            /// <summary>Grants access to apply/withdraw WFH on behalf of other employees (proxy).</summary>
+            public const string WfhActionSelfOverride = "wfh.action.self.override";
+
+            /// <summary>Grants access to approve/reject/revoke WFH on behalf of other employees (override).</summary>
+            public const string WfhActionApproverOverride = "wfh.action.approver.override";
+
             /// <summary>Grants access to view the requesting user's own WFH transactions.</summary>
             public const string WfhViewSelf = "wfh.view.self";
 
@@ -217,6 +223,10 @@ namespace HRMS_Domain.Constants
             public const string EmployeePolicyManage = "attendance.employee-policy.manage";
 
             public const string ManualScheduler = "attendance.scheduler";
+            public const string ManualOverride = "attendance.manual.override";
+            public const string Freeze = "attendance.freeze";
+            public const string Unfreeze = "attendance.unfreeze";
+            public const string FreezeView = "attendance.freeze.view";
         }
 
         public static class Company

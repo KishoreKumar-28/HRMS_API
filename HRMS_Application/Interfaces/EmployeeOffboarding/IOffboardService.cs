@@ -10,5 +10,6 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         Task<bool> WithdrawResignationAsync(long offboardId, int empId);
         Task<bool> SubmitExitInterviewAsync(long offboardId, string remarks, int hrUserId);
         Task<EmployeeOffboardDto?> UpdateOffboardingAsync(EmployeeOffboardDto request, int updatedBy);
+        Task<EmployeeOffboardDto?> UpdateLastWorkingDayAsync(long offboardId, DateOnly employmentEndDate, int changedBy);
     }
 }

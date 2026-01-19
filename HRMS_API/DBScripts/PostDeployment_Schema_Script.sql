@@ -13110,6 +13110,14 @@ ON "DailyAttendance" ("FirstHalfStatusId");
 CREATE INDEX IF NOT EXISTS idx_dailyattendance_secondhalf_status
 ON "DailyAttendance" ("SecondHalfStatusId");
 
+ALTER TABLE "DailyAttendance"
+ADD COLUMN "IsManuallyOverridden" BOOLEAN NOT NULL DEFAULT FALSE,
+ADD COLUMN "IsFreezed" BOOLEAN NOT NULL DEFAULT FALSE,
+ADD COLUMN "ManualOverrideRemarks" VARCHAR(500);
+
+ALTER TABLE "AttendanceStatusMaster"
+ADD COLUMN "IsHalfDayApplicable" BOOLEAN NOT NULL DEFAULT FALSE;
+
 =============================================
 -- GoalKRAOverallComment Enhancement
 -- =============================================

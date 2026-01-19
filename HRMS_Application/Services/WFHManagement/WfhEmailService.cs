@@ -69,6 +69,7 @@ namespace HRMS_Application.Services.WFHManagement
 
             var bodyHtmlEmailConfig = wfhApprovalTemplate.Body
                 .Replace("{{ManagerName}}", managerName)
+                .Replace("{{ActionByUserName}}", wfhTransactionDto.ActionByUserName ?? string.Empty)
                 .Replace("{{EmployeeName}}", employeeName)
                 .Replace("{{FromDate}}", fromDateFormatted)
                 .Replace("{{ToDate}}", toDateFormatted)
@@ -121,6 +122,7 @@ namespace HRMS_Application.Services.WFHManagement
 
             var bodyHtmlEmailConfig = wfhResponseTemplate.Body
                 .Replace("{{EmployeeName}}", employeeName)
+                .Replace("{{ActionByUserName}}", wfhTransactionDto.ActionByUserName ?? string.Empty)
                 .Replace("{{FromDate}}", fromDateFormatted)
                 .Replace("{{ToDate}}", toDateFormatted)
                 .Replace("{{WFHStatus}}", statusText)

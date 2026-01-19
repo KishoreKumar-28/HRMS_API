@@ -183,6 +183,9 @@ INSERT INTO public."Permissions" VALUES (88, 'attendance.punches.view', 'Allows 
 INSERT INTO public."Permissions" VALUES (89, 'leave.action.self.override', 'Allows applying/withdrawing leave on behalf of other employees (proxy)', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 6);
 INSERT INTO public."Permissions" VALUES (90, 'leave.action.approver.override', 'Allows approve/reject/revoke leave on behalf of other employees (override)', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 6);
 
+INSERT INTO public."Permissions" VALUES (91, 'wfh.action.self.override', 'Allows applying/withdrawing WFH on behalf of other employees (proxy)', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 7);
+INSERT INTO public."Permissions" VALUES (92, 'wfh.action.approver.override', 'Allows approve/reject/revoke WFH on behalf of other employees (override)', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 7);
+
 
 
 ----------------------------------------------------------
