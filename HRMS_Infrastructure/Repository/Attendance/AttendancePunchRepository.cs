@@ -548,6 +548,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
         {
             var query = _db.DailyAttendances
                 .AsNoTracking()
+                .Include(d => d.User)
                 .Where(d => d.IsActive);
 
             if (userId.HasValue)
