@@ -121,7 +121,7 @@ namespace HRMS_Application.Services.StatutoryReport
                     items.Add(new DaywiseAttendance
                     {
                         Key = day.ToString(),
-                        Value = att?.AttendanceStatusCode ?? "AB"
+                        Value = att?.AttendanceStatusCode ?? "AA"
                     });
                     Totaldays++;
                 }

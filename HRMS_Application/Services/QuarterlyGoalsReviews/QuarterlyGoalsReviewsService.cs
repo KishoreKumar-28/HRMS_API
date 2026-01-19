@@ -1058,6 +1058,7 @@ GetManagerEmployeeGoalDetailAsync(
 
             string statusText;
             bool disputeStatus = false;
+            bool canDispute = true;
 
             bool employeeSignOff = signOff != null;
 
@@ -1068,7 +1069,7 @@ GetManagerEmployeeGoalDetailAsync(
                 .Where(r => r.EvaluationType == TableConstants.ReportingManager)
                 .ToList();
 
-            bool isDisputedByEmployee =
+            bool hasEverDisputed =
                 managerReviews.Any(r =>
                 r.Status?.StatusAction == TableConstants.DisputedByEmployee);
 
@@ -1077,10 +1078,10 @@ GetManagerEmployeeGoalDetailAsync(
                 r.Status?.StatusAction == TableConstants.PendingHrManager ||
                 r.Status?.StatusAction == TableConstants.PendingWithManager);
 
-            if (isDisputedByEmployee && !managerReReviewedAfterDispute)
-                disputeStatus = true;
-            else
-                disputeStatus = false;
+
+            disputeStatus = hasEverDisputed && !managerReReviewedAfterDispute;
+
+            canDispute = !hasEverDisputed;
 
             if (employeeReview == null || employeeReview.ReviewId == 0)
             {
@@ -1197,6 +1198,7 @@ GetManagerEmployeeGoalDetailAsync(
                 ReviewTitle = review.ReviewTitle,
                 YearRange = review.YearRange,
                 DisputeStatus = disputeStatus,
+                CanDispute = canDispute,
                 StatusText = statusText,
                 GoalId = goalId,
                 Reviews = kraWiseReviews,
@@ -1848,6 +1850,13 @@ GetManagerEmployeeGoalDetailAsync(
 
             if (!managerReviews.Any())
                 throw new InvalidOperationException("No manager reviews found to dispute.");
+
+            bool hasAlreadyDisputed = managerReviews.Any(r =>
+            r.Status?.StatusAction == TableConstants.DisputedByEmployee);
+
+            if (hasAlreadyDisputed)
+                throw new InvalidOperationException(
+                    "You have already disputed the manager review. Multiple disputes are not allowed.");
 
             foreach (var review in managerReviews)
             {
