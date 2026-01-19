@@ -27,5 +27,10 @@ namespace HRMS_Infrastructure.Interfaces.UserManagement
 
         Task UpdateEmployeeFamilyStatus(int familyId, int statusId, int userId, CancellationToken cancellationToken = default);
         Task<Status?> GetStatusByAction(string action, CancellationToken cancellationToken);
+        Task<int> GetEmployeePFShare(int userId, CancellationToken ct = default);
+        Task<int> GetEmployeeGratuityShare(int userId, CancellationToken ct = default);
+        Task<int> GetEmployeePFShareExceptFamilyId(int userId, int familyId, CancellationToken ct = default);
+        
+        Task<int> GetEmployeeGratuityShareExceptFamilyId(int userId, int familyId, CancellationToken ct = default);
     }
 }
