@@ -18,15 +18,20 @@ namespace HRMS_Infrastructure.Repository.Attendance
         }
 
         public async Task<(IReadOnlyList<AttendanceStatusMaster> Items, int TotalCount)> ListAsync(
-            bool? isActive, string? q, int page, int pageSize, CancellationToken ct = default)
+            bool? isActive, bool? isHalfDayApplicable, string? q, int page, int pageSize, CancellationToken ct = default)
         {
             var query = _db.AttendanceStatusMasters.AsNoTracking();
 
             if (isActive is not null)
                 query = query.Where(x => x.IsActive == isActive);
 
+            if (isHalfDayApplicable is not null)
+                query = query.Where(x => x.IsHalfDayApplicable == isHalfDayApplicable);
+
             if (!string.IsNullOrWhiteSpace(q))
-                query = query.Where(x => EF.Functions.ILike(x.StatusName, $"%{q.Trim()}%"));
+                query = query.Where(x =>
+                    EF.Functions.ILike(x.StatusName, $"%{q.Trim()}%") ||
+                    EF.Functions.ILike(x.StatusCode, $"%{q.Trim()}%"));
 
             var totalCount = await query.CountAsync(ct);
 

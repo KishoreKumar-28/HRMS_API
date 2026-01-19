@@ -101,6 +101,24 @@ VALUES
 ('attendance.report.summaryview.own','View summary own',TRUE,1,NOW(),20),
 ('attendance.report.lateview.all','View late report all',TRUE,1,NOW(),20),
 ('attendance.report.lateview.team','View late report team',TRUE,1,NOW(),20)
+-- HR Manual Attendance Override
+('attendance.manual.override',
+'Manually override employee attendance',
+TRUE, 1, NOW(), 1),
+ 
+-- Attendance Freeze / Unfreeze
+('attendance.freeze',
+'Freeze attendance for employees',
+TRUE, 1, NOW(), 1),
+ 
+('attendance.unfreeze',
+'Unfreeze attendance for employees',
+TRUE, 1, NOW(), 1),
+ 
+-- View Freeze / Unfreeze Status
+('attendance.freeze.view',
+'View frozen or unfrozen attendance records',
+TRUE, 1, NOW(), 1)
 ON CONFLICT DO NOTHING;
 
 ------------------------------------------------------------

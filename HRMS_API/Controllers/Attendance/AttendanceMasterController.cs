@@ -100,6 +100,7 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> GetStatus(
             [FromQuery] int? id,
             [FromQuery] bool? isActive,
+            [FromQuery] bool? isHalfDayApplicable,
             [FromQuery] string? q,
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 12,
@@ -118,7 +119,7 @@ namespace HRMS_API.Controllers.Attendance
             if (page <= 0 || pageSize <= 0)
                 return BadRequest("Page number and page size must be positive integers.");
 
-            var result = await _status.ListAsync(isActive, q, page, pageSize, ct);
+            var result = await _status.ListAsync(isActive, isHalfDayApplicable, q, page, pageSize, ct);
             return Ok(result);
         }
 

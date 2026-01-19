@@ -1057,6 +1057,7 @@ GetManagerEmployeeGoalDetailAsync(
                 return null;
 
             string statusText;
+            bool disputeStatus = false;
 
             bool employeeSignOff = signOff != null;
 
@@ -1066,6 +1067,20 @@ GetManagerEmployeeGoalDetailAsync(
             var managerReviews = reviews
                 .Where(r => r.EvaluationType == TableConstants.ReportingManager)
                 .ToList();
+
+            bool isDisputedByEmployee =
+                managerReviews.Any(r =>
+                r.Status?.StatusAction == TableConstants.DisputedByEmployee);
+
+            bool managerReReviewedAfterDispute =
+                managerReviews.Any(r =>
+                r.Status?.StatusAction == TableConstants.PendingHrManager ||
+                r.Status?.StatusAction == TableConstants.PendingWithManager);
+
+            if (isDisputedByEmployee && !managerReReviewedAfterDispute)
+                disputeStatus = true;
+            else
+                disputeStatus = false;
 
             if (employeeReview == null || employeeReview.ReviewId == 0)
             {
@@ -1181,6 +1196,7 @@ GetManagerEmployeeGoalDetailAsync(
                 QuarterlyReviewId = review.ReviewId,
                 ReviewTitle = review.ReviewTitle,
                 YearRange = review.YearRange,
+                DisputeStatus = disputeStatus,
                 StatusText = statusText,
                 GoalId = goalId,
                 Reviews = kraWiseReviews,
@@ -1299,7 +1315,23 @@ GetManagerEmployeeGoalDetailAsync(
             var (review, emp, reviews, overallComments, signOff, outcome, companyName, companyId)
                 = await _repo.GetEmployeeReviewDetailAsync(
                     managerId, quarterlyReviewId, userId, ct);
-            
+
+            var managerReviewsOnly = reviews
+                .Where(r => r.EvaluationType == TableConstants.ReportingManager)
+                .ToList();
+
+            bool isDisputedByEmployee =
+                managerReviewsOnly.Any(r =>
+                    r.Status?.StatusAction == TableConstants.DisputedByEmployee);
+
+            bool managerReReviewedAfterDispute =
+                managerReviewsOnly.Any(r =>
+                    r.Status?.StatusAction == TableConstants.PendingHrManager ||
+                    r.Status?.StatusAction == TableConstants.Completed ||
+                    r.Status?.StatusAction == "Approved");
+
+            bool disputeStatus = isDisputedByEmployee && !managerReReviewedAfterDispute;
+
             string approveStatus;
 
             if (!reviews.Any())
@@ -1421,6 +1453,7 @@ GetManagerEmployeeGoalDetailAsync(
                 QuarterlyReviewId = review.ReviewId,
                 ReviewTitle = review.ReviewTitle,
                 YearRange = review.YearRange,
+                DisputeStatus = disputeStatus,
                 ApproveStatus = approveStatus,
                 Reviews = kraWiseReviews,
 
