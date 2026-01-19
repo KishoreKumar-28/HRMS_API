@@ -16,6 +16,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
     public sealed record AttendanceFreezeOutDto
 (
     int UserId,
+    string UserName,
     DateOnly AttendanceDate,
     bool IsFreezed,
     bool IsManuallyOverridden,

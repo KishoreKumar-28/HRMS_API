@@ -1883,6 +1883,7 @@ namespace HRMS_Application.Services.Attendance
             return records
                 .Select(d => new AttendanceFreezeOutDto(
                     d.UserId,
+                    d.User.UserName,
                     d.AttendanceDate,
                     d.IsFreezed,
                     d.IsManuallyOverridden,
