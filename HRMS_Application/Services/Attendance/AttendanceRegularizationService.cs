@@ -79,7 +79,7 @@ namespace HRMS_Application.Services.Attendance
             var canViewOwn = await me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewOwn, ct);
 
             if (!canViewAll && !canViewTeam && !canViewOwn)
-                throw new UnauthorizedAccessException("You do not have permission to view regularizations.");
+                throw new ForbiddenException("You do not have permission to view regularizations.");
 
             IQueryable<AttendanceRegularization> qry = await _repo.QueryAsync(ct);
 
@@ -116,7 +116,7 @@ namespace HRMS_Application.Services.Attendance
 
             // Extra filters
             if (req.UserId.HasValue && !canViewAll && !canViewTeam && canViewOwn && req.UserId.Value != uid)
-                throw new UnauthorizedAccessException("You can only view your own regularizations.");
+                throw new ForbiddenException("You can only view your own regularizations.");
 
             if (req.RegularizationId.HasValue)
                 qry = qry.Where(r => r.RegularizationId == req.RegularizationId.Value);
@@ -160,10 +160,10 @@ namespace HRMS_Application.Services.Attendance
 
             // Ownership / team check
             if (canViewOwn && !canViewAll && !canViewTeam && entity.UserId != requesterId)
-                throw new UnauthorizedAccessException("You can only view your own records.");
+                throw new ForbiddenException("You can only view your own records.");
 
             if (canViewTeam && !canViewAll && entity.User.ReportingTo != requesterId)
-                throw new UnauthorizedAccessException("You can only view your team’s records.");
+                throw new ForbiddenException("You can only view your team’s records.");
 
             return new RegularizationListItemDto(
                 entity.RegularizationId,
@@ -410,7 +410,7 @@ namespace HRMS_Application.Services.Attendance
                 ?? throw new InvalidOperationException("Regularization not found");
 
             if (restrictToTeam && entity.User.ReportingTo != reviewerUserId)
-                throw new UnauthorizedAccessException("You can only review your team’s requests.");
+                throw new ForbiddenException("You can only review your team’s requests.");
 
             /// Validates whether attendance is frozen for a user on a given date.
             await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(entity.UserId, entity.AttendanceDate, ct);
@@ -637,10 +637,10 @@ namespace HRMS_Application.Services.Attendance
                 return null;
 
             if (canViewOwn && !canViewAll && !canViewTeam && reg.UserId != requesterId)
-                throw new UnauthorizedAccessException("You can only view your own record.");
+                throw new ForbiddenException("You can only view your own record.");
 
             if (canViewTeam && !canViewAll && reg.User.ReportingTo != requesterId)
-                throw new UnauthorizedAccessException("You can only view your team’s record.");
+                throw new ForbiddenException("You can only view your team’s record.");
 
             var statusCode = reg.Status?.StatusCode?.ToUpperInvariant();
             bool showReviewer = statusCode == AttendanceConstants.Approved || statusCode == AttendanceConstants.Rejected;
