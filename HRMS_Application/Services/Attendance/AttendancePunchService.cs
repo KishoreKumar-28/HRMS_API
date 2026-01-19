@@ -1865,6 +1865,70 @@ namespace HRMS_Application.Services.Attendance
             AppLogger.Info(
                 $"[HR-FREEZE] Users={dto.UserIds.Count} | Range={dto.FromDate}->{dto.ToDate}");
         }
+        public async Task<IReadOnlyList<AttendanceFreezeOutDto>>
+    ListAttendanceFreezeAsync(
+        int? userId,
+        bool? isFreezed,
+        DateOnly? fromDate,
+        DateOnly? toDate,
+        CancellationToken ct)
+        {
+            var records = await _repo.ListFreezeAsync(
+                userId,
+                isFreezed,
+                fromDate,
+                toDate,
+                ct);
+
+            return records
+                .Select(d => new AttendanceFreezeOutDto(
+                    d.UserId,
+                    d.AttendanceDate,
+                    d.IsFreezed,
+                    d.IsManuallyOverridden,
+                    d.ManualOverrideRemarks
+                ))
+                .ToList();
+        }
+
+        public async Task UnfreezeAttendanceRangeAsync(
+    AttendanceUnfreezeRequestDto dto,
+    CancellationToken ct)
+        {
+            if (dto.UserIds == null || dto.UserIds.Count == 0)
+                throw new ArgumentException("At least one user is required.");
+
+            if (dto.FromDate > dto.ToDate)
+                throw new ArgumentException("FromDate cannot be after ToDate.");
+
+            var editedBy = _me.UserIdInt();
+
+            foreach (var userId in dto.UserIds.Distinct())
+            {
+                Guard.Positive(userId, nameof(userId));
+
+                for (var d = dto.FromDate; d <= dto.ToDate; d = d.AddDays(1))
+                {
+                    var daily = await _repo.GetDailyAsync(userId, d, ct);
+
+                    if (daily == null || !daily.IsFreezed)
+                        continue; // idempotent
+
+                    daily.IsFreezed = false;
+                    daily.EditedBy = editedBy;
+                    daily.EditedAt = DateTime.UtcNow;
+
+                    if (!string.IsNullOrWhiteSpace(dto.Remarks))
+                        daily.ManualOverrideRemarks = dto.Remarks;
+
+                    await _repo.UpsertDailyAsync(daily, ct);
+                }
+            }
+
+            AppLogger.Info(
+                $"[HR-UNFREEZE] Users={dto.UserIds.Count} | Range={dto.FromDate}->{dto.ToDate}");
+        }
+
         private static DateTime ToUtc(DateTime dt)
         {
             if (dt.Kind == DateTimeKind.Utc) return dt;

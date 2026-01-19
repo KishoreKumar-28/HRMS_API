@@ -69,5 +69,16 @@ namespace HRMS_Application.Interfaces.Attendance
         Task FreezeAttendanceRangeAsync(
               AttendanceFreezeRequestDto dto,
               CancellationToken ct);
+        Task UnfreezeAttendanceRangeAsync(
+    AttendanceUnfreezeRequestDto dto,
+    CancellationToken ct);
+
+        Task<IReadOnlyList<AttendanceFreezeOutDto>> ListAttendanceFreezeAsync(
+            int? userId,
+            bool? isFreezed,
+            DateOnly? fromDate,
+            DateOnly? toDate,
+            CancellationToken ct);
+
     }
 }

@@ -121,7 +121,7 @@ namespace HRMS_Infrastructure.Services.Biometric
                 ct.ThrowIfCancellationRequested();
 
                 string table = ctx.TablePattern
-                    .Replace("{MM}", m.Month.ToString("D2"))
+                    .Replace("{MM}", m.Month.ToString())
                     .Replace("{YYYY}", m.Year.ToString());
 
                 string sql = $@"

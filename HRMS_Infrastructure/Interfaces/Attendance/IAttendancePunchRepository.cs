@@ -60,5 +60,12 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
             int userId,
             DateOnly date,
             CancellationToken ct);
+        Task<IReadOnlyList<DailyAttendance>> ListFreezeAsync(
+    int? userId,
+    bool? isFreezed,
+    DateOnly? fromDate,
+    DateOnly? toDate,
+    CancellationToken ct);
+
     }
 }

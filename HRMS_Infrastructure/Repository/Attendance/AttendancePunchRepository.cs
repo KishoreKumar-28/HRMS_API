@@ -539,6 +539,33 @@ namespace HRMS_Infrastructure.Repository.Attendance
                     $"Attendance is frozen for the selected date ({date}).");
             }
         }
+        public async Task<IReadOnlyList<DailyAttendance>> ListFreezeAsync(
+    int? userId,
+    bool? isFreezed,
+    DateOnly? fromDate,
+    DateOnly? toDate,
+    CancellationToken ct)
+        {
+            var query = _db.DailyAttendances
+                .AsNoTracking()
+                .Where(d => d.IsActive);
 
+            if (userId.HasValue)
+                query = query.Where(d => d.UserId == userId.Value);
+
+            if (isFreezed.HasValue)
+                query = query.Where(d => d.IsFreezed == isFreezed.Value);
+
+            if (fromDate.HasValue)
+                query = query.Where(d => d.AttendanceDate >= fromDate.Value);
+
+            if (toDate.HasValue)
+                query = query.Where(d => d.AttendanceDate <= toDate.Value);
+
+            return await query
+                .OrderByDescending(d => d.AttendanceDate)
+                .ThenBy(d => d.UserId)
+                .ToListAsync(ct);
+        }
     }
 }
