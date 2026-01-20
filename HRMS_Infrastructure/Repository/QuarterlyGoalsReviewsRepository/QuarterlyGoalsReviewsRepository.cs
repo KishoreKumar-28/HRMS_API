@@ -470,7 +470,7 @@ GetManagerEmployeeGoalDetailAsync(
         {
             var managerReviewsCompleted = await _context.GoalKrareviews
                 .Where(r => r.QuarterlyReviewId == quarterlyReviewId && r.Kra.UserId == employeeId && r.EvaluationType == TableConstants.ReportingManager &&
-                (r.Status.StatusAction == TableConstants.Completed || r.Status.StatusAction == TableConstants.PendingHrManager)).AnyAsync(ct);
+                (r.Status.StatusAction == TableConstants.PendingWithManager)).AnyAsync(ct);
 
             if (!managerReviewsCompleted)
                 return false;
@@ -967,6 +967,9 @@ GetManagerEmployeeGoalDetailAsync(
         {
             return await _context.GoalKrareviews
                 .Include(r => r.Kra)
+                .Include(r => r.Status)
+                .Include(r => r.Rating)
+                .Include(r => r.GoalKrareviewComments)
                 .Where(r => r.QuarterlyReviewId == quarterlyReviewId
                  && r.IsActive == true
                  && (r.ReviewerId == employeeUserId || r.ReviewerId == managerUserId))
