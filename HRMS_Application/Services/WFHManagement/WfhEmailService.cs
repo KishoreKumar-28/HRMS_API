@@ -2,7 +2,6 @@
 using HRMS_Domain.Models.DTOs.WFHManagement;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Application.Interfaces.Email;
-using HRMS_Domain.Models.DTOs.UserManagement;
 using System.Globalization;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Constants;
@@ -15,7 +14,6 @@ namespace HRMS_Application.Services.WFHManagement
     {
         private readonly IEmailSender _emailSender;
         private readonly IUserManagementService _userService;
-        private readonly IPersonalDataService _personalDataService;
         private readonly IEmailConfigurationService _emailConfigurationService;
         private readonly string _wfhBaseUrl;
         private readonly string _portalBaseUrl;
@@ -23,13 +21,11 @@ namespace HRMS_Application.Services.WFHManagement
         public WfhEmailService(
             IEmailSender emailSender,
             IUserManagementService userService,
-            IPersonalDataService personalDataService,
             IEmailConfigurationService emailConfigurationService,
             Microsoft.Extensions.Configuration.IConfiguration configuration)
         {
             _emailSender = emailSender;
             _userService = userService;
-            _personalDataService = personalDataService;
             _emailConfigurationService = emailConfigurationService;
             _wfhBaseUrl = configuration["WFHManagement:ApproverBasePath"] ?? string.Empty;
             _portalBaseUrl = configuration["Portal:BaseUrl"] ?? string.Empty;
@@ -51,14 +47,6 @@ namespace HRMS_Application.Services.WFHManagement
                 AppLogger.Warn($"[WFH][Email][SendForApproval] Aborted - employee not found. EmpId: {wfhTransactionDto.EmpId}");
                 return false;
             }
-
-            var empPersonalDetails = await _personalDataService.GetPersonalDataListAsync(wfhTransactionDto.EmpId);
-            if (empPersonalDetails == null || !empPersonalDetails.Any())
-            {
-                AppLogger.Warn($"[WFH][Email][SendForApproval] Aborted - personal data not found. EmpId: {wfhTransactionDto.EmpId}");
-                return false;
-            }
-            var empData = empPersonalDetails.FirstOrDefault() ?? new();
 
             var managerDetails = (await _userService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
             if (managerDetails == null)
@@ -83,7 +71,7 @@ namespace HRMS_Application.Services.WFHManagement
 
             var toEmail = managerDetails.Email;
             var managerName = managerDetails.UserName;
-            var employeeName = empData.Name ?? employeeDetails.UserName;
+            var employeeName = employeeDetails.UserName;
 
             var fromDateFormatted = wfhTransactionDto.FromDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
             var toDateFormatted = wfhTransactionDto.ToDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
@@ -136,14 +124,6 @@ namespace HRMS_Application.Services.WFHManagement
                 return false;
             }
 
-            var personalDataDetails = await _personalDataService.GetPersonalDataListAsync(wfhTransactionDto.EmpId);
-            if (personalDataDetails == null || !personalDataDetails.Any())
-            {
-                AppLogger.Warn($"[WFH][Email][SendResponse] Aborted - personal data not found. EmpId: {wfhTransactionDto.EmpId}");
-                return false;
-            }
-            var empData = personalDataDetails.FirstOrDefault() ?? new();
-
             var emailConfig = await _emailConfigurationService.GetAsync(id: 0, companyId: employeeDetails.CompanyId, branchId: employeeDetails.BranchId, ct: CancellationToken.None);
             if (emailConfig == null)
             {
@@ -160,7 +140,7 @@ namespace HRMS_Application.Services.WFHManagement
 
             var statusText = wfhTransactionDto.StatusName ?? (wfhTransactionDto.Status == 1 ? "Approved" : "Rejected");
             var toEmail = employeeDetails.Email;
-            var employeeName = empData.Name ?? employeeDetails.UserName;
+            var employeeName = employeeDetails.UserName;
 
             var fromDateFormatted = wfhTransactionDto.FromDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
             var toDateFormatted = wfhTransactionDto.ToDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);

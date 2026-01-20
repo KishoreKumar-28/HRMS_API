@@ -15,7 +15,6 @@ namespace HRMS_Application.Services.LeaveManagement
     {
         private readonly IEmailSender _emailSender;
         private readonly IUserManagementService _userService;
-        private readonly IPersonalDataService _personalDataService;
         private readonly ILeaveTypeService _leaveTypeService;
         private readonly string _leavebaseUrl;
         private readonly string _portalBaseUrl;
@@ -32,7 +31,6 @@ namespace HRMS_Application.Services.LeaveManagement
             _userService = userService;
             _leaveTypeService = leaveTypeService;
             _leavebaseUrl = configuration["LeaveManagement:ApproverBasePath"] ?? configuration["Portal:BaseUrl"] ?? string.Empty;
-            _personalDataService = personalDataService;
             _emailConfigurationService = emailConfigurationService;
             _portalBaseUrl = configuration["Portal:BaseUrl"] ?? string.Empty;
         }
@@ -54,15 +52,6 @@ namespace HRMS_Application.Services.LeaveManagement
                 AppLogger.Warn($"[LEAVE][Email][SendResponse] Aborted - employee not found. EmpId: {leaveTransactionDto.EmpId}");
                 return false;
             }
-
-            // Get Personal data details
-            var personalDataDetails = await _personalDataService.GetPersonalDataListAsync(leaveTransactionDto.EmpId);
-            if (personalDataDetails == null || !personalDataDetails.Any())
-            {
-                AppLogger.Warn($"[LEAVE][Email][SendResponse] Aborted - personal data not found. EmpId: {leaveTransactionDto.EmpId}");
-                return false;
-            }
-            var empData = personalDataDetails.FirstOrDefault() ?? new();
 
             // Get leave type details
             var leaveTypeDetails = await _leaveTypeService.GetLeaveTypeAsync(leaveTransactionDto.LeaveTypeId);
@@ -90,7 +79,7 @@ namespace HRMS_Application.Services.LeaveManagement
             }
 
             var toEmail = employeeDetails.Email;
-            var employeeName = $"{empData.Name}";
+            var employeeName = employeeDetails.UserName;
             var leaveTypeName = leaveTypeDetails.LeaveTypeName;
             var leaveTypeShortCode = leaveTypeDetails.ShortCode;
             var leaveStatus = LeaveStatusConstants.ToDisplayText(leaveTransactionDto.LeaveStatus);
@@ -153,15 +142,6 @@ namespace HRMS_Application.Services.LeaveManagement
                 return false;
             }
 
-            // Get Employee Personal data details
-            var empPersonalDetails = await _personalDataService.GetPersonalDataListAsync(leaveTransactionDto.EmpId);
-            if (empPersonalDetails == null || !empPersonalDetails.Any())
-            {
-                AppLogger.Warn($"[LEAVE][Email][SendForApproval] Aborted - personal data not found. EmpId: {leaveTransactionDto.EmpId}");
-                return false;
-            }
-            var empData = empPersonalDetails.FirstOrDefault() ?? new();
-
             // Get manager details
             var managerDetails = (await _userService.GetUserListAsync(userId: employeeDetails.ReportingTo ?? 0)).FirstOrDefault();
             if (managerDetails == null)
@@ -197,7 +177,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             var toEmail = managerDetails.Email;
             var managerName = $"{managerDetails.UserName}";
-            var employeeName = $"{empData.Name}";
+            var employeeName = employeeDetails.UserName;
             var leaveTypeName = leaveTypeDetails.LeaveTypeName;
             var leaveTypeShortCode = leaveTypeDetails.ShortCode;
             var actionByUserName = leaveTransactionDto.ActionByUserName ?? string.Empty;
