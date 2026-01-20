@@ -21,10 +21,10 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             HRMSDbContext context,
             IEmployeeOffboardingClearanceService clearanceService)
         {
-            _repository = repository;
-            _offboardingRepository = offboardingRepository;
-            _context = context;
-            _clearanceService = clearanceService;
+            _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+            _offboardingRepository = offboardingRepository ?? throw new ArgumentNullException(nameof(offboardingRepository));
+            _context = context ?? throw new ArgumentNullException(nameof(context));
+            _clearanceService = clearanceService ?? throw new ArgumentNullException(nameof(clearanceService));
         }
 
         public async Task<bool> CreateApprovalWorkflowAsync(long offboardId, int reportingManagerId, int hrId, int createdBy)

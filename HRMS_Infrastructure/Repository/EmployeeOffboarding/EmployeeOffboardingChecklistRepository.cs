@@ -7,13 +7,13 @@ using System.Text.Json;
 
 namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 {
-    public class EmployeeOffboardingChecklistRepository : IEmployeeOffboardingChecklistRepository
+    public sealed class EmployeeOffboardingChecklistRepository : IEmployeeOffboardingChecklistRepository
     {
         private readonly HRMSDbContext _context;
 
         public EmployeeOffboardingChecklistRepository(HRMSDbContext context)
         {
-            _context = context;
+            _context = context ?? throw new ArgumentNullException(nameof(context));
         }
 
         public async Task<EmployeeOffboardingChecklistDto> GetByIdAsync(long checklistId)

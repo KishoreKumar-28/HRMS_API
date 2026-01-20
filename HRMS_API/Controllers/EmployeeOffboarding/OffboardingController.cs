@@ -17,7 +17,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
     [Authorize]
     [Route("api/[controller]")]
     [ApiController]
-    public class OffboardingController : ControllerBase
+    public sealed class OffboardingController : ControllerBase
     {
         private readonly IOffboardService _service;
         private readonly IOffboardApprovalService _approvalService;
@@ -33,10 +33,10 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="user">Accessor for current user information.</param>
         public OffboardingController(IOffboardService service, IOffboardApprovalService approvalService, IOffboardExitTypeService exitTypeService, CurrentUserAccessor user)
         {
-            _service = service;
-            _approvalService = approvalService;
-            _exitTypeService = exitTypeService;
-            _user = user;
+            _service = service ?? throw new ArgumentNullException(nameof(service));
+            _approvalService = approvalService ?? throw new ArgumentNullException(nameof(approvalService));
+            _exitTypeService = exitTypeService ?? throw new ArgumentNullException(nameof(exitTypeService));
+            _user = user ?? throw new ArgumentNullException(nameof(user));
         }
 
         /// <summary>

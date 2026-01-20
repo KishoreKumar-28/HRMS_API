@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.EmployeeOffboarding;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Domain.Utilities.JWT;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.EmployeeOffboarding
@@ -14,9 +15,10 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
     /// This controller allows clients to create, retrieve, update, and delete offboarding tasks. It also supports
     /// filtering tasks by employee id, offboarding id, or task status.
     /// </remarks>
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
-    public class OffboardingTasksController : ControllerBase
+    public sealed class OffboardingTasksController : ControllerBase
     {
         private readonly IOffboardTaskService _offboardTaskService;
         private readonly CurrentUserAccessor _user;
@@ -28,8 +30,8 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="user">Accessor for current user information.</param>
         public OffboardingTasksController(IOffboardTaskService offboardTaskService, CurrentUserAccessor user)
         {
-            _offboardTaskService = offboardTaskService;
-            _user = user;
+            _offboardTaskService = offboardTaskService ?? throw new ArgumentNullException(nameof(offboardTaskService));
+            _user = user ?? throw new ArgumentNullException(nameof(user));
         }
 
         /// <summary>

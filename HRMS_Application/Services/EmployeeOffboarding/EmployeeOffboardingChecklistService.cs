@@ -5,7 +5,8 @@ using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
-    public class EmployeeOffboardingChecklistService : IEmployeeOffboardingChecklistService
+    /// <inheritdoc />
+    public sealed class EmployeeOffboardingChecklistService : IEmployeeOffboardingChecklistService
     {
         private readonly IEmployeeOffboardingChecklistRepository _checklistRepo;
         private readonly IEmployeeOffboardingClearanceRepository _clearanceRepo;
@@ -14,8 +15,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             IEmployeeOffboardingChecklistRepository checklistRepo,
             IEmployeeOffboardingClearanceRepository clearanceRepo)
         {
-            _checklistRepo = checklistRepo;
-            _clearanceRepo = clearanceRepo;
+            _checklistRepo = checklistRepo ?? throw new ArgumentNullException(nameof(checklistRepo));
+            _clearanceRepo = clearanceRepo ?? throw new ArgumentNullException(nameof(clearanceRepo));
         }
 
         public Task<IEnumerable<EmployeeOffboardingChecklistDto>> GetByEmployeeClearanceIdAsync(long employeeClearanceId)

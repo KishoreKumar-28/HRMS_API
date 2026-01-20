@@ -5,6 +5,7 @@ using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
+    /// <inheritdoc />
     public class EmployeeOffboardingClearanceService : IEmployeeOffboardingClearanceService
     {
         private readonly IEmployeeOffboardingClearanceRepository _repo;
@@ -12,8 +13,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
         public EmployeeOffboardingClearanceService(IEmployeeOffboardingClearanceRepository repo, IOffboardRepository offboardRepo)
         {
-            _repo = repo;
-            _offboardRepo = offboardRepo;
+            _repo = repo ?? throw new ArgumentNullException(nameof(repo));
+            _offboardRepo = offboardRepo ?? throw new ArgumentNullException(nameof(offboardRepo));
         }
 
         public Task<EmployeeOffboardingClearanceDto> GetByIdAsync(long employeeClearanceId)
@@ -25,7 +26,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         {
             var offboard = await _offboardRepo.GetByIdAsync(offboardId);
             if (offboard.OffboardId == 0 || offboard.EmpId != empId)
-                return [];
+                return Enumerable.Empty<EmployeeOffboardingClearanceDto>();
 
             return await _repo.GetAllAsync(offboardId);
         }
