@@ -10,5 +10,6 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
     {
         public int QuarterlyReviewId { get; set; }
         public string CommentText { get; set; } = string.Empty;
+        public int EmployeeUserId { get; set; }
     }
 }
