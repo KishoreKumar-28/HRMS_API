@@ -19,7 +19,10 @@ namespace HRMS_API.Controllers.LeaveManagement
     ///
     /// Requires permission(s):
     /// <list type="bullet">
-    /// <item><description><c>LeaveManagement.ManageLeaveEntitlement</c></description></item>
+    /// <item><description><c>LeaveManagement.LeaveEntitlementViewSelf</c> (view own entitlements)</description></item>
+    /// <item><description><c>LeaveManagement.LeaveEntitlementViewTeam</c> (view reporting team entitlements)</description></item>
+    /// <item><description><c>LeaveManagement.LeaveEntitlementViewCompany</c> (view company entitlements)</description></item>
+    /// <item><description><c>LeaveManagement.ManageLeaveEntitlement</c> (create/update/delete entitlements)</description></item>
     /// </list>
     /// </remarks>
     [Authorize]
@@ -59,9 +62,51 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetLeaveEntitlementById(int id)
         {
+            var userId = _user.UserIdInt();
             var leaveEntitlement = await _service.GetLeaveEntitlementByIdAsync(id);
             if (leaveEntitlement == null)
                 return NotFound(new { message = $"Leave entitlement with ID {id} not found" });
+
+            var canManage = await _user.HasPermissionAsync(
+                userId,
+                PermissionConstants.LeaveManagement.ManageLeaveEntitlement,
+                new CancellationToken());
+
+            if (canManage)
+                return Ok(leaveEntitlement);
+
+            if (leaveEntitlement.EmpId == userId)
+            {
+                var canViewSelf = await _user.HasPermissionAsync(
+                    userId,
+                    PermissionConstants.LeaveManagement.LeaveEntitlementViewSelf,
+                    new CancellationToken());
+
+                if (!canViewSelf)
+                    return Forbid();
+
+                return Ok(leaveEntitlement);
+            }
+
+            var canViewCompany = await _user.HasPermissionAsync(
+                userId,
+                PermissionConstants.LeaveManagement.LeaveEntitlementViewCompany,
+                new CancellationToken());
+
+            if (canViewCompany)
+                return Ok(leaveEntitlement);
+
+            var canViewTeam = await _user.HasPermissionAsync(
+                userId,
+                PermissionConstants.LeaveManagement.LeaveEntitlementViewTeam,
+                new CancellationToken());
+
+            if (!canViewTeam)
+                return Forbid();
+
+            var teamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, new CancellationToken());
+            if (!teamUserIds.Contains(leaveEntitlement.EmpId))
+                return Forbid();
 
             return Ok(leaveEntitlement);
         }
@@ -88,6 +133,49 @@ namespace HRMS_API.Controllers.LeaveManagement
                                                             [FromQuery] int? leaveTypeId,
                                                             [FromQuery] short? year)
         {
+            var userId = _user.UserIdInt();
+
+            var canManage = await _user.HasPermissionAsync(
+                userId,
+                PermissionConstants.LeaveManagement.ManageLeaveEntitlement,
+                new CancellationToken());
+
+            if (!canManage)
+            {
+                if (empId == userId)
+                {
+                    var canViewSelf = await _user.HasPermissionAsync(
+                        userId,
+                        PermissionConstants.LeaveManagement.LeaveEntitlementViewSelf,
+                        new CancellationToken());
+
+                    if (!canViewSelf)
+                        return Forbid();
+                }
+                else
+                {
+                    var canViewCompany = await _user.HasPermissionAsync(
+                        userId,
+                        PermissionConstants.LeaveManagement.LeaveEntitlementViewCompany,
+                        new CancellationToken());
+
+                    if (!canViewCompany)
+                    {
+                        var canViewTeam = await _user.HasPermissionAsync(
+                            userId,
+                            PermissionConstants.LeaveManagement.LeaveEntitlementViewTeam,
+                            new CancellationToken());
+
+                        if (!canViewTeam)
+                            return Forbid();
+
+                        var teamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, new CancellationToken());
+                        if (!teamUserIds.Contains(empId))
+                            return Forbid();
+                    }
+                }
+            }
+
             var leaveEntitlements = await _service.GetLeaveEntitlementAsync(empId, empTypeId, leaveTypeId, year);
             if (leaveEntitlements == null)
                 return NotFound(new { message = "No matching leave entitlements found" });
