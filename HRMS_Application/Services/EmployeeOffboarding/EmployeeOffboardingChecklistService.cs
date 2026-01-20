@@ -1,4 +1,5 @@
 using HRMS_Application.Interfaces.EmployeeOffboarding;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 
@@ -87,10 +88,71 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 return await _checklistRepo.CreateAsync(dto);
             }
 
-            if (dto.EmployeeCle                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         aranceId <= 0)
+            if (dto.EmployeeClearanceId <= 0)
                 return new();
 
-            return await _checklistRepo.UpdateAsync(dto);
+            var updated = await _checklistRepo.UpdateAsync(dto);
+
+            await TryUpdateClearanceCompletionStatusAsync(updated.EmployeeClearanceId, updatedBy);
+
+            return updated;
+        }
+
+        private async Task TryUpdateClearanceCompletionStatusAsync(long employeeClearanceId, int updatedBy)
+        {
+            if (employeeClearanceId <= 0)
+                return;
+
+            var items = await _checklistRepo.GetAllAsync(employeeClearanceId);
+            var allChecked = AreAllActiveChecklistItemsChecked(items);
+
+            var clearance = await _clearanceRepo.GetByIdAsync(employeeClearanceId);
+            if (clearance.EmployeeClearanceId == 0)
+                return;
+
+            if (allChecked)
+            {
+                await MarkClearanceCompletedAsync(clearance, updatedBy);
+                return;
+            }
+
+            await MarkClearanceOpenAsync(clearance, updatedBy);
+        }
+
+        private static bool AreAllActiveChecklistItemsChecked(IEnumerable<EmployeeOffboardingChecklistDto> items)
+        {
+            var activeItems = items.Where(i => i.IsActive).ToList();
+            return activeItems.Count > 0 && activeItems.All(i => i.IsChecked == true);
+        }
+
+        private async Task MarkClearanceCompletedAsync(EmployeeOffboardingClearanceDto clearance, int updatedBy)
+        {
+            if (string.Equals(clearance.Status, OffboardConstants.ClearanceStatusCompleted, StringComparison.OrdinalIgnoreCase)
+                && clearance.CompletedAt is not null
+                && clearance.CompletedBy is not null)
+                return;
+
+            clearance.Status = OffboardConstants.ClearanceStatusCompleted;
+            clearance.CompletedAt = DateTime.UtcNow;
+            clearance.CompletedBy = updatedBy;
+            clearance.EditedBy = updatedBy;
+            clearance.UpdatedAt = DateTime.UtcNow;
+            await _clearanceRepo.UpdateAsync(clearance);
+        }
+
+        private async Task MarkClearanceOpenAsync(EmployeeOffboardingClearanceDto clearance, int updatedBy)
+        {
+            if (string.Equals(clearance.Status, OffboardConstants.ClearanceStatusOpen, StringComparison.OrdinalIgnoreCase)
+                && clearance.CompletedAt is null
+                && clearance.CompletedBy is null)
+                return;
+
+            clearance.Status = OffboardConstants.ClearanceStatusOpen;
+            clearance.CompletedAt = null;
+            clearance.CompletedBy = null;
+            clearance.EditedBy = updatedBy;
+            clearance.UpdatedAt = DateTime.UtcNow;
+            await _clearanceRepo.UpdateAsync(clearance);
         }
     }
 }

@@ -37,6 +37,6 @@
 
         // Clearance Status
         public const string ClearanceStatusOpen = "Open";
-
+        public const string ClearanceStatusCompleted = "Completed";
     }
 }
