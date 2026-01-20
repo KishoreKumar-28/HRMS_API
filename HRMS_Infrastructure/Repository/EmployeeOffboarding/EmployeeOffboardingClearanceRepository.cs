@@ -20,12 +20,15 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
         public async Task<EmployeeOffboardingClearanceDto> GetByIdAsync(long employeeClearanceId)
         {
             return await _context.EmployeeOffboardingClearances
+                .Include(c => c.ClearanceType)
                 .Where(c => c.EmployeeClearanceId == employeeClearanceId)
                 .Select(c => new EmployeeOffboardingClearanceDto
                 {
                     EmployeeClearanceId = c.EmployeeClearanceId,
                     OffboardId = c.OffboardId,
                     ClearanceTypeId = c.ClearanceTypeId,
+                    CompanyId = c.ClearanceType.CompanyId,
+                    ClearanceTypeName = c.ClearanceType.ClearanceName,
                     Status = c.Status,
                     CompletedAt = c.CompletedAt,
                     CompletedBy = c.CompletedBy,
@@ -41,7 +44,9 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 
         public async Task<IEnumerable<EmployeeOffboardingClearanceDto>> GetAllAsync(long? offboardId)
         {
-            var query = _context.EmployeeOffboardingClearances.AsQueryable();
+            var query = _context.EmployeeOffboardingClearances
+                .Include(c => c.ClearanceType)
+                .AsQueryable();
 
             if (offboardId.HasValue)
                 query = query.Where(c => c.OffboardId == offboardId.Value);
@@ -53,6 +58,8 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     EmployeeClearanceId = c.EmployeeClearanceId,
                     OffboardId = c.OffboardId,
                     ClearanceTypeId = c.ClearanceTypeId,
+                    CompanyId = c.ClearanceType.CompanyId,
+                    ClearanceTypeName = c.ClearanceType.ClearanceName,
                     Status = c.Status,
                     CompletedAt = c.CompletedAt,
                     CompletedBy = c.CompletedBy,

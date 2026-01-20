@@ -23,6 +23,16 @@ namespace HRMS_Domain.Models.DTOs.EmployeeOffboarding
         public int ClearanceTypeId { get; set; }
 
         /// <summary>
+        /// Gets or sets the company identifier.
+        /// </summary>
+        public Guid? CompanyId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the clearance type name.
+        /// </summary>
+        public string? ClearanceTypeName { get; set; }
+
+        /// <summary>
         /// Gets or sets the status of the clearance.
         /// </summary>
         [Required(ErrorMessage = "Status is required.")]
