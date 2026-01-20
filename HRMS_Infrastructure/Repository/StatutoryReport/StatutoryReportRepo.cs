@@ -51,14 +51,18 @@ namespace HRMS_Infrastructure.Repository.StatutoryReport
             if (departmentId.HasValue) qry = qry.Where(a => a.DepartmentId == departmentId.Value);
             if (divisionId.HasValue) qry = qry.Where(a => a.DivisionId == divisionId.Value);
             if (designationId.HasValue) qry = qry.Where(a => a.DesignationId == designationId.Value);
-            if (employeeIds is { Count: > 0 }) qry = qry.Where(a => employeeIds.Contains((int)a.UserId));
+            if (employeeIds is { Count: > 0 }) qry = qry.Where(a => a.UserId.HasValue && employeeIds.Contains(a.UserId.Value));
             if (!string.IsNullOrWhiteSpace(attendanceStatus)) qry = qry.Where(a => a.AttendanceStatus == attendanceStatus);
             if (!string.IsNullOrWhiteSpace(regularizationStatus)) qry = qry.Where(a => a.RegularizationStatus == regularizationStatus);
             if (leaveStatus.HasValue) qry = qry.Where(a => a.LeaveStatus == leaveStatus.Value);
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                qry = qry.Where(a => EF.Functions.ILike(a.EmployeeCode, $"%{searchText.Trim()}%") || EF.Functions.ILike(a.UserName, $"%{searchText.Trim()}%"));
+                var trimmedSearchText = searchText.Trim();
+                qry = qry.Where(a =>
+                    (a.EmployeeCode != null && EF.Functions.ILike(a.EmployeeCode, $"%{trimmedSearchText}%")) ||
+                    (a.UserName != null && EF.Functions.ILike(a.UserName, $"%{trimmedSearchText}%"))
+                );
             }
 
             return await qry

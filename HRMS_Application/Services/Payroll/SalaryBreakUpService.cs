@@ -29,7 +29,9 @@ namespace HRMS_Application.Services.Payroll
         public async Task<bool> AddSalaryBreakUpAsync(CreateSalaryBreakUpDto salaryBreakUp, int loggedUserId, CancellationToken ct = default)
         {
             ValidateSalaryBreakUpDto(salaryBreakUp);
-           
+            var recordExists = await _repo.IsDuplicateSalaryBreakUpAsync(salaryBreakUp.UserId, salaryBreakUp.EffectiveFromMonth, salaryBreakUp.EffectiveFromYear, ct);
+            if (recordExists)
+                throw new InvalidOperationException("Salary breakup for the given user and effective date already exists.");
             var entity = new SalaryBreakUp
             {
                 UserId = salaryBreakUp.UserId,

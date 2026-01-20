@@ -32,6 +32,10 @@ namespace HRMS_Application.Services.StatutoryReport
             var currentUserId = _user.UserIdInt();
 
             var loguserDetails = await _attendance.GetUserDetailsAsync((int)currentUserId, ct);
+            if (loguserDetails == null)
+            {
+                throw new InvalidOperationException($"User details not found for userId: {currentUserId}");
+            }
             // Date mapping
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var from = req.FromDate ?? new DateOnly(today.Year, today.Month, 1);
@@ -45,6 +49,10 @@ namespace HRMS_Application.Services.StatutoryReport
                 req.DepartmentId, req.DivisionId, req.DesignationId,
                 employeeIds, null, null,
                 null, req.SearchText, ct);
+            if(captureData==null)
+            {
+                throw new InvalidOperationException("No attendance data found for the specified criteria.");
+            }
 
             var statusMasters = await _attendance.GetAttendanceStatusMastersAsync(ct);
             var statusById = statusMasters.ToDictionary(x => x.StatusId);
@@ -79,8 +87,12 @@ namespace HRMS_Application.Services.StatutoryReport
                 decimal present = 0, leave = 0, lop = 0, holiday = 0, weekoff = 0, absent = 0, daysToPaid=0;
                 decimal casualLeave= 0, sickLeave=0,maternityLeave=0,paternityLeave=0,marriageLeave=0, compensatoryLeave = 0;
 
-               
-                var userDetails = await _attendance.GetUserDetailsAsync((int)userId, ct);
+                if (userId == null)
+                {
+                    throw new InvalidOperationException("UserId is null in attendance data.");
+                }
+                var userDetails = await _attendance.GetUserDetailsAsync((int)userId, ct)
+                    ?? throw new InvalidOperationException($"User details not found for userId: {userId}");
                 var items = new List<DaywiseAttendance>();
                 int Totaldays = 0;
                 for (var day = effectiveFrom; day <= to; day = day.AddDays(1))
@@ -131,11 +143,11 @@ namespace HRMS_Application.Services.StatutoryReport
                 {
                     UserId = userDetails.UserId,
                     Name = userDetails.UserName,
-                    EmployeeCode = userDetails.EmployeeCode,
-                    DepartmentId = (short)userDetails.DepartmentId,
-                    DepartmentName = userDetails.Department?.DepartmentName,
-                    DesignationId = (short)userDetails.DesignationId,
-                    DesignationName = userDetails.Designation?.DesignationName,
+                    EmployeeCode = userDetails.EmployeeCode??"",
+                    DepartmentId = userDetails.DepartmentId??0,
+                    DepartmentName = userDetails.Department?.DepartmentName??"",
+                    DesignationId = userDetails.DesignationId??0,
+                    DesignationName = userDetails.Designation?.DesignationName ?? "",
                     TotalDays = Totaldays,
                     TotalAbsent = absent,
                     TotalPresent = present,
@@ -173,7 +185,15 @@ namespace HRMS_Application.Services.StatutoryReport
                 pagedRecords
             );
 
-            return new StatutoryReportDto() { EmployeeCode= loguserDetails.EmployeeCode, UserId=loguserDetails.UserId, Name=loguserDetails.UserName, FromDate=from,ToDate=to, Records= result };
+            return new StatutoryReportDto() 
+            { 
+                EmployeeCode = loguserDetails.EmployeeCode ?? "", 
+                UserId = loguserDetails.UserId, 
+                Name = loguserDetails.UserName, 
+                FromDate = from,
+                ToDate = to, 
+                Records = result 
+            };
         }
         
     }
