@@ -187,6 +187,7 @@ namespace HRMS_Domain.Constants
             public const string PanelMasterManage = "talent.panelmaster.manage";
             public const string MRFPrefixManage = "talent.mrfprefix.manage";
 
+            public const string MRFExecutive= "talent.mrf.executive";// To add
         }
 
         public static class AttendanceReport

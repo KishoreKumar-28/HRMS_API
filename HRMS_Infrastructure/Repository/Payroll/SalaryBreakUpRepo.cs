@@ -154,6 +154,15 @@ namespace HRMS_Infrastructure.Repository.Payroll
             }
         }
 
-
+        //public async Task<SalaryBreakUp?> GetByUserIdAsync(int userId, CancellationToken ct = default)
+        //{
+        //    return await _context.SalaryBreakUps
+        //        .AsNoTracking()
+        //        .Where(sb => sb.UserId == userId && sb.IsActive)
+        //        .OrderByDescending(sb => sb.EffectiveFromYear)
+        //        .ThenByDescending(sb => sb.EffectiveFromMonth)
+        //        .ThenByDescending(sb => sb.CreatedAt)
+        //        .FirstOrDefaultAsync(ct);
+        //}
     }
 }

@@ -12,6 +12,9 @@ using System.Security;
 
 namespace HRMS_API.Controllers.StatutoryReport
 {
+    /// <summary>
+    /// Controller for handling statutory report related API endpoints.
+    /// </summary>
     [Authorize]
     [Route("api/statutory-report")]
     [ApiController]
@@ -19,11 +22,23 @@ namespace HRMS_API.Controllers.StatutoryReport
     {
         private readonly IStatutoryReportService _svc;
         private readonly CurrentUserAccessor _me;
+        /// <summary>
+        /// Initializes a new instance of the <see cref="StatutoryReportController"/> class.
+        /// </summary>
+        /// <param name="svc">The statutory report service.</param>
+        /// <param name="me">The current user accessor.</param>
+
         public StatutoryReportController(IStatutoryReportService svc, CurrentUserAccessor me)
         {
             _svc=svc;
             _me=me;
         }
+        /// <summary>
+        /// Gets the statutory report list based on the specified request.
+        /// </summary>
+        /// <param name="req">The statutory report request DTO.</param>
+        /// <param name="ct">The cancellation token.</param>
+        /// <returns>The statutory report DTO.</returns>
 
         [HttpPost("list")]
         public async Task<ActionResult<StatutoryReportDto>> StatutoryReportList(

@@ -267,7 +267,7 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
                 .Include(rp => rp.Permission)
                 .Where(rp =>
                     rp.Role.CompanyId == companyId &&
-                    rp.Permission.PermissionName == _permissions.UserManagement.ManageHr &&
+                    rp.Permission.PermissionName == PermissionConstants.UserManagement.UserCreate &&
                     rp.Role.IsActive &&
                     rp.Permission.IsActive)
                 .Select(rp => rp.RoleId)
