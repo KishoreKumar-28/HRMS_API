@@ -16,6 +16,10 @@ using System.Security;
 
 namespace HRMS_API.Controllers.MRF
 {
+    /// <summary>
+    /// Controller for managing Manpower Requisition Forms (MRF) and related Talent Acquisition operations.
+    /// </summary>
+
     [Route("api/[controller]")]
     [ApiController]
     public class MrfMasterController : ControllerBase
@@ -23,7 +27,14 @@ namespace HRMS_API.Controllers.MRF
         private readonly IMRFService _service;
         private readonly CurrentUserAccessor _user;
         private readonly PermissionSettings _options;
-        public readonly IStatusService _statusService;
+        private readonly IStatusService _statusService;
+        /// <summary>
+        /// Initializes a new instance of the <see cref="MrfMasterController"/> class.
+        /// </summary>
+        /// <param name="service">The MRF service for handling MRF operations.</param>
+        /// <param name="user">The accessor for the current user context.</param>
+        /// <param name="options">The permission settings options.</param>
+        /// <param name="statusService">The status service for status-related operations.</param>
 
         public MrfMasterController(IMRFService service, CurrentUserAccessor user,IOptions<PermissionSettings> options,IStatusService statusService)
         {
@@ -32,6 +43,19 @@ namespace HRMS_API.Controllers.MRF
             _options = options.Value;
             _statusService = statusService;
         }
+        /// <summary>
+        /// Retrieves a summary of MRF statuses with optional filters and pagination.
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <param name="mrfId">Optional MRF ID to filter the results.</param>
+        /// <param name="isActive">Optional flag to filter active/inactive MRFs.</param>
+        /// <param name="pageNo">The page number for pagination (default is 1).</param>
+        /// <param name="pageSize">The number of items per page (default is 10).</param>
+        /// <param name="searchText">Optional search text to filter the results.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> containing the summary of MRF statuses.
+        /// Returns 200 OK if successful, 401 Unauthorized if the user is not authorized.
+        /// </returns>
 
         [HttpGet("list")]
         public async Task<IActionResult> GetMrfStatusSummary(
@@ -53,6 +77,15 @@ namespace HRMS_API.Controllers.MRF
             return Ok(result);
         }
 
+        /// <summary>
+        /// Creates a new Manpower Requisition Form (MRF) with the provided data.
+        /// </summary>
+        /// <param name="dto">The DTO containing the MRF information to create.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> indicating the result of the create operation.
+        /// Returns 200 OK if successful, 401 Unauthorized if the user is not authorized, or 500 if the operation fails.
+        /// </returns>
 
 
         [HttpPost("create")]
@@ -66,6 +99,15 @@ namespace HRMS_API.Controllers.MRF
             var result = await _service.CreateMrfMasterAsync(dto, loggedInUserId, ct);
             return result ? Ok("MRF created successfully.") : StatusCode(500, "Failed to create MRF.");
         }
+        /// <summary>
+        /// Updates an existing Manpower Requisition Form (MRF) with the provided data.
+        /// </summary>
+        /// <param name="dto">The DTO containing updated MRF information.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> indicating the result of the update operation.
+        /// Returns 200 OK if successful, 401 Unauthorized if the user is not authorized, or 500 if the operation fails.
+        /// </returns>
 
         [HttpPut("update")]
         public async Task<IActionResult> Update([FromBody] UpdateMrfMasterInDto dto, CancellationToken ct)
@@ -76,6 +118,16 @@ namespace HRMS_API.Controllers.MRF
             var result = await _service.UpdateMrfMasterAsync(dto, loggedInUserId, ct);
             return result ? Ok("MRF updated successfully.") : StatusCode(500, "Failed to update MRF.");
         }
+        /// <summary>
+        /// Deletes a Manpower Requisition Form (MRF) by its ID.
+        /// </summary>
+        /// <param name="mrfId">The ID of the MRF to delete.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// An <see cref="IActionResult"/> indicating the result of the delete operation.
+        /// Returns 200 OK if successful, 401 Unauthorized if the user is not authorized, or 500 if the operation fails.
+        /// </returns>
+
         [HttpDelete("delete/{mrfId}")]
         public async Task<IActionResult> Delete(int mrfId, CancellationToken ct)
         {
@@ -86,6 +138,13 @@ namespace HRMS_API.Controllers.MRF
             var result = await _service.DeleteMrfMasterAsync(mrfId, loggedInUserId, ct);
             return result ? Ok("MRF deleted successfully.") : StatusCode(500, "Failed to delete MRF.");
         }
+        /// <summary>
+        /// Updates the status of a Manpower Requisition Form (MRF) based on the provided status DTO.
+        /// </summary>
+        /// <param name="dto">The DTO containing the MRF ID, new status ID, and optional reason for the status change.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>An <see cref="IActionResult"/> indicating the result of the update operation.</returns>
+
         [HttpPost("status/update")]
         public async Task<IActionResult> UpdateMrfStatus([FromBody] UpdateMrfStatusDto dto, CancellationToken ct)
         {
@@ -179,6 +238,18 @@ namespace HRMS_API.Controllers.MRF
         //    return Ok(result);
         //}
 
+
+        /// <summary>
+        /// Retrieves a paged list of approved Manpower Requisition Forms (MRFs) based on user permissions.
+        /// </summary>
+        /// <param name="mrfId">Optional MRF ID to filter the results.</param>
+        /// <param name="statusId">Optional status ID to filter the results.</param>
+        /// <param name="pageNo">The page number for pagination (default is 1).</param>
+        /// <param name="pageSize">The number of items per page (default is 10).</param>
+        /// <param name="searchText">Optional search text to filter the results.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>A paged list of approved MRFs or a not found result if no MRFs are found.</returns>
+
         [HttpGet("approved-mrf")]
         public async Task<IActionResult> GetApprovedMrf(
       [FromQuery] int? mrfId,
@@ -242,8 +313,13 @@ namespace HRMS_API.Controllers.MRF
 
             return Ok(result);
         }
-        
-        
+
+        /// <summary>
+        /// Retrieves a list of HR users for the current company and branch.
+        /// </summary>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>A list of HR users.</returns>
+
         [HttpGet("hr-users")]  
         public async Task<IActionResult> GetHRUsersAsync(CancellationToken ct = default)
         {

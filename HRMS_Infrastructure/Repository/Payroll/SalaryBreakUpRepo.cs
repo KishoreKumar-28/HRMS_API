@@ -154,6 +154,21 @@ namespace HRMS_Infrastructure.Repository.Payroll
             }
         }
 
+        public async Task<bool> IsDuplicateSalaryBreakUpAsync(
+    int userId,
+    int effectiveFromMonth,
+    int effectiveFromYear,
+    CancellationToken ct = default)
+        {
+            return await _context.SalaryBreakUps
+                .AsNoTracking()
+                .AnyAsync(sb =>
+                    sb.UserId == userId &&
+                    sb.IsActive==true &&
+                    sb.EffectiveFromMonth == effectiveFromMonth &&
+                    sb.EffectiveFromYear == effectiveFromYear,
+                    ct);
+        }
 
     }
 }
