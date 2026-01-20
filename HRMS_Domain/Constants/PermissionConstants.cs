@@ -259,6 +259,11 @@ namespace HRMS_Domain.Constants
             public const string ShiftManagerViewTeam = "shift.viewteam";
         }
           
-
+        public static class Payroll
+        {
+            public const string PayrollRun = "payroll.run";
+            public const string PayslipViewSelf = "payslip.view.self";
+            public const string PayslipView = "payslip.view";
+        }
     }
 }
