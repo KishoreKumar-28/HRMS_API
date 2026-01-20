@@ -13139,13 +13139,14 @@ ON DELETE RESTRICT;
 
 -- OFFBOARDING PHASE 2
 
+
 -- ================================
 -- ClearanceType -- Static Master
 -- ================================	
 CREATE TABLE IF NOT EXISTS "ClearanceType" (
     "ClearanceTypeId" INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     "ClearanceName" VARCHAR(100) NOT NULL, -- IT Clearance, HR Clearance, Admin Clearance
-
+	"CompanyId" 		   UUID  NULL, 
 	"IsActive" BOOLEAN NOT NULL DEFAULT TRUE,
     "CreatedBy" INT NOT NULL,
     "EditedBy" INT,
@@ -13162,8 +13163,8 @@ CREATE TABLE IF NOT EXISTS "ClearanceType" (
 
 CREATE TABLE IF NOT EXISTS "OffboardingChecklistTemplate" (
 	"TemplateId" BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-
-    "ClearanceTypeId" SMALLINT NOT NULL,
+    "ClearanceTypeId" INT NOT NULL,
+	"CompanyId" 		   UUID  NULL, 
     "ItemLabel" VARCHAR(200) NOT NULL,
     "DisplayOrder" INT NOT NULL DEFAULT 1,
 
@@ -13188,12 +13189,11 @@ CREATE TABLE IF NOT EXISTS "EmployeeOffboardingClearance" (
 	"EmployeeClearanceId" BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     "OffboardId" BIGINT NOT NULL,
 
-    "ClearanceTypeId" SMALLINT NOT NULL,
+    "ClearanceTypeId" INT NOT NULL,
 
-    "Status" VARCHAR(30) NOT NULL DEFAULT 'Open', -- Open, InProgress, Completed
+    "Status" VARCHAR(30) NOT NULL,
     "CompletedAt" TIMESTAMPTZ,
     "CompletedBy" INT,
-
     "IsActive" BOOLEAN NOT NULL DEFAULT TRUE,
     "CreatedBy" INT NOT NULL,
     "EditedBy" INT,
@@ -13221,7 +13221,7 @@ CREATE TABLE IF NOT EXISTS "EmployeeOffboardingChecklist" (
 
     "ItemLabel" VARCHAR(200) NOT NULL,
     "IsChecked" BOOLEAN, -- NULL = not answered, TRUE = Yes, FALSE = No
-
+	
     "UpdatedBy" INT,
     "UpdatedAt" TIMESTAMPTZ,
     "IsActive" BOOLEAN NOT NULL DEFAULT TRUE,
@@ -13231,8 +13231,6 @@ CREATE TABLE IF NOT EXISTS "EmployeeOffboardingChecklist" (
         REFERENCES "EmployeeOffboardingClearance"("EmployeeClearanceId")
         ON DELETE CASCADE
 );
-
-
 
 
 -- =============================================
