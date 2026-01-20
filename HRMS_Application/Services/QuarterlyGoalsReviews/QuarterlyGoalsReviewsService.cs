@@ -700,22 +700,41 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             );
 
             // Send email notification
-            var manager = employee.ReportingToNavigation;
-            if (manager == null || string.IsNullOrEmpty(employee.Email))
-                return;
+            try
+            {
+                var manager = employee.ReportingToNavigation;
 
-            string goalTitle = sampleKra.Goal?.GoalTitle ?? $"Goal {goalId}";
-            string subject = $"Your KRAs for {goalTitle} have been {decisionText} by your Manager";
+                if (manager != null && !string.IsNullOrWhiteSpace(employee.Email))
+                {
+                    string goalTitle = sampleKra.Goal?.GoalTitle ?? $"Goal {goalId}";
+                    string subject = $"Your KRAs for {goalTitle} have been {decisionText} by your Manager";
 
-            string body = EmailTemplates.BuildKraDecisionEmail(
-                employeeName: employee.UserName,
-                managerName: manager.UserName,
-                goalTitle: goalTitle,
-                decision: decisionText,
-                remarks: sampleKra.Remarks ?? string.Empty
-            );
+                    string body = EmailTemplates.BuildKraDecisionEmail(
+                        employeeName: employee.UserName,
+                        managerName: manager.UserName,
+                        goalTitle: goalTitle,
+                        decision: decisionText,
+                        remarks: sampleKra.Remarks ?? string.Empty
+                    );
 
-            await _emailSender.SendEmailAsync(employee.Email, subject, body, ct);
+                    await _emailSender.SendEmailAsync(employee.Email, subject, body, ct);
+                }
+            }
+            catch (Exception ex)
+            {            
+                await _audit.AddAsync(
+                    TableConstants.Email,
+                    $"GoalId={goalId}-UserId={userId}",
+                    null,
+                    new
+                    {
+                        Error = ex.Message
+                    },
+                    "Failed to send KRA approval email.",
+                    managerUserId,
+                    ct
+                );
+            }
         }
 
         #endregion
@@ -1207,6 +1226,7 @@ GetManagerEmployeeGoalDetailAsync(
                 YearRange = review.YearRange,
                 DisputeStatus = disputeStatus,
                 CanDispute = canDispute,
+                EmployeeSignOff = employeeSignOff,
                 StatusText = statusText,
                 GoalId = goalId,
                 Reviews = kraWiseReviews,
@@ -1344,6 +1364,8 @@ GetManagerEmployeeGoalDetailAsync(
 
             string approveStatus;
 
+            bool employeeSignOff = signOff != null;
+
             if (!reviews.Any())
                 approveStatus = "Not yet submitted";
             else if (
@@ -1465,6 +1487,7 @@ GetManagerEmployeeGoalDetailAsync(
                 YearRange = review.YearRange,
                 DisputeStatus = disputeStatus,
                 CanDispute = canDispute,
+                EmployeeSignOff = employeeSignOff,
                 ApproveStatus = approveStatus,
                 Reviews = kraWiseReviews,
 
@@ -1606,55 +1629,73 @@ GetManagerEmployeeGoalDetailAsync(
                 managerUserId,
                 ct
             );
-            var employeeUser = await _userRepo.GetByIdAsync(userId, ct)
-                ?? throw new KeyNotFoundException("Employee not found.");
+            try
+            {
+                var employeeUser = await _userRepo.GetByIdAsync(userId, ct);
+                var managerUser = await _userRepo.GetByIdAsync(managerUserId, ct);
 
-            var managerUser = await _userRepo.GetByIdAsync(managerUserId, ct)
-                ?? throw new KeyNotFoundException("Manager not found.");
+                if (employeeUser == null || managerUser == null || string.IsNullOrWhiteSpace(employeeUser.Email))
+                    return;
 
-            var emailConfig = await _user.GetEmailConfigurationAsync(
-                employeeUser.CompanyId,
-                null,
-                ModuleConstants.QuarterlyReview,
-                ModuleConstants.ManagerApproval,
-                ct);
+                var emailConfig = await _user.GetEmailConfigurationAsync(
+                    employeeUser.CompanyId,
+                    null,
+                    ModuleConstants.QuarterlyReview,
+                    ModuleConstants.ManagerApproval,
+                    ct);
 
-            if (emailConfig == null)
-                throw new InvalidOperationException(
-                    "Email template for Quarterly Review Manager Approval is not configured.");
+                if (emailConfig == null)
+                    return; 
 
-            string body = emailConfig.Body
-                .Replace("{{EmployeeName}}", employeeUser.UserName ?? "")
-                .Replace("{{ManagerName}}", managerUser.UserName ?? "")
-                .Replace("{{Action}}", decisionText.ToUpper())
-                .Replace("{{ActionFormatted}}", CultureInfo.CurrentCulture.TextInfo.ToTitleCase(decisionText))
-                .Replace("{{ActionDate}}", DateTime.UtcNow.ToString("dd-MMM-yyyy hh:mm tt"));
+                string body = emailConfig.Body
+                    .Replace("{{EmployeeName}}", employeeUser.UserName ?? "")
+                    .Replace("{{ManagerName}}", managerUser.UserName ?? "")
+                    .Replace("{{Action}}", decisionText.ToUpper())
+                    .Replace("{{ActionFormatted}}",
+                        CultureInfo.CurrentCulture.TextInfo.ToTitleCase(decisionText))
+                    .Replace("{{ActionDate}}",
+                        DateTime.UtcNow.ToString("dd-MMM-yyyy hh:mm tt"));
 
-            string subject = emailConfig.Subject
-                .Replace("{{EmployeeName}}", employeeUser.UserName ?? "")
-                .Replace("{{Action}}", decisionText.ToUpper());
+                string subject = emailConfig.Subject
+                    .Replace("{{EmployeeName}}", employeeUser.UserName ?? "")
+                    .Replace("{{Action}}", decisionText.ToUpper());
 
-            await _emailSender.SendEmail(
-                employeeUser.Email,
-                subject,
-                body,
-                emailConfig.ToAddress,
-                emailConfig.CcAddress,
-                emailConfig.BccAddress,
-                emailConfig.FromAddress,
-                emailConfig.FromName,
-                ct);
+                await _emailSender.SendEmail(
+                    employeeUser.Email,
+                    subject,
+                    body,
+                    emailConfig.ToAddress,
+                    emailConfig.CcAddress,
+                    emailConfig.BccAddress,
+                    emailConfig.FromAddress,
+                    emailConfig.FromName,
+                    ct);
 
-            await _audit.AddAsync(
-                "QuarterlyReviewEmail",
-                quarterlyReviewId.ToString(),
-                null,
-                new { employeeUser.UserId, decisionText },
-                $"[EMAIL] Quarterly review {decisionText} email sent to employee",
-                managerUserId,
-                ct);
+                await _audit.AddAsync(
+                    "QuarterlyReviewEmail",
+                    quarterlyReviewId.ToString(),
+                    null,
+                    new { employeeUser.UserId, decisionText },
+                    $"[EMAIL] Quarterly review {decisionText} email sent",
+                    managerUserId,
+                    ct);
 
-            AppLogger.Info($"[ReviewQuarterlyReviewAsync] Email sent to {employeeUser.Email}");
+                AppLogger.Info($"[ReviewQuarterlyReviewAsync] Email sent to {employeeUser.Email}");
+            }
+            catch (Exception ex)
+            {
+                await _audit.AddAsync(
+                    "QuarterlyReviewEmail",
+                    quarterlyReviewId.ToString(),
+                    null,
+                    new { Error = ex.Message },
+                    "[EMAIL FAILED] Quarterly review email failed (non-blocking).",
+                    managerUserId,
+                    ct);
+
+                AppLogger.Error(
+                    $"[ReviewQuarterlyReviewAsync] Email failed for QuarterlyReviewId={quarterlyReviewId}. Error: {ex}");
+            }
 
         }
 
