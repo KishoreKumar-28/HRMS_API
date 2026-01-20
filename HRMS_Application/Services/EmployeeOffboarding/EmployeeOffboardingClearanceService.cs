@@ -1,4 +1,5 @@
 using HRMS_Application.Interfaces.EmployeeOffboarding;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 
@@ -27,6 +28,25 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 return Enumerable.Empty<EmployeeOffboardingClearanceDto>();
 
             return await _repo.GetAllAsync(offboardId);
+        }
+
+        public async Task<EmployeeOffboardingClearanceDto> InitiateOffboardingClearanceAsync(long offboardId, int clearanceTypeId, int createdBy)
+        {
+            var existing = await _repo.GetAllAsync(offboardId);
+            var found = existing.FirstOrDefault(c => c.ClearanceTypeId == clearanceTypeId);
+            if (found.EmployeeClearanceId != 0)
+                return found;
+
+            var dto = new EmployeeOffboardingClearanceDto
+            {
+                OffboardId = offboardId,
+                ClearanceTypeId = clearanceTypeId,
+                Status = OffboardConstants.ClearanceStatusOpen,
+                IsActive = true,
+                CreatedBy = createdBy
+            };
+
+            return await _repo.CreateAsync(dto);
         }
     }
 }

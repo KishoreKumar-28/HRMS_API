@@ -6,5 +6,6 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
     {
         Task<EmployeeOffboardingClearanceDto> GetByIdAsync(long employeeClearanceId);
         Task<IEnumerable<EmployeeOffboardingClearanceDto>> GetByEmpIdAndOffboardIdAsync(int empId, long offboardId);
+        Task<EmployeeOffboardingClearanceDto> InitiateOffboardingClearanceAsync(long offboardId, int clearanceTypeId, int createdBy);
     }
 }

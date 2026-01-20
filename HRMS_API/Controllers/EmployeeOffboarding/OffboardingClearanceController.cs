@@ -64,5 +64,33 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             IEnumerable<EmployeeOffboardingClearanceDto> result = await _service.GetByEmpIdAndOffboardIdAsync(empId, offboardId);
             return Ok(result);
         }
+
+        /// <summary>
+        /// Manually triggers initiation (creation) of an offboarding clearance entry for an offboard record.
+        /// </summary>
+        /// <remarks>
+        /// This endpoint is intended as a manual fallback if an automatic clearance-initiation trigger fails.
+        /// Typically executed by HR.
+        ///
+        /// If the clearance already exists for the given OffboardId + ClearanceTypeId, the existing record is returned.
+        /// </remarks>
+        /// This endpoint is intended as a manual fallback if an automatic clearance-initiation trigger fails.
+        /// Typically executed by HR.
+        ///
+        /// If the clearance already exists for the given OffboardId + ClearanceTypeId, the existing record is returned.
+        /// </remarks>
+        [HttpPost("initiate")]
+        public async Task<IActionResult> InitiateOffboardingClearance(
+            [FromBody] InitiateOffboardingClearanceRequestDto request,
+            CancellationToken ct = default)
+        {
+            if (request is null || request.OffboardId <= 0 || request.ClearanceTypeId <= 0)
+                return BadRequest("offboardId and clearanceTypeId are required");
+
+            var userId = _user.UserIdInt();
+
+            var result = await _service.InitiateOffboardingClearanceAsync(request.OffboardId, request.ClearanceTypeId, userId);
+            return Ok(result);
+        }
     }
 }

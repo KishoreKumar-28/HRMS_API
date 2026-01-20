@@ -35,5 +35,8 @@
         public const int ApprovalLevel1 = 1;
         public const int ApprovalLevel2 = 2;
 
+        // Clearance Status
+        public const string ClearanceStatusOpen = "Open";
+
     }
 }
