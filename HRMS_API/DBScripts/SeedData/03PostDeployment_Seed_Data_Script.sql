@@ -186,6 +186,11 @@ INSERT INTO public."Permissions" VALUES (90, 'leave.action.approver.override', '
 INSERT INTO public."Permissions" VALUES (91, 'wfh.action.self.override', 'Allows applying/withdrawing WFH on behalf of other employees (proxy)', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 7);
 INSERT INTO public."Permissions" VALUES (92, 'wfh.action.approver.override', 'Allows approve/reject/revoke WFH on behalf of other employees (override)', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 7);
 
+INSERT INTO public."Permissions" VALUES (93, 'leave.entitlement.view.self', 'View own leave entitlements', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 6);
+INSERT INTO public."Permissions" VALUES (94, 'leave.entitlement.view.team', 'View team leave entitlements', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 6);
+INSERT INTO public."Permissions" VALUES (95, 'leave.entitlement.view.company', 'View company leave entitlements', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 6);
+INSERT INTO public."Permissions" VALUES (96, 'attendance.compoff.approver', 'Allows approving team compensatory off requests', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
+
 
 
 ----------------------------------------------------------
