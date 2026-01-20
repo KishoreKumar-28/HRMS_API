@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.EmployeeOffboarding;
 using HRMS_Domain.Constants;
+using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
@@ -11,13 +12,19 @@ namespace HRMS_Application.Services.EmployeeOffboarding
     {
         private readonly IOffboardApprovalRepository _repository;
         private readonly IOffboardRepository _offboardingRepository;
-        private readonly INoticePeriodService _noticePeriodService;
+        private readonly HRMSDbContext _context;
+        private readonly IEmployeeOffboardingClearanceService _clearanceService;
 
-        public OffboardApprovalService(IOffboardApprovalRepository repository, IOffboardRepository offboardingRepository, INoticePeriodService noticePeriodService)
+        public OffboardApprovalService(
+            IOffboardApprovalRepository repository,
+            IOffboardRepository offboardingRepository,
+            HRMSDbContext context,
+            IEmployeeOffboardingClearanceService clearanceService)
         {
             _repository = repository;
             _offboardingRepository = offboardingRepository;
-            _noticePeriodService = noticePeriodService;
+            _context = context;
+            _clearanceService = clearanceService;
         }
 
         public async Task<bool> CreateApprovalWorkflowAsync(long offboardId, int reportingManagerId, int hrId, int createdBy)
@@ -253,7 +260,33 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 if (needsOffboardingUpdate)
                 {
                     AppLogger.Info($"[SubmitApprovalAsync] Step 11: Updating offboarding record - OffboardId: {offboardId}, NewStatus: {offboardingUpdateDto.OffboardingStatus}");
-                    await _offboardingRepository.UpdateEmployeeOffboardAsync(offboardingUpdateDto);
+                    EmployeeOffboardDto? updatedOffboarding = await _offboardingRepository.UpdateEmployeeOffboardAsync(offboardingUpdateDto);
+
+                    // Try to trigger InitiateOffboardingClearanceAsync if status is Approved
+                    if (updatedOffboarding?.OffboardingStatus == OffboardConstants.StateApproved)
+                    {
+                        AppLogger.Info($"[SubmitApprovalAsync] Initiating offboarding clearance process - OffboardId: {offboardId}");
+                        try
+                        {
+                            var clearanceTypeIds = await _context.ClearanceTypes
+                                .Where(x => x.IsActive)
+                                .Select(x => x.ClearanceTypeId)
+                                .ToListAsync();
+
+                            foreach (var clearanceTypeId in clearanceTypeIds)
+                            {
+                                await _clearanceService.InitiateOffboardingClearanceAsync(offboardId, clearanceTypeId, updatedBy);
+                            }
+
+                            AppLogger.Info($"[SubmitApprovalAsync] Offboarding clearance process initiated successfully - OffboardId: {offboardId}");
+                        }
+                        catch (Exception ex)
+                        {
+                            AppLogger.Error($"[SubmitApprovalAsync] Failed to initiate offboarding clearance - OffboardId: {offboardId}", ex);
+                            // Proceed without failing the entire approval process
+                        }
+                    }
+
                     AppLogger.Info($"[SubmitApprovalAsync] Offboarding record updated successfully - OffboardId: {offboardId}");
                 }
                 else

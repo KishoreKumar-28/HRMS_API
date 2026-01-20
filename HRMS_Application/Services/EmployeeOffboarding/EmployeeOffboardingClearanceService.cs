@@ -25,7 +25,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         {
             var offboard = await _offboardRepo.GetByIdAsync(offboardId);
             if (offboard.OffboardId == 0 || offboard.EmpId != empId)
-                return Enumerable.Empty<EmployeeOffboardingClearanceDto>();
+                return [];
 
             return await _repo.GetAllAsync(offboardId);
         }
@@ -34,7 +34,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         {
             var existing = await _repo.GetAllAsync(offboardId);
             var found = existing.FirstOrDefault(c => c.ClearanceTypeId == clearanceTypeId);
-            if (found.EmployeeClearanceId != 0)
+            if (found != null && found.EmployeeClearanceId != 0)
                 return found;
 
             var dto = new EmployeeOffboardingClearanceDto
