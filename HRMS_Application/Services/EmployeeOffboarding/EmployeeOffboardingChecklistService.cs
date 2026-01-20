@@ -39,5 +39,58 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
             return results;
         }
+
+        public async Task<EmployeeOffboardingChecklistDto> SaveChecklistResponseAsync(
+            SaveOffboardingChecklistResponseRequestDto request,
+            int updatedBy)
+        {
+            if (request is null)
+                return new();
+
+            if (request.ChecklistId <= 0)
+                return new();
+
+            long? employeeClearanceId = request.EmployeeClearanceId;
+
+            if (!employeeClearanceId.HasValue && request.OffboardId.HasValue)
+            {
+                var clearances = await _clearanceRepo.GetAllAsync(request.OffboardId.Value);
+                employeeClearanceId = clearances
+                    .Select(c => c.EmployeeClearanceId)
+                    .FirstOrDefault();
+
+                if (employeeClearanceId.GetValueOrDefault() <= 0)
+                    employeeClearanceId = null;
+            }
+
+            var existing = await _checklistRepo.GetByIdAsync(request.ChecklistId);
+
+            var dto = new EmployeeOffboardingChecklistDto
+            {
+                ChecklistId = request.ChecklistId,
+                EmployeeClearanceId = employeeClearanceId ?? existing.EmployeeClearanceId,
+                ItemLabel = existing.ItemLabel,
+                IsChecked = request.IsChecked,
+                UpdatedBy = updatedBy,
+                UpdatedAt = DateTime.UtcNow,
+                IsActive = request.IsActive ?? existing.IsActive
+            };
+
+            if (existing.ChecklistId == 0)
+            {
+                if (!employeeClearanceId.HasValue)
+                    return new();
+
+                dto.EmployeeClearanceId = employeeClearanceId.Value;
+                dto.ItemLabel = string.Empty;
+                dto.IsActive = request.IsActive ?? true;
+                return await _checklistRepo.CreateAsync(dto);
+            }
+
+            if (dto.EmployeeClearanceId <= 0)
+                return new();
+
+            return await _checklistRepo.UpdateAsync(dto);
+        }
     }
 }
