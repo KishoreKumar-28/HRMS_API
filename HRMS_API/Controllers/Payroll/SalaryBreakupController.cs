@@ -57,13 +57,19 @@ namespace HRMS_API.Controllers.Payroll
         {
             var uid = _me.UserIdInt();
             var companyId = _me.CompanyId();
-            var branchId = _me.BranchId();
+            int branchId = _me.BranchId();
             if(req==null)
                 return BadRequest("Request body is missing.");
             if (companyId == null)
                 return BadRequest("Company ID is missing in the token.");
-            if (branchId == null)
+            if (branchId<=0)
                 return BadRequest("Branch ID is missing in the token.");
+            if(req.Page <= 0 || req.PageSize <= 0)
+                return BadRequest("Page and PageSize must be greater than zero.");
+            if(req.DepartmentId.HasValue && req.DepartmentId <= 0)
+                return BadRequest("DepartmentId must be a positive integer if provided.");
+            if(req.UserId != null && req.UserId.Any(id => id <= 0))
+                return BadRequest("All UserIds must be positive integers.");
             var result = await _svc.GetSalaryBreakupListAsync(companyId,branchId,req.DepartmentId,req.UserId,req.Page,req.PageSize, ct);
             return Ok(result);
         }
