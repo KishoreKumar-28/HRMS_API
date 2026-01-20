@@ -7,14 +7,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace HRMS_API.Controllers.EmployeeOffboarding
 {
     /// <summary>
-    /// API controller that manages employee offboarding clearance operations.
+    /// API endpoints for retrieving and initiating employee offboarding clearances.
     /// </summary>
-    /// <remarks>Requires authentication. All endpoints are restricted to the authenticated employee and
-    /// provide access to offboarding clearance information related to that user. Use this controller to retrieve
-    /// clearance details for the current employee during the offboarding process.</remarks>
     [Authorize]
     [ApiController]
-    [Route("api/employee-offboarding/clearances")]
+    [Route("api/[controller]")]
     public sealed class OffboardingClearanceController : ControllerBase
     {
         private readonly IEmployeeOffboardingClearanceService _service;
@@ -35,6 +32,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <summary>
         /// Gets a single offboarding clearance by its id.
         /// </summary>
+        /// <param name="employeeClearanceId">The employee clearance id.</param>
+        /// <response code="200">Returns the clearance record (or null if not found).</response>
+        /// <response code="401">If the user is not authenticated.</response>
         [HttpGet("{employeeClearanceId:long}")]
         public async Task<IActionResult> GetById(long employeeClearanceId, CancellationToken ct = default)
         {
@@ -45,6 +45,12 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <summary>
         /// Gets offboarding clearances for an employee and offboard id.
         /// </summary>
+        /// <param name="empId">Employee id.</param>
+        /// <param name="offboardId">Offboarding id.</param>
+        /// <response code="200">Returns the matching clearance records.</response>
+        /// <response code="400">If <paramref name="empId"/> or <paramref name="offboardId"/> is invalid.</response>
+        /// <response code="401">If the user is not authenticated.</response>
+        /// <response code="403">If the user is not allowed to access the requested employee's data.</response>
         [HttpGet]
         public async Task<IActionResult> GetByEmpIdAndOffboardId(
             [FromQuery] int empId,
@@ -74,11 +80,10 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         ///
         /// If the clearance already exists for the given OffboardId + ClearanceTypeId, the existing record is returned.
         /// </remarks>
-        /// This endpoint is intended as a manual fallback if an automatic clearance-initiation trigger fails.
-        /// Typically executed by HR.
-        ///
-        /// If the clearance already exists for the given OffboardId + ClearanceTypeId, the existing record is returned.
-        /// </remarks>
+        /// <param name="request">Initiation request containing offboard id and clearance type id.</param>
+        /// <response code="200">Returns the created (or existing) clearance record.</response>
+        /// <response code="400">If the request is invalid.</response>
+        /// <response code="401">If the user is not authenticated.</response>
         [HttpPost("initiate")]
         public async Task<IActionResult> InitiateOffboardingClearance(
             [FromBody] InitiateOffboardingClearanceRequestDto request,

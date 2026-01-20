@@ -8,8 +8,12 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
     /// <summary>
     /// Provides API endpoints for managing employee offboarding tasks.
     /// </summary>
-    /// <remarks>This controller allows clients to create, retrieve, update, and delete offboarding tasks. It
-    /// also supports filtering tasks based on employee ID, offboarding ID, or task status.</remarks>
+    /// <remarks>
+    /// Routes are prefixed with <c>api/[controller]</c>.
+    /// 
+    /// This controller allows clients to create, retrieve, update, and delete offboarding tasks. It also supports
+    /// filtering tasks by employee id, offboarding id, or task status.
+    /// </remarks>
     [Route("api/[controller]")]
     [ApiController]
     public class OffboardingTasksController : ControllerBase

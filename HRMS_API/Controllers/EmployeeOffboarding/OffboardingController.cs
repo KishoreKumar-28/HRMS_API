@@ -7,10 +7,13 @@ using Microsoft.AspNetCore.Mvc;
 namespace HRMS_API.Controllers.EmployeeOffboarding
 {
     /// <summary>
-    /// Controller for managing Employee Offboarding Period.
-    /// Provides endpoints to manage offboarding employees, including initiation, approval, withdrawal, finalization,
-    /// exit interview submission, relieving letter dispatch, and force completion of offboarding processes.
+    /// API endpoints for managing the employee offboarding (resignation) workflow.
     /// </summary>
+    /// <remarks>
+    /// Requires authentication.
+    /// 
+    /// Routes are prefixed with <c>api/[controller]</c>.
+    /// </remarks>
     [Authorize]
     [Route("api/[controller]")]
     [ApiController]

@@ -7,12 +7,15 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
     /// <summary>
     /// API controller for managing employee offboarding checklist items.
     /// </summary>
-    /// <remarks>Requires authentication. All endpoints are prefixed with
-    /// 'api/employee-offboarding/checklists'. Use this controller to retrieve checklist items associated with a
-    /// specific employee clearance or offboarding process.</remarks>
+    /// <remarks>
+    /// Requires authentication.
+    /// 
+    /// Routes are prefixed with <c>api/[controller]</c>.
+    /// Use this controller to retrieve checklist items associated with a specific employee clearance or offboarding.
+    /// </remarks>
     [Authorize]
     [ApiController]
-    [Route("api/employee-offboarding/checklists")]
+    [Route("api/[controller]")]
     public sealed class OffboardingChecklistController : ControllerBase
     {
         private readonly IEmployeeOffboardingChecklistService _service;
@@ -30,6 +33,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <summary>
         /// Gets employee offboarding checklist items by clearance id.
         /// </summary>
+        /// <param name="employeeClearanceId">The employee clearance id.</param>
+        /// <response code="200">Returns the checklist items.</response>
+        /// <response code="401">If the user is not authenticated.</response>
         [HttpGet("by-clearance/{employeeClearanceId:long}")]
         public async Task<IActionResult> GetByClearanceId(long employeeClearanceId, CancellationToken ct = default)
         {
@@ -40,6 +46,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <summary>
         /// Gets employee offboarding checklist items by offboard id.
         /// </summary>
+        /// <param name="offboardId">The offboard id.</param>
+        /// <response code="200">Returns the checklist items.</response>
+        /// <response code="401">If the user is not authenticated.</response>
         [HttpGet("by-offboard/{offboardId:long}")]
         public async Task<IActionResult> GetByOffboardId(long offboardId, CancellationToken ct = default)
         {
