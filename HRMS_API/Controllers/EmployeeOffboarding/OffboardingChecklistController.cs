@@ -4,6 +4,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.EmployeeOffboarding
 {
+    /// <summary>
+    /// API controller for managing employee offboarding checklist items.
+    /// </summary>
+    /// <remarks>Requires authentication. All endpoints are prefixed with
+    /// 'api/employee-offboarding/checklists'. Use this controller to retrieve checklist items associated with a
+    /// specific employee clearance or offboarding process.</remarks>
     [Authorize]
     [ApiController]
     [Route("api/employee-offboarding/checklists")]
@@ -11,6 +17,11 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
     {
         private readonly IEmployeeOffboardingChecklistService _service;
 
+        /// <summary>
+        /// Initializes a new instance of the OffboardingChecklistController class with the specified employee
+        /// offboarding checklist service.
+        /// </summary>
+        /// <param name="service">The service used to manage employee offboarding checklists. Cannot be null.</param>
         public OffboardingChecklistController(IEmployeeOffboardingChecklistService service)
         {
             _service = service;

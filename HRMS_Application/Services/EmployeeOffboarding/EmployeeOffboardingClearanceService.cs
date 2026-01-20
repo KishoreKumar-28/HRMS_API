@@ -1,7 +1,6 @@
 using HRMS_Application.Interfaces.EmployeeOffboarding;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
-using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
