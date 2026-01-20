@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
@@ -40,6 +41,10 @@ namespace HRMS_API.Controllers.Attendance
             var uid = _me.UserIdInt();
             AppLogger.Info($"[CompOffController] GetCompOffById | User={uid} | Id={id}");
 
+            var canApprove = await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.CompOffApprover, ct);
+            if (!canApprove)
+                return Forbid();
+
             var result = await _svc.GetById(id, ct);
             return Ok(result);
         }
@@ -60,6 +65,10 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
+
+            var canViewOwn = await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.CompOffViewOwn, ct);
+            if (!canViewOwn)
+                return Forbid();
 
             var filter = new CompOffFilterDto
             {
@@ -94,6 +103,10 @@ namespace HRMS_API.Controllers.Attendance
         {
             var reviewerId = _me.UserIdInt();
 
+            var canViewTeam = await _me.HasPermissionAsync(reviewerId, PermissionConstants.Attendance.CompOffViewTeam, ct);
+            if (!canViewTeam)
+                return Forbid();
+
             var filter = new CompOffFilterDto
             {
                 Search = search,
@@ -119,6 +132,10 @@ namespace HRMS_API.Controllers.Attendance
             var reviewer = _me.UserIdInt();
             AppLogger.Info($"[CompOffController] Review | Reviewer={reviewer} | CompOffId={dto.CompOffId}");
 
+            var canApprove = await _me.HasPermissionAsync(reviewer, PermissionConstants.Attendance.CompOffApprover, ct);
+            if (!canApprove)
+                return Forbid();
+
             await _svc.ReviewAsync(dto, reviewer, ct);
 
             return Ok(new { message = "Comp-Off review processed successfully." });
@@ -133,6 +150,10 @@ namespace HRMS_API.Controllers.Attendance
             CancellationToken ct)
         {
             var reviewer = _me.UserIdInt();
+
+            var canApprove = await _me.HasPermissionAsync(reviewer, PermissionConstants.Attendance.CompOffApprover, ct);
+            if (!canApprove)
+                return Forbid();
 
             AppLogger.Info($"[CompOffController] BulkReview | Reviewer={reviewer} | Count={dto.Ids.Count} | Approve={dto.Approve}");
 

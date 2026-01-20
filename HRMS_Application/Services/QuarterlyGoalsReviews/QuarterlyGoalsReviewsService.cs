@@ -545,7 +545,32 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             if(!employee.ReportingTo.HasValue)
                 throw new InvalidOperationException("Employee does not have a reporting manager assigned.");
 
-            int managerUserId = employee.ReportingTo.Value;
+            var reviews = await _repo.GetGoalKraReviewsByQuarterAndUserAsync(
+                dto.QuarterlyReviewId,
+                employeeUserId,
+                employee.ReportingTo.Value,
+                ct);
+
+            var latestManagerReview = reviews
+                .Where(r => r.EvaluationType == TableConstants.ReportingManager)
+                .OrderByDescending(r => r.CreatedAt)
+                .FirstOrDefault();
+
+            if (latestManagerReview == null)
+                throw new InvalidOperationException(
+                    "Manager review not found.");
+
+            if (latestManagerReview.Status?.StatusAction == TableConstants.DisputedByEmployee)
+                throw new InvalidOperationException(
+                    "You cannot submit sign-off while the manager review is disputed.");
+
+            if (latestManagerReview.Status?.StatusAction == TableConstants.PendingHrManager)
+                throw new InvalidOperationException(
+                    "Sign-off is not allowed after the review has been submitted to HR.");
+
+            if (latestManagerReview.Status?.StatusAction != TableConstants.PendingWithManager)
+                throw new InvalidOperationException(
+                    "Sign-off is allowed only when the review is pending with the manager.");
 
             var signoff = new WorkforceSignOffComment
             {
@@ -556,25 +581,8 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 CreatedBy = employeeUserId,
                 CreatedAt = DateTime.UtcNow
             };
-
             await _repo.AddSignOffAsync(signoff, ct);
-
-            var pendingHrStatus = await _repo.GetStatusByActionAsync(TableConstants.PendingHrManager, ct)
-                ?? throw new InvalidOperationException("Pending HR Manager status missing.");
-
-            var disputedStatus = await _repo.GetStatusByActionAsync(TableConstants.DisputedByEmployee, ct)
-                ?? throw new InvalidOperationException("Disputed by Employee status missing.");
-
-            var reviews = await _repo.GetGoalKraReviewsByQuarterAndUserAsync(dto.QuarterlyReviewId, employeeUserId, managerUserId, ct);
-
-            foreach (var review in reviews.Where(r => r.StatusId != disputedStatus.StatusId))
-            {
-                review.StatusId = pendingHrStatus.StatusId;
-                review.EditedBy = employeeUserId;
-                review.EditedAt = DateTime.UtcNow;
-            }
-
-            await _repo.UpdateGoalKraReviewsBulkAsync(reviews, ct);
+                    
 
             await _audit.AddAsync(
                 TableConstants.WorkforceSignOffComment,
@@ -1057,6 +1065,8 @@ GetManagerEmployeeGoalDetailAsync(
                 return null;
 
             string statusText;
+            bool disputeStatus = false;
+            bool canDispute = true;
 
             bool employeeSignOff = signOff != null;
 
@@ -1066,6 +1076,20 @@ GetManagerEmployeeGoalDetailAsync(
             var managerReviews = reviews
                 .Where(r => r.EvaluationType == TableConstants.ReportingManager)
                 .ToList();
+
+            bool hasEverDisputed =
+                managerReviews.Any(r =>
+                r.Status?.StatusAction == TableConstants.DisputedByEmployee);
+
+            bool managerReReviewedAfterDispute =
+                managerReviews.Any(r =>
+                r.Status?.StatusAction == TableConstants.PendingHrManager ||
+                r.Status?.StatusAction == TableConstants.PendingWithManager);
+
+
+            disputeStatus = hasEverDisputed && !managerReReviewedAfterDispute;
+
+            canDispute = !hasEverDisputed;
 
             if (employeeReview == null || employeeReview.ReviewId == 0)
             {
@@ -1181,6 +1205,8 @@ GetManagerEmployeeGoalDetailAsync(
                 QuarterlyReviewId = review.ReviewId,
                 ReviewTitle = review.ReviewTitle,
                 YearRange = review.YearRange,
+                DisputeStatus = disputeStatus,
+                CanDispute = canDispute,
                 StatusText = statusText,
                 GoalId = goalId,
                 Reviews = kraWiseReviews,
@@ -1299,7 +1325,23 @@ GetManagerEmployeeGoalDetailAsync(
             var (review, emp, reviews, overallComments, signOff, outcome, companyName, companyId)
                 = await _repo.GetEmployeeReviewDetailAsync(
                     managerId, quarterlyReviewId, userId, ct);
-            
+
+            var managerReviewsOnly = reviews
+                .Where(r => r.EvaluationType == TableConstants.ReportingManager)
+                .ToList();
+
+            bool hasEverDisputed =
+                managerReviewsOnly.Any(r =>
+                    r.Status?.StatusAction == TableConstants.DisputedByEmployee);
+
+            bool managerReReviewedAfterDispute =
+                managerReviewsOnly.Any(r =>
+                r.Status?.StatusAction == TableConstants.PendingWithManager ||
+                r.Status?.StatusAction == TableConstants.PendingHrManager);
+
+            bool disputeStatus = hasEverDisputed && !managerReReviewedAfterDispute;
+            bool canDispute = !hasEverDisputed;
+
             string approveStatus;
 
             if (!reviews.Any())
@@ -1421,6 +1463,8 @@ GetManagerEmployeeGoalDetailAsync(
                 QuarterlyReviewId = review.ReviewId,
                 ReviewTitle = review.ReviewTitle,
                 YearRange = review.YearRange,
+                DisputeStatus = disputeStatus,
+                CanDispute = canDispute,
                 ApproveStatus = approveStatus,
                 Reviews = kraWiseReviews,
 
@@ -1815,6 +1859,13 @@ GetManagerEmployeeGoalDetailAsync(
 
             if (!managerReviews.Any())
                 throw new InvalidOperationException("No manager reviews found to dispute.");
+
+            bool hasAlreadyDisputed = managerReviews.Any(r =>
+            r.Status?.StatusAction == TableConstants.DisputedByEmployee);
+
+            if (hasAlreadyDisputed)
+                throw new InvalidOperationException(
+                    "You have already disputed the manager review. Multiple disputes are not allowed.");
 
             foreach (var review in managerReviews)
             {
