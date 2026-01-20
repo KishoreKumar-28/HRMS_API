@@ -7,14 +7,17 @@ using Microsoft.AspNetCore.Mvc;
 namespace HRMS_API.Controllers.EmployeeOffboarding
 {
     /// <summary>
-    /// Controller for managing Employee Offboarding Period.
-    /// Provides endpoints to manage offboarding employees, including initiation, approval, withdrawal, finalization,
-    /// exit interview submission, relieving letter dispatch, and force completion of offboarding processes.
+    /// API endpoints for managing the employee offboarding (resignation) workflow.
     /// </summary>
+    /// <remarks>
+    /// Requires authentication.
+    /// 
+    /// Routes are prefixed with <c>api/[controller]</c>.
+    /// </remarks>
     [Authorize]
     [Route("api/[controller]")]
     [ApiController]
-    public class OffboardingController : ControllerBase
+    public sealed class OffboardingController : ControllerBase
     {
         private readonly IOffboardService _service;
         private readonly IOffboardApprovalService _approvalService;
@@ -30,10 +33,10 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="user">Accessor for current user information.</param>
         public OffboardingController(IOffboardService service, IOffboardApprovalService approvalService, IOffboardExitTypeService exitTypeService, CurrentUserAccessor user)
         {
-            _service = service;
-            _approvalService = approvalService;
-            _exitTypeService = exitTypeService;
-            _user = user;
+            _service = service ?? throw new ArgumentNullException(nameof(service));
+            _approvalService = approvalService ?? throw new ArgumentNullException(nameof(approvalService));
+            _exitTypeService = exitTypeService ?? throw new ArgumentNullException(nameof(exitTypeService));
+            _user = user ?? throw new ArgumentNullException(nameof(user));
         }
 
         /// <summary>
@@ -42,6 +45,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="request">The resignation request details.</param>
         /// <returns>Action result indicating success or failure.</returns>
         [HttpPost]
+        [ProducesResponseType(typeof(EmployeeOffboardDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> Initiate([FromBody] InitiateResignationRequestDto request)
         {
             var createdBy = _user.UserIdInt();
@@ -55,6 +61,8 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="companyId">Optional company ID to filter exit types and reasons.</param>
         /// <returns>An object containing all offboarding-related constants and master data.</returns>
         [HttpGet("constants")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetConstants([FromQuery] Guid? companyId = null)
         {
             var exitTypesWithReasons = await _exitTypeService.GetExitTypesWithReasonsAsync(companyId);
@@ -112,6 +120,8 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="state">Optional state to filter results.</param>
         /// <returns>List of offboarding records.</returns>
         [HttpGet]
+        [ProducesResponseType(typeof(IEnumerable<EmployeeOffboardDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetAll([FromQuery] int? empId, [FromQuery] string? state)
         {
             var result = await _service.GetOffboardingsAsync(empId, state);
@@ -124,6 +134,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="offboardId">The offboarding record ID.</param>
         /// <returns>The offboarding record if found; otherwise, NotFound.</returns>
         [HttpGet("{offboardId}")]
+        [ProducesResponseType(typeof(EmployeeOffboardDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetById(long offboardId)
         {
             var result = await _service.GetByIdAsync(offboardId);
@@ -137,6 +150,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="query">Approvals Query parameters.</param>
         /// <returns>Action result indicating success or failure.</returns>
         [HttpGet("{offboardId}/approvals")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetApprovals(long offboardId, [FromQuery] ApprovalsQuery query)
         {
             var userId = _user.UserIdInt();
@@ -151,6 +167,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="request">Approval request details.</param>
         /// <returns>Action result indicating success or failure.</returns>
         [HttpPost("{offboardId}/approvals")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> Approve(long offboardId, [FromBody] ApprovalRequestDto request)
         {
             var userId = _user.UserIdInt();
@@ -166,6 +185,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="request">Exit interview request containing HR user ID and remarks.</param>
         /// <returns>Action result indicating success or failure.</returns>
         [HttpPost("{offboardId}/exit-interview")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> ExitInterview(long offboardId, [FromBody] ExitInterviewRequestDto request)
         {
             if (request == null || request.HrUserId <= 0 || string.IsNullOrWhiteSpace(request.Remarks))
@@ -180,6 +202,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="request">The offboarding details to update, provided as an <see cref="EmployeeOffboardDto"/> object.</param>
         /// <returns>Action result of the updated offboarding details</returns>
         [HttpPut]
+        [ProducesResponseType(typeof(EmployeeOffboardDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> UpdateOffboarding([FromBody] EmployeeOffboardDto request)
         {
             var updatedBy = _user.UserIdInt();
@@ -194,6 +219,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="request">Request containing the updated LWD.</param>
         /// <returns>The updated offboarding record.</returns>
         [HttpPut("{offboardId}/lwd")]
+        [ProducesResponseType(typeof(EmployeeOffboardDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> UpdateLastWorkingDay(long offboardId, [FromBody] UpdateLastWorkingDayRequestDto request)
         {
 
@@ -209,6 +237,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="request">Withdraw request containing employee ID.</param>
         /// <returns>Action result indicating success or failure.</returns>
         [HttpPost("{offboardId}/withdraw")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> Withdraw(long offboardId, [FromBody] WithdrawResignationRequestDto request)
         {
             if (request == null || request.EmpId <= 0)

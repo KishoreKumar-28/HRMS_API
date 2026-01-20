@@ -7,13 +7,14 @@ using System.Text.Json;
 
 namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 {
-    public class OffboardTaskRepository : IOffboardTaskRepository
+    /// <inheritdoc />
+    public sealed class OffboardTaskRepository : IOffboardTaskRepository
     {
         private readonly HRMSDbContext _context;
 
         public OffboardTaskRepository(HRMSDbContext context)
         {
-            _context = context;
+            _context = context ?? throw new ArgumentNullException(nameof(context));
         }
 
         public async Task<OffboardTaskDto> CreateOffboardTaskAsync(OffboardTaskDto taskDto)

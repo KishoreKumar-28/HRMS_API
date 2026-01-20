@@ -63,6 +63,8 @@ public partial class Company
 
     public virtual ICollection<EventTemplate> EventTemplates { get; set; } = new List<EventTemplate>();
 
+    public virtual ICollection<GlobalAnnualMaster> GlobalAnnualMasters { get; set; } = new List<GlobalAnnualMaster>();
+
     public virtual ICollection<Holiday> Holidays { get; set; } = new List<Holiday>();
 
     public virtual ICollection<Hrallocation> Hrallocations { get; set; } = new List<Hrallocation>();
