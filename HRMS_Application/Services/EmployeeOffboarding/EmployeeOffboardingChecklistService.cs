@@ -87,7 +87,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 return await _checklistRepo.CreateAsync(dto);
             }
 
-            if (dto.EmployeeClearanceId <= 0)
+            if (dto.EmployeeCle                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         aranceId <= 0)
                 return new();
 
             return await _checklistRepo.UpdateAsync(dto);

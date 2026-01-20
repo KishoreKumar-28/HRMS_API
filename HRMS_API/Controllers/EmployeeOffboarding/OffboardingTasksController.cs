@@ -38,6 +38,8 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="task">The task details to create.</param>
         /// <returns>The created task if successful.</returns>
         [HttpPost]
+        [ProducesResponseType(typeof(OffboardTaskDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> Create([FromBody] OffboardTaskDto task)
         {
             if (task == null)
@@ -53,6 +55,8 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="taskId">The ID of the task to retrieve.</param>
         /// <returns>The task if found; otherwise, NotFound.</returns>
         [HttpGet("{taskId}")]
+        [ProducesResponseType(typeof(OffboardTaskDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetById(int taskId)
         {
             var task = await _offboardTaskService.GetOffboardTaskByIdAsync(taskId);
@@ -67,6 +71,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="status">Optional status to filter tasks.</param>
         /// <returns>List of matching offboarding tasks.</returns>
         [HttpGet]
+        [ProducesResponseType(typeof(IEnumerable<OffboardTaskDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetTasks(
             [FromQuery] int? employeeId,
             [FromQuery] long? offboardId,
@@ -83,6 +88,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="task">The updated task details.</param>
         /// <returns>The updated task if successful.</returns>
         [HttpPut("{taskId}")]
+        [ProducesResponseType(typeof(OffboardTaskDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Update(int taskId, [FromBody] OffboardTaskDto task)
         {
             if (task == null)
@@ -101,6 +109,8 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="taskId">The ID of the task to delete.</param>
         /// <returns>NoContent if successful; otherwise, NotFound.</returns>
         [HttpDelete("{taskId}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Delete(int taskId)
         {
             var success = await _offboardTaskService.DeleteOffboardTaskAsync(taskId);

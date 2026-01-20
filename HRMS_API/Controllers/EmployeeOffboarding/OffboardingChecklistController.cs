@@ -42,6 +42,8 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <response code="200">Returns the checklist items.</response>
         /// <response code="401">If the user is not authenticated.</response>
         [HttpGet("by-clearance/{employeeClearanceId:long}")]
+        [ProducesResponseType(typeof(IEnumerable<EmployeeOffboardingChecklistDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetByClearanceId(long employeeClearanceId, CancellationToken ct = default)
         {
             var result = await _service.GetByEmployeeClearanceIdAsync(employeeClearanceId);
@@ -55,6 +57,8 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <response code="200">Returns the checklist items.</response>
         /// <response code="401">If the user is not authenticated.</response>
         [HttpGet("by-offboard/{offboardId:long}")]
+        [ProducesResponseType(typeof(IEnumerable<EmployeeOffboardingChecklistDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetByOffboardId(long offboardId, CancellationToken ct = default)
         {
             var result = await _service.GetByOffboardIdAsync(offboardId);
@@ -72,6 +76,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <response code="400">If the request is invalid.</response>
         /// <response code="401">If the user is not authenticated.</response>
         [HttpPost("response")]
+        [ProducesResponseType(typeof(EmployeeOffboardingChecklistDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> SaveResponse(
             [FromBody] SaveOffboardingChecklistResponseRequestDto request,
             CancellationToken ct = default)
