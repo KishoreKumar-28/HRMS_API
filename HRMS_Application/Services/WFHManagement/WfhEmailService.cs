@@ -174,16 +174,5 @@ namespace HRMS_Application.Services.WFHManagement
                 return false;
             }
         }
-
-        private string FormatWfhDates(DateOnly fromDate, DateOnly toDate)
-        {
-            string formatDate = fromDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
-            if (fromDate == toDate)
-            {
-                return formatDate;
-            }
-            string toFormatDate = toDate.ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
-            return $"{formatDate} to {toFormatDate}";
-        }
     }
 }
