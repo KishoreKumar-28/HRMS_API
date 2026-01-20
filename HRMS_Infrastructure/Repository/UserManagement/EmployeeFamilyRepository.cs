@@ -129,5 +129,35 @@ namespace HRMS_Infrastructure.Repository.UserManagement
         {
             return await _context.Statuses.FirstOrDefaultAsync(s => s.StatusAction == action, cancellationToken);
         }
+
+        public async Task<int> GetEmployeePFShare(int userId, CancellationToken ct = default)
+        {
+            var employeeShare = await _context.EmployeeFamilies
+                .Where(ef => ef.UserId == userId && ef.IsActive == true)
+                .SumAsync(ef => (int?)ef.PfsharePercentage, ct) ?? 0;
+            return employeeShare;
+        }
+
+        public async Task<int> GetEmployeePFShareExceptFamilyId(int userId, int familyId, CancellationToken ct = default)
+        {
+            var employeeShare = await _context.EmployeeFamilies
+                .Where(ef => ef.UserId == userId && ef.IsActive == true && ef.FamilyId!= familyId)
+                .SumAsync(ef => (int?)ef.PfsharePercentage, ct) ?? 0;
+            return employeeShare;
+        }
+        public async Task<int> GetEmployeeGratuityShare(int userId, CancellationToken ct = default)
+        {
+            var employeeShare = await _context.EmployeeFamilies
+                .Where(ef => ef.UserId == userId && ef.IsActive == true)
+                .SumAsync(ef => (int?)ef.GratuitySharePercentage, ct) ?? 0;
+            return employeeShare;
+        }
+        public async Task<int> GetEmployeeGratuityShareExceptFamilyId(int userId, int familyId, CancellationToken ct = default)
+        {
+            var employeeShare = await _context.EmployeeFamilies
+                .Where(ef => ef.UserId == userId && ef.IsActive == true && ef.FamilyId != familyId)
+                .SumAsync(ef => (int?)ef.GratuitySharePercentage, ct) ?? 0;
+            return employeeShare;
+        }
     }
 }

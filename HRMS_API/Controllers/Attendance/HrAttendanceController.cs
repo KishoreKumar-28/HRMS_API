@@ -11,9 +11,6 @@ namespace HRMS_API.Controllers.Attendance
     [Authorize]
     [ApiController]
     [Route("api/hr/attendance")]
-    /// <summary>
-    /// Provides HR operations for managing and overriding employee attendance, including manual updates, freezing, unfreezing, and listing attendance freeze records.
-    /// </summary>
     public sealed class HrAttendanceController : ControllerBase
     {
         private readonly IAttendancePunchService _attendanceService;

@@ -107,7 +107,22 @@ namespace HRMS_Application.Services.UserManagement
         {
             Guard.NotNull(dto, nameof(dto));
             Guard.Positive(loggedInUserId, nameof(loggedInUserId));
-
+            var pfShare=await _repo.GetEmployeePFShare(dto.UserId, ct);
+            if (dto.NomineeForPf == true && dto.PfsharePercentage.HasValue)
+            {
+                if (pfShare + dto.PfsharePercentage.Value > 100)
+                {
+                    throw new ArgumentException("Total PF share percentage exceeds 100% for the employee.");
+                }
+            }
+            var gratuityShare = await _repo.GetEmployeeGratuityShare(dto.UserId, ct);
+            if (dto.NomineeForGratuity == true && dto.GratuitySharePercentage.HasValue)
+            {
+                if (gratuityShare + dto.GratuitySharePercentage.Value > 100)
+                {
+                    throw new ArgumentException("Total Gratuity share percentage exceeds 100% for the employee.");
+                }
+            }
             // Get Pending status
             var pendingStatus = await _context.Statuses
                 .FirstOrDefaultAsync(x => x.StatusAction == StatusConstants.Pending, ct)
@@ -208,6 +223,22 @@ namespace HRMS_Application.Services.UserManagement
             var entity = await _repo.GetByIdAsync(dto.FamilyId, ct);
             if (entity == null)
                 throw new KeyNotFoundException($"Family record {dto.FamilyId} not found.");
+            var pfShare = await _repo.GetEmployeePFShareExceptFamilyId(entity.UserId, dto.FamilyId, ct);
+            if (dto.NomineeForPf == true && dto.PfsharePercentage.HasValue)
+            {
+                if (pfShare + dto.PfsharePercentage.Value > 100)
+                {
+                    throw new ArgumentException("Total PF share percentage exceeds 100% for the employee.");
+                }
+            }
+            var gratuityShare = await _repo.GetEmployeeGratuityShareExceptFamilyId(entity.UserId, dto.FamilyId, ct);
+            if (dto.NomineeForGratuity == true && dto.GratuitySharePercentage.HasValue)
+            {
+                if (gratuityShare + dto.GratuitySharePercentage.Value > 100)
+                {
+                    throw new ArgumentException("Total Gratuity share percentage exceeds 100% for the employee.");
+                }
+            }
 
             // 1.1 Build cycle-free old snapshot
             var oldSnapshot = new
