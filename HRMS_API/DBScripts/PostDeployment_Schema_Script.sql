@@ -13166,7 +13166,7 @@ CREATE TABLE IF NOT EXISTS "OffboardingChecklistTemplate" (
     "ClearanceTypeId" INT NOT NULL,
 	"CompanyId" 		   UUID  NULL, 
     "ItemLabel" VARCHAR(200) NOT NULL,
-    "DisplayOrder" INT NOT NULL DEFAULT 1,
+    "DisplayOrder" INT NOT NULL,
 
     "IsActive" BOOLEAN NOT NULL DEFAULT TRUE,
     "CreatedBy" INT NOT NULL,
