@@ -9,6 +9,8 @@ public partial class ClearanceType
 
     public string ClearanceName { get; set; } = null!;
 
+    public Guid? CompanyId { get; set; }
+
     public bool IsActive { get; set; }
 
     public int CreatedBy { get; set; }

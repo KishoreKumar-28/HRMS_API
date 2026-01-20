@@ -9,6 +9,8 @@ public partial class OffboardingChecklistTemplate
 
     public int ClearanceTypeId { get; set; }
 
+    public Guid? CompanyId { get; set; }
+
     public string ItemLabel { get; set; } = null!;
 
     public int DisplayOrder { get; set; }

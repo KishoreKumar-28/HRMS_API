@@ -265,6 +265,10 @@ public partial class User
 
     public virtual ICollection<EmployeePrefixMaster> EmployeePrefixMasterEditedByNavigations { get; set; } = new List<EmployeePrefixMaster>();
 
+    public virtual ICollection<EmployeeProbation> EmployeeProbationCreatedByNavigations { get; set; } = new List<EmployeeProbation>();
+
+    public virtual ICollection<EmployeeProbation> EmployeeProbationUpdatedByNavigations { get; set; } = new List<EmployeeProbation>();
+
     public virtual ICollection<EmployeeQualification> EmployeeQualificationCreatedByNavigations { get; set; } = new List<EmployeeQualification>();
 
     public virtual ICollection<EmployeeQualification> EmployeeQualificationEditedByNavigations { get; set; } = new List<EmployeeQualification>();

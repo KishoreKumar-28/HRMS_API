@@ -141,6 +141,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<EventsOption> EventsOptions { get; set; }
 
+    public virtual DbSet<GlobalAnnualMaster> GlobalAnnualMasters { get; set; }
+
     public virtual DbSet<GoalKra> GoalKras { get; set; }
 
     public virtual DbSet<GoalKraoverallComment> GoalKraoverallComments { get; set; }
@@ -1941,9 +1943,7 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.EmployeeClearanceId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.Status)
-                .HasMaxLength(30)
-                .HasDefaultValueSql("'Open'::character varying");
+            entity.Property(e => e.Status).HasMaxLength(30);
 
             entity.HasOne(d => d.ClearanceType).WithMany(p => p.EmployeeOffboardingClearances)
                 .HasForeignKey(d => d.ClearanceTypeId)
@@ -2028,6 +2028,11 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsAutoTriggered).HasDefaultValue(false);
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("now()");
 
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeProbationCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_EmployeeProbation_CreatedBy");
+
             entity.HasOne(d => d.HrStatus).WithMany(p => p.EmployeeProbationHrStatuses)
                 .HasForeignKey(d => d.HrStatusId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -2037,6 +2042,10 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.ManagerStatusId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_EmployeeProbation_ManagerStatus");
+
+            entity.HasOne(d => d.UpdatedByNavigation).WithMany(p => p.EmployeeProbationUpdatedByNavigations)
+                .HasForeignKey(d => d.UpdatedBy)
+                .HasConstraintName("FK_EmployeeProbation_UpdatedBy");
         });
 
         modelBuilder.Entity<EmployeeQualification>(entity =>
@@ -2266,6 +2275,22 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_eventsoption_editedby");
+        });
+
+        modelBuilder.Entity<GlobalAnnualMaster>(entity =>
+        {
+            entity.HasKey(e => e.GlobalAnnualId).HasName("GlobalAnnualMaster_pkey");
+
+            entity.ToTable("GlobalAnnualMaster");
+
+            entity.Property(e => e.GlobalAnnualId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.TabKey).HasMaxLength(50);
+            entity.Property(e => e.TabName).HasMaxLength(100);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.GlobalAnnualMasters)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_globalannual_company");
         });
 
         modelBuilder.Entity<GoalKra>(entity =>
@@ -3554,7 +3579,6 @@ public partial class HRMSDbContext : DbContext
 
             entity.Property(e => e.TemplateId).UseIdentityAlwaysColumn();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
-            entity.Property(e => e.DisplayOrder).HasDefaultValue(1);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.ItemLabel).HasMaxLength(200);
 
