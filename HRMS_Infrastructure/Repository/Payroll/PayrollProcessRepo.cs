@@ -463,5 +463,45 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 p.CreatedAt
             };
         }
+
+        public async Task<List<PayrollRun>> GetPayrollFinalizedMonthList(
+    int userId,
+    CancellationToken ct = default)
+        {
+            var payrollRuns = await (
+                from pr in _context.PayrollRuns.AsNoTracking()
+                join u in _context.Users.AsNoTracking()
+                    on pr.CompanyId equals u.CompanyId
+                where u.UserId == userId
+                      && pr.BranchId == u.BranchId
+                      && pr.Status == PayrollStatus.Finalized
+                orderby pr.Year descending, pr.Month descending
+                select pr
+            ).ToListAsync(ct);
+
+            if (!payrollRuns.Any())
+                throw new InvalidOperationException("User not found or no payroll data available.");
+
+            return payrollRuns;
+        }
+        public async Task<List<PayrollRun>> GetPayrollMonthList(
+    int userId,
+    CancellationToken ct = default)
+        {
+            var payrollRuns = await (
+                from pr in _context.PayrollRuns.AsNoTracking()
+                join u in _context.Users.AsNoTracking()
+                    on pr.CompanyId equals u.CompanyId
+                where u.UserId == userId
+                      && pr.BranchId == u.BranchId
+                orderby pr.Year descending, pr.Month descending
+                select pr
+            ).ToListAsync(ct);
+
+            if (!payrollRuns.Any())
+                throw new InvalidOperationException("User not found or no payroll data available.");
+
+            return payrollRuns;
+        }
     }
 }
