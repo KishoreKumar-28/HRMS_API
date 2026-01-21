@@ -28,5 +28,13 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         /// <param name="updatedBy">The user id performing the update.</param>
         /// <returns>The updated checklist item.</returns>
         Task<EmployeeOffboardingChecklistDto> SaveChecklistResponseAsync(SaveOffboardingChecklistResponseRequestDto request, int updatedBy);
+
+        /// <summary>
+        /// Saves multiple HR responses for checklist items.
+        /// </summary>
+        /// <param name="request">Bulk checklist response payload.</param>
+        /// <param name="updatedBy">The user id performing the update.</param>
+        /// <returns>The updated checklist items.</returns>
+        Task<IEnumerable<EmployeeOffboardingChecklistDto>> SaveChecklistResponsesAsync(SaveOffboardingChecklistResponsesRequestDto request, int updatedBy);
     }
 }
