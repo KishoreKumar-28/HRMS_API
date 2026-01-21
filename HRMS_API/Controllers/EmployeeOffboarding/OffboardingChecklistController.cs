@@ -97,5 +97,42 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
 
             return Ok(result);
         }
+
+        /// <summary>
+        /// Saves multiple HR responses for checklist items.
+        /// </summary>
+        /// <remarks>
+        /// Provide either <c>EmployeeClearanceId</c> or <c>OffboardId</c> (at least one is required).
+        /// If a child item in <c>Items</c> does not include these values, the root values will be applied.
+        /// </remarks>
+        /// <param name="request">Bulk checklist responses payload.</param>
+        /// <response code="200">Returns the updated checklist items.</response>
+        /// <response code="400">If the request is invalid.</response>
+        /// <response code="401">If the user is not authenticated.</response>
+        [HttpPost("responses")]
+        [ProducesResponseType(typeof(IEnumerable<EmployeeOffboardingChecklistDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> SaveResponses(
+            [FromBody] SaveOffboardingChecklistResponsesRequestDto request,
+            CancellationToken ct = default)
+        {
+            if (request is null || request.Items is null || request.Items.Count == 0)
+                return BadRequest("items is required");
+
+            if (request.EmployeeClearanceId.GetValueOrDefault() <= 0 && request.OffboardId.GetValueOrDefault() <= 0
+                && request.Items.All(i => i.EmployeeClearanceId.GetValueOrDefault() <= 0 && i.OffboardId.GetValueOrDefault() <= 0))
+                return BadRequest("employeeClearanceId or offboardId is required");
+
+            if (request.Items.Any(i => i is null || i.ChecklistId <= 0))
+                return BadRequest("each item must include a valid checklistId");
+
+            if (request.Items.Any(i => i.IsChecked is null))
+                return BadRequest("isChecked is required for each item");
+
+            var updatedBy = _user.UserIdInt();
+            var result = await _service.SaveChecklistResponsesAsync(request, updatedBy);
+            return Ok(result);
+        }
     }
 }

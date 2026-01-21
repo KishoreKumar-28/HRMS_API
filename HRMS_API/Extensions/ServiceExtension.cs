@@ -535,6 +535,7 @@ namespace HRMS_API.Extensions
             #region Offboarding
             services.AddScoped<INoticePeriodRepository, NoticePeriodRepository>();
             services.AddScoped<INoticePeriodService, NoticePeriodService>();
+
             services.AddScoped<IOffboardExitTypeRepository, OffboardExitTypeRepository>();
             services.AddScoped<IOffboardExitTypeService, OffboardExitTypeService>();
             services.AddScoped<IOffboardExitReasonRepository, OffboardExitReasonRepository>();
@@ -543,12 +544,14 @@ namespace HRMS_API.Extensions
             services.AddScoped<IOffboardService, OffboardService>();
             services.AddScoped<IOffboardApprovalRepository, OffboardApprovalRepository>();
             services.AddScoped<IOffboardApprovalService, OffboardApprovalService>();
-
             services.AddScoped<IEmployeeOffboardingClearanceRepository, EmployeeOffboardingClearanceRepository>();
             services.AddScoped<IEmployeeOffboardingClearanceService, EmployeeOffboardingClearanceService>();
-
             services.AddScoped<IEmployeeOffboardingChecklistRepository, EmployeeOffboardingChecklistRepository>();
             services.AddScoped<IEmployeeOffboardingChecklistService, EmployeeOffboardingChecklistService>();
+            services.AddScoped<IExitInterviewQuestionRepository, ExitInterviewQuestionRepository>();
+            services.AddScoped<IExitInterviewQuestionService, ExitInterviewQuestionService>();
+            services.AddScoped<IClearanceTypeRepository, ClearanceTypeRepository>();
+            services.AddScoped<IClearanceTypeService, ClearanceTypeService>();
             #endregion
 
             services.AddScoped<IStatutoryReportRepo, StatutoryReportRepo>();
