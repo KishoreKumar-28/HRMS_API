@@ -114,6 +114,11 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
                     Level1 = HRMS_Domain.Constants.OffboardConstants.ApprovalLevel1,
                     Level2 = HRMS_Domain.Constants.OffboardConstants.ApprovalLevel2
                 },
+                ClearanceStatuses = new
+                {
+                    Open = HRMS_Domain.Constants.OffboardConstants.ClearanceStatusOpen,
+                    Completed = HRMS_Domain.Constants.OffboardConstants.ClearanceStatusCompleted
+                },
                 ExitTypesWithReasons = exitTypesWithReasons
             };
 
