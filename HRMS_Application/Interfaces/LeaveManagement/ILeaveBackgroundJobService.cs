@@ -70,5 +70,16 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>A task representing the asynchronous operation returning the number of employees processed.</returns>
         Task<int> TriggerYearlyEntitlementResetAsync(int year, Guid? companyId, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Recalculates leave balances based on the current leave entitlements for the given year.
+        /// </summary>
+        /// <param name="year">The year for which leave balances should be recalculated.</param>
+        /// <param name="companyId">Company ID to scope the recalculation.</param>
+        /// <param name="empCode">Optional employee code filter.</param>
+        /// <param name="empId">Optional employee id filter.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>The number of employees whose balances were recalculated.</returns>
+        Task<int> RecalculateLeaveBalancesAsync(int year, Guid companyId, string? empCode, int? empId, string? leaveTypeCode, CancellationToken cancellationToken);
     }
 }
