@@ -89,7 +89,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             var (goals, reviews) = await _service.GetCurrentYearGoalsAndReviewsAsync(userId, ct);
             
             if (!goals.Any() && !reviews.Any())
-                return NotFound("No goals or reviews found for the current year.");
+                return NotFound("Quarterly cycle is not assigned for this user");
 
             return Ok(new
             {
@@ -153,16 +153,12 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
                 return Forbid("Managers can only view their team's goals and reviews.");
             }
 
-            var (goals, reviews) = await _service.GetManagerQuarterGoalsAndReviewsAsync(managerId, ct);
+            var cycles = await _service.GetManagerQuarterGoalsAndReviewsAsync(managerId, ct);
 
-            if (!goals.Any() && !reviews.Any())
-                return NotFound("No goals or reviews found for the current appraisal period.");
+            if (cycles == null || !cycles.Any())
+                return NotFound("No goals or reviews found for the current appraisal cycles.");
 
-            return Ok(new
-            {
-                Goals = goals,
-                Reviews = reviews
-            });
+            return Ok(cycles);
         }
 
 
@@ -214,12 +210,12 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
 
         [HttpGet("manager/{goalId}/employees")]
         public async Task<IActionResult> GetManagerEmployeesForGoal(
-    int goalId,
-    [FromQuery] int? userId,
-    [FromQuery] string? search,
-    [FromQuery] int pageNumber = 1,
-    [FromQuery] int pageSize = 10,
-    CancellationToken ct = default)
+            int goalId,
+            [FromQuery] int? userId,
+            [FromQuery] string? search,
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10,
+            CancellationToken ct = default)
         {
             int managerId = _user.UserIdInt();
             if (managerId <= 0) return Unauthorized();

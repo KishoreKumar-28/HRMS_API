@@ -55,7 +55,13 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
                     IsActive = true
                 };
 
-                var newValue = JsonSerializer.Serialize(placeholderAchievement);
+                var newValue = JsonSerializer.Serialize(new
+                {
+                    placeholderAchievement.AchievementId,
+                    placeholderAchievement.StatusId,
+                    placeholderAchievement.EditedBy,
+                    placeholderAchievement.EditedAt
+                });
                 var auditId = await _audit.AddAsync(
                     TableConstants.EmployeeAchievement,
                     placeholderAchievement.AchievementId.ToString(),
@@ -91,7 +97,13 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
             };
 
 
-            var newValueJson = JsonSerializer.Serialize(employeeAchievement);
+            var newValueJson = JsonSerializer.Serialize(new
+            {
+                employeeAchievement.AchievementId,
+                employeeAchievement.StatusId,
+                employeeAchievement.EditedBy,
+                employeeAchievement.EditedAt
+            });
 
             var auditLog = await _audit.AddAsync(TableConstants.EmployeeAchievement, employeeAchievement.AchievementId.ToString(), null, newValueJson, "New EmployeeAchievement Added", userId);
 
@@ -163,6 +175,8 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
                     "Employee achievement marked as not applicable",
                     userId);
 
+                placeholderAchievement.ReasonId = auditId;
+
                 await _repository.AddEmployeeAchievement(placeholderAchievement, userId, cancellationToken);
                 return;
             }
@@ -174,7 +188,7 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
                 throw new ValidationException("Achievement name can only contain letters and spaces.");
 
 
-            var existingAchievement = await _repository.GetEmployeeAchievementById(dto.AchievementId.Value, cancellationToken);
+            var existingAchievement = await _repository.GetEmployeeAchievementById(dto.AchievementId!.Value, cancellationToken);
             if (existingAchievement == null)
                 throw new Exception("Existing Achievement not found");
 
@@ -263,13 +277,28 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
             if (existingAchievement == null)
                 throw new Exception("Existing Achievement not found");
 
-            var oldValueJson = JsonSerializer.Serialize(existingAchievement);
+            var oldValueJson = JsonSerializer.Serialize(new
+            {
+                existingAchievement.AchievementId,
+                existingAchievement.Achievement,
+                existingAchievement.AchievementTypeId,
+                existingAchievement.Notes,
+                existingAchievement.AchievementApplicable,
+                existingAchievement.UserId,
+                existingAchievement.IsActive
+            });
 
             existingAchievement.IsActive = false;
             existingAchievement.EditedBy = userId;
             existingAchievement.EditedAt = DateTime.UtcNow;
             
-            var newValueJson = JsonSerializer.Serialize(existingAchievement);
+            var newValueJson = JsonSerializer.Serialize(new
+            {
+                existingAchievement.AchievementId,
+                existingAchievement.IsActive,
+                existingAchievement.EditedBy,
+                existingAchievement.EditedAt
+            });
 
             var auditLog = await _audit.AddAsync(TableConstants.EmployeeAchievement, existingAchievement.AchievementId.ToString(), oldValueJson, newValueJson, string.IsNullOrWhiteSpace(reasonText) ? "Employee Achievement Deleted" : reasonText, userId);
 
@@ -326,15 +355,28 @@ namespace HRMS_Application.Services.UserManagement.EmployeeAchievementService
                     $"Invalid status transition from {achievement.StatusId} to {newStatus.StatusId}.");
             }
 
-            var oldValue = JsonSerializer.Serialize(achievement);
+            var oldValue = JsonSerializer.Serialize(new
+            {
+                achievement.AchievementId,
+                achievement.Achievement,
+                achievement.StatusId,
+                achievement.UserId,
+                achievement.IsActive
+            });
 
             achievement.StatusId = newStatus.StatusId;
             achievement.EditedBy = userId;
             achievement.EditedAt = DateTime.UtcNow;
 
-            var newValue = JsonSerializer.Serialize(achievement);
+            var newValueJson = JsonSerializer.Serialize(new
+            {
+                achievement.AchievementId,
+                achievement.StatusId,
+                achievement.EditedBy,
+                achievement.EditedAt
+            });
 
-            var auditLog = await _audit.AddAsync(TableConstants.CertificationCourse, achievement.AchievementId.ToString(), oldValue, newValue, $"{newStatus.StatusAction} Employee Achievement", userId);
+            var auditLog = await _audit.AddAsync(TableConstants.CertificationCourse, achievement.AchievementId.ToString(), oldValue, newValueJson, $"{newStatus.StatusAction} Employee Achievement", userId);
 
             await _repository.UpdateEmployeeAchievement(achievementId, statusId, userId, cancellationToken);
 
