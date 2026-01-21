@@ -1,6 +1,7 @@
 using HRMS_Application.Interfaces.LeaveManagement;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
+using HRMS_Domain.Models.DTOs.LeaveManagement;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -341,6 +342,72 @@ namespace HRMS_API.Controllers.LeaveManagement
                     lastProcessedYear = now.Month == 1 ? now.Year - 1 : now.Year
                 }
             });
+        }
+
+        /// <summary>
+        /// Recalculates leave balances from current leave entitlements for the given year.
+        /// </summary>
+        /// <remarks>
+        /// This endpoint re-evaluates <c>Balance</c> for each leave entitlement record for the given year.
+        ///<br/>
+        /// Requires permission: <c>LeaveManagement.ManageLeaveEntitlement</c>
+        /// </remarks>
+        /// <param name="request">Request payload containing year/company and optional filters.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>HTTP 200 with the number of employees processed.</returns>
+        /// <response code="200">Returns the number of employees processed successfully</response>
+        /// <response code="400">If the year/companyId parameters are invalid</response>
+        /// <response code="401">If user is not authenticated</response>
+        /// <response code="403">If user does not have required permissions</response>
+        /// <response code="500">If there was an internal server error</response>
+        [HttpPost("leave-balance-recalculation")]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> TriggerLeaveBalanceRecalculation(
+            [FromBody] LeaveBalanceRecalculationRequestDto request,
+            CancellationToken ct)
+        {
+            var userId = _user.UserIdInt();
+            var hasPermission = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.ManageLeaveEntitlement, ct);
+
+            if (!hasPermission)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = "You do not have permission to trigger leave balance recalculation." });
+            }
+
+            try
+            {
+                var employeesProcessed = await _leaveBackgroundJobService.RecalculateLeaveBalancesAsync(
+                    request.Year,
+                    request.CompanyId,
+                    request.EmpCode,
+                    request.EmpId,
+                    request.LeaveTypeCode,
+                    ct);
+
+                return Ok(new
+                {
+                    message = "Leave balances recalculated successfully.",
+                    companyId = request.CompanyId,
+                    year = request.Year,
+                    empId = request.EmpId,
+                    empCode = request.EmpCode,
+                    leaveTypeCode = request.LeaveTypeCode,
+                    employeesProcessed,
+                    processedAt = DateTime.UtcNow
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, new
+                {
+                    message = "An error occurred while recalculating leave balances.",
+                    error = ex.Message
+                });
+            }
         }
     }
 }
