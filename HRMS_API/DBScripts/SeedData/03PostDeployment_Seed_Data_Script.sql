@@ -191,6 +191,11 @@ INSERT INTO public."Permissions" VALUES (94, 'leave.entitlement.view.team', 'Vie
 INSERT INTO public."Permissions" VALUES (95, 'leave.entitlement.view.company', 'View company leave entitlements', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 6);
 INSERT INTO public."Permissions" VALUES (96, 'attendance.compoff.approver', 'Allows approving team compensatory off requests', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
 
+-- Attendance self-service permissions (calendar / roster / work schedule)
+INSERT INTO public."Permissions" VALUES (97, 'attendance.calendar.view.self', 'Allows viewing own monthly attendance calendar', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (98, 'attendance.calendar-roster.view.self', 'Allows viewing own monthly attendance calendar with roster details', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (99, 'attendance.work-schedule.view.self', 'Allows viewing own assigned work schedule', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
+
 
 
 ----------------------------------------------------------
