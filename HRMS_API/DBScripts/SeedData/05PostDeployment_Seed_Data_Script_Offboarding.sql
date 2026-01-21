@@ -175,7 +175,7 @@ COMMIT;
 DO $$
 BEGIN
     RAISE NOTICE '========================================';
-    RAISE NOTICE '03 DATA SEEDING SUCCESSFUL';
+    RAISE NOTICE '05 DATA SEEDING SUCCESSFUL';
     RAISE NOTICE '========================================';
     RAISE NOTICE 'Transaction committed successfully';
     RAISE NOTICE 'All changes have been applied to the database';
