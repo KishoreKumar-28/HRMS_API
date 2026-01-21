@@ -216,7 +216,8 @@ namespace HRMS_Domain.Constants
             public const string ViewMasters = "attendance.masters.view";
             public const string ManageMasters = "attendance.masters.manage";
 
-            public const string PunchesUse = "attendance.punches.use";
+            public const string PunchesWork = "attendance.punches.work";
+            public const string PunchesBreak = "attendance.punches.break";
             public const string PunchesView = "attendance.punches.view";
 
             public const string ViewPolicies = "attendance.policies.view";
