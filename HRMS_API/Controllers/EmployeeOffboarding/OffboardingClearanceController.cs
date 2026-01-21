@@ -15,6 +15,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
     public sealed class OffboardingClearanceController : ControllerBase
     {
         private readonly IEmployeeOffboardingClearanceService _service;
+        private readonly IClearanceTypeService _clearanceTypeService;
         private readonly CurrentUserAccessor _user;
 
         /// <summary>
@@ -22,10 +23,15 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// clearance service and current user accessor.
         /// </summary>
         /// <param name="service">The service used to manage employee offboarding clearance operations. Cannot be null.</param>
+        /// <param name="clearanceTypeService">The service used to retrieve clearance types. Cannot be null.</param>
         /// <param name="user">An accessor that provides information about the current user. Cannot be null.</param>
-        public OffboardingClearanceController(IEmployeeOffboardingClearanceService service, CurrentUserAccessor user)
+        public OffboardingClearanceController(
+            IEmployeeOffboardingClearanceService service,
+            IClearanceTypeService clearanceTypeService,
+            CurrentUserAccessor user)
         {
             _service = service;
+            _clearanceTypeService = clearanceTypeService;
             _user = user;
         }
 
@@ -104,6 +110,22 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             var userId = _user.UserIdInt();
 
             var result = await _service.InitiateOffboardingClearanceAsync(request.OffboardId, request.ClearanceTypeId, userId);
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Gets all clearance types (optionally filtered by companyId).
+        /// </summary>
+        /// <param name="companyId">Optional company ID to filter clearance types (includes global types).</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <response code="200">Returns clearance types.</response>
+        /// <response code="401">If the user is not authenticated.</response>
+        [HttpGet("types")]
+        [ProducesResponseType(typeof(IEnumerable<ClearanceTypeDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GetClearanceTypes([FromQuery] Guid? companyId = null, CancellationToken ct = default)
+        {
+            var result = await _clearanceTypeService.GetAllAsync(companyId);
             return Ok(result);
         }
     }
