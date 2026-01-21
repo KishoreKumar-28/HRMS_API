@@ -535,6 +535,8 @@ namespace HRMS_API.Extensions
             #region Offboarding
             services.AddScoped<INoticePeriodRepository, NoticePeriodRepository>();
             services.AddScoped<INoticePeriodService, NoticePeriodService>();
+            services.AddScoped<IExitInterviewQuestionRepository, ExitInterviewQuestionRepository>();
+            services.AddScoped<IExitInterviewQuestionService, ExitInterviewQuestionService>();
             services.AddScoped<IOffboardExitTypeRepository, OffboardExitTypeRepository>();
             services.AddScoped<IOffboardExitTypeService, OffboardExitTypeService>();
             services.AddScoped<IOffboardExitReasonRepository, OffboardExitReasonRepository>();
