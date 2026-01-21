@@ -13,6 +13,15 @@ namespace HRMS_Domain.Constants
         /// </summary>
         public static class LeaveManagement
         {
+            /// <summary>Grants access to view the requesting user's own leave entitlements.</summary>
+            public const string LeaveEntitlementViewSelf = "leave.entitlement.view.self";
+
+            /// <summary>Grants access to view leave entitlements for the user's reporting team.</summary>
+            public const string LeaveEntitlementViewTeam = "leave.entitlement.view.team";
+
+            /// <summary>Grants access to view leave entitlements across the company.</summary>
+            public const string LeaveEntitlementViewCompany = "leave.entitlement.view.company";
+
             /// <summary>Grants access to credit/update leave entitlements.</summary>
             public const string ManageLeaveEntitlement = "leave.manage.entitlement";
 
