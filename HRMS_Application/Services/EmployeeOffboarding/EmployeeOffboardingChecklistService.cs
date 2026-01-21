@@ -108,10 +108,14 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             if (request.Items is null || request.Items.Count == 0)
                 throw new ArgumentException("items is required", nameof(request));
 
-            // Must have scope at request-level or for each item
-            if (request.EmployeeClearanceId.GetValueOrDefault() <= 0 && request.OffboardId.GetValueOrDefault() <= 0
-                && request.Items.All(i => i.EmployeeClearanceId.GetValueOrDefault() <= 0 && i.OffboardId.GetValueOrDefault() <= 0))
+            var hasClearanceScope = request.EmployeeClearanceId.GetValueOrDefault() > 0;
+            var hasOffboardScope = request.OffboardId.GetValueOrDefault() > 0;
+
+            if (!hasClearanceScope && !hasOffboardScope)
                 throw new ArgumentException("employeeClearanceId or offboardId is required", nameof(request));
+
+            if (hasClearanceScope && hasOffboardScope)
+                throw new ArgumentException("Provide either employeeClearanceId or offboardId (not both)", nameof(request));
 
             // Required fields for each item
             if (request.Items.Any(i => i is null || i.ChecklistId <= 0))
@@ -120,19 +124,21 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             if (request.Items.Any(i => i.IsChecked is null))
                 throw new ArgumentException("isChecked is required for each item", nameof(request));
 
-            // Apply common scope to items (if item-level values are not specified)
-            foreach (var item in request.Items)
-            {
-                item.OffboardId ??= request.OffboardId;
-                item.EmployeeClearanceId ??= request.EmployeeClearanceId;
-            }
-
             var results = new List<EmployeeOffboardingChecklistDto>(request.Items.Count);
             var affectedClearanceIds = new HashSet<long>();
 
             foreach (var item in request.Items)
             {
-                var updatedItem = await SaveChecklistResponseAsync(item, updatedBy);
+                var scopedItem = new SaveOffboardingChecklistResponseRequestDto
+                {
+                    OffboardId = request.OffboardId,
+                    EmployeeClearanceId = request.EmployeeClearanceId,
+                    ChecklistId = item.ChecklistId,
+                    IsChecked = item.IsChecked,
+                    IsActive = item.IsActive
+                };
+
+                var updatedItem = await SaveChecklistResponseAsync(scopedItem, updatedBy);
                 if (updatedItem.ChecklistId == 0)
                     throw new InvalidOperationException($"Unable to save checklist response. checklistId={item.ChecklistId}");
 
