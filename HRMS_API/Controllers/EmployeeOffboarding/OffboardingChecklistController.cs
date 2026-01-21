@@ -102,8 +102,8 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Saves multiple HR responses for checklist items.
         /// </summary>
         /// <remarks>
-        /// Provide either <c>EmployeeClearanceId</c> or <c>OffboardId</c> (at least one is required).
-        /// If a child item in <c>Items</c> does not include these values, the root values will be applied.
+        /// Provide exactly one of <c>EmployeeClearanceId</c> or <c>OffboardId</c> at the request root.
+        /// All items in <c>Items</c> are saved under the same scope.
         /// </remarks>
         /// <param name="request">Bulk checklist responses payload.</param>
         /// <response code="200">Returns the updated checklist items.</response>
@@ -120,9 +120,14 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             if (request is null || request.Items is null || request.Items.Count == 0)
                 return BadRequest("items is required");
 
-            if (request.EmployeeClearanceId.GetValueOrDefault() <= 0 && request.OffboardId.GetValueOrDefault() <= 0
-                && request.Items.All(i => i.EmployeeClearanceId.GetValueOrDefault() <= 0 && i.OffboardId.GetValueOrDefault() <= 0))
+            var hasClearanceScope = request.EmployeeClearanceId.GetValueOrDefault() > 0;
+            var hasOffboardScope = request.OffboardId.GetValueOrDefault() > 0;
+
+            if (!hasClearanceScope && !hasOffboardScope)
                 return BadRequest("employeeClearanceId or offboardId is required");
+
+            if (hasClearanceScope && hasOffboardScope)
+                return BadRequest("Provide either employeeClearanceId or offboardId (not both)");
 
             if (request.Items.Any(i => i is null || i.ChecklistId <= 0))
                 return BadRequest("each item must include a valid checklistId");
