@@ -99,6 +99,56 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             return updated;
         }
 
+        public async Task<IEnumerable<EmployeeOffboardingChecklistDto>> SaveChecklistResponsesAsync(
+            SaveOffboardingChecklistResponsesRequestDto request,
+            int updatedBy)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+
+            if (request.Items is null || request.Items.Count == 0)
+                throw new ArgumentException("items is required", nameof(request));
+
+            // Must have scope at request-level or for each item
+            if (request.EmployeeClearanceId.GetValueOrDefault() <= 0 && request.OffboardId.GetValueOrDefault() <= 0
+                && request.Items.All(i => i.EmployeeClearanceId.GetValueOrDefault() <= 0 && i.OffboardId.GetValueOrDefault() <= 0))
+                throw new ArgumentException("employeeClearanceId or offboardId is required", nameof(request));
+
+            // Required fields for each item
+            if (request.Items.Any(i => i is null || i.ChecklistId <= 0))
+                throw new ArgumentException("each item must include a valid checklistId", nameof(request));
+
+            if (request.Items.Any(i => i.IsChecked is null))
+                throw new ArgumentException("isChecked is required for each item", nameof(request));
+
+            // Apply common scope to items (if item-level values are not specified)
+            foreach (var item in request.Items)
+            {
+                item.OffboardId ??= request.OffboardId;
+                item.EmployeeClearanceId ??= request.EmployeeClearanceId;
+            }
+
+            var results = new List<EmployeeOffboardingChecklistDto>(request.Items.Count);
+            var affectedClearanceIds = new HashSet<long>();
+
+            foreach (var item in request.Items)
+            {
+                var updatedItem = await SaveChecklistResponseAsync(item, updatedBy);
+                if (updatedItem.ChecklistId == 0)
+                    throw new InvalidOperationException($"Unable to save checklist response. checklistId={item.ChecklistId}");
+
+                results.Add(updatedItem);
+                if (updatedItem.EmployeeClearanceId > 0)
+                    affectedClearanceIds.Add(updatedItem.EmployeeClearanceId);
+            }
+
+            foreach (var clearanceId in affectedClearanceIds)
+            {
+                await TryUpdateClearanceCompletionStatusAsync(clearanceId, updatedBy);
+            }
+
+            return results;
+        }
+
         private async Task TryUpdateClearanceCompletionStatusAsync(long employeeClearanceId, int updatedBy)
         {
             if (employeeClearanceId <= 0)

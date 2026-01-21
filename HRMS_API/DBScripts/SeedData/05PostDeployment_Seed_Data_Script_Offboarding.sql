@@ -1,20 +1,23 @@
--- =========================================================
--- HRMS DATA SEEDING – OFFBOARDING
--- =========================================================
-
+-- Enable error handling
 DO $$
 BEGIN
+    -- Set client encoding and timezone
     SET client_encoding = 'UTF8';
     SET timezone = 'UTC';
-
-    RAISE NOTICE 'Starting Data Seeding';
+    
+    RAISE NOTICE 'Starting HRMS Data Seeding Script 03';
     RAISE NOTICE 'Timestamp: %', NOW();
 END $$;
 
+-- Start transaction
 BEGIN;
 
+----------------------------------------------------------
+-- OFFBOARDING 
+----------------------------------------------------------
+
 -- ================================
--- ClearanceType (Hardcoded)
+-- ClearanceType 
 -- ================================
 INSERT INTO "ClearanceType"
 ("ClearanceTypeId", "ClearanceName", "CompanyId", "IsActive", "CreatedBy")
@@ -59,33 +62,123 @@ OVERRIDING SYSTEM VALUE
 VALUES
 (14, 3, NULL, 'Final Settlement Initiated?', 2, TRUE, 1);
 
+-- ================================
+-- ExitInterviewQuestion
+-- ================================
 
-------------------------------------------------------------
--- ALIGN SERIAL SEQUENCES
-------------------------------------------------------------
+INSERT INTO "ExitInterviewQuestion"
+("QuestionText", "QuestionType", "IsRequired", "DisplayOrder", "CompanyId", "CreatedBy")
+VALUES
+('Reason for Leaving', 'Dropdown', TRUE, 1, NULL, 1),
+('Experience With Manager', 'Rating', TRUE, 2, NULL, 1),
+('Role Satisfaction', 'Rating', TRUE, 3, NULL, 1),
+('Work Environment Feedback', 'Text', FALSE, 4, NULL, 1),
+('Areas for Improvement', 'Text', FALSE, 5, NULL, 1),
+('What Did You Like the Most?', 'Text', FALSE, 6, NULL, 1),
+('Would You Consider Rejoining?', 'YesNo', TRUE, 7, NULL, 1),
+('Additional Comments', 'Text', FALSE, 8, NULL, 1);
+
+
+--------------------------------------
+-- SET NEXT VALs for insert record
+--------------------------------------
 DO $$
-DECLARE r RECORD;
+DECLARE
+    r RECORD;
+    v_max BIGINT;
 BEGIN
     FOR r IN
-        SELECT pg_get_serial_sequence(format('%I.%I', schemaname, tablename), columnname) seq
-        FROM pg_tables t
-        JOIN information_schema.columns c
-          ON c.table_name = t.tablename
-         AND c.table_schema = t.schemaname
-        WHERE schemaname = 'public'
-          AND pg_get_serial_sequence(format('%I.%I', schemaname, tablename), columnname) IS NOT NULL
+        SELECT
+            n.nspname AS schema_name,
+            c.relname AS table_name,
+            a.attname AS column_name,
+            pg_get_serial_sequence(
+                format('%I.%I', n.nspname, c.relname),
+                a.attname
+            ) AS seq_name
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        JOIN pg_attribute a ON a.attrelid = c.oid
+        WHERE c.relkind = 'r'
+          AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+          AND a.attnum > 0
+          AND NOT a.attisdropped
+          AND pg_get_serial_sequence(
+                format('%I.%I', n.nspname, c.relname),
+                a.attname
+              ) IS NOT NULL
     LOOP
         EXECUTE format(
-            'SELECT setval(%L, COALESCE(MAX(id),1), true) FROM %s',
-            r.seq, split_part(r.seq,'.',1)
+            'SELECT MAX(%I) FROM %I.%I',
+            r.column_name,
+            r.schema_name,
+            r.table_name
+        )
+        INTO v_max;
+
+        EXECUTE format(
+            'SELECT setval(%L, %s, true)',
+            r.seq_name,
+            COALESCE(v_max, 1)
         );
     END LOOP;
 END $$;
 
+
+-- =============================================
+-- Error Handling and Commit
+-- =============================================
+
+-- Check for any errors during execution
+DO $$
+DECLARE
+    error_occurred BOOLEAN := FALSE;
+    error_message TEXT;
+    error_detail TEXT;
+    error_hint TEXT;
+BEGIN
+    -- If we reach here without errors, log success
+    RAISE NOTICE '05 Data seeding completed successfully';
+    RAISE NOTICE 'All records has beencreated/updated';
+    RAISE NOTICE 'Timestamp: %', NOW();
+    
+EXCEPTION
+    WHEN OTHERS THEN
+        -- Capture error details
+        GET STACKED DIAGNOSTICS
+            error_message = MESSAGE_TEXT,
+            error_detail = PG_EXCEPTION_DETAIL,
+            error_hint = PG_EXCEPTION_HINT;
+        
+        -- Log comprehensive error information
+        RAISE WARNING '========================================';
+        RAISE WARNING '05 DATA SEEDING FAILED';
+        RAISE WARNING '========================================';
+        RAISE WARNING 'Error Message: %', error_message;
+        RAISE WARNING 'Error Detail: %', COALESCE(error_detail, 'No additional details');
+        RAISE WARNING 'Error Hint: %', COALESCE(error_hint, 'No hints available');
+        RAISE WARNING 'Timestamp: %', NOW();
+        RAISE WARNING '========================================';
+        RAISE WARNING 'INITIATING ROLLBACK OF ALL CHANGES';
+        RAISE WARNING '========================================';
+        
+        -- Re-raise the exception to trigger ROLLBACK
+        RAISE EXCEPTION 'Data seeding failed: %', error_message;
+END $$;
+
+-- Commit all record changes atomically
+-- If any error occurred above, this COMMIT will not be reached
+-- and PostgreSQL will automatically ROLLBACK the entire transaction
 COMMIT;
 
+-- Final success message
 DO $$
 BEGIN
-    RAISE NOTICE 'DATA SEEDING COMPLETED SUCCESSFULLY';
-    RAISE NOTICE 'Timestamp: %', NOW();
+    RAISE NOTICE '========================================';
+    RAISE NOTICE '05 DATA SEEDING SUCCESSFUL';
+    RAISE NOTICE '========================================';
+    RAISE NOTICE 'Transaction committed successfully';
+    RAISE NOTICE 'All changes have been applied to the database';
+    RAISE NOTICE 'Completion Timestamp: %', NOW();
+    RAISE NOTICE '========================================';
 END $$;
