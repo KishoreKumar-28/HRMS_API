@@ -17,6 +17,8 @@ public partial class HRMSDbContext : DbContext
     public  DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
+    public virtual DbSet<AppraisalCycleMaster> AppraisalCycleMasters { get; set; }
+
     public virtual DbSet<ApproveCheckList> ApproveCheckLists { get; set; }
 
     public virtual DbSet<AssignShift> AssignShifts { get; set; }
@@ -140,6 +142,10 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<EventTemplate> EventTemplates { get; set; }
 
     public virtual DbSet<EventsOption> EventsOptions { get; set; }
+
+    public virtual DbSet<ExitInterviewQuestion> ExitInterviewQuestions { get; set; }
+
+    public virtual DbSet<ExitInterviewResponse> ExitInterviewResponses { get; set; }
 
     public virtual DbSet<GlobalAnnualMaster> GlobalAnnualMasters { get; set; }
 
@@ -309,6 +315,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<User> Users { get; set; }
 
+    public virtual DbSet<UserAppraisalCycle> UserAppraisalCycles { get; set; }
+
     public virtual DbSet<UserDevice> UserDevices { get; set; }
 
     public virtual DbSet<VwCaptureAttendance> VwCaptureAttendances { get; set; }
@@ -357,6 +365,32 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_role_editedby");
+        });
+
+        modelBuilder.Entity<AppraisalCycleMaster>(entity =>
+        {
+            entity.HasKey(e => e.CycleId).HasName("AppraisalCycleMaster_pkey");
+
+            entity.ToTable("AppraisalCycleMaster");
+
+            entity.Property(e => e.CycleId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.CycleName).HasMaxLength(50);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Company).WithMany(p => p.AppraisalCycleMasters)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("fk_appraisalcycle_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.AppraisalCycleMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_appraisalcycle_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.AppraisalCycleMasterEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_appraisalcycle_editedby");
         });
 
         modelBuilder.Entity<ApproveCheckList>(entity =>
@@ -2277,6 +2311,39 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_eventsoption_editedby");
         });
 
+        modelBuilder.Entity<ExitInterviewQuestion>(entity =>
+        {
+            entity.HasKey(e => e.QuestionId).HasName("ExitInterviewQuestion_pkey");
+
+            entity.ToTable("ExitInterviewQuestion");
+
+            entity.Property(e => e.QuestionId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsRequired).HasDefaultValue(true);
+            entity.Property(e => e.QuestionText).HasMaxLength(300);
+            entity.Property(e => e.QuestionType).HasMaxLength(30);
+        });
+
+        modelBuilder.Entity<ExitInterviewResponse>(entity =>
+        {
+            entity.HasKey(e => e.ResponseId).HasName("ExitInterviewResponse_pkey");
+
+            entity.ToTable("ExitInterviewResponse");
+
+            entity.Property(e => e.ResponseId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.AnswerText).HasMaxLength(1000);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.HasOne(d => d.Offboard).WithMany(p => p.ExitInterviewResponses)
+                .HasForeignKey(d => d.OffboardId)
+                .HasConstraintName("fk_exitinterview_offboard");
+
+            entity.HasOne(d => d.Question).WithMany(p => p.ExitInterviewResponses)
+                .HasForeignKey(d => d.QuestionId)
+                .HasConstraintName("fk_exitinterview_question");
+        });
+
         modelBuilder.Entity<GlobalAnnualMaster>(entity =>
         {
             entity.HasKey(e => e.GlobalAnnualId).HasName("GlobalAnnualMaster_pkey");
@@ -4177,6 +4244,11 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_quartermaster_createdby");
 
+            entity.HasOne(d => d.Cycle).WithMany(p => p.QuarterMasters)
+                .HasForeignKey(d => d.CycleId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_quartermaster_cycle");
+
             entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.QuarterMasterEditedByNavigations)
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
@@ -4941,6 +5013,34 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.TempUserId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_users_tempuser");
+        });
+
+        modelBuilder.Entity<UserAppraisalCycle>(entity =>
+        {
+            entity.HasKey(e => e.UserCycleId).HasName("UserAppraisalCycle_pkey");
+
+            entity.ToTable("UserAppraisalCycle");
+
+            entity.HasIndex(e => new { e.UserId, e.CycleId }, "uq_user_cycle")
+                .IsUnique()
+                .HasFilter("(\"IsActive\" = true)");
+
+            entity.Property(e => e.UserCycleId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.MappedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.HasOne(d => d.Cycle).WithMany(p => p.UserAppraisalCycles)
+                .HasForeignKey(d => d.CycleId)
+                .HasConstraintName("fk_usercycle_cycle");
+
+            entity.HasOne(d => d.MappedByNavigation).WithMany(p => p.UserAppraisalCycleMappedByNavigations)
+                .HasForeignKey(d => d.MappedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_usercycle_mappedby");
+
+            entity.HasOne(d => d.User).WithMany(p => p.UserAppraisalCycleUsers)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_usercycle_user");
         });
 
         modelBuilder.Entity<UserDevice>(entity =>

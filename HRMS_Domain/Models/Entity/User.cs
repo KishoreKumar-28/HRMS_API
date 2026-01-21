@@ -73,6 +73,10 @@ public partial class User
 
     public virtual ICollection<AchievementType> AchievementTypeEditedByNavigations { get; set; } = new List<AchievementType>();
 
+    public virtual ICollection<AppraisalCycleMaster> AppraisalCycleMasterCreatedByNavigations { get; set; } = new List<AppraisalCycleMaster>();
+
+    public virtual ICollection<AppraisalCycleMaster> AppraisalCycleMasterEditedByNavigations { get; set; } = new List<AppraisalCycleMaster>();
+
     public virtual ICollection<AssignShift> AssignShiftCreatedByNavigations { get; set; } = new List<AssignShift>();
 
     public virtual ICollection<AssignShift> AssignShiftEditedByNavigations { get; set; } = new List<AssignShift>();
@@ -610,6 +614,10 @@ public partial class User
     public virtual ICollection<TemplateTypeMaster> TemplateTypeMasterCreatedByNavigations { get; set; } = new List<TemplateTypeMaster>();
 
     public virtual ICollection<TemplateTypeMaster> TemplateTypeMasterUpdatedByNavigations { get; set; } = new List<TemplateTypeMaster>();
+
+    public virtual ICollection<UserAppraisalCycle> UserAppraisalCycleMappedByNavigations { get; set; } = new List<UserAppraisalCycle>();
+
+    public virtual ICollection<UserAppraisalCycle> UserAppraisalCycleUsers { get; set; } = new List<UserAppraisalCycle>();
 
     public virtual ICollection<WfhBalance> WfhBalances { get; set; } = new List<WfhBalance>();
 
