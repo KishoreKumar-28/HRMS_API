@@ -161,8 +161,8 @@ INSERT INTO public."Permissions" VALUES (66, 'attendance.regularization.approve.
 INSERT INTO public."Permissions" VALUES (67, 'attendance.regularization.reject.team', 'Allows Users to reject/bulk reject team regularization requests', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
 INSERT INTO public."Permissions" VALUES (68, 'wfh.action.reject', 'Allows reject/bulk reject team WFH requests', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 7);
 INSERT INTO public."Permissions" VALUES (69, 'attendance.compoff.view.team', 'Allows viewing team compensatory off requests', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
-INSERT INTO public."Permissions" VALUES (70, 'attendance.compoff.team.approve', 'Allows approving team compensatory off requests', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
-INSERT INTO public."Permissions" VALUES (71, 'attendance.compoff.team. reject', 'Allows rejecting team compensatory off requests', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
+--INSERT INTO public."Permissions" VALUES (70, 'attendance.compoff.team.approve', 'Allows approving team compensatory off requests', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
+--INSERT INTO public."Permissions" VALUES (71, 'attendance.compoff.team. reject', 'Allows rejecting team compensatory off requests', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
 INSERT INTO public."Permissions" VALUES (72, 'event.announcement.view', 'Allow user to view announcements', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 14);
 INSERT INTO public."Permissions" VALUES (73, 'usermanagement.users.view.organization.list', 'Allows viewing the list of organization members with basic details', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 2);
 INSERT INTO public."Permissions" VALUES (74, 'holiday.create', 'Permission for posting the holidays.', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 11);
