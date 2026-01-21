@@ -1,6 +1,8 @@
 ﻿using HRMS_Application.Interfaces.Payroll;
+using HRMS_Domain.Models.DTOs.Payroll;
 using HRMS_Domain.Models.DTOs.Payslip;
 using HRMS_Infrastructure.Interfaces.Payroll;
+using System.Globalization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,14 +19,47 @@ namespace HRMS_Application.Services.Payroll
             _payrollProcessRepo=payrollProcessRepo;
         }
 
-        Task<SalarySlipDto> IPayrollProcessService.GetSalarySlipAsync(int userId, int month, int year)
+        public async Task<SalarySlipDto> GetSalarySlipAsync(int userId, int month, int year)
         {
-          return _payrollProcessRepo.GetSalarySlipAsync(userId, month, year);
+          return await _payrollProcessRepo.GetSalarySlipAsync(userId, month, year);
         }
 
-        Task IPayrollProcessService.RunPayroll(Guid companyId, short branchId, int month, int year, int currentUserId, short? departmentId, CancellationToken ct)
+        public async Task RunPayroll(Guid companyId, short branchId, int month, int year, int currentUserId, short? departmentId, CancellationToken ct)
         {
-           return _payrollProcessRepo.RunPayroll(companyId, branchId, month, year, currentUserId, departmentId, ct);
+            await _payrollProcessRepo.RunPayroll(companyId, branchId, month, year, currentUserId, departmentId, ct);
+        }
+
+        public async Task<List<PayrollMonthDto>> GetPayrollMonthsAsync(int userId,CancellationToken ct=default)
+        {
+            List<PayrollMonthDto> payrollMonths = new List<PayrollMonthDto>();
+            var result= await _payrollProcessRepo.GetPayrollMonthList(userId,ct);
+            foreach(var item in result)
+            {
+                payrollMonths.Add(new PayrollMonthDto
+                {
+                    Month = item.Month,
+                    MonthName = CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedMonthName(item.Month),
+                    Year = item.Year,
+                    Status = item.Status,
+                    InitiatedDate = item.CreatedAt
+                });
+            }
+            return payrollMonths;
+        }
+        public async Task<List<PayrollFinalizedMonthDto>> GetPayrollFinalizedMonthsAsync(int userId, CancellationToken ct = default)
+        {
+            List<PayrollFinalizedMonthDto> payrollMonths = new List<PayrollFinalizedMonthDto>();
+            var result = await _payrollProcessRepo.GetPayrollFinalizedMonthList(userId, ct);
+            foreach (var item in result)
+            {
+                payrollMonths.Add(new PayrollFinalizedMonthDto
+                {
+                    Month = item.Month,
+                    MonthName = CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedMonthName(item.Month),
+                    Year = item.Year
+                });
+            }
+            return payrollMonths;
         }
     }
 }

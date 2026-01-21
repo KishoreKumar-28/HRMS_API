@@ -21,7 +21,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
     [Route("api/[controller]")]
     [ApiController]
     [Produces("application/json")]
-    public class NoticePeriodController : ControllerBase
+    public sealed class NoticePeriodController : ControllerBase
     {
         private readonly INoticePeriodService _service;
         private readonly CurrentUserAccessor _user;

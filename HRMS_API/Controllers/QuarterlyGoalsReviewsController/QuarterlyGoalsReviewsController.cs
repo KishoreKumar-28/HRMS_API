@@ -344,15 +344,23 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             [FromBody] WorkforceSignOffCreateDto dto,
             CancellationToken ct)
         {
-            int employeeUserId = _user.UserIdInt();
+            int tokenUserId = _user.UserIdInt();
 
-            await _service.SubmitSignOffAsync(dto, employeeUserId, ct);
+            if (dto.EmployeeUserId != tokenUserId)
+            {
+                return Unauthorized(new
+                {
+                    message = "You are not authorized to submit sign-off for another user."
+                });
+            }
+
+            await _service.SubmitSignOffAsync(dto, tokenUserId, ct);
 
             return Ok(new
             {
                 message = "Sign-off comment submitted successfully.",
                 dto.QuarterlyReviewId,
-                submittedBy = employeeUserId
+                submittedBy = tokenUserId
             });
         }
 

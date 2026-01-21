@@ -39,7 +39,17 @@ public partial class EmployeeProbation
 
     public DateTime? UpdatedAt { get; set; }
 
+    public DateOnly? ConfirmationDate { get; set; }
+
+    public int CreatedBy { get; set; }
+
+    public int? UpdatedBy { get; set; }
+
+    public virtual User CreatedByNavigation { get; set; } = null!;
+
     public virtual Status HrStatus { get; set; } = null!;
 
     public virtual Status ManagerStatus { get; set; } = null!;
+
+    public virtual User? UpdatedByNavigation { get; set; }
 }

@@ -13,6 +13,7 @@ namespace HRMS_Infrastructure.Interfaces.Payroll
     {
         Task<long> AddAsync(SalaryBreakUp entity, CancellationToken ct = default);
         Task<PagedResult<SalaryBreakupDto>> GetSalaryBreakupListAsync(Guid companyId, int branchId, short? departmentId = null, List<int>? userIds = null, int? pageNo = 1, int? pageSize = 20, CancellationToken ct = default);
+        Task<bool> IsDuplicateSalaryBreakUpAsync(int userId, int effectiveFromMonth, int effectiveFromYear, CancellationToken ct = default);
         Task UpdateAsync(SalaryBreakUp entity, CancellationToken ct = default);
     }
 }

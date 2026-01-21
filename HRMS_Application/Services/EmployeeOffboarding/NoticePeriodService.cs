@@ -6,16 +6,17 @@ using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
-    public class NoticePeriodService : INoticePeriodService
+    /// <inheritdoc />
+    public sealed class NoticePeriodService : INoticePeriodService
     {
         private readonly INoticePeriodRepository _repository;
         private readonly IUserManagementService _userManagementService;
         private readonly HRMSDbContext _context;
         public NoticePeriodService(INoticePeriodRepository repository, HRMSDbContext context, IUserManagementService userManagementService)
         {
-            _repository = repository;
-            _context = context;
-            _userManagementService = userManagementService;
+            _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+            _context = context ?? throw new ArgumentNullException(nameof(context));
+            _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
         }
 
         public async Task<EmployeeNoticePeriodDto> CreateEmployeeNoticePeriodAsync(EmployeeNoticePeriodDto employeeNoticePeriodDto)

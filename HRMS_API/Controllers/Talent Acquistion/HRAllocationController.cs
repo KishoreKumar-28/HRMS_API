@@ -79,7 +79,7 @@ namespace HRMS_API.Controllers.Talent_Acquistion
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid user information in token.");
-            if (!await _user.HasPermissionAsync(loggedInUserId, _options.HRAllocations.AllocationManage, ct))
+            if (!await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.MRFAssign, ct))
                 throw new SecurityException("You do not have permission.");
             var result = await _service.DeleteAllocationAsync(allocationId, loggedInUserId, ct);
             return result ? Ok("HR Allocation deleted successfully.") : StatusCode(500, "Failed to delete HR Allocation.");

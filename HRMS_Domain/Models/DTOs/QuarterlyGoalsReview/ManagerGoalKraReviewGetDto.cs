@@ -20,6 +20,7 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public string? YearRange { get; set; }
         public bool DisputeStatus { get; set; }
         public bool CanDispute { get; set; }
+        public bool EmployeeSignOff { get; set; }
         public string? ApproveStatus { get; set; }
         public List<KraWiseReviewGetDto> Reviews { get; set; } = new();
         public WorkforceSignOffGetDto? SignOffComment { get; set; }

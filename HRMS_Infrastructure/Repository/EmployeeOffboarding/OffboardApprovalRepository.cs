@@ -8,13 +8,14 @@ using System.Text.Json;
 
 namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 {
-    public class OffboardApprovalRepository : IOffboardApprovalRepository
+    /// <inheritdoc />
+    public sealed class OffboardApprovalRepository : IOffboardApprovalRepository
     {
         private readonly HRMSDbContext _context;
 
         public OffboardApprovalRepository(HRMSDbContext context)
         {
-            _context = context;
+            _context = context ?? throw new ArgumentNullException(nameof(context));
         }
 
         public async Task<OffboardApprovalDto> CreateOffboardApprovalAsync(OffboardApprovalDto offboardApprovalDto)
