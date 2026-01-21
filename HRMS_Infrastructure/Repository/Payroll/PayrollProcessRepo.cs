@@ -151,7 +151,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 decimal casualLeave = 0, sickLeave = 0, maternityLeave = 0, paternityLeave = 0, marriageLeave = 0, compensatoryLeave = 0;
 
 
-                    if (!userDetailsMap.TryGetValue((int)userId, out var userDetails))
+                    if (!userId.HasValue || !userDetailsMap.TryGetValue((int)userId, out var userDetails))
                         continue;
                     var items = new List<DaywiseAttendance>();
             
@@ -203,11 +203,11 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 {
                     UserId = userDetails.UserId,
                     Name = userDetails.UserName,
-                    EmployeeCode = userDetails.EmployeeCode,
-                    DepartmentId = (short)userDetails.DepartmentId,
-                    DepartmentName = userDetails.Department?.DepartmentName,
-                    DesignationId = (short)userDetails.DesignationId,
-                    DesignationName = userDetails.Designation?.DesignationName,
+                    EmployeeCode = userDetails.EmployeeCode ?? "",
+                    DepartmentId = userDetails.DepartmentId ?? 0, // Fix: Use null-coalescing operator to provide default value
+                    DepartmentName = userDetails.Department?.DepartmentName??"",
+                    DesignationId = userDetails.DesignationId ?? 0, // Fix: Use null-coalescing operator to provide default value
+                    DesignationName = userDetails.Designation?.DesignationName ?? "",
                     TotalDays = Totaldays,
                     TotalAbsent = absent,
                     TotalPresent = present,
@@ -311,15 +311,23 @@ namespace HRMS_Infrastructure.Repository.Payroll
         public async Task<SalarySlipDto> GetSalarySlipAsync(int userId, int month, int year)
         {
 
-
             var userDetails = await _statutoryReportRepo.GetUserDetailsAsync((int)userId,default);
+            if (userDetails == null)
+               throw new InvalidOperationException("User not found.");
             var userPersonals = await _personalData.GetByUserIdAsync(userId, default);
 
             var userPersonal = userPersonals.FirstOrDefault();
             var userBankInfos = await _employeeBankInfoRepository.GetEmployeeBankByUserAsync(userId, default);
             var bankInfo = userBankInfos.Items.FirstOrDefault();
             List<int> userIds = new List<int> { userId };
-            var salaryList = await _salaryRepo.GetSalaryBreakupListAsync(userDetails.CompanyId, (short)userDetails.BranchId, null, userIds, 1, 20);
+            var salaryList = await _salaryRepo.GetSalaryBreakupListAsync(
+                userDetails.CompanyId,
+                userDetails.BranchId ?? 0, 
+                null,
+                userIds,
+                1,
+                20
+            );
 
             decimal annualBasic =
      decimal.TryParse(salaryList.Items.FirstOrDefault()?.Basic, out var parsed)
@@ -345,7 +353,8 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 .FirstOrDefaultAsync(x => x.Month == month && x.Year == year);
 
             if (run == null)
-                return null; // or throw new Exception("Payroll run not found");
+               throw new InvalidOperationException("Payroll run not found.");
+            // return null; // or throw new Exception("Payroll run not found");
 
             var emp = await _context.PayrollEmployees
                 .FirstOrDefaultAsync(x =>
@@ -353,7 +362,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
                     x.UserId == userId);
 
             if (emp == null)
-                return null; // or throw new Exception("Employee payroll data not found");
+                throw new InvalidOperationException("Employee payroll data not found");
 
             var earnings = await _context.PayrollEarnings
                 .Where(x => x.PayrollEmployeeId == emp.PayrollEmployeeId)
@@ -462,6 +471,46 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 p.CreatedBy,
                 p.CreatedAt
             };
+        }
+
+        public async Task<List<PayrollRun>> GetPayrollFinalizedMonthList(
+    int userId,
+    CancellationToken ct = default)
+        {
+            var payrollRuns = await (
+                from pr in _context.PayrollRuns.AsNoTracking()
+                join u in _context.Users.AsNoTracking()
+                    on pr.CompanyId equals u.CompanyId
+                where u.UserId == userId
+                      && pr.BranchId == u.BranchId
+                      && pr.Status == PayrollStatus.Finalized
+                orderby pr.Year descending, pr.Month descending
+                select pr
+            ).ToListAsync(ct);
+
+            if (!payrollRuns.Any())
+                throw new InvalidOperationException("User not found or no payroll data available.");
+
+            return payrollRuns;
+        }
+        public async Task<List<PayrollRun>> GetPayrollMonthList(
+    int userId,
+    CancellationToken ct = default)
+        {
+            var payrollRuns = await (
+                from pr in _context.PayrollRuns.AsNoTracking()
+                join u in _context.Users.AsNoTracking()
+                    on pr.CompanyId equals u.CompanyId
+                where u.UserId == userId
+                      && pr.BranchId == u.BranchId
+                orderby pr.Year descending, pr.Month descending
+                select pr
+            ).ToListAsync(ct);
+
+            if (!payrollRuns.Any())
+                throw new InvalidOperationException("User not found or no payroll data available.");
+
+            return payrollRuns;
         }
     }
 }

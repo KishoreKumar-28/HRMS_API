@@ -476,7 +476,7 @@ ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
         .Where(u => u.CompanyId == companyId && u.BranchId== branchId
                     && u.IsActive==true
                     && u.Role != null
-                    && u.Role.RolePermissions.Any(rp => rp.Permission.PermissionName == _permissions.UserManagement.ManageHr))
+                    && u.Role.RolePermissions.Any(rp => rp.Permission.PermissionName == PermissionConstants.UserManagement.UserCreate))
         .ToListAsync(ct);
         }
 
@@ -488,7 +488,7 @@ ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
                 .Include(rp => rp.Permission)
                 .Where(rp =>
                     rp.Role.CompanyId == companyId &&
-                    rp.Permission.PermissionName == _permissions.UserManagement.ManageHr &&
+                    rp.Permission.PermissionName == PermissionConstants.UserManagement.UserCreate &&
                     rp.Role.IsActive &&
                     rp.Permission.IsActive)
                 .Select(rp => rp.RoleId)
@@ -503,7 +503,7 @@ ceoRoleId.Contains(h.ApprovedByNavigation.Role.RoleId) &&
                 .Include(rp => rp.Permission)
                 .Where(rp =>
                     rp.Role.CompanyId == companyId &&
-                    rp.Permission.PermissionName == _permissions.MRFPermissions.MRFApprove &&
+                    rp.Permission.PermissionName == PermissionConstants.TalentAcquisition.MRFExecutive &&
                     rp.Role.IsActive &&
                     rp.Permission.IsActive)
                 .Select(rp => rp.RoleId)

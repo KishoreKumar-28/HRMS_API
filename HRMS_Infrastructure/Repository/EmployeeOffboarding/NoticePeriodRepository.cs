@@ -7,13 +7,14 @@ using System.Text.Json;
 
 namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 {
-    public class NoticePeriodRepository : INoticePeriodRepository
+    /// <inheritdoc />
+    public sealed class NoticePeriodRepository : INoticePeriodRepository
     {
         private readonly HRMSDbContext _context;
 
         public NoticePeriodRepository(HRMSDbContext context)
         {
-            _context = context;
+            _context = context ?? throw new ArgumentNullException(nameof(context));
         }
 
         public async Task<EmployeeNoticePeriodDto> CreateEmployeeNoticePeriodAsync(EmployeeNoticePeriodDto employeeNoticePeriodDto)

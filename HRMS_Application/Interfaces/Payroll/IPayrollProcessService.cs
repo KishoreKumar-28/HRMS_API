@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Models.DTOs.Payslip;
+﻿using HRMS_Domain.Models.DTOs.Payroll;
+using HRMS_Domain.Models.DTOs.Payslip;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,5 +12,7 @@ namespace HRMS_Application.Interfaces.Payroll
     {
         Task RunPayroll(Guid companyId, short branchId, int month, int year, int currentUserId, short? departmentId = 0, CancellationToken ct = default);
         Task<SalarySlipDto> GetSalarySlipAsync(int userId, int month, int year);
+        Task<List<PayrollMonthDto>> GetPayrollMonthsAsync(int userId, CancellationToken ct = default);
+        Task<List<PayrollFinalizedMonthDto>> GetPayrollFinalizedMonthsAsync(int userId, CancellationToken ct = default);
     }
 }

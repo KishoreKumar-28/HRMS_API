@@ -66,7 +66,7 @@ namespace HRMS_API.Controllers.Attendance
         {
             var uid = _me.UserIdInt();
 
-            var canViewOwn = await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.CompOffViewOwn, ct);
+            var canViewOwn = await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.CompOffViewSelf, ct);
             if (!canViewOwn)
                 return Forbid();
 

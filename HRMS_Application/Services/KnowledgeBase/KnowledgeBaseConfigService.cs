@@ -196,7 +196,7 @@ namespace HRMS_Application.Services.KnowledgeBase
             var auditId = await _auditRepository.AddAsync(
                 nameof(DocumentTypeMaster),
                 Id.ToString(),
-                JsonSerializer.Serialize(ToAuditObject(existingInActive)),
+                existingInActive != null ? JsonSerializer.Serialize(ToAuditObject(existingInActive)) : null,
                 JsonSerializer.Serialize(ToAuditObject(entity)),
                 dto.ReasonToEdit,
                 _currentUser.UserIdInt(),

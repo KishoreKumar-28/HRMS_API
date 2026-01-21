@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.DTOs.UserManagement;
+using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,7 +13,8 @@ public partial class HRMSDbContext : DbContext
         : base(options)
     {
     }
-    public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
+    public  DbSet<PendingApprovalDto> PendingApprovals { get; set; }
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<AppraisalCycleMaster> AppraisalCycleMasters { get; set; }
@@ -141,6 +142,10 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<EventTemplate> EventTemplates { get; set; }
 
     public virtual DbSet<EventsOption> EventsOptions { get; set; }
+
+    public virtual DbSet<ExitInterviewQuestion> ExitInterviewQuestions { get; set; }
+
+    public virtual DbSet<ExitInterviewResponse> ExitInterviewResponses { get; set; }
 
     public virtual DbSet<GlobalAnnualMaster> GlobalAnnualMasters { get; set; }
 
@@ -2294,6 +2299,39 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.EditedBy)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_eventsoption_editedby");
+        });
+
+        modelBuilder.Entity<ExitInterviewQuestion>(entity =>
+        {
+            entity.HasKey(e => e.QuestionId).HasName("ExitInterviewQuestion_pkey");
+
+            entity.ToTable("ExitInterviewQuestion");
+
+            entity.Property(e => e.QuestionId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.IsRequired).HasDefaultValue(true);
+            entity.Property(e => e.QuestionText).HasMaxLength(300);
+            entity.Property(e => e.QuestionType).HasMaxLength(30);
+        });
+
+        modelBuilder.Entity<ExitInterviewResponse>(entity =>
+        {
+            entity.HasKey(e => e.ResponseId).HasName("ExitInterviewResponse_pkey");
+
+            entity.ToTable("ExitInterviewResponse");
+
+            entity.Property(e => e.ResponseId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.AnswerText).HasMaxLength(1000);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.HasOne(d => d.Offboard).WithMany(p => p.ExitInterviewResponses)
+                .HasForeignKey(d => d.OffboardId)
+                .HasConstraintName("fk_exitinterview_offboard");
+
+            entity.HasOne(d => d.Question).WithMany(p => p.ExitInterviewResponses)
+                .HasForeignKey(d => d.QuestionId)
+                .HasConstraintName("fk_exitinterview_question");
         });
 
         modelBuilder.Entity<GlobalAnnualMaster>(entity =>

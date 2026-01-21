@@ -4,13 +4,14 @@ using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
-    public class OffboardTaskService : IOffboardTaskService
+    /// <inheritdoc />
+    public sealed class OffboardTaskService : IOffboardTaskService
     {
         private readonly IOffboardTaskRepository _offboardTaskRepository;
 
         public OffboardTaskService(IOffboardTaskRepository offboardTaskRepository)
         {
-            _offboardTaskRepository = offboardTaskRepository;
+            _offboardTaskRepository = offboardTaskRepository ?? throw new ArgumentNullException(nameof(offboardTaskRepository));
         }
 
         public async Task<OffboardTaskDto> CreateOffboardTaskAsync(OffboardTaskDto task)
