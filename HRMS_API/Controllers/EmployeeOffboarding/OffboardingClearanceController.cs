@@ -73,11 +73,6 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
                 return BadRequest("empId and offboardId are required");
 
             var loggedInUserId = _user.UserIdInt();
-            if (loggedInUserId != empId)
-            {
-                // no permission constants provided for offboarding clearance yet; enforce self-only access for now
-                return Forbid();
-            }
 
             IEnumerable<EmployeeOffboardingClearanceDto> result = await _service.GetByEmpIdAndOffboardIdAsync(empId, offboardId);
             return Ok(result);
