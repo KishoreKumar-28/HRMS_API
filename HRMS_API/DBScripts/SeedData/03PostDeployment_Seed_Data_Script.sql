@@ -178,8 +178,9 @@ INSERT INTO public."Permissions" VALUES (83, 'talent.mrf.reassign', 'Allow user 
 INSERT INTO public."Permissions" VALUES (84, 'talent.mrf.reject', 'Allow user to reject MRFs', true, 1, CURRENT_TIMESTAMP, 1, CURRENT_TIMESTAMP, 4);
 INSERT INTO public."Permissions" VALUES (85, 'talent.mrf.view.self', 'Allows user to view mrf created by them', true, 1, CURRENT_TIMESTAMP, 1, CURRENT_TIMESTAMP, 4);
 INSERT INTO public."Permissions" VALUES (86, 'wfh.withdraw.self', 'Allows the user to withdraw the applied WFH', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 7);
-INSERT INTO public."Permissions" VALUES (87, 'attendance.punches.use', 'Allows punch in/out actions', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
+INSERT INTO public."Permissions" VALUES (87, 'attendance.punches.work', 'Allows work punches (check-in / check-out)', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
 INSERT INTO public."Permissions" VALUES (88, 'attendance.punches.view', 'Allows viewing punch records', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
+
 INSERT INTO public."Permissions" VALUES (89, 'leave.action.self.override', 'Allows applying/withdrawing leave on behalf of other employees (proxy)', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 6);
 INSERT INTO public."Permissions" VALUES (90, 'leave.action.approver.override', 'Allows approve/reject/revoke leave on behalf of other employees (override)', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 6);
 
@@ -191,11 +192,11 @@ INSERT INTO public."Permissions" VALUES (94, 'leave.entitlement.view.team', 'Vie
 INSERT INTO public."Permissions" VALUES (95, 'leave.entitlement.view.company', 'View company leave entitlements', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 6);
 INSERT INTO public."Permissions" VALUES (96, 'attendance.compoff.approver', 'Allows approving team compensatory off requests', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
 
--- Attendance self-service permissions (calendar / roster / work schedule)
+-- Attendance self-service permissions (calendar / roster / work schedule) and punches granular permissions
 INSERT INTO public."Permissions" VALUES (97, 'attendance.calendar.view.self', 'Allows viewing own monthly attendance calendar', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
 INSERT INTO public."Permissions" VALUES (98, 'attendance.calendar-roster.view.self', 'Allows viewing own monthly attendance calendar with roster details', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
 INSERT INTO public."Permissions" VALUES (99, 'attendance.work-schedule.view.self', 'Allows viewing own assigned work schedule', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
-
+INSERT INTO public."Permissions" VALUES (100, 'attendance.punches.break', 'Allows break punches (break-in / break-out)', true, 1, CURRENT_TIMESTAMP, NULL, NULL, 1);
 
 
 ----------------------------------------------------------
