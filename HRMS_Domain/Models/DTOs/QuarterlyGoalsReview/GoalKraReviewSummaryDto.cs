@@ -13,6 +13,7 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public string YearRange { get; set; } = string.Empty;
         public bool DisputeStatus { get; set; }
         public bool CanDispute { get; set; }
+        public bool IsManagerReview { get; set; }
         public bool EmployeeSignOff { get; set; }
         public string? StatusText { get; set; }
         public int GoalId { get; set; }

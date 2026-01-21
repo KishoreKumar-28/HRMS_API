@@ -46,8 +46,10 @@ GetManagerEmployeeGoalDetailAsync(
     int userId,
     CancellationToken ct);
 
-        Task<(IEnumerable<QuarterlyGoalGetDto> Goals, IEnumerable<QuarterlyReviewGetDto> Reviews)>
-    GetManagerQuarterGoalsAndReviewsAsync(int managerId, CancellationToken cancellationToken = default);
+        Task<List<ManagerCycleGoalsReviewsDto>>
+        GetManagerQuarterGoalsAndReviewsAsync(
+            int managerId,
+            CancellationToken cancellationToken = default);
 
         Task CreateRatingDefinitionAsync(RatingDefinitionCreateDto dto, int userId, CancellationToken ct = default);
         Task<IEnumerable<RatingDefinitionGetDto>> GetRatingDefinitionsAsync(short? id = null, CancellationToken ct = default);

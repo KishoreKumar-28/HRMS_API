@@ -38,6 +38,7 @@ namespace HRMS_Domain.Constants
         public const string GoalKraoverallComment = "GoalKraoverallComment";
         public const string Workforce = "Workforce";
         public const string ReportingManager = "Reporting Manager";
+        public const string RejectedByManager = "Rejected by Manager";
         public const string PendingHrManager = "Pending HR Manager";
         public const string WorkforceSignOffComment = "WorkforceSignOffComment";
         public const string CostCenter = "CostCenter";
