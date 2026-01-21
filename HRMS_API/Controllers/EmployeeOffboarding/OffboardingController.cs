@@ -22,6 +22,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         private readonly IOffboardService _service;
         private readonly IOffboardApprovalService _approvalService;
         private readonly IOffboardExitTypeService _exitTypeService;
+        private readonly IExitInterviewQuestionService _exitInterviewQuestionService;
         private readonly CurrentUserAccessor _user;
 
         /// <summary>
@@ -31,11 +32,17 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="approvalService">Service for offboarding approval operations.</param>
         /// <param name="exitTypeService">Service for offboard exit type operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        public OffboardingController(IOffboardService service, IOffboardApprovalService approvalService, IOffboardExitTypeService exitTypeService, CurrentUserAccessor user)
+        public OffboardingController(
+            IOffboardService service,
+            IOffboardApprovalService approvalService,
+            IOffboardExitTypeService exitTypeService,
+            IExitInterviewQuestionService exitInterviewQuestionService,
+            CurrentUserAccessor user)
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _approvalService = approvalService ?? throw new ArgumentNullException(nameof(approvalService));
             _exitTypeService = exitTypeService ?? throw new ArgumentNullException(nameof(exitTypeService));
+            _exitInterviewQuestionService = exitInterviewQuestionService ?? throw new ArgumentNullException(nameof(exitInterviewQuestionService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
         }
 
@@ -247,5 +254,21 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             var success = await _service.WithdrawResignationAsync(offboardId, request.EmpId);
             return success ? Ok() : BadRequest("Withdraw not allowed");
         }
+
+
+        /// <summary>
+        /// Retrieves exit interview questions (optionally filtered by companyId).
+        /// </summary>
+        /// <param name="companyId">Optional company ID to filter questions (includes global questions).</param>
+        /// <returns>List of exit interview questions.</returns>
+        [HttpGet("exit-interview/questions")]
+        [ProducesResponseType(typeof(IEnumerable<ExitInterviewQuestionDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GetExitInterviewQuestions([FromQuery] Guid? companyId = null)
+        {
+            var result = await _exitInterviewQuestionService.GetAllAsync(companyId);
+            return Ok(result);
+        }
+
     }
 }
