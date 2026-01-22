@@ -1417,5 +1417,93 @@ GetManagerEmployeeGoalDetailAsync(
             await _context.SaveChangesAsync(ct);
         }
 
+        #region Quarterly Structure Creation
+
+        public async Task<AppraisalCycleMaster?> GetCycleWithQuartersAsync(
+            int cycleId,
+            CancellationToken ct)
+        {
+            return await _context.AppraisalCycleMasters
+                .AsNoTracking()
+                .Include(c => c.QuarterMasters)
+                .FirstOrDefaultAsync(c =>
+                    c.CycleId == cycleId &&
+                    c.IsActive == true,
+                    ct);
+        }
+
+        public async Task<bool> HasAnyQuarterlyDataAsync(
+            List<int> qids,
+            CancellationToken ct)
+        {
+            bool goalsExist = await _context.QuarterlyGoals
+                .AsNoTracking()
+                .AnyAsync(g => qids.Contains(g.Qid) && g.IsActive == true, ct);
+
+            if (goalsExist)
+                return true;
+
+            bool reviewsExist = await _context.QuarterlyReviews
+                .AsNoTracking()
+                .AnyAsync(r => qids.Contains(r.Qid) && r.IsActive == true, ct);
+
+            return reviewsExist;
+        }
+
+        public async Task AddQuarterlyGoalsBulkAsync(
+            List<QuarterlyGoal> goals,
+            CancellationToken ct)
+        {
+            await _context.QuarterlyGoals.AddRangeAsync(goals, ct);
+            await _context.SaveChangesAsync(ct);
+        }
+
+        public async Task AddQuarterlyReviewsBulkAsync(
+            List<QuarterlyReview> reviews,
+            CancellationToken ct)
+        {
+            await _context.QuarterlyReviews.AddRangeAsync(reviews, ct);
+            await _context.SaveChangesAsync(ct);
+        }
+
+        public async Task<(List<AppraisalCycleMaster> Cycles, int TotalCount)> GetCyclesWithQuarterDataAsync(
+            Guid companyId,
+            int? cycleId,
+            string? search,
+            int pageNo,
+            int pageSize,
+            CancellationToken ct)
+        {
+            var query = _context.AppraisalCycleMasters
+                .AsNoTracking()
+                .Include(c => c.QuarterMasters)
+                    .ThenInclude(q => q.QuarterlyGoals)
+                .Include(c => c.QuarterMasters)
+                    .ThenInclude(q => q.QuarterlyReviews)
+                .Where(c => c.CompanyId == companyId && c.IsActive == true);
+
+            // Filter by cycleId if provided
+            if (cycleId.HasValue)
+                query = query.Where(c => c.CycleId == cycleId.Value);
+
+            // Search by CycleName if provided
+            if (!string.IsNullOrWhiteSpace(search))
+                query = query.Where(c => c.CycleName.Contains(search));
+
+            // Get total count before pagination
+            int totalCount = await query.CountAsync(ct);
+
+            // Apply pagination
+            var cycles = await query
+                .OrderByDescending(c => c.CycleStartDate)
+                .Skip((pageNo - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (cycles, totalCount);
+        }
+
+        #endregion
+
     }
 }

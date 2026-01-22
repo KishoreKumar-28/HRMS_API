@@ -213,5 +213,20 @@ GetEmployeeReviewDetailAsync(
         Task UpdateGoalKraOverallCommentsBulkAsync(
             List<GoalKraoverallComment> comments,
             CancellationToken ct);
+
+        // Quarterly Structure Creation Methods
+        Task<AppraisalCycleMaster?> GetCycleWithQuartersAsync(int cycleId, CancellationToken ct);
+        Task<bool> HasAnyQuarterlyDataAsync(List<int> qids, CancellationToken ct);
+        Task AddQuarterlyGoalsBulkAsync(List<QuarterlyGoal> goals, CancellationToken ct);
+        Task AddQuarterlyReviewsBulkAsync(List<QuarterlyReview> reviews, CancellationToken ct);
+
+        // HR View - Get Cycles with Quarter Data
+        Task<(List<AppraisalCycleMaster> Cycles, int TotalCount)> GetCyclesWithQuarterDataAsync(
+            Guid companyId,
+            int? cycleId,
+            string? search,
+            int pageNo,
+            int pageSize,
+            CancellationToken ct);
     }
 }
