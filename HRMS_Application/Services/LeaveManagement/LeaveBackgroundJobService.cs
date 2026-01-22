@@ -3,6 +3,7 @@ using HRMS_Application.Interfaces.Shared;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.Logging;
 
 namespace HRMS_Application.Services.LeaveManagement
@@ -71,7 +72,7 @@ namespace HRMS_Application.Services.LeaveManagement
             }
 
             // Get target employees scoped to company (optionally filtered)
-            IEnumerable<HRMS_Domain.Models.DTOs.UserManagement.UserDto> employees;
+            IEnumerable<UserDto> employees;
             if (empId.HasValue)
             {
                 employees = await _userManagementService.GetUserListAsync(
@@ -82,7 +83,6 @@ namespace HRMS_Application.Services.LeaveManagement
             }
             else if (!string.IsNullOrWhiteSpace(empCode))
             {
-                // No explicit empCode search in IUserManagementService yet; fallback to filtering in-memory.
                 var list = await _userManagementService.GetUserListAsync(
                     companyId: companyId,
                     IsActive: true,
@@ -98,8 +98,13 @@ namespace HRMS_Application.Services.LeaveManagement
                     ct: cancellationToken);
             }
 
-            var employeeList = employees.ToList();
-            if (employeeList.Count == 0)
+            var employeeIds = employees
+                .Select(e => e.UserId)
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
+
+            if (employeeIds.Count == 0)
             {
                 AppLogger.Info("No employees found for leave balance recalculation.");
                 return 0;
@@ -107,7 +112,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
             var processedEmployees = 0;
 
-            foreach (var employee in employeeList)
+            foreach (var employeeId in employeeIds)
             {
                 if (cancellationToken.IsCancellationRequested)
                 {
@@ -118,7 +123,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 try
                 {
                     var entitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
-                        empId: employee.UserId,
+                        empId: employeeId,
                         leaveTypeId: leaveTypeId,
                         year: (short)year);
 
@@ -138,7 +143,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
                 catch (Exception ex)
                 {
-                    AppLogger.Error($"Error recalculating balances for employee {employee.UserId}: {ex.Message}", ex);
+                    AppLogger.Error(
+                        $"Error recalculating balances for employee {employeeId}. ExceptionType={ex.GetType().FullName} Message={ex.Message}");
                 }
             }
 
