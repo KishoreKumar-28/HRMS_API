@@ -130,15 +130,7 @@ namespace HRMS_Infrastructure.Repository.KnowledgeBase
         {
             return await _context.KnowledgeBaseMasters
                 .AsNoTracking()
-                .Where(m => EF.Functions.ILike(m.ModuleName, name))
-                .Join(
-                    _context.KnowledgeBaseConfigs.AsNoTracking(),
-                    m => m.Kbid,
-                    c => c.Kbid,
-                    (m, c) => new { Master = m, Config = c }
-                )
-                .Where(x => x.Config.CompanyId == companyId)
-                .Select(x => x.Master)
+                .Where(x => x.CompanyId == companyId && x.ModuleName.Trim().ToLower()==name.Trim().ToLower()&& x.IsActive==true)
                 .FirstOrDefaultAsync(ct);
         }
 
