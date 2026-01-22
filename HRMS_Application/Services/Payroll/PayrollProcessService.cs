@@ -29,10 +29,10 @@ namespace HRMS_Application.Services.Payroll
             await _payrollProcessRepo.RunPayroll(companyId, branchId, month, year, currentUserId, departmentId, ct);
         }
 
-        public async Task<List<PayrollMonthDto>> GetPayrollMonthsAsync(int userId,CancellationToken ct=default)
+        public async Task<List<PayrollMonthDto>> GetPayrollMonthsAsync(int userId, int year, CancellationToken ct =default)
         {
             List<PayrollMonthDto> payrollMonths = new List<PayrollMonthDto>();
-            var result= await _payrollProcessRepo.GetPayrollMonthList(userId,ct);
+            var result= await _payrollProcessRepo.GetPayrollMonthList(userId, year,ct);
             foreach(var item in result)
             {
                 payrollMonths.Add(new PayrollMonthDto
@@ -46,10 +46,10 @@ namespace HRMS_Application.Services.Payroll
             }
             return payrollMonths;
         }
-        public async Task<List<PayrollFinalizedMonthDto>> GetPayrollFinalizedMonthsAsync(int userId, CancellationToken ct = default)
+        public async Task<List<PayrollFinalizedMonthDto>> GetPayrollFinalizedMonthsAsync(int userId, int year, CancellationToken ct = default)
         {
             List<PayrollFinalizedMonthDto> payrollMonths = new List<PayrollFinalizedMonthDto>();
-            var result = await _payrollProcessRepo.GetPayrollFinalizedMonthList(userId, ct);
+            var result = await _payrollProcessRepo.GetPayrollFinalizedMonthList(userId, year, ct);
             foreach (var item in result)
             {
                 payrollMonths.Add(new PayrollFinalizedMonthDto

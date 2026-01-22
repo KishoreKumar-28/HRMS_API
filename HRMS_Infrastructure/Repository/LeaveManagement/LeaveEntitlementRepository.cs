@@ -13,6 +13,12 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
     {
         private readonly HRMSDbContext _context;
 
+		private static readonly JsonSerializerOptions AuditSerializerOptions = new()
+		{
+			ReferenceHandler = ReferenceHandler.IgnoreCycles,
+			DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+		};
+
         public LeaveEntitlementRepository(HRMSDbContext context)
         {
             _context = context;
@@ -53,7 +59,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                     TableName = _context.Model.FindEntityType(typeof(LeaveEntitlement))?.GetTableName(),
                     RecordId = leaveEntitlement.LeaveEntitlementId.ToString(),
                     OldValue = null,
-                    NewValue = JsonSerializer.Serialize(leaveEntitlementDto),
+					NewValue = JsonSerializer.Serialize(ToAuditSnapshot(leaveEntitlementDto), AuditSerializerOptions),
                     AuditInfo = $"Created Leave Entitlement",
                     EditBy = leaveEntitlementDto.CreatedBy,
                     EditedAt = DateTime.UtcNow,
@@ -90,15 +96,11 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 if (leaveEntitlement == null)
                     return false;
                 
-                var options = new JsonSerializerOptions
-                {
-                    ReferenceHandler = ReferenceHandler.Preserve
-                };
                 var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(LeaveEntitlement))?.GetTableName(),
                     RecordId = leaveEntitlementId.ToString(),
-                    OldValue = JsonSerializer.Serialize(leaveEntitlement, options),
+					OldValue = JsonSerializer.Serialize(ToAuditSnapshot(leaveEntitlement), AuditSerializerOptions),
                     NewValue = null,
                     AuditInfo = $"Deleted Leave Entitlement",
                     EditBy = deletedBy,
@@ -111,7 +113,7 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 leaveEntitlement.EditedBy = deletedBy;
 
                 // Update Reason with new value
-                auditLog.NewValue = JsonSerializer.Serialize(leaveEntitlement, options);
+				auditLog.NewValue = JsonSerializer.Serialize(ToAuditSnapshot(leaveEntitlement), AuditSerializerOptions);
 
                 _context.AuditLogs.Add(auditLog);
                 _context.LeaveEntitlements.Update(leaveEntitlement);
@@ -144,6 +146,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                         from et in etJoin.DefaultIfEmpty()
                         where le.EmpId == empId
                         select new { le, lt, et };
+
+			query = query.AsNoTracking();
 
             if (empTypeId.HasValue)
                 query = query.Where(x => x.le.EmpTypeId == empTypeId.Value);
@@ -233,12 +237,8 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 if (leaveEntitlement == null)
                     return new();
 
-                var options = new JsonSerializerOptions
-                {
-                    ReferenceHandler = ReferenceHandler.Preserve
-                };
-                var oldValue = JsonSerializer.Serialize(leaveEntitlement, options);
-                var newValue = JsonSerializer.Serialize(leaveEntitlementDto, options);
+				var oldValue = JsonSerializer.Serialize(ToAuditSnapshot(leaveEntitlement), AuditSerializerOptions);
+				var newValue = JsonSerializer.Serialize(ToAuditSnapshot(leaveEntitlementDto), AuditSerializerOptions);
 
                 var auditLog = new AuditLog
                 {
@@ -295,5 +295,55 @@ namespace HRMS_Infrastructure.Repository.LeaveManagement
                 throw;
             }
         }
+
+		private static object ToAuditSnapshot(LeaveEntitlementDto dto) => new
+		{
+			dto.LeaveEntitlementId,
+			dto.EmpId,
+			dto.LeaveTypeId,
+			dto.EmpTypeId,
+			dto.Year,
+			dto.LastCreditedMonth,
+			dto.TotalAllocated,
+			dto.MonthAllocation,
+			dto.TotalUsed,
+			dto.Balance,
+			dto.IsExpired,
+			dto.ExpiresOn,
+			dto.IsCarryForwardExpired,
+			dto.CarryForward,
+			dto.CarryForwardExpiry,
+			dto.IsActive,
+			dto.CreatedBy,
+			dto.EditedBy,
+			dto.CreatedAt,
+			dto.UpdatedAt,
+			dto.AuditId
+		};
+
+		private static object ToAuditSnapshot(LeaveEntitlement entity) => new
+		{
+			entity.LeaveEntitlementId,
+			entity.EmpId,
+			entity.LeaveTypeId,
+			entity.EmpTypeId,
+			entity.Year,
+			entity.LastCreditedMonth,
+			entity.TotalAllocated,
+			entity.MonthAllocation,
+			entity.TotalUsed,
+			entity.Balance,
+			entity.IsExpired,
+			entity.ExpiresOn,
+			entity.IsCarryForwardExpired,
+			entity.CarryForward,
+			entity.CarryForwardExpiry,
+			entity.IsActive,
+			entity.CreatedBy,
+			entity.EditedBy,
+			entity.CreatedAt,
+			entity.UpdatedAt,
+			entity.AuditId
+		};
     }
 }

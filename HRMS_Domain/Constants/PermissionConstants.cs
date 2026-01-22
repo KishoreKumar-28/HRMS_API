@@ -209,6 +209,7 @@ namespace HRMS_Domain.Constants
             public const string SummaryViewOwn = "attendance.report.summaryview.own";
             public const string LateViewAll = "attendance.report.lateview.all";
             public const string LateViewTeam = "attendance.report.lateview.team";
+            public const string StatutoryView = "attendance.report.statutoryreport.view";
         }
 
         public static class Attendance
