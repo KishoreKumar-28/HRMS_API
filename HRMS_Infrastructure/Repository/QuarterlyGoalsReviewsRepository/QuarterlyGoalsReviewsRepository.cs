@@ -35,6 +35,7 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
         {            
             var currentGoal = await _context.QuarterlyGoals
                 .AsNoTracking()
+                .Include(g => g.QidNavigation)
                 .FirstOrDefaultAsync(g =>
                     g.GoalId == goalId &&
                     g.IsActive == true,
