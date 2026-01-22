@@ -2,6 +2,7 @@ using HRMS_Application.Interfaces.EmployeeOffboarding;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 using Microsoft.EntityFrameworkCore;
 
@@ -43,30 +44,52 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
 		public async Task<IEnumerable<EmployeeOffboardingClearanceDto>> InitiateOffboardingClearanceAsync(long offboardId, int? clearanceTypeId, int createdBy)
         {
+			AppLogger.Info($"Initiating offboarding clearance. offboardId={offboardId}, clearanceTypeId={clearanceTypeId}, createdBy={createdBy}");
+
 			if (offboardId <= 0)
-				throw new ArgumentException("offboardId is required", nameof(offboardId));
+			{
+				AppLogger.Warn($"Invalid offboardId. offboardId={offboardId}");
+				throw new ArgumentException("Invalid offboarding request.", nameof(offboardId));
+			}
 
 			if (createdBy <= 0)
-				throw new ArgumentException("createdBy is required", nameof(createdBy));
+			{
+				AppLogger.Warn($"Invalid createdBy. createdBy={createdBy}, offboardId={offboardId}");
+				throw new ArgumentException("Invalid offboarding request.", nameof(createdBy));
+			}
 
 			var offboard = await _offboardRepo.GetByIdAsync(offboardId);
 			if (offboard.OffboardId == 0)
-				throw new KeyNotFoundException($"Offboard record not found. offboardId={offboardId}");
+			{
+				AppLogger.Warn($"Offboard record not found. offboardId={offboardId}");
+				throw new KeyNotFoundException("Offboarding record not found.");
+			}
+
+			if (!IsOffboardingApproved(offboard.OffboardingStatus))
+			{
+				AppLogger.Warn($"Offboarding is not approved. offboardId={offboardId}, status={offboard.OffboardingStatus}");
+				throw new InvalidOperationException("Offboarding is not approved for clearance initiation.");
+			}
 
 			var existing = (await _repo.GetAllAsync(offboardId)).ToList();
 
 			if (clearanceTypeId.HasValue)
 			{
 				if (clearanceTypeId.Value <= 0)
-					throw new ArgumentException("clearanceTypeId must be > 0 when provided", nameof(clearanceTypeId));
+				{
+					AppLogger.Warn($"Invalid clearanceTypeId. offboardId={offboardId}, clearanceTypeId={clearanceTypeId}");
+					throw new ArgumentException("Invalid offboarding request.", nameof(clearanceTypeId));
+				}
 
 				var found = existing.FirstOrDefault(c => c.ClearanceTypeId == clearanceTypeId.Value);
 				if (found != null && found.EmployeeClearanceId != 0)
 				{
+					AppLogger.Info($"Clearance already exists. offboardId={offboardId}, clearanceTypeId={clearanceTypeId.Value}, employeeClearanceId={found.EmployeeClearanceId}");
 					await EnsureChecklistFromTemplatesAsync(found.EmployeeClearanceId, clearanceTypeId.Value, found.CompanyId, createdBy);
 					return new[] { found };
 				}
 
+				AppLogger.Info($"Creating clearance. offboardId={offboardId}, clearanceTypeId={clearanceTypeId.Value}");
 				var created = await _repo.CreateAsync(new EmployeeOffboardingClearanceDto
 				{
 					OffboardId = offboardId,
@@ -77,12 +100,15 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 				});
 
 				if (created.EmployeeClearanceId != 0)
+				{
+					AppLogger.Info($"Created clearance. offboardId={offboardId}, clearanceTypeId={clearanceTypeId.Value}, employeeClearanceId={created.EmployeeClearanceId}");
 					await EnsureChecklistFromTemplatesAsync(created.EmployeeClearanceId, clearanceTypeId.Value, created.CompanyId, createdBy);
+				}
 
 				return new[] { created };
 			}
 
-			// clearanceTypeId not provided => create for all available clearance types
+			// If ClearanceTypeId is not provided - Create for all available clearance types
 			var typesQuery = _context.ClearanceTypes
 				.AsNoTracking()
 				.Where(t => t.IsActive);
@@ -101,8 +127,13 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 				.Distinct()
 				.ToListAsync();
 
+			AppLogger.Info($"Initiating bulk clearance creation. offboardId={offboardId}, clearanceTypeCount={typeIds.Count}");
+
 			if (typeIds.Count == 0)
-				throw new InvalidOperationException($"No active clearance types found for offboardId={offboardId}.");
+			{
+				AppLogger.Warn($"No active clearance types found. offboardId={offboardId}");
+				throw new InvalidOperationException("No active clearance types found.");
+			}
 
 			var results = new List<EmployeeOffboardingClearanceDto>();
 			foreach (var typeId in typeIds)
@@ -110,11 +141,13 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 				var already = existing.FirstOrDefault(c => c.ClearanceTypeId == typeId);
 				if (already != null && already.EmployeeClearanceId != 0)
 				{
+					AppLogger.Debug($"Clearance already exists (bulk). offboardId={offboardId}, clearanceTypeId={typeId}, employeeClearanceId={already.EmployeeClearanceId}");
 					await EnsureChecklistFromTemplatesAsync(already.EmployeeClearanceId, typeId, already.CompanyId, createdBy);
 					results.Add(already);
 					continue;
 				}
 
+				AppLogger.Debug($"Creating clearance (bulk). offboardId={offboardId}, clearanceTypeId={typeId}");
 				var created = await _repo.CreateAsync(new EmployeeOffboardingClearanceDto
 				{
 					OffboardId = offboardId,
@@ -125,16 +158,34 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 				});
 
 				if (created.EmployeeClearanceId != 0)
+				{
+					AppLogger.Debug($"Created clearance (bulk). offboardId={offboardId}, clearanceTypeId={typeId}, employeeClearanceId={created.EmployeeClearanceId}");
 					await EnsureChecklistFromTemplatesAsync(created.EmployeeClearanceId, typeId, created.CompanyId, createdBy);
+				}
 
 				results.Add(created);
 			}
 
 			if (results.Count == 0)
-				throw new InvalidOperationException($"Unable to initiate offboarding clearance for offboardId={offboardId}.");
+			{
+				AppLogger.Error($"Unable to initiate offboarding clearance. offboardId={offboardId}");
+				throw new InvalidOperationException("Unable to initiate offboarding clearance.");
+			}
 
+			AppLogger.Info($"Offboarding clearance initiation completed. offboardId={offboardId}, resultCount={results.Count}");
 			return results;
         }
+
+		private static bool IsOffboardingApproved(string? status)
+		{
+			if (string.IsNullOrWhiteSpace(status))
+				return false;
+
+			return status.Trim().Equals(OffboardConstants.StateApproved, StringComparison.OrdinalIgnoreCase)
+				|| status.Trim().Equals(OffboardConstants.StateInProgress, StringComparison.OrdinalIgnoreCase)
+				|| status.Trim().Equals(OffboardConstants.StateExitInterviewDone, StringComparison.OrdinalIgnoreCase)
+				|| status.Trim().Equals(OffboardConstants.StateCompleted, StringComparison.OrdinalIgnoreCase);
+		}
 
 		private async Task EnsureChecklistFromTemplatesAsync(
 			long employeeClearanceId,
