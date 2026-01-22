@@ -59,8 +59,6 @@ namespace HRMS_Application.Services.Payroll
                 CreatedAt = DateTime.UtcNow
             };
           
-
-
             var id = await _repo.AddAsync(entity, ct);
             if (id <= 0)
                 throw new InvalidOperationException("Failed to create knowledge base master.");
