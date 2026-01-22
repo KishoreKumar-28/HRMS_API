@@ -50,6 +50,13 @@ namespace HRMS_API.Controllers.Payroll
             var result = await _svc.AddSalaryBreakUpAsync(req, uid, ct);
             return Ok(result);
         }
+        /// <summary>
+        /// Retrieves a paginated list of salary breakups based on the specified filter criteria.
+        /// </summary>
+        /// <param name="req">The request containing filter and pagination parameters.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>A paged result containing salary breakup details.</returns>
+
         [HttpPost("list")]
         public async Task<ActionResult<PagedResult<SalaryBreakupDto>>> SalaryBreakUpList(
                   [FromBody] SalaryBreakUpRequest req,
