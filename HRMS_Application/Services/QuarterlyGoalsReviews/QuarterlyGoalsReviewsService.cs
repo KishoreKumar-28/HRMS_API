@@ -108,7 +108,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             var today = DateTime.UtcNow;
 
-            //  Detect active quarter
+            // Detect active quarter
             QuarterMaster? activeQuarter = null;
 
             foreach (var q in quarters)
@@ -135,7 +135,6 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             var q4 = quarters.Last();
 
-            // Identify Q1 dynamically 
             var q1Quarter = quarters.First(q =>
                 q.Title.Equals("Q1", StringComparison.OrdinalIgnoreCase));
 
@@ -146,47 +145,61 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             int nextFiscalStartYear = fiscalEnd.Year;
 
-            // GOALS 
-            var goalDtos = goals
+            var goalDtos = new List<QuarterlyGoalGetDto>();
+
+            foreach (var g in goals
                 .Where(g =>
                     validQuarterIds.Contains(g.Qid) &&
                     !(g.Qid == q1Quarter.Qid &&
                       g.YearRange == nextFiscalStartYear.ToString()))
-                .OrderBy(g => g.Qid)
-                .Select(g =>
+                .OrderBy(g => g.Qid))
+            {
+                var relatedKras = kras.Where(k => k.GoalId == g.GoalId).ToList();
+
+                string status = TableConstants.PendingWithMe;
+
+                if (relatedKras.Any())
                 {
-                    var relatedKras = kras.Where(k => k.GoalId == g.GoalId).ToList();
+                    var statuses = relatedKras
+                        .Select(k => k.Status?.StatusAction?.ToLowerInvariant())
+                        .ToList();
 
-                    string status = TableConstants.PendingWithMe;
+                    if (statuses.All(s => s == TableConstants.Completed.ToLowerInvariant()))
+                        status = TableConstants.Completed;
+                    else if (statuses.Any(s => s == TableConstants.PendingWithManager.ToLowerInvariant()))
+                        status = TableConstants.PendingWithManager;
+                }
 
-                    if (relatedKras.Any())
-                    {
-                        var statuses = relatedKras
-                            .Select(k => k.Status?.StatusAction?.ToLowerInvariant())
-                            .ToList();
+                bool showField;
 
-                        if (statuses.All(s => s == TableConstants.Completed.ToLowerInvariant()))
-                            status = TableConstants.Completed;
-                        else if (statuses.Any(s => s == TableConstants.PendingWithManager.ToLowerInvariant()))
-                            status = TableConstants.PendingWithManager;
-                    }
+                if (g.Qid == q1Quarter.Qid)
+                {
+                    showField = true;
+                }
+                else
+                {
+                    showField = await IsPreviousQuarterReviewApprovedAsync(
+                        g.Qid,
+                        userId,
+                        reviews,
+                        cancellationToken);
+                }
 
-                    return new QuarterlyGoalGetDto
-                    {
-                        GoalId = g.GoalId,
-                        GoalTitle = g.GoalTitle,
-                        YearRange = g.YearRange,
-                        CreatedAt = g.CreatedAt,
-                        IsActive = g.IsActive,
-                        QuarterTitle = g.QidNavigation.Title,
-                        CompanyId = g.QidNavigation.CompanyId.ToString(),
-                        CompanyName = companyName,
-                        StatusText = status
-                    };
-                })
-                .ToList();
+                goalDtos.Add(new QuarterlyGoalGetDto
+                {
+                    GoalId = g.GoalId,
+                    GoalTitle = g.GoalTitle,
+                    YearRange = g.YearRange,
+                    CreatedAt = g.CreatedAt,
+                    IsActive = g.IsActive,
+                    QuarterTitle = g.QidNavigation.Title,
+                    CompanyId = g.QidNavigation.CompanyId.ToString(),
+                    CompanyName = companyName,
+                    StatusText = status,
+                    ShowField = showField
+                });
+            }
 
-            // REVIEWS 
             var filteredReviews = reviews
                 .Where(r =>
                     validQuarterIds.Contains(r.Qid) &&
@@ -195,7 +208,6 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 .OrderBy(r => r.Qid)
                 .ToList();
 
-            // Annual Review ONLY when Q4 is active
             if (activeQuarter.Qid == q4.Qid)
             {
                 filteredReviews.AddRange(
@@ -242,6 +254,30 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         }
 
 
+
+        private async Task<bool> IsPreviousQuarterReviewApprovedAsync(
+            int currentQid,
+            int userId,
+            IEnumerable<QuarterlyReview> reviews,
+            CancellationToken ct)
+        {
+            var previousReview = reviews
+                .FirstOrDefault(r => r.Qid == currentQid - 1);
+
+            if (previousReview == null)
+                return false;
+
+            var (reviewItems, signOff)
+                = await _repo.GetReviewStatusForListAsync(
+                    previousReview.ReviewId, userId, ct);
+
+            if (!reviewItems.Any())
+                return false;
+
+            return reviewItems.Any(x =>
+                x.Status?.StatusAction == TableConstants.PendingHrManager ||
+                x.Status?.StatusAction == TableConstants.Completed);
+        }
 
 
 
