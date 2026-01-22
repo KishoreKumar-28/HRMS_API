@@ -57,19 +57,18 @@ namespace HRMS_Application.Services.LeaveManagement
             if (empId.HasValue && !string.IsNullOrWhiteSpace(empCode))
                 throw new ArgumentException("Provide either empId or empCode (not both)", nameof(empId));
 
-            int? leaveTypeId = null;
-            if (!string.IsNullOrWhiteSpace(leaveTypeCode))
-            {
-                leaveTypeCode = leaveTypeCode.Trim();
-                var leaveTypes = await _leaveTypeService.GetByCompanyIdAsync(companyId);
-                var matched = leaveTypes.FirstOrDefault(x =>
-                    string.Equals(x.ShortCode, leaveTypeCode, StringComparison.OrdinalIgnoreCase));
+			if (string.IsNullOrWhiteSpace(leaveTypeCode))
+				throw new ArgumentException("leaveTypeCode is required", nameof(leaveTypeCode));
 
-                if (matched == null || matched.LeaveTypeId <= 0)
-                    throw new ArgumentException($"Invalid leaveTypeCode: '{leaveTypeCode}'.", nameof(leaveTypeCode));
+			leaveTypeCode = leaveTypeCode.Trim();
+			var leaveTypes = await _leaveTypeService.GetByCompanyIdAsync(companyId);
+			var matched = leaveTypes.FirstOrDefault(x =>
+				string.Equals(x.ShortCode, leaveTypeCode, StringComparison.OrdinalIgnoreCase));
 
-                leaveTypeId = matched.LeaveTypeId;
-            }
+			if (matched == null || matched.LeaveTypeId <= 0)
+				throw new ArgumentException($"Invalid leaveTypeCode: '{leaveTypeCode}'.", nameof(leaveTypeCode));
+
+			var leaveTypeId = matched.LeaveTypeId;
 
             // Get target employees scoped to company (optionally filtered)
             IEnumerable<UserDto> employees;
