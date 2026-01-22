@@ -70,7 +70,7 @@ namespace HRMS_API.Controllers.MRF
                 return Unauthorized("Invalid or missing User ID in token.");
 
             if (!await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.MRFViewSelf, ct))
-                throw new SecurityException("You do not have permission to create MRF.");
+                throw new SecurityException("You do not have permission to view MRF.");
             var result = await _service.GetMrfStatusSummaryAsync(
                 mrfId, isActive, pageNo, pageSize, loggedInUserId, searchText, ct);
 
@@ -134,7 +134,7 @@ namespace HRMS_API.Controllers.MRF
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
             if (!await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.MRFDelete, ct))
-                throw new SecurityException("You do not have permission to create MRF.");
+                throw new SecurityException("You do not have permission to delete MRF.");
             var result = await _service.DeleteMrfMasterAsync(mrfId, loggedInUserId, ct);
             return result ? Ok("MRF deleted successfully.") : StatusCode(500, "Failed to delete MRF.");
         }
