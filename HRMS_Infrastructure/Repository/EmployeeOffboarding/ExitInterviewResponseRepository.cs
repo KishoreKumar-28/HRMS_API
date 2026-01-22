@@ -8,7 +8,7 @@ using System.Text.Json.Serialization;
 
 namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 {
-    public sealed class ExitInterviewResponseRepository : IExitInterviewResponseRepository
+    public sealed class ExitInterviewResponseRepository : EmployeeOffboardingRepositoryBase, IExitInterviewResponseRepository
     {
         private readonly HRMSDbContext _context;
 
@@ -76,11 +76,6 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 					.Where(r => r.OffboardId == offboardId && r.EmpId == empId && questionIds.Contains(r.QuestionId))
 					.ToListAsync();
 
-				var options = new JsonSerializerOptions
-				{
-					ReferenceHandler = ReferenceHandler.Preserve
-				};
-
 				var oldValue = JsonSerializer.Serialize(
 					existing.Select(e => new ExitInterviewResponseDto
 					{
@@ -92,7 +87,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 						AnswerRating = e.AnswerRating,
 						AnswerBoolean = e.AnswerBoolean
 					}),
-					options);
+					AuditSerializerOptions);
 
 				foreach (var dto in dtos)
 				{
@@ -141,7 +136,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 					})
 					.ToListAsync();
 
-				var newValue = JsonSerializer.Serialize(newRows, options);
+				var newValue = JsonSerializer.Serialize(newRows, AuditSerializerOptions);
 
 				var auditLog = new AuditLog
 				{

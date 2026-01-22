@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 {
     /// <inheritdoc />
-    public sealed class NoticePeriodRepository : INoticePeriodRepository
+    public sealed class NoticePeriodRepository : EmployeeOffboardingRepositoryBase, INoticePeriodRepository
     {
         private readonly HRMSDbContext _context;
 
@@ -37,7 +37,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     TableName = _context.Model.FindEntityType(typeof(EmployeeNoticePeriod))?.GetTableName(),
                     RecordId = employeeNoticePeriod.EmpNoticeId.ToString(),
                     OldValue = null,
-                    NewValue = JsonSerializer.Serialize(employeeNoticePeriodDto),
+                    NewValue = JsonSerializer.Serialize(employeeNoticePeriodDto, AuditSerializerOptions),
                     AuditInfo = $"Created Employee Notice Period",
                     EditBy = employeeNoticePeriodDto.CreatedBy,
                     EditedAt = DateTime.UtcNow
@@ -83,7 +83,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 {
                     TableName = _context.Model.FindEntityType(typeof(EmployeeNoticePeriod))?.GetTableName(),
                     RecordId = empNoticeId.ToString(),
-                    OldValue = JsonSerializer.Serialize(employeeNoticePeriod),
+                    OldValue = JsonSerializer.Serialize(employeeNoticePeriod, AuditSerializerOptions),
                     NewValue = null,
                     AuditInfo = $"Deleted Employee Notice Period: {employeeNoticePeriod.NoticeDays}",
                     EditBy = deletedBy,
@@ -97,7 +97,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 employeeNoticePeriod.AuditId = reason.AuditId;
 
                 // Update Reason with new value
-                reason.NewValue = JsonSerializer.Serialize(employeeNoticePeriod);
+                reason.NewValue = JsonSerializer.Serialize(employeeNoticePeriod, AuditSerializerOptions);
 
                 _context.AuditLogs.Add(reason);
                 _context.EmployeeNoticePeriods.Update(employeeNoticePeriod);
@@ -165,8 +165,8 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 if (employeeNoticePeriod == null)
                     return new();
 
-                var oldValue = JsonSerializer.Serialize(employeeNoticePeriod);
-                var newValue = JsonSerializer.Serialize(employeeNoticePeriodDto);
+                var oldValue = JsonSerializer.Serialize(employeeNoticePeriod, AuditSerializerOptions);
+                var newValue = JsonSerializer.Serialize(employeeNoticePeriodDto, AuditSerializerOptions);
 
                 var auditLog = new AuditLog
                 {
