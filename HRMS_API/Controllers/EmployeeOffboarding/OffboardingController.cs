@@ -308,5 +308,27 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             return result.Count == 0 ? NotFound() : Ok(result);
         }
 
+		/// <summary>
+		/// Saves exit interview responses for an offboarding record.
+		/// </summary>
+		/// <param name="request">Payload containing offboardId, empId and responses.</param>
+		/// <returns>Action result indicating success or failure.</returns>
+		[HttpPost("exit-interview/responses/submit")]
+		[ProducesResponseType(StatusCodes.Status200OK)]
+		[ProducesResponseType(StatusCodes.Status400BadRequest)]
+		[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+		public async Task<IActionResult> SaveExitInterviewResponses([FromBody] SaveExitInterviewResponsesRequestDto request)
+		{
+			if (request == null)
+				return BadRequest("Invalid request");
+
+			var createdBy = _user.UserIdInt();
+			var message = await _exitInterviewResponseService.SaveAsync(request, createdBy);
+			return Ok(new
+			{
+				message
+			});
+		}
+
     }
 }

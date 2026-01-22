@@ -7,5 +7,7 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         Task<IEnumerable<ExitInterviewResponseDto>> GetByOffboardIdAsync(long offboardId);
 
         Task<IEnumerable<ExitInterviewResponseDto>> GetByEmpIdAsync(int empId);
+
+		Task<string> SaveAsync(SaveExitInterviewResponsesRequestDto request, int createdBy);
     }
 }

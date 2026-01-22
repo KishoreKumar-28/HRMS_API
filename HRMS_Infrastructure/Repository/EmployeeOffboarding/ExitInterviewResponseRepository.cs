@@ -19,40 +19,45 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 
         public async Task<IEnumerable<ExitInterviewResponseDto>> GetByOffboardIdAsync(long offboardId)
         {
-            return await _context.ExitInterviewResponses
-                .AsNoTracking()
-                .Where(r => r.OffboardId == offboardId)
-                .OrderBy(r => r.QuestionId)
-                .Select(r => new ExitInterviewResponseDto
-                {
-                    ResponseId = r.ResponseId,
-                    OffboardId = r.OffboardId,
-                    EmpId = r.EmpId,
-                    QuestionId = r.QuestionId,
-                    AnswerText = r.AnswerText,
-                    AnswerRating = r.AnswerRating,
-                    AnswerBoolean = r.AnswerBoolean
-                })
+            return await (from r in _context.ExitInterviewResponses.AsNoTracking()
+                          join q in _context.ExitInterviewQuestions.AsNoTracking()
+                              on r.QuestionId equals q.QuestionId into qj
+                          from q in qj.DefaultIfEmpty()
+                          where r.OffboardId == offboardId
+                          orderby r.QuestionId
+                          select new ExitInterviewResponseDto
+                          {
+                              ResponseId = r.ResponseId,
+                              OffboardId = r.OffboardId,
+                              EmpId = r.EmpId,
+                              QuestionId = r.QuestionId,
+                              QuestionText = q != null ? q.QuestionText : null,
+                              AnswerText = r.AnswerText,
+                              AnswerRating = r.AnswerRating,
+                              AnswerBoolean = r.AnswerBoolean
+                          })
                 .ToListAsync();
         }
 
         public async Task<IEnumerable<ExitInterviewResponseDto>> GetByEmpIdAsync(int empId)
         {
-            return await _context.ExitInterviewResponses
-                .AsNoTracking()
-                .Where(r => r.EmpId == empId)
-                .OrderByDescending(r => r.OffboardId)
-                .ThenBy(r => r.QuestionId)
-                .Select(r => new ExitInterviewResponseDto
-                {
-                    ResponseId = r.ResponseId,
-                    OffboardId = r.OffboardId,
-                    EmpId = r.EmpId,
-                    QuestionId = r.QuestionId,
-                    AnswerText = r.AnswerText,
-                    AnswerRating = r.AnswerRating,
-                    AnswerBoolean = r.AnswerBoolean
-                })
+            return await (from r in _context.ExitInterviewResponses.AsNoTracking()
+                          join q in _context.ExitInterviewQuestions.AsNoTracking()
+                              on r.QuestionId equals q.QuestionId into qj
+                          from q in qj.DefaultIfEmpty()
+                          where r.EmpId == empId
+                          orderby r.OffboardId descending, r.QuestionId
+                          select new ExitInterviewResponseDto
+                          {
+                              ResponseId = r.ResponseId,
+                              OffboardId = r.OffboardId,
+                              EmpId = r.EmpId,
+                              QuestionId = r.QuestionId,
+                              QuestionText = q != null ? q.QuestionText : null,
+                              AnswerText = r.AnswerText,
+                              AnswerRating = r.AnswerRating,
+                              AnswerBoolean = r.AnswerBoolean
+                          })
                 .ToListAsync();
         }
 

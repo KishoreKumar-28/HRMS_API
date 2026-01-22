@@ -35,5 +35,76 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
             return await _repo.GetByEmpIdAsync(empId);
         }
+
+		public async Task<string> SaveAsync(SaveExitInterviewResponsesRequestDto request, int createdBy)
+		{
+			try
+			{
+				if (request == null)
+				{
+					AppLogger.Warn("Save exit interview responses called with null request.");
+					throw new ArgumentNullException(nameof(request));
+				}
+
+				if (createdBy <= 0)
+				{
+					AppLogger.Warn($"Invalid createdBy for exit interview responses. createdBy={createdBy}");
+					throw new ArgumentException("Invalid request.", nameof(createdBy));
+				}
+
+				if (request.OffboardId <= 0 || request.EmpId <= 0)
+				{
+					AppLogger.Warn($"Invalid identifiers for exit interview responses. offboardId={request.OffboardId}, empId={request.EmpId}");
+					throw new ArgumentException("Invalid request.");
+				}
+
+				if (request.Responses == null || request.Responses.Count == 0)
+				{
+					AppLogger.Warn($"No exit interview responses supplied. offboardId={request.OffboardId}, empId={request.EmpId}");
+					throw new ArgumentException("Invalid request.");
+				}
+
+				// Normalize and validate content
+				var normalized = request.Responses
+					.Where(r => r != null)
+					.Select(r => new ExitInterviewResponseDto
+					{
+						QuestionId = r.QuestionId,
+						AnswerText = string.IsNullOrWhiteSpace(r.AnswerText) ? null : r.AnswerText.Trim(),
+						AnswerRating = r.AnswerRating,
+						AnswerBoolean = r.AnswerBoolean,
+						OffboardId = request.OffboardId,
+						EmpId = request.EmpId
+					})
+					.Where(r => r.QuestionId > 0)
+					.GroupBy(r => r.QuestionId)
+					.Select(g => g.Last())
+					.ToList();
+
+				if (normalized.Count == 0)
+				{
+					AppLogger.Warn($"Exit interview responses invalid after normalization. offboardId={request.OffboardId}, empId={request.EmpId}");
+					throw new ArgumentException("Invalid request.");
+				}
+
+				AppLogger.Info($"Saving exit interview responses. offboardId={request.OffboardId}, empId={request.EmpId}, count={normalized.Count}");
+				await _repo.SaveAsync(request.OffboardId, request.EmpId, normalized, createdBy);
+				AppLogger.Info("Exit interview responses saved successfully.");
+				return "Exit Interview Response has been submitted successfully.";
+			}
+			catch (ArgumentNullException)
+			{
+				throw;
+			}
+			catch (ArgumentException)
+			{
+				throw;
+			}
+			catch (Exception ex)
+			{
+				AppLogger.Error($"Unexpected error while saving exit interview responses. {ex}");
+				throw new ApplicationException("Could not submit exit interview responses at this time.");
+			}
+		}
     }
 }
