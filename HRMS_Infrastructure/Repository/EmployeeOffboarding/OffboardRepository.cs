@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 {
     /// <inheritdoc />
-    public sealed class OffboardRepository : IOffboardRepository
+    public sealed class OffboardRepository : EmployeeOffboardingRepositoryBase, IOffboardRepository
     {
         private readonly HRMSDbContext _context;
 
@@ -163,7 +163,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     TableName = _context.Model.FindEntityType(typeof(EmployeeOffboard))?.GetTableName(),
                     RecordId = employeeOffboard.OffboardId.ToString(),
                     OldValue = null,
-                    NewValue = JsonSerializer.Serialize(employeeOffboard),
+                    NewValue = JsonSerializer.Serialize(employeeOffboard, AuditSerializerOptions),
                     AuditInfo = $"Created Employee Offboard",
                     EditBy = employeeOffboard.CreatedBy,
                     EditedAt = DateTime.UtcNow
@@ -214,8 +214,8 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     TableName = _context.Model.FindEntityType(typeof(EmployeeOffboard))?.GetTableName(),
                     RecordId = employeeOffboard.OffboardId.ToString(),
                     AuditInfo = $"Updated Employee Offboard",
-                    OldValue = oldValue,
-                    NewValue = newValue,
+                    OldValue = JsonSerializer.Serialize(employeeOffboard, AuditSerializerOptions),
+                    NewValue = JsonSerializer.Serialize(employeeOffboardDto, AuditSerializerOptions),
                     EditBy = employeeOffboardDto.EditedBy,
                     EditedAt = DateTime.UtcNow
                 };
@@ -335,7 +335,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     TableName = _context.Model.FindEntityType(typeof(EmployeeOffboard))?.GetTableName(),
                     RecordId = employeeOffboard.OffboardId.ToString(),
                     OldValue = null,
-                    NewValue = JsonSerializer.Serialize(employeeOffboard),
+                    NewValue = JsonSerializer.Serialize(employeeOffboard, AuditSerializerOptions),
                     AuditInfo = "Created Employee Offboard with Approval Workflow",
                     EditBy = employeeOffboard.CreatedBy,
                     EditedAt = DateTime.UtcNow
@@ -382,7 +382,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     TableName = _context.Model.FindEntityType(typeof(OffboardApproval))?.GetTableName(),
                     RecordId = managerApproval.ApprovalId.ToString(),
                     OldValue = null,
-                    NewValue = JsonSerializer.Serialize(managerApproval),
+                    NewValue = JsonSerializer.Serialize(managerApproval, AuditSerializerOptions),
                     AuditInfo = "Created Manager Offboard Approval",
                     EditBy = createdBy,
                     EditedAt = DateTime.UtcNow
@@ -393,7 +393,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     TableName = _context.Model.FindEntityType(typeof(OffboardApproval))?.GetTableName(),
                     RecordId = hrApproval.ApprovalId.ToString(),
                     OldValue = null,
-                    NewValue = JsonSerializer.Serialize(hrApproval),
+                    NewValue = JsonSerializer.Serialize(hrApproval, AuditSerializerOptions),
                     AuditInfo = "Created HR Offboard Approval",
                     EditBy = createdBy,
                     EditedAt = DateTime.UtcNow

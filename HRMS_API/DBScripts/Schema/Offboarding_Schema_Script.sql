@@ -16,6 +16,149 @@ END $$;
 -- Start transaction
 BEGIN;
 
+
+-- ================================
+-- EmployeeNoticePeriod
+-- ================================
+CREATE TABLE IF NOT EXISTS "EmployeeNoticePeriod" (
+    "EmpNoticeId"           INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+	"EmpTypeId" 		   INT NOT NULL,
+    "NoticeDays"           INT NOT NULL,
+	"CompanyId" 		   UUID  NULL, 
+	"IsActive" BOOLEAN NOT NULL DEFAULT TRUE,
+	"CreatedBy" INT NOT NULL,
+    "EditedBy" INT,
+    "CreatedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "UpdatedAt" TIMESTAMPTZ,
+    "AuditId" BIGINT
+	
+	-- Add ForeignKey References
+);
+
+-- ================================
+-- EmployeeOffboards
+-- ================================
+CREATE TABLE IF NOT EXISTS "EmployeeOffboards" (
+    "OffboardId"           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    "EmpId"                INT NOT NULL,
+	"CompanyId" 		   UUID  NULL,    
+    "ResignationDate"      DATE NOT NULL, -- Mostly current date
+	"ExitTypeId"           INT NOT NULL,
+	"ExitReasonId"		   INT NOT NULL,
+	"EmployeeRemarks"      VARCHAR(500) NULL DEFAULT NULL,
+	"PersonalEmail" 	   VARCHAR(50) NOT NULL,
+	"PersonalNumber"       BIGINT NOT NULL,
+    "RequestedEndDate"     DATE NULL DEFAULT NULL,
+    "NoticeDays"           INT NOT NULL,
+    "EmploymentEndDate"    DATE NOT NULL,
+	"EmploymentEndDateChangedBy" INT DEFAULT NULL,
+    "IsNoticeWaived"       BOOLEAN DEFAULT FALSE,
+	"IsNoticeWaivedChangedBy" INT DEFAULT NULL,
+    "OffboardingStatus" VARCHAR(50) NOT NULL, -- Initiated, Withdrawn, Approved, InProgress, Completed
+	"RelievingLetterUrl" VARCHAR(200) DEFAULT NULL,
+    "RelievingLetterSentAt" TIMESTAMPTZ DEFAULT NULL,
+	"RelievingLetterSentBy" INT DEFAULT NULL,
+	"IsActive" BOOLEAN NOT NULL DEFAULT TRUE,
+	"CreatedBy" INT NOT NULL,
+    "EditedBy" INT DEFAULT NULL,
+    "CreatedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "UpdatedAt" TIMESTAMPTZ,
+    "AuditId" BIGINT,
+	
+	-- Add ForeignKey References
+	  CONSTRAINT fk_employeeoffboards_user
+		FOREIGN KEY ("EmpId") REFERENCES "Users"("UserId")
+		ON DELETE CASCADE,
+		
+    CONSTRAINT fk_employeeoffboards_audit 
+        FOREIGN KEY ("AuditId") REFERENCES "AuditLog"("AuditId")
+        ON DELETE CASCADE
+		
+);
+
+-- ================================
+-- OffboardApprovals
+-- ================================
+CREATE TABLE IF NOT EXISTS "OffboardApprovals" (
+	 "ApprovalId" BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    "OffboardId" BIGINT NOT NULL,
+    "ApproverId" INT NOT NULL,
+    "ApproverRole" VARCHAR(50) NOT NULL, 
+        -- Manager | SkipLevel | HR | CFO
+
+    "Decision" VARCHAR(20) NOT NULL DEFAULT 'Pending',
+        -- Pending | Approved | Rejected
+
+    "Feedback" TEXT,
+    "DecidedAt" TIMESTAMPTZ,
+
+    "IsActive" BOOLEAN NOT NULL DEFAULT TRUE,
+    "CreatedBy" INT NOT NULL,
+    "EditedBy" INT,
+    "CreatedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "UpdatedAt" TIMESTAMPTZ,
+    "AuditId" BIGINT
+);
+
+
+-- ================================
+-- OffboardExitType
+-- ================================
+CREATE TABLE IF NOT EXISTS "OffboardExitType" (
+    "ExitTypeId" INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    "ExitTypeName" VARCHAR(50) NOT NULL,
+	"ShortCode" VARCHAR(10) NOT NULL,
+	"CompanyId" UUID NULL,
+	
+    "IsActive" BOOLEAN NOT NULL DEFAULT TRUE,
+    "CreatedBy" INT NOT NULL,
+    "EditedBy" INT,
+    "CreatedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "UpdatedAt" TIMESTAMPTZ,
+    "AuditId" BIGINT,
+    
+    CONSTRAINT fk_offboardexittype_audit 
+        FOREIGN KEY ("AuditId") 
+        REFERENCES "AuditLog"("AuditId")
+        ON DELETE CASCADE
+);
+
+-- ================================
+-- OffboardExitReason
+-- ================================
+CREATE TABLE IF NOT EXISTS "OffboardExitReason" (
+    "ExitReasonId" INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    "ExitReasonName" VARCHAR(50) NOT NULL,
+	"ExitTypeId" INT NOT NULL,
+	"CompanyId" UUID NULL,
+	
+    "IsActive" BOOLEAN NOT NULL DEFAULT TRUE,
+    "CreatedBy" INT NOT NULL,
+    "EditedBy" INT,
+    "CreatedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "UpdatedAt" TIMESTAMPTZ,
+    "AuditId" BIGINT,
+    
+	CONSTRAINT fk_offboardexitreason_exittype 
+        FOREIGN KEY ("ExitTypeId") REFERENCES "OffboardExitType"("ExitTypeId")
+        ON DELETE CASCADE,
+		
+    CONSTRAINT fk_offboardexitreason_audit 
+        FOREIGN KEY ("AuditId") 
+        REFERENCES "AuditLog"("AuditId")
+        ON DELETE CASCADE
+);
+
+
+ALTER TABLE public."EmployeeOffboards"
+    ADD CONSTRAINT fk_employeeoffboards_exitType
+    FOREIGN KEY ("ExitTypeId") REFERENCES "OffboardExitType"("ExitTypeId");
+	
+	
+ALTER TABLE public."EmployeeOffboards"
+    ADD CONSTRAINT fk_employeeoffboards_exitReason
+    FOREIGN KEY ("ExitReasonId") REFERENCES "OffboardExitReason"("ExitReasonId");
+
 -- ================================
 -- ClearanceType -- Static Master
 -- ================================	
