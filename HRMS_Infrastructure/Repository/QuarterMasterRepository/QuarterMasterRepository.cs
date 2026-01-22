@@ -89,8 +89,22 @@ namespace HRMS_Infrastructure.Repository.QuarterMasterRepository
         {
             return await _context.QuarterMasters
                 .AnyAsync(q => q.Title.ToLower() == title.ToLower() && q.CompanyId == companyId && q.IsActive == true, cancellationToken);
-        }      
+        }
 
-
+        public async Task AddQuartersAsync(List<QuarterMaster> quarters, CancellationToken ct = default)
+        {
+            await using var tx = await _context.Database.BeginTransactionAsync(ct);
+            try
+            {
+                _context.QuarterMasters.AddRange(quarters);
+                await _context.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+            }
+            catch
+            {
+                await tx.RollbackAsync(ct);
+                throw;
+            }
+        }
     }
 }

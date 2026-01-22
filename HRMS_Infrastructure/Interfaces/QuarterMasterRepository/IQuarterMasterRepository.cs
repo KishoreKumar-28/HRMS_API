@@ -15,5 +15,6 @@ namespace HRMS_Infrastructure.Interfaces.QuarterMasterRepository
         Task<QuarterMaster?> GetQuarterById(int qId, CancellationToken cancellationToken = default);
         Task<(IEnumerable<QuarterMaster> Quarters, int TotalCount)> GetQuarters(Guid? companyId = null, int? qId = null, int pageNo = 1, int pageSize = 10, CancellationToken cancellationToken = default);
         Task<bool> QuarterExists(string title, Guid companyId, CancellationToken cancellationToken = default);
+        Task AddQuartersAsync(List<QuarterMaster> quarters, CancellationToken ct = default);
     }
 }
