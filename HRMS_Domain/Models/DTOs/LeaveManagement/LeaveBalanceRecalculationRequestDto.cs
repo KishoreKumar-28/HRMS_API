@@ -16,8 +16,9 @@ namespace HRMS_Domain.Models.DTOs.LeaveManagement
         [Range(1, int.MaxValue, ErrorMessage = "empId must be greater than zero when provided.")]
         public int? EmpId { get; set; }
 
-        [MaxLength(20, ErrorMessage = "leaveTypeCode is too long.")]
-        public string? LeaveTypeCode { get; set; }
+		[Required(ErrorMessage = "leaveTypeCode is required.")]
+		[MaxLength(20, ErrorMessage = "leaveTypeCode is too long.")]
+		public string LeaveTypeCode { get; set; } = string.Empty;
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
