@@ -28,6 +28,68 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
             await _context.SaveChangesAsync();
         }
 
+        public async Task<bool> CanCreateGoalsForQuarterAsync(
+    int goalId,
+    int userId,
+    CancellationToken ct)
+        {            
+            var currentGoal = await _context.QuarterlyGoals
+                .AsNoTracking()
+                .Include(g => g.QidNavigation)
+                .FirstOrDefaultAsync(g =>
+                    g.GoalId == goalId &&
+                    g.IsActive == true,
+                    ct);
+
+            if (currentGoal == null || currentGoal.QidNavigation?.CycleId == null)
+                throw new KeyNotFoundException("Goal or cycle not found.");
+
+            var cycleId = currentGoal.QidNavigation.CycleId.Value;
+            var currentQuarterQid = currentGoal.Qid;
+
+            // Get ordered quarters of THIS cycle
+            var cycleQuarters = await _context.QuarterMasters
+                .AsNoTracking()
+                .Where(q =>
+                    q.CycleId == cycleId &&
+                    q.IsActive == true)
+                .OrderBy(q => q.Qid)
+                .ToListAsync(ct);
+
+            // Find index of current quarter
+            var currentIndex = cycleQuarters
+                .FindIndex(q => q.Qid == currentQuarterQid);
+
+            // Q1 → always allowed
+            if (currentIndex <= 0)
+                return true;
+
+            // Previous quarter in SAME cycle
+            var previousQuarter = cycleQuarters[currentIndex - 1];
+
+            // Allowed review statuses
+            var allowedStatusIds = await _context.Statuses
+                .AsNoTracking()
+                .Where(s =>
+                    s.StatusAction == TableConstants.PendingHrManager ||
+                    s.StatusAction == TableConstants.Completed)
+                .Select(s => s.StatusId)
+                .ToListAsync(ct);
+
+            // Validate previous quarter review status
+            bool previousQuarterApproved = await _context.GoalKrareviews
+                .AsNoTracking()
+                .AnyAsync(r =>
+                    r.QuarterlyReview.Qid == previousQuarter.Qid &&
+                    r.Kra.UserId == userId &&
+                    r.IsActive == true &&
+                    allowedStatusIds.Contains(r.StatusId),
+                    ct);
+
+            return previousQuarterApproved;
+        }
+
+
         public async Task AddReviews(QuarterlyReview review, CancellationToken cancellationToken = default)
         {
             _context.QuarterlyReviews.Add(review);
@@ -76,6 +138,16 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
             await _context.SaveChangesAsync(ct);
         }
 
+        private async Task<int?> GetActiveCycleIdForUserAsync(
+            int userId,
+            CancellationToken ct = default)
+        {
+            return await _context.UserAppraisalCycles
+                .Where(x => x.UserId == userId && x.IsActive == true)
+                .Select(x => (int?)x.CycleId)
+                .FirstOrDefaultAsync(ct);
+        }
+
         public async Task<(IEnumerable<QuarterlyGoal> Goals,
                            IEnumerable<QuarterlyReview> Reviews,
                            IEnumerable<GoalKra> Kras,
@@ -102,79 +174,72 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                         DateTime.MinValue,
                         DateTime.MinValue);
 
-            var companyId = user.CompanyId;
+            //var companyId = user.CompanyId;
             var companyName = user.Company?.Name ?? string.Empty;
+
+            var cycleId = await GetActiveCycleIdForUserAsync(userId, cancellationToken);
+
+            // If user NOT mapped to any cycle  empty result
+
+            if (cycleId == null)
+                return (Enumerable.Empty<QuarterlyGoal>(),
+                        Enumerable.Empty<QuarterlyReview>(),
+                        Enumerable.Empty<GoalKra>(),
+                        companyName,
+                        new List<QuarterMaster>(),
+                        DateTime.MinValue,
+                        DateTime.MinValue);
+
+            var cycle = await _context.AppraisalCycleMasters
+                .AsNoTracking()
+                .FirstAsync(c => c.CycleId == cycleId && c.IsActive == true, cancellationToken);
+
+            var fiscalStart = cycle.CycleStartDate
+                .ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+
+            var fiscalEnd = cycle.CycleEndDate
+                .ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
+
 
             // ONLY Q1–Q4 (NO Annual here)
             var quarters = await _context.QuarterMasters
                 .AsNoTracking()
-                .Where(q => q.CompanyId == companyId &&
-                            q.IsActive == true &&
-                            q.Title != "Annual Review")
+                .Where(q => q.CycleId == cycleId &&
+                            q.IsActive == true)
                 .OrderBy(q => q.Qid)
                 .ToListAsync(cancellationToken);
 
             if (!quarters.Any())
-                throw new InvalidOperationException("Quarter setup missing");
+                return (Enumerable.Empty<QuarterlyGoal>(),
+                        Enumerable.Empty<QuarterlyReview>(),
+                        Enumerable.Empty<GoalKra>(),
+                        companyName,
+                        new List<QuarterMaster>(),
+                        fiscalStart,
+                        fiscalEnd);
 
-            // Fiscal year calculation (Jul–Jun supported)
-            var q1 = quarters.First();
-            var q4 = quarters.Last();
-
-            int startMonth = DateTime.ParseExact(q1.FromMonth, "MMM", null).Month;
-            int endMonth = DateTime.ParseExact(q4.EndMonth, "MMM", null).Month;
-
-            DateTime fiscalStart;
-            DateTime fiscalEnd;
-
-            if (today.Month >= startMonth)
-            {
-                fiscalStart = new DateTime(today.Year, startMonth, 1, 0, 0, 0, DateTimeKind.Utc);
-                fiscalEnd = new DateTime(today.Year + 1, endMonth,
-                    DateTime.DaysInMonth(today.Year + 1, endMonth), 23, 59, 59, DateTimeKind.Utc);
-            }
-            else
-            {
-                fiscalStart = new DateTime(today.Year - 1, startMonth, 1, 0, 0, 0, DateTimeKind.Utc);
-                fiscalEnd = new DateTime(today.Year, endMonth,
-                    DateTime.DaysInMonth(today.Year, endMonth), 23, 59, 59, DateTimeKind.Utc);
-            }
-
-            int fiscalStartYear = fiscalStart.Year;
-            int fiscalEndYear = fiscalEnd.Year;
-
-            // FIXED YearRange logic (THIS WAS THE BUG)
+            
             var goals = await _context.QuarterlyGoals
                 .AsNoTracking()
                 .Include(g => g.QidNavigation)
                 .Where(g =>
                     g.IsActive == true &&
-                    g.QidNavigation.CompanyId == companyId &&
+                    g.QidNavigation.CycleId == cycleId &&
                     g.CreatedAt >= fiscalStart &&
-                    g.CreatedAt <= fiscalEnd &&
-                    (
-                        g.YearRange == fiscalStartYear.ToString() ||   // Q1, Q2
-                        g.YearRange == fiscalEndYear.ToString() ||     // Q3, Q4
-                        g.YearRange == $"{fiscalStartYear}-{fiscalEndYear}" // Annual
-                    ))
+                    g.CreatedAt <= fiscalEnd)             
                 .OrderBy(g => g.Qid)
                 .ToListAsync(cancellationToken);
 
             var reviews = await _context.QuarterlyReviews
-                .AsNoTracking()
-                .Include(r => r.QidNavigation)
-                .Where(r =>
-                    r.IsActive == true &&
-                    r.QidNavigation.CompanyId == companyId &&
-                    r.CreatedAt >= fiscalStart &&
-                    r.CreatedAt <= fiscalEnd &&
-                    (
-                        r.YearRange == fiscalStartYear.ToString() ||
-                        r.YearRange == fiscalEndYear.ToString() ||
-                        r.YearRange == $"{fiscalStartYear}-{fiscalEndYear}"
-                    ))
-                .OrderBy(r => r.Qid)
-                .ToListAsync(cancellationToken);
+        .AsNoTracking()
+        .Include(r => r.QidNavigation)
+        .Where(r =>
+            r.IsActive == true &&
+            r.QidNavigation.CycleId == cycleId &&
+            r.CreatedAt >= fiscalStart &&
+            r.CreatedAt <= fiscalEnd)
+        .OrderBy(r => r.Qid)
+        .ToListAsync(cancellationToken);
 
             var goalIds = goals.Select(g => g.GoalId).ToList();
 
@@ -250,7 +315,7 @@ GetReviewStatusForListAsync(
             return await _context.Users
                 .Include(u => u.ReportingToNavigation)
                 .Include(u => u.Designation)          
-                .FirstOrDefaultAsync(u => u.UserId == userId, ct);
+                .FirstOrDefaultAsync(u => u.UserId == userId && u.IsActive == true, ct);
         }
 
         public async Task UpdateGoalKrasBulkAsync(IEnumerable<GoalKra> kras, CancellationToken ct = default)
@@ -308,16 +373,30 @@ GetManagerEmployeesForGoalAsync(
 
             var goal = await _context.QuarterlyGoals
                 .Include(g => g.QidNavigation)
-                .FirstAsync(g => g.GoalId == goalId && g.IsActive == true, ct);
+                .FirstOrDefaultAsync(g =>
+                g.GoalId == goalId &&
+                g.IsActive == true,
+                ct);
 
-            var employeesQuery = _context.Users
+            if (goal == null || goal.QidNavigation?.CycleId == null)
+                return (null!, new(), new(), manager.Company!.Name, manager.CompanyId, 0);
+
+            var goalCycleId = goal.QidNavigation.CycleId.Value;
+
+            var employeesQuery =
+                from u in _context.Users
                 .AsNoTracking()
                 .Include(u => u.Department)
                 .Include(u => u.Designation)
-                .Where(u =>
-                    u.ReportingTo == managerId &&
-                    u.CompanyId == manager.CompanyId &&
-                    u.IsActive == true);
+                join uc in _context.UserAppraisalCycles
+                on u.UserId equals uc.UserId
+                where
+                u.ReportingTo == managerId &&
+                u.CompanyId == manager.CompanyId &&
+                u.IsActive == true &&
+                uc.IsActive == true &&
+                uc.CycleId == goalCycleId
+                select u;
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -364,19 +443,44 @@ GetManagerEmployeeGoalDetailAsync(
         {
             var manager = await _context.Users
                 .Include(u => u.Company)
-                .FirstAsync(u => u.UserId == managerId && u.IsActive == true, ct);
+                .FirstOrDefaultAsync(u =>
+                u.UserId == managerId &&
+                u.IsActive == true,
+                ct);
 
-            var employee = await _context.Users
-                .Include(u => u.Department)
-                .Include(u => u.Designation)
-                .FirstAsync(u =>
-                    u.UserId == userId &&
-                    u.ReportingTo == managerId &&
-                    u.IsActive == true, ct);
+            if (manager == null)
+                throw new UnauthorizedAccessException("Invalid manager.");
+            
 
             var goal = await _context.QuarterlyGoals
                 .Include(g => g.QidNavigation)
-                .FirstAsync(g => g.GoalId == goalId && g.IsActive == true, ct);
+                .FirstOrDefaultAsync(g =>
+                g.GoalId == goalId &&
+                g.IsActive == true,
+                ct);
+
+            if (goal == null || goal.QidNavigation?.CycleId == null)
+                throw new InvalidOperationException("Invalid goal or cycle.");
+
+            var goalCycleId = goal.QidNavigation.CycleId.Value;
+
+            var employee = await (from u in _context.Users
+                   .Include(u => u.Department)
+                   .Include(u => u.Designation)
+               join uc in _context.UserAppraisalCycles
+                   on u.UserId equals uc.UserId
+               where
+                   u.UserId == userId &&
+                   u.ReportingTo == managerId &&
+                   u.IsActive == true &&
+                   uc.IsActive == true &&
+                   uc.CycleId == goalCycleId
+               select u)
+               .FirstOrDefaultAsync(ct);
+
+            if (employee == null)
+                throw new UnauthorizedAccessException(
+                    "Employee does not belong to this appraisal cycle.");
 
             var kras = await _context.GoalKras
                 .Include(k => k.Status)
@@ -395,12 +499,52 @@ GetManagerEmployeeGoalDetailAsync(
 
         public async Task<List<GoalKra>> GetGoalKrasByGoalAndUserAsync(int goalId, int userId, CancellationToken ct = default)
         {
+            var goal = await _context.QuarterlyGoals
+                .Include(g => g.QidNavigation)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(g =>
+                g.GoalId == goalId &&
+                g.IsActive == true,
+                ct);
+
+            if (goal == null || goal.QidNavigation?.CycleId == null)
+                return new List<GoalKra>();
+
+            var cycleId = goal.QidNavigation.CycleId.Value;
+
+            // Ensure user belongs to SAME cycle
+            bool userInCycle = await _context.UserAppraisalCycles
+                .AnyAsync(uc =>
+                    uc.UserId == userId &&
+                    uc.CycleId == cycleId &&
+                    uc.IsActive == true,
+                    ct);
+
+            if (!userInCycle)
+                return new List<GoalKra>();
+
             return await _context.GoalKras
                 .AsNoTracking()
                 .Include(k => k.Goal)
-                .Where(k => k.GoalId == goalId && k.UserId == userId && k.IsActive == true)
+                .Include(k => k.Status)
+                .Where(k =>
+                    k.GoalId == goalId &&
+                    k.UserId == userId &&
+                    k.IsActive == true)
                 .ToListAsync(ct);
         }
+
+        public async Task<AppraisalCycleMaster?> GetCycleByGoalIdAsync(
+            int goalId,
+            CancellationToken ct)
+        {
+            return await _context.QuarterlyGoals
+                .Where(g => g.GoalId == goalId && g.QidNavigation != null && g.QidNavigation.Cycle != null)
+                .Select(g => g.QidNavigation!.Cycle!)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(ct);
+        }
+
 
         public async Task<decimal> GetTotalKraWeightageAsync(int goalId, int userId, CancellationToken ct = default)
         {
@@ -416,9 +560,24 @@ GetManagerEmployeeGoalDetailAsync(
                 .Include(g => g.QidNavigation)
                 .ThenInclude(q => q.Company)
                 .AsNoTracking()
-                .FirstOrDefaultAsync(g => g.GoalId == goalId && g.IsActive == true, ct);
+                .FirstOrDefaultAsync(
+                g => g.GoalId == goalId && g.IsActive == true,
+                ct);
 
-            if (goal == null)
+            if (goal == null || goal.QidNavigation?.CycleId == null)
+                return (null, new List<GoalKra>(), string.Empty);
+
+            var goalCycleId = goal.QidNavigation.CycleId.Value;
+
+            // Validate that USER belongs to SAME cycle
+            bool userInSameCycle = await _context.UserAppraisalCycles
+                .AnyAsync(uc =>
+                    uc.UserId == userId &&
+                    uc.CycleId == goalCycleId &&
+                    uc.IsActive == true,
+                    ct);
+
+            if (!userInSameCycle)
                 return (null, new List<GoalKra>(), string.Empty);
 
             var kras = await _context.GoalKras
@@ -486,89 +645,51 @@ GetManagerEmployeeGoalDetailAsync(
 
         #region Quaters1to4
 
-        public async Task<(IEnumerable<QuarterlyGoal> Goals,
-                           IEnumerable<QuarterlyReview> Reviews,
+        public async Task<(List<AppraisalCycleMaster> Cycles,
                            List<QuarterMaster> Quarters,
+                           IEnumerable<QuarterlyGoal> Goals,
+                           IEnumerable<QuarterlyReview> Reviews,
                            string CompanyName,
-                           Guid CompanyId,
-                           DateTime FiscalYearStart,
-                           DateTime FiscalYearEnd)>
+                           Guid CompanyId)>
         GetManagerQuarterGoalsAndReviewsAsync(
             int managerId,
             CancellationToken cancellationToken = default)
         {
-            var today = DateTime.UtcNow;
-
             var manager = await _context.Users
                 .Include(u => u.Company)
                 .FirstOrDefaultAsync(u => u.UserId == managerId, cancellationToken);
 
             if (manager == null || manager.CompanyId == Guid.Empty)
-            {
-                return (Enumerable.Empty<QuarterlyGoal>(),
-                        Enumerable.Empty<QuarterlyReview>(),
-                        new List<QuarterMaster>(),
-                        string.Empty,
-                        Guid.Empty,
-                        DateTime.MinValue,
-                        DateTime.MinValue);
-            }
+                return (new(), new(), Enumerable.Empty<QuarterlyGoal>(),
+                        Enumerable.Empty<QuarterlyReview>(), string.Empty, Guid.Empty);
 
             var companyId = manager.CompanyId;
             var companyName = manager.Company?.Name ?? string.Empty;
 
-            // ONLY Q1–Q4
-            var quarters = await _context.QuarterMasters
+            var activeCycles = await _context.AppraisalCycleMasters
                 .AsNoTracking()
-                .Where(q => q.CompanyId == companyId &&
-                            q.IsActive == true &&
-                            q.Title != "Annual Review")
-                .OrderBy(q => q.Qid)
+                .Where(c => c.CompanyId == companyId && c.IsActive == true)
                 .ToListAsync(cancellationToken);
 
-            if (!quarters.Any())
-                throw new InvalidOperationException("Quarter setup missing");
+            if (!activeCycles.Any())
+                return (new(), new(), Enumerable.Empty<QuarterlyGoal>(),
+                        Enumerable.Empty<QuarterlyReview>(), companyName, companyId);
 
-            // Fiscal year logic (SAME AS MY GOALS)
-            var q1 = quarters.First();
-            var q4 = quarters.Last();
+            var cycleIds = activeCycles.Select(c => c.CycleId).ToList();
 
-            int startMonth = DateTime.ParseExact(q1.FromMonth, "MMM", null).Month;
-            int endMonth = DateTime.ParseExact(q4.EndMonth, "MMM", null).Month;
-
-            DateTime fiscalStart;
-            DateTime fiscalEnd;
-
-            if (today.Month >= startMonth)
-            {
-                fiscalStart = new DateTime(today.Year, startMonth, 1, 0, 0, 0, DateTimeKind.Utc);
-                fiscalEnd = new DateTime(today.Year + 1, endMonth,
-                    DateTime.DaysInMonth(today.Year + 1, endMonth), 23, 59, 59, DateTimeKind.Utc);
-            }
-            else
-            {
-                fiscalStart = new DateTime(today.Year - 1, startMonth, 1, 0, 0, 0, DateTimeKind.Utc);
-                fiscalEnd = new DateTime(today.Year, endMonth,
-                    DateTime.DaysInMonth(today.Year, endMonth), 23, 59, 59, DateTimeKind.Utc);
-            }
-
-            int fiscalStartYear = fiscalStart.Year;
-            int fiscalEndYear = fiscalEnd.Year;
+            var quarters = await _context.QuarterMasters
+                .AsNoTracking()
+                .Where(q => q.IsActive == true && cycleIds.Contains(q.CycleId!.Value))
+                .OrderBy(q => q.CycleId)
+                .ThenBy(q => q.Qid)
+                .ToListAsync(cancellationToken);
 
             var goals = await _context.QuarterlyGoals
                 .AsNoTracking()
                 .Include(g => g.QidNavigation)
                 .Where(g =>
                     g.IsActive == true &&
-                    g.QidNavigation.CompanyId == companyId &&
-                    g.CreatedAt >= fiscalStart &&
-                    g.CreatedAt <= fiscalEnd &&
-                    (
-                        g.YearRange == fiscalStartYear.ToString() ||   // Q1, Q2
-                        g.YearRange == fiscalEndYear.ToString() ||     // Q3, Q4
-                        g.YearRange == $"{fiscalStartYear}-{fiscalEndYear}"
-                    ))
-                .OrderBy(g => g.Qid)
+                    cycleIds.Contains(g.QidNavigation.CycleId!.Value))
                 .ToListAsync(cancellationToken);
 
             var reviews = await _context.QuarterlyReviews
@@ -576,20 +697,11 @@ GetManagerEmployeeGoalDetailAsync(
                 .Include(r => r.QidNavigation)
                 .Where(r =>
                     r.IsActive == true &&
-                    r.QidNavigation.CompanyId == companyId &&
-                    r.CreatedAt >= fiscalStart &&
-                    r.CreatedAt <= fiscalEnd &&
-                    (
-                        r.YearRange == fiscalStartYear.ToString() ||
-                        r.YearRange == fiscalEndYear.ToString() ||
-                        r.YearRange == $"{fiscalStartYear}-{fiscalEndYear}"
-                    ))
-                .OrderBy(r => r.Qid)
+                    cycleIds.Contains(r.QidNavigation.CycleId!.Value))
                 .ToListAsync(cancellationToken);
 
-            return (goals, reviews, quarters, companyName, companyId, fiscalStart, fiscalEnd);
+            return (activeCycles, quarters, goals, reviews, companyName, companyId);
         }
-
 
 
         #endregion
@@ -629,11 +741,21 @@ GetManagerEmployeeGoalDetailAsync(
             await _context.SaveChangesAsync(ct);
         }
 
-        public async Task<bool> IsKraReviewExistsAsync(int kraId, int reviewerId, CancellationToken ct = default)
+        public async Task<GoalKrareview?> GetLatestKraReviewAsync(
+            int kraId,
+            int reviewerId,
+            CancellationToken ct = default)
         {
-            return await _context.GoalKrareviews.AsNoTracking()
-                .AnyAsync(r => r.Kraid == kraId && r.ReviewerId == reviewerId && r.IsActive == true, ct);
+            return await _context.GoalKrareviews
+                .Include(r => r.Status)
+                .Where(r =>
+                    r.Kraid == kraId &&
+                    r.ReviewerId == reviewerId &&
+                    r.IsActive == true)
+                .OrderByDescending(r => r.CreatedAt)
+                .FirstOrDefaultAsync(ct);
         }
+
 
         public async Task AddGoalKraReviewCommentAsync(GoalKrareviewComment entity, CancellationToken ct = default)
         {
@@ -644,20 +766,32 @@ GetManagerEmployeeGoalDetailAsync(
         public async Task<bool> IsAllKraReviewedAsync(int goalId, int userId, string evaluationType, CancellationToken ct)
         {
             // Get all KRAs under the goal
-            var kraIds = await _context.GoalKras
+            var kras = await _context.GoalKras
                 .Where(k => k.GoalId == goalId && k.UserId == userId && k.IsActive == true)
                 .Select(k => k.Kraid)
                 .ToListAsync(ct);
 
-            if (!kraIds.Any())
-                return false;
+            foreach (var kraId in kras)
+            {
+                var lastReview = await _context.GoalKrareviews
+                    .Include(r => r.Status)
+                    .Where(r =>
+                        r.Kraid == kraId &&
+                        r.ReviewerId == userId &&
+                        r.EvaluationType == evaluationType &&
+                        r.IsActive == true)
+                    .OrderByDescending(r => r.CreatedAt)
+                    .FirstOrDefaultAsync(ct);
 
-            // Count KRAs reviewed by this user
-            var reviewedCount = await _context.GoalKrareviews
-                .CountAsync(r => kraIds.Contains(r.Kraid) && r.ReviewerId == userId && r.EvaluationType == evaluationType && r.IsActive == true, ct);
+                if (lastReview == null)
+                    return false;
 
-            // Check if all KRAs are reviewed
-            return reviewedCount == kraIds.Count;
+                if (lastReview.Status?.StatusAction ==
+                    TableConstants.RejectedByManager)
+                    return false;
+            }
+
+            return true;
 
         }
 
@@ -666,6 +800,20 @@ GetManagerEmployeeGoalDetailAsync(
             await _context.GoalKraoverallComments.AddAsync(entity, ct);
             await _context.SaveChangesAsync(ct);
         }
+
+        public async Task<QuarterlyGoal?> GetGoalWithCycleAsync(int goalId, int userId, CancellationToken ct)
+        {
+            return await _context.QuarterlyGoals
+                .Include(g => g.QidNavigation)
+                .ThenInclude(q => q.Cycle)
+                .Where(g =>
+                    g.GoalId == goalId &&
+                    g.IsActive == true &&
+                    g.QidNavigation.Cycle.UserAppraisalCycles
+                        .Any(uc => uc.UserId == userId && uc.IsActive == true))
+                .FirstOrDefaultAsync(ct);
+        }
+
 
         public async Task<QuarterlyGoal?> GetGoalByIdAsync(int goalId, CancellationToken ct = default)
         {
@@ -685,16 +833,31 @@ GetManagerEmployeeGoalDetailAsync(
             int userId,
             long? reviewId = null,
             CancellationToken ct = default)
-        {            
+        {
             var review = await _context.QuarterlyReviews
                 .AsNoTracking()
+                .Include(r => r.QidNavigation)
                 .FirstOrDefaultAsync(r =>
-                    r.ReviewId == quarterlyReviewId &&
-                    r.IsActive == true,
-                    ct);
+                r.ReviewId == quarterlyReviewId &&
+                r.IsActive == true,
+                ct);
 
             if (review == null)
                 return (null, 0, new(), null, new(), null);
+
+            int cycleId = review.QidNavigation.CycleId!.Value;
+
+            bool userBelongsToCycle = await _context.UserAppraisalCycles
+                .AsNoTracking()
+                .AnyAsync(uc =>
+                    uc.UserId == userId &&
+                    uc.CycleId == cycleId &&
+                    uc.IsActive == true,
+                    ct);
+
+            if (!userBelongsToCycle)
+                throw new InvalidOperationException(
+                    "User does not belong to this appraisal cycle.");
 
             int goalId = await _context.QuarterlyGoals
                 .AsNoTracking()
@@ -834,16 +997,28 @@ GetManagerEmployeeGoalDetailAsync(
 
             var review = await _context.QuarterlyReviews
                 .AsNoTracking()
+                .Include(r => r.QidNavigation)
                 .FirstAsync(r => r.ReviewId == quarterlyReviewId && r.IsActive == true, ct);
 
-            var employeesQuery = _context.Users
-                .AsNoTracking()
+            var cycleId = review.QidNavigation.CycleId;
+
+
+            var employeesQuery =
+                from u in _context.Users.AsNoTracking()
+                join uc in _context.UserAppraisalCycles.AsNoTracking()
+                on u.UserId equals uc.UserId
+                where
+                u.ReportingTo == managerId &&
+                u.CompanyId == manager.CompanyId &&
+                u.IsActive == true &&
+                uc.IsActive == true &&
+                uc.CycleId == cycleId
+                select u;
+
+            employeesQuery = employeesQuery
                 .Include(u => u.Department)
-                .Include(u => u.Designation)
-                .Where(u =>
-                    u.ReportingTo == managerId &&
-                    u.CompanyId == manager.CompanyId &&
-                    u.IsActive == true);
+                .Include(u => u.Designation);
+
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -913,12 +1088,34 @@ GetManagerEmployeeGoalDetailAsync(
 
             var review = await _context.QuarterlyReviews
                 .AsNoTracking()
+                .Include(r => r.QidNavigation)
                 .FirstAsync(r => r.ReviewId == quarterlyReviewId && r.IsActive == true, ct);
 
-            var employee = await _context.Users
+            var cycleId = review.QidNavigation.CycleId;
+
+
+            var employee = await (
+                from u in _context.Users
                 .Include(u => u.Department)
                 .Include(u => u.Designation)
-                .FirstAsync(u => u.UserId == userId && u.ReportingTo == managerId, ct);
+                join uc in _context.UserAppraisalCycles
+                on u.UserId equals uc.UserId
+                where
+                u.UserId == userId &&
+                u.ReportingTo == managerId &&
+                u.IsActive == true &&
+                uc.IsActive == true &&
+                uc.CycleId == cycleId
+                select u
+                ).FirstOrDefaultAsync(ct);
+
+            if (employee == null)
+            {
+                throw new InvalidOperationException(
+                    "Employee does not belong to the appraisal cycle of this quarterly review."
+                );
+            }
+
 
             var reviews = await _context.GoalKrareviews
                 .AsNoTracking()
@@ -1004,12 +1201,20 @@ GetManagerEmployeeGoalDetailAsync(
             await _context.SaveChangesAsync(ct);
         }
 
-        public async Task<bool> HasEmployeeSubmittedOverallCommentForQuarterlyReview(int quarterlyReviewId, int userId, CancellationToken ct)
+        public async Task<bool> HasPendingOverallCommentForQuarterlyReviewAsync(int quarterlyReviewId, int userId, CancellationToken ct)
         {
+            var pendingStatusId = await _context.Statuses
+                .Where(s => s.StatusAction == TableConstants.PendingWithManager)
+                .Select(s => s.StatusId)
+                .FirstAsync(ct);
+
             return await _context.GoalKraoverallComments
-                .AnyAsync(x => x.QuarterlyReviewId == quarterlyReviewId
-                            && x.UserId == userId
-                            && x.IsActive == true, ct);
+                .AnyAsync(c =>
+                    c.QuarterlyReviewId == quarterlyReviewId &&
+                    c.RevieweeId == userId &&
+                    c.StatusId == pendingStatusId &&
+                    c.IsActive == true,
+                    ct);
         }
 
         public async Task<bool> HasEmployeeSubmittedSignOffCommentForQuarterlyReview(int quarterlyReviewId, int userId, CancellationToken ct)

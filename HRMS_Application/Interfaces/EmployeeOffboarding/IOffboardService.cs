@@ -2,14 +2,66 @@
 
 namespace HRMS_Application.Interfaces.EmployeeOffboarding
 {
+    /// <summary>
+    /// Provides application-level operations for employee offboarding (resignation) workflows.
+    /// </summary>
     public interface IOffboardService
     {
+        /// <summary>
+        /// Initiates a resignation request for an employee.
+        /// </summary>
+        /// <param name="request">Resignation request payload.</param>
+        /// <param name="createdBy">User id initiating the request.</param>
+        /// <returns>The created offboarding record.</returns>
         Task<EmployeeOffboardDto?> InitiateResignationAsync(InitiateResignationRequestDto request, int createdBy);
+
+        /// <summary>
+        /// Gets offboarding records with optional filtering.
+        /// </summary>
+        /// <param name="empId">Optional employee id filter.</param>
+        /// <param name="state">Optional offboarding state filter.</param>
+        /// <returns>A collection of offboarding records.</returns>
         Task<IEnumerable<EmployeeOffboardDto>> GetOffboardingsAsync(int? empId, string? state);
+
+        /// <summary>
+        /// Gets an offboarding record by its identifier.
+        /// </summary>
+        /// <param name="offboardId">Offboarding identifier.</param>
+        /// <returns>The offboarding record.</returns>
         Task<EmployeeOffboardDto?> GetByIdAsync(long offboardId);
+
+        /// <summary>
+        /// Withdraws an active resignation request.
+        /// </summary>
+        /// <param name="offboardId">Offboarding identifier.</param>
+        /// <param name="empId">Employee identifier for self-withdraw validation.</param>
+        /// <returns><c>true</c> if the resignation was withdrawn; otherwise <c>false</c>.</returns>
         Task<bool> WithdrawResignationAsync(long offboardId, int empId);
+
+        /// <summary>
+        /// Submits an exit interview and marks the offboarding as completed (depending on workflow state).
+        /// </summary>
+        /// <param name="offboardId">Offboarding identifier.</param>
+        /// <param name="remarks">Exit interview remarks.</param>
+        /// <param name="hrUserId">HR user identifier.</param>
+        /// <returns><c>true</c> if submitted successfully; otherwise <c>false</c>.</returns>
         Task<bool> SubmitExitInterviewAsync(long offboardId, string remarks, int hrUserId);
+
+        /// <summary>
+        /// Updates an existing offboarding record.
+        /// </summary>
+        /// <param name="request">Offboarding payload.</param>
+        /// <param name="updatedBy">User id performing the update.</param>
+        /// <returns>The updated offboarding record.</returns>
         Task<EmployeeOffboardDto?> UpdateOffboardingAsync(EmployeeOffboardDto request, int updatedBy);
+
+        /// <summary>
+        /// Updates the last working day for an offboarding record.
+        /// </summary>
+        /// <param name="offboardId">Offboarding identifier.</param>
+        /// <param name="employmentEndDate">New employment end date.</param>
+        /// <param name="changedBy">User id performing the update.</param>
+        /// <returns>The updated offboarding record.</returns>
         Task<EmployeeOffboardDto?> UpdateLastWorkingDayAsync(long offboardId, DateOnly employmentEndDate, int changedBy);
     }
 }

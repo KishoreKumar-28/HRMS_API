@@ -25,9 +25,13 @@ public partial class QuarterMaster
 
     public DateTime? EditedAt { get; set; }
 
+    public int? CycleId { get; set; }
+
     public virtual Company Company { get; set; } = null!;
 
     public virtual User CreatedByNavigation { get; set; } = null!;
+
+    public virtual AppraisalCycleMaster? Cycle { get; set; }
 
     public virtual User? EditedByNavigation { get; set; }
 

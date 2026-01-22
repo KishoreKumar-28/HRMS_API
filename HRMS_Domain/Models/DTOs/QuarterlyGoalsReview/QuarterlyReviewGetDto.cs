@@ -18,4 +18,12 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public string? CompanyName { get; set; }
         public string? StatusText { get; set; }
     }
+
+    public class ManagerCycleGoalsReviewsDto
+    {
+        public int CycleId { get; set; }
+        public string CycleName { get; set; } = null!;
+        public List<QuarterlyGoalGetDto> Goals { get; set; } = new();
+        public List<QuarterlyReviewGetDto> Reviews { get; set; } = new();
+    }
 }

@@ -13,6 +13,15 @@ namespace HRMS_Domain.Constants
         /// </summary>
         public static class LeaveManagement
         {
+            /// <summary>Grants access to view the requesting user's own leave entitlements.</summary>
+            public const string LeaveEntitlementViewSelf = "leave.entitlement.view.self";
+
+            /// <summary>Grants access to view leave entitlements for the user's reporting team.</summary>
+            public const string LeaveEntitlementViewTeam = "leave.entitlement.view.team";
+
+            /// <summary>Grants access to view leave entitlements across the company.</summary>
+            public const string LeaveEntitlementViewCompany = "leave.entitlement.view.company";
+
             /// <summary>Grants access to credit/update leave entitlements.</summary>
             public const string ManageLeaveEntitlement = "leave.manage.entitlement";
 
@@ -207,7 +216,8 @@ namespace HRMS_Domain.Constants
             public const string ViewMasters = "attendance.masters.view";
             public const string ManageMasters = "attendance.masters.manage";
 
-            public const string PunchesUse = "attendance.punches.use";
+            public const string PunchesWork = "attendance.punches.work";
+            public const string PunchesBreak = "attendance.punches.break";
             public const string PunchesView = "attendance.punches.view";
 
             public const string ViewPolicies = "attendance.policies.view";
@@ -229,9 +239,14 @@ namespace HRMS_Domain.Constants
             public const string Unfreeze = "attendance.unfreeze";
             public const string FreezeView = "attendance.freeze.view";
 
-            public const string CompOffViewOwn = "attendance.compoff.view.own";
+            public const string CompOffViewSelf = "attendance.compoff.view.self";
             public const string CompOffViewTeam = "attendance.compoff.view.team";
             public const string CompOffApprover = "attendance.compoff.approver";
+
+            public const string CalendarViewSelf = "attendance.calendar.view.self";
+            public const string CalendarRosterViewSelf = "attendance.calendar-roster.view.self";
+            public const string WorkScheduleViewSelf = "attendance.work-schedule.view.self";
+
         }
 
         public static class Company

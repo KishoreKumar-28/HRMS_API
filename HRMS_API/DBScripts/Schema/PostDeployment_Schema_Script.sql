@@ -13118,7 +13118,7 @@ ADD COLUMN "ManualOverrideRemarks" VARCHAR(500);
 ALTER TABLE "AttendanceStatusMaster"
 ADD COLUMN "IsHalfDayApplicable" BOOLEAN NOT NULL DEFAULT FALSE;
 
-=============================================
+-- =============================================
 -- GoalKRAOverallComment Enhancement
 -- =============================================
 
@@ -13137,7 +13137,7 @@ REFERENCES public."Status" ("StatusId")
 ON UPDATE NO ACTION
 ON DELETE RESTRICT;
 
-=============================================
+-- =============================================
 -- Error Handling and Commit
 -- =============================================
 
