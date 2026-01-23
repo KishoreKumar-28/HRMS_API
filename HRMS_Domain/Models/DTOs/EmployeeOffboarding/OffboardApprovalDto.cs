@@ -20,6 +20,11 @@
         /// </summary>
         public int ApproverId { get; set; }
 
+		/// <summary>
+		/// Gets or sets the approver name.
+		/// </summary>
+		public string? ApproverName { get; set; }
+
         /// <summary>
         /// Gets or sets the role of the approver (e.g., Manager, HR).
         /// </summary>
