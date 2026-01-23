@@ -568,5 +568,20 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .ThenBy(d => d.UserId)
                 .ToListAsync(ct);
         }
+
+        public async Task EnsureAttendanceNotFrozenAsync(
+            int userId,
+            DateOnly fromDate,
+            DateOnly toDate,
+            CancellationToken ct)
+        {
+            var start = fromDate <= toDate ? fromDate : toDate;
+            var end = fromDate <= toDate ? toDate : fromDate;
+
+            for (var day = start; day <= end; day = day.AddDays(1))
+            {
+                await EnsureAttendanceNotFrozenAsync(userId, day, ct);
+            }
+        }
     }
 }
