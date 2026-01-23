@@ -43,7 +43,7 @@ namespace HRMS_API.Controllers.Payroll
 
         [HttpPost("create")]
         public async Task<IActionResult> AddAsync(
-                  [FromBody] CreateSalaryBreakUpDto req,
+                  [FromBody] CreateSalaryBreakUpIn req,
                   CancellationToken ct)
         {
             var uid = _me.UserIdInt();

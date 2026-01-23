@@ -1,4 +1,5 @@
-﻿using System;
+﻿using DocumentFormat.OpenXml.Office2016.Drawing.Command;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -6,7 +7,26 @@ using System.Threading.Tasks;
 
 namespace HRMS_Domain.Models.DTOs.Payslip
 {
-    
+    public class CreateSalaryBreakUpIn
+    {
+        public int UserId { get; set; }
+        public int? TempUserId { get; set; }
+        public string EmployeeCode { get; set; } = string.Empty;
+        public decimal AnnualCtc { get; set; }
+        public decimal pfMonthly { get; set; }
+        public decimal esiMonthly { get; set; }
+        public decimal pfEmployeeMonthly { get; set; }
+        public decimal esiEmployeeMonthly { get; set; }
+        public decimal RetentionPay { get; set; }
+        public decimal PerformanceLinkedPay { get; set; }
+        public decimal HealthInsurance { get; set; }
+        public short FinancialYearStartMonth { get; set; }   // 1–12
+        public short EffectiveFromMonth { get; set; }        // 1–12
+        public int EffectiveFromYear { get; set; }
+        public bool IsEsiApplicable { get; set; }=false;
+
+    }
+
     public class CreateSalaryBreakUpDto
     {
         public int UserId { get; set; }
