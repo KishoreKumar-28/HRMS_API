@@ -481,7 +481,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 if (isSecondaryBusy)
                     throw new InvalidOperationException("Secondary interviewer is already assigned to another interview at this time.");
             }
-
+            if (dto.SecondaryInterviewer == 0)
+                dto.SecondaryInterviewer = null;
             var oldSnapshot = JsonSerializer.Serialize(new
             {
                 entity.InterviewId,
