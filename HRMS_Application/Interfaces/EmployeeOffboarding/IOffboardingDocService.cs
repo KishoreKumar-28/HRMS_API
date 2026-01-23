@@ -22,5 +22,13 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
 		/// <param name="uploadedBy">The user identifier who is uploading the document.</param>
 		/// <returns>The URL of the uploaded letter document.</returns>
 		Task<string> UploadRelievingLetterAsync(long offboardId, string fileBase64, string? fileName, int uploadedBy);
-	}
+
+        /// <summary>
+        /// Regenerates a relieving letter for the given offboarding record, overriding any existing letter URL.
+        /// </summary>
+        /// <param name="offboardId">The offboarding record identifier.</param>
+        /// <param name="regeneratedBy">The user identifier who is regenerating the document.</param>
+        /// <returns>The URL of the regenerated relieving letter document.</returns>
+        Task<string> RegenerateRelievingLetterAsync(long offboardId, int regeneratedBy);
+    }
 }

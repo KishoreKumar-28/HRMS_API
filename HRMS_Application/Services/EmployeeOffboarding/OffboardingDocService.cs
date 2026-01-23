@@ -64,10 +64,21 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 		/// <inheritdoc />
 		public async Task<string> GenerateRelievingLetterAsync(long offboardId, int generatedBy)
 		{
+			return await GenerateRelievingLetterInternalAsync(offboardId, generatedBy, forceRegenerate: false);
+		}
+
+		/// <inheritdoc />
+		public async Task<string> RegenerateRelievingLetterAsync(long offboardId, int regeneratedBy)
+		{
+			return await GenerateRelievingLetterInternalAsync(offboardId, regeneratedBy, forceRegenerate: true);
+		}
+
+		private async Task<string> GenerateRelievingLetterInternalAsync(long offboardId, int userId, bool forceRegenerate)
+		{
 			if (offboardId <= 0)
 				throw new ArgumentException("Invalid offboardId.", nameof(offboardId));
-			if (generatedBy <= 0)
-				throw new ArgumentException("Invalid generatedBy.", nameof(generatedBy));
+			if (userId <= 0)
+				throw new ArgumentException("Invalid userId.", nameof(userId));
 
 			HRMS_Domain.Models.Entity.EmployeeOffboard? offboard = await _repo.GetActiveWithEmployeeAsync(offboardId);
 
@@ -77,7 +88,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 			if (!string.Equals(offboard.OffboardingStatus, OffboardConstants.StateExitInterviewDone, StringComparison.OrdinalIgnoreCase))
 				throw new InvalidOperationException("Relieving letter can only be generated after exit interview is completed.");
 
-			if (!string.IsNullOrWhiteSpace(offboard.RelievingLetterUrl))
+			if (!forceRegenerate && !string.IsNullOrWhiteSpace(offboard.RelievingLetterUrl))
 				return offboard.RelievingLetterUrl;
 
 			try
@@ -93,9 +104,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 				if (string.IsNullOrWhiteSpace(url))
 					throw new InvalidOperationException("Relieving letter upload failed.");
 
-				await _repo.UpdateRelievingLetterAsync(offboardId, url, generatedBy, DateTime.UtcNow);
+				await _repo.UpdateRelievingLetterAsync(offboardId, url, userId, DateTime.UtcNow);
 
-				AppLogger.Info($"Relieving letter generated for offboardId={offboardId}");
+				AppLogger.Info($"Relieving letter {(forceRegenerate ? "regenerated" : "generated")} for offboardId={offboardId}");
 				return url;
 			}
 			catch (Exception ex)

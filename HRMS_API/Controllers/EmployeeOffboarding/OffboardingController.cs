@@ -410,5 +410,35 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
 			}
 		}
 
+        /// <summary>
+        /// Regenerates relieving letter for an offboarding record, overriding any previously generated URL.
+        /// </summary>
+        /// <param name="offboardId">The offboarding record ID.</param>
+        /// <returns>Relieving letter URL.</returns>
+        [HttpPost("{offboardId}/relieving-letter/regenerate")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> RegenerateRelievingLetter(long offboardId)
+        {
+            if (offboardId <= 0)
+                return BadRequest("Invalid offboardId");
+
+            try
+            {
+                var regeneratedBy = _user.UserIdInt();
+                var url = await _offboardingDocService.RegenerateRelievingLetterAsync(offboardId, regeneratedBy);
+                return Ok(new { message = "Relieving letter regenerated successfully.", relievingLetterUrl = url });
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
     }
 }
