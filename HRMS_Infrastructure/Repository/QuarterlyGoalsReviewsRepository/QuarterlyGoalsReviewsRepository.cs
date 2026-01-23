@@ -1360,16 +1360,24 @@ GetManagerEmployeeGoalDetailAsync(
         string evaluationType,
         CancellationToken ct)
         {
-            return await _context.GoalKrareviews
+            var query = _context.GoalKrareviews
                 .Where(r =>
                 r.QuarterlyReviewId == quarterlyReviewId &&
                 r.Kra.UserId == employeeId &&
                 r.EvaluationType == evaluationType &&
-                r.IsActive == true)
-                .SumAsync(r =>
-                (decimal?)(
-                r.Rating.Score * r.Kra.WeightagePercent / 100m
-                ), ct);
+                r.IsActive == true);
+
+            if (evaluationType == TableConstants.ReportingManager)
+            {
+                query = query.Where(r =>
+                    r.Status != null &&
+                    r.Status.StatusAction != TableConstants.DisputedByEmployee);
+            }
+
+            return await query.SumAsync(r =>
+            (decimal?)(
+            r.Rating.Score * r.Kra.WeightagePercent / 100m
+            ), ct);
         }
 
         public async Task<RatingDefinition?> GetRatingDefinitionByScoreAsync(
