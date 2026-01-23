@@ -1,9 +1,11 @@
 ﻿using HRMS_Application.Interfaces.Payroll;
 using HRMS_Domain.Models.DTOs.KnowledgeBase;
 using HRMS_Domain.Models.DTOs.Payslip;
+using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
+using HRMS_Domain.Utilities.UserOnboarding;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Payroll;
 using HRMS_Infrastructure.Interfaces.StatutoryReport;
@@ -26,31 +28,84 @@ namespace HRMS_Application.Services.Payroll
             _auditRepository = auditRepository;
         }
 
-        public async Task<bool> AddSalaryBreakUpAsync(CreateSalaryBreakUpDto salaryBreakUp, int loggedUserId, CancellationToken ct = default)
+        public async Task<bool> AddSalaryBreakUpAsync(CreateSalaryBreakUpIn salaryBreakUp, int loggedUserId, CancellationToken ct = default)
         {
             ValidateSalaryBreakUpDto(salaryBreakUp);
             var recordExists = await _repo.IsDuplicateSalaryBreakUpAsync(salaryBreakUp.UserId, salaryBreakUp.EffectiveFromMonth, salaryBreakUp.EffectiveFromYear, ct);
             if (recordExists)
                 throw new InvalidOperationException("Salary breakup for the given user and effective date already exists.");
+
+            //Salary Breakup calculation logic can be added here before creating the entity
+            CreateSalaryBreakUpDto dto = new CreateSalaryBreakUpDto();
+            SalaryCalculation salaryCalculation = new SalaryCalculation();
+            if (salaryBreakUp.IsEsiApplicable)
+            {
+                ESISalaryBreakupResult eSISalaryBreakupResult=new ESISalaryBreakupResult();     
+                eSISalaryBreakupResult = salaryCalculation.CalculateESISalaryMonthlyBreakup(salaryBreakUp.AnnualCtc,salaryBreakUp.pfMonthly,salaryBreakUp.PerformanceLinkedPay,salaryBreakUp.RetentionPay,salaryBreakUp.HealthInsurance);
+                dto.AnnualCtc = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.AnnualCTC);
+                dto.Basic = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.Basic);
+                dto.Hra = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.HRA);
+                dto.Conveyance = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.Conveyance);
+                dto.MedicalAllowance = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.MedicalAllowance);
+                dto.SpecialAllowance = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.SpecialAllowance);
+                dto.ProvidentFund = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.PFEmployerAnnual);
+                dto.Esi = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.EmployerESI*12);
+                dto.ProvidentFundEmployee = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.PFEmployerAnnual);
+                dto.EsiEmployee = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.EmployerESI * 12);
+                dto.Gratuity = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.Gratuity);
+                dto.PerformanceLinkedPay = SalaryCryptoHelper.Encrypt(salaryBreakUp.PerformanceLinkedPay);
+                dto.RetentionPay = SalaryCryptoHelper.Encrypt(salaryBreakUp.RetentionPay);
+                dto.HealthInsurance = SalaryCryptoHelper.Encrypt(salaryBreakUp.HealthInsurance);
+                dto.GrossSalary = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.CTCForSalary);
+                dto.FinancialYearStartMonth = salaryBreakUp.FinancialYearStartMonth;
+                dto.EffectiveFromMonth = salaryBreakUp.EffectiveFromMonth;
+                dto.EffectiveFromYear = salaryBreakUp.EffectiveFromYear;
+                
+            }
+            else
+            {
+                SalaryBreakupResult salaryBreakupResult = new SalaryBreakupResult();
+                salaryBreakupResult = salaryCalculation.CalculateSalaryBreakup(salaryBreakUp.AnnualCtc, salaryBreakUp.pfMonthly, salaryBreakUp.PerformanceLinkedPay, salaryBreakUp.RetentionPay, salaryBreakUp.HealthInsurance);
+                dto.AnnualCtc = SalaryCryptoHelper.Encrypt(salaryBreakupResult.AnnualCTC);
+                dto.Basic = SalaryCryptoHelper.Encrypt(salaryBreakupResult.Basic);
+                dto.Hra = SalaryCryptoHelper.Encrypt(salaryBreakupResult.HRA);
+                dto.Conveyance = SalaryCryptoHelper.Encrypt(salaryBreakupResult.Conveyance);
+                dto.MedicalAllowance = SalaryCryptoHelper.Encrypt(salaryBreakupResult.MedicalAllowance);
+                dto.SpecialAllowance = SalaryCryptoHelper.Encrypt(salaryBreakupResult.SpecialAllowance);
+                dto.ProvidentFund = SalaryCryptoHelper.Encrypt(salaryBreakupResult.PFEmployerAnnual);
+                dto.Esi = SalaryCryptoHelper.Encrypt(0);
+                dto.ProvidentFundEmployee = SalaryCryptoHelper.Encrypt(salaryBreakupResult.PFEmployerAnnual);
+                dto.EsiEmployee = SalaryCryptoHelper.Encrypt(0);
+                dto.Gratuity = SalaryCryptoHelper.Encrypt(salaryBreakupResult.Gratuity);
+                dto.PerformanceLinkedPay = SalaryCryptoHelper.Encrypt(salaryBreakUp.PerformanceLinkedPay);
+                dto.RetentionPay = SalaryCryptoHelper.Encrypt(salaryBreakUp.RetentionPay);
+                dto.HealthInsurance = SalaryCryptoHelper.Encrypt(salaryBreakUp.HealthInsurance);
+                dto.GrossSalary = SalaryCryptoHelper.Encrypt(salaryBreakupResult.CTCForSalary);
+                dto.FinancialYearStartMonth = salaryBreakUp.FinancialYearStartMonth;
+                dto.EffectiveFromMonth = salaryBreakUp.EffectiveFromMonth;
+                dto.EffectiveFromYear = salaryBreakUp.EffectiveFromYear;
+            }
+
+
             var entity = new SalaryBreakUp
             {
                 UserId = salaryBreakUp.UserId,
                 EmployeeCode = salaryBreakUp.EmployeeCode,
-                AnnualCtc = salaryBreakUp.AnnualCtc,
-                Basic = salaryBreakUp.Basic,
-                Hra = salaryBreakUp.Hra,
-                Conveyance = salaryBreakUp.Conveyance,
-                MedicalAllowance = salaryBreakUp.MedicalAllowance,
-                SpecialAllowance = salaryBreakUp.SpecialAllowance,
-                ProvidentFund = salaryBreakUp.ProvidentFund,
-                Esi = salaryBreakUp.Esi,
-                ProvidentFundEmployee = salaryBreakUp.ProvidentFundEmployee,
-                Esiemployee = salaryBreakUp.EsiEmployee,
-                Gratuity = salaryBreakUp.Gratuity,
-                PerformanceLinkedPay = salaryBreakUp.PerformanceLinkedPay,
-                RetentionPay = salaryBreakUp.RetentionPay,
-                HealthInsurance = salaryBreakUp.HealthInsurance,
-                GrossSalary = salaryBreakUp.GrossSalary,
+                AnnualCtc = dto.AnnualCtc,
+                Basic = dto.Basic,
+                Hra = dto.Hra,
+                Conveyance = dto.Conveyance,
+                MedicalAllowance = dto.MedicalAllowance,
+                SpecialAllowance = dto.SpecialAllowance,
+                ProvidentFund = dto.ProvidentFund,
+                Esi = dto.Esi,
+                ProvidentFundEmployee = dto.ProvidentFundEmployee,
+                Esiemployee = dto.EsiEmployee,
+                Gratuity = dto.Gratuity,
+                PerformanceLinkedPay = dto.PerformanceLinkedPay,
+                RetentionPay = dto.RetentionPay,
+                HealthInsurance = dto.HealthInsurance,
+                GrossSalary = dto.GrossSalary,
                 FinancialYearStartMonth = salaryBreakUp.FinancialYearStartMonth,
                 EffectiveFromMonth = salaryBreakUp.EffectiveFromMonth,
                 EffectiveFromYear = salaryBreakUp.EffectiveFromYear,
@@ -61,7 +116,7 @@ namespace HRMS_Application.Services.Payroll
           
             var id = await _repo.AddAsync(entity, ct);
             if (id <= 0)
-                throw new InvalidOperationException("Failed to create knowledge base master.");
+                throw new InvalidOperationException("Failed to create salary breakup details of user.");
 
             var auditId = await _auditRepository.AddAsync(
                 nameof(DocumentTypeMaster),
@@ -78,7 +133,7 @@ namespace HRMS_Application.Services.Payroll
             return true;
         }
 
-        private static void ValidateSalaryBreakUpDto(CreateSalaryBreakUpDto dto)
+        private static void ValidateSalaryBreakUpDto(CreateSalaryBreakUpIn dto)
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto), "Invalid data.");
