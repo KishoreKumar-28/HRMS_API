@@ -60,6 +60,16 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
             int userId,
             DateOnly date,
             CancellationToken ct);
+
+		/// <summary>
+		/// Validates whether attendance is frozen for a user for any date in the given range (inclusive).
+		/// Throws exception if any date is frozen.
+		/// </summary>
+		Task EnsureAttendanceNotFrozenAsync(
+			int userId,
+			DateOnly fromDate,
+			DateOnly toDate,
+			CancellationToken ct);
         Task<IReadOnlyList<DailyAttendance>> ListFreezeAsync(
     int? userId,
     bool? isFreezed,

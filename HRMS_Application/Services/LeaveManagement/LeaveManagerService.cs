@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.AssignShiftUser;
+﻿using DocumentFormat.OpenXml.Spreadsheet;
+using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.LeaveManagement;
@@ -44,6 +45,7 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IEmployeeGradeService _employeeGradeService;
         private readonly IEmployeeTypeService _employeeTypeService;
         private readonly IAttendancePunchService _attendancePunchService;
+        private readonly IAttendancePunchRepository _attendancePunchRepository;
         private const int BackwardLeaveLimitDays = -60;
         private const int ForwardLeaveLimitDays = 180;
 
@@ -53,7 +55,8 @@ namespace HRMS_Application.Services.LeaveManagement
             IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions,
             IMaritalStatusMasterService maritalStatusMasterService, ICompOffRepository compOffRepository,
             ILeaveNotificationService leaveNotificationService, IConflictResolutionService conflictResolutionService,
-            IEmployeeGradeService employeeGradeService, IEmployeeTypeService employeeTypeService, IAttendancePunchService attendancePunchService)
+            IEmployeeGradeService employeeGradeService, IEmployeeTypeService employeeTypeService, IAttendancePunchService attendancePunchService,
+            IAttendancePunchRepository attendancePunchRepository)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -74,6 +77,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _employeeGradeService = employeeGradeService ?? throw new ArgumentNullException(nameof(employeeGradeService));
             _employeeTypeService = employeeTypeService ?? throw new ArgumentNullException(nameof(employeeTypeService));
             _attendancePunchService = attendancePunchService ?? throw new ArgumentNullException(nameof(attendancePunchService));
+            _attendancePunchRepository = attendancePunchRepository ?? throw new ArgumentNullException(nameof(attendancePunchRepository));
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -264,6 +268,8 @@ namespace HRMS_Application.Services.LeaveManagement
             AppLogger.Info($"ApplyLeave started for EmpId: {userId}");
             try
             {
+                await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(userId, applyLeaveRequest.FromDate, applyLeaveRequest.ToDate, CancellationToken.None);
+
                 var leaveDocumentUrl = string.Empty;
                 var defaultTransactionStatus = LeaveStatusConstants.Pending;
 
@@ -408,14 +414,6 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 var isProxy = empId != loggedInUserId;
 
-                // Give me dates between startDate and endDate
-                var leaveDays = GetDatesBetween(startDate, endDate);
-
-                foreach (var days in leaveDays)
-                {
-                    await EnsureAttendanceNotFrozenAsync(days);
-                }
-                    
                 var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelf, new CancellationToken());
                 if (!canPerformActionSelf)
                     return LeaveValidationResult.Invalid("You do not have permission to apply for leave.");
@@ -709,6 +707,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
                 if (leaveTransaction == null)
                     throw new ArgumentException("Cannot approve leave request. Leave transaction not found.");
+
+                await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(leaveTransaction.EmpId, leaveTransaction.FromDate, leaveTransaction.ToDate, CancellationToken.None);
 
                 // Set remarks if provided
                 if (!string.IsNullOrWhiteSpace(remarks))
@@ -1067,6 +1067,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (leaveTransaction == null)
                     return false;
 
+                await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(leaveTransaction.EmpId, leaveTransaction.FromDate, leaveTransaction.ToDate, CancellationToken.None);
+
                 // Set remarks if provided
                 if (!string.IsNullOrWhiteSpace(remarks))
                 {
@@ -1149,6 +1151,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
                 if (leaveTransaction == null)
                     return false;
+
+                await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(leaveTransaction.EmpId, leaveTransaction.FromDate, leaveTransaction.ToDate, CancellationToken.None);
 
                 // Append revoke remarks if provided
                 if (!string.IsNullOrWhiteSpace(remarks))
@@ -1249,6 +1253,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
                 if (leaveTransaction == null)
                     return false;
+
+                await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(leaveTransaction.EmpId, leaveTransaction.FromDate, leaveTransaction.ToDate, CancellationToken.None);
 
                 // Check Permission
                 var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelf, new CancellationToken());
