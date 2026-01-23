@@ -370,6 +370,13 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Notify Reporting Manager if required
                 if (!leavePolicy.RequiresManagerApproval && createdLeaveTransaction.LeaveStatus == LeaveStatusConstants.Approved)
                 {
+                    // Recalculate attendance for Auto-approval
+                    await RecalculateAttendanceIfRequiredAsync(
+                    leaveTransaction.LeaveTransactionId,
+                    leaveTransaction.EmpId,
+                    leaveTransaction.FromDate,
+                    leaveTransaction.ToDate);
+
                     await _leaveNotificationService.NotifyLeaveApplicationResponse(createdLeaveTransaction);
                     await _leaveEmailService.SendLeaveResponse(createdLeaveTransaction);
                     AppLogger.Info($"Notification sent to employee for auto-approved leave request {createdLeaveTransaction.LeaveTransactionId}");
@@ -401,6 +408,14 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 var isProxy = empId != loggedInUserId;
 
+                // Give me dates between startDate and endDate
+                var leaveDays = GetDatesBetween(startDate, endDate);
+
+                foreach (var days in leaveDays)
+                {
+                    await EnsureAttendanceNotFrozenAsync(days);
+                }
+                    
                 var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelf, new CancellationToken());
                 if (!canPerformActionSelf)
                     return LeaveValidationResult.Invalid("You do not have permission to apply for leave.");
