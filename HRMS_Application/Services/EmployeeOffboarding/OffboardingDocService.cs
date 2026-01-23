@@ -1,11 +1,11 @@
 using HRMS_Application.Interfaces.EmployeeOffboarding;
 using HRMS_Application.Interfaces.FileUploadService;
 using HRMS_Domain.Constants;
-using HRMS_Domain.Context;
+using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
 using iTextSharp.text;
 using iTextSharp.text.pdf;
-using Microsoft.EntityFrameworkCore;
 using System.IO;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
@@ -17,13 +17,48 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 	{
 		private const string ContainerName = "offboarding";
 
-		private readonly HRMSDbContext _context;
+		private readonly IOffboardingDocRepository _repo;
 		private readonly IFileUploadService _fileUploadService;
 
-		public OffboardingDocService(HRMSDbContext context, IFileUploadService fileUploadService)
+		public OffboardingDocService(IOffboardingDocRepository repo, IFileUploadService fileUploadService)
 		{
-			_context = context ?? throw new ArgumentNullException(nameof(context));
+			_repo = repo ?? throw new ArgumentNullException(nameof(repo));
 			_fileUploadService = fileUploadService ?? throw new ArgumentNullException(nameof(fileUploadService));
+		}
+
+		/// <inheritdoc />
+		public async Task<string> UploadRelievingLetterAsync(long offboardId, string fileBase64, string? fileName, int uploadedBy)
+		{
+			if (offboardId <= 0)
+				throw new ArgumentException("Invalid offboardId.", nameof(offboardId));
+			if (uploadedBy <= 0)
+				throw new ArgumentException("Invalid uploadedBy.", nameof(uploadedBy));
+			if (string.IsNullOrWhiteSpace(fileBase64))
+				throw new ArgumentException("fileBase64 is required.", nameof(fileBase64));
+
+			HRMS_Domain.Models.Entity.EmployeeOffboard? offboard = await _repo.GetActiveWithEmployeeAsync(offboardId);
+
+			if (offboard == null)
+				throw new KeyNotFoundException("Offboarding record not found.");
+
+			if (!string.Equals(offboard.OffboardingStatus, OffboardConstants.StateExitInterviewDone, StringComparison.OrdinalIgnoreCase))
+				throw new InvalidOperationException("Offboarding letter can only be uploaded after exit interview is completed.");
+
+			var pdfBytes = DecodeAndValidatePdfBase64(fileBase64);
+			var safeName = ToSafeFileName(offboard.Emp?.UserName ?? offboard.EmpId.ToString());
+			var finalFileName = string.IsNullOrWhiteSpace(fileName)
+				? $"RelievingLetter-{safeName}.pdf"
+				: EnsurePdfExtension(ToSafeFileName(fileName));
+
+			var base64Clean = Convert.ToBase64String(pdfBytes);
+			var url = await _fileUploadService.UploadBase64File(base64Clean, finalFileName, ContainerName);
+			if (string.IsNullOrWhiteSpace(url))
+				throw new InvalidOperationException("Relieving letter upload failed.");
+
+			await _repo.UpdateRelievingLetterAsync(offboardId, url, uploadedBy, DateTime.UtcNow);
+
+			AppLogger.Info($"Relieving letter uploaded for offboardId={offboardId}");
+			return url;
 		}
 
 		/// <inheritdoc />
@@ -34,10 +69,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 			if (generatedBy <= 0)
 				throw new ArgumentException("Invalid generatedBy.", nameof(generatedBy));
 
-			var offboard = await _context.EmployeeOffboards
-				.AsTracking()
-				.Include(o => o.Emp)
-				.FirstOrDefaultAsync(o => o.OffboardId == offboardId && o.IsActive);
+			HRMS_Domain.Models.Entity.EmployeeOffboard? offboard = await _repo.GetActiveWithEmployeeAsync(offboardId);
 
 			if (offboard == null)
 				throw new KeyNotFoundException("Offboarding record not found.");
@@ -61,13 +93,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 				if (string.IsNullOrWhiteSpace(url))
 					throw new InvalidOperationException("Relieving letter upload failed.");
 
-				offboard.RelievingLetterUrl = url;
-				offboard.RelievingLetterSentAt = DateTime.UtcNow;
-				offboard.RelievingLetterSentBy = generatedBy;
-				offboard.EditedBy = generatedBy;
-				offboard.UpdatedAt = DateTime.UtcNow;
-
-				await _context.SaveChangesAsync();
+				await _repo.UpdateRelievingLetterAsync(offboardId, url, generatedBy, DateTime.UtcNow);
 
 				AppLogger.Info($"Relieving letter generated for offboardId={offboardId}");
 				return url;
@@ -153,6 +179,41 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
 			trimmed = trimmed.Replace(' ', '_');
 			return trimmed.Length > 100 ? trimmed[..100] : trimmed;
+		}
+
+		private static string EnsurePdfExtension(string fileName)
+		{
+			if (fileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+				return fileName;
+			return fileName + ".pdf";
+		}
+
+		private static byte[] DecodeAndValidatePdfBase64(string fileBase64)
+		{
+			string cleaned = fileBase64;
+			var commaIndex = cleaned.IndexOf(',');
+			if (commaIndex >= 0)
+				cleaned = cleaned[(commaIndex + 1)..];
+
+			byte[] bytes;
+			try
+			{
+				bytes = Convert.FromBase64String(cleaned);
+			}
+			catch
+			{
+				throw new ArgumentException("Invalid base64 content.", nameof(fileBase64));
+			}
+
+			const int maxBytes = 10 * 1024 * 1024; // 10MB
+			if (bytes.Length == 0 || bytes.Length > maxBytes)
+				throw new ArgumentException("Invalid file size.", nameof(fileBase64));
+
+			// Basic PDF magic header check: %PDF-
+			if (bytes.Length < 5 || bytes[0] != 0x25 || bytes[1] != 0x50 || bytes[2] != 0x44 || bytes[3] != 0x46 || bytes[4] != 0x2D)
+				throw new ArgumentException("Only PDF files are supported.", nameof(fileBase64));
+
+			return bytes;
 		}
 	}
 }
