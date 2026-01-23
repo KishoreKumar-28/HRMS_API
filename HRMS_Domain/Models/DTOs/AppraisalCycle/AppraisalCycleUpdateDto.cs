@@ -4,6 +4,8 @@ namespace HRMS_Domain.Models.DTOs.AppraisalCycle
     {
         public int CycleId { get; set; }
 
+        public Guid CompanyId { get; set; }
+
         // Optional – update only if provided
         public string? CycleName { get; set; }
 

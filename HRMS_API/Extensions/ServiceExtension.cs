@@ -372,6 +372,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IQuarterlyGoalsReviewsService, QuarterlyGoalsReviewsService>();
             services.AddScoped<IAppraisalCycleRepository, AppraisalCycleRepository>();
             services.AddScoped<IAppraisalCycleService, AppraisalCycleService>();
+            services.AddScoped<IUserAppraisalCycleRepository, UserAppraisalCycleRepository>();
+            services.AddScoped<IUserAppraisalCycleService, UserAppraisalCycleService>();
 
             //services.AddHostedService<QuarterlySchedulerService>();
             services.AddScoped<ICandidateScreeningService, CandidateScreeningService>();
@@ -560,6 +562,7 @@ namespace HRMS_API.Extensions
             services.AddScoped<IClearanceTypeService, ClearanceTypeService>();
             services.AddScoped<IExitInterviewResponseRepository, ExitInterviewResponseRepository>();
             services.AddScoped<IExitInterviewResponseService, ExitInterviewResponseService>();
+			services.AddScoped<IOffboardingDocService, OffboardingDocService>();
             #endregion
 
             services.AddScoped<IStatutoryReportRepo, StatutoryReportRepo>();
