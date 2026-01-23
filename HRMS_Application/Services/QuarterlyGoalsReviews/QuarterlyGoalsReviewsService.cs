@@ -201,6 +201,10 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 });
             }
 
+            var completedGoalQuarterMap = goalDtos
+                .Where(g => g.StatusText == TableConstants.Completed)
+                .ToDictionary(g => g.QuarterTitle!, g => true);
+
             var filteredReviews = reviews
                 .Where(r =>
                     validQuarterIds.Contains(r.Qid) &&
@@ -237,6 +241,9 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 else
                     statusText = "Completed";
 
+                bool showField =
+            completedGoalQuarterMap.ContainsKey(r.QidNavigation.Title);
+
                 reviewDtos.Add(new QuarterlyReviewGetDto
                 {
                     ReviewId = r.ReviewId,
@@ -244,6 +251,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     YearRange = r.YearRange,
                     CreatedAt = r.CreatedAt,
                     IsActive = r.IsActive,
+                    ShowField = showField,
                     QuarterTitle = r.QidNavigation.Title,
                     CompanyId = r.QidNavigation.CompanyId.ToString(),
                     CompanyName = companyName,
