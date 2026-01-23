@@ -96,6 +96,10 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     ApprovalId = oa.ApprovalId,
                     OffboardId = oa.OffboardId,
                     ApproverId = oa.ApproverId,
+					ApproverName = _context.Users
+						.Where(u => u.UserId == oa.ApproverId)
+						.Select(u => u.UserName)
+						.FirstOrDefault(),
                     ApproverRole = oa.ApproverRole,
                     Decision = oa.Decision,
                     Feedback = oa.Feedback,
@@ -119,6 +123,10 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                                      ApprovalId = oa.ApprovalId,
                                      OffboardId = oa.OffboardId,
                                      ApproverId = oa.ApproverId,
+						             ApproverName = _context.Users
+							                .Where(u => u.UserId == oa.ApproverId)
+							                .Select(u => u.UserName)
+							                .FirstOrDefault(),
                                      ApproverRole = oa.ApproverRole,
                                      Decision = oa.Decision,
                                      Feedback = oa.Feedback,
