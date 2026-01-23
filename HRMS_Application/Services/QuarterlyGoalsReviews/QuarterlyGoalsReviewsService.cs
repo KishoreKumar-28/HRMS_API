@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
+using HRMS_Domain.Models.DTOs.QuarterlyGoalsReviews;
 using HRMS_Domain.Models.DTOs.QuarterMaster;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
@@ -2096,6 +2097,174 @@ GetManagerEmployeeGoalDetailAsync(
                 ManagerRating = managerRating?.RatingName ?? "N/A"
             };
         }
+
+        #region Quarterly Structure Creation
+
+        public async Task<QuarterlyStructureResultDto> CreateQuarterlyStructureAsync(
+            QuarterlyStructureCreateDto dto,
+            int hrUserId,
+            CancellationToken ct = default)
+        {
+            // 1. Get cycle with quarters
+            var cycle = await _repo.GetCycleWithQuartersAsync(dto.CycleId, ct)
+                ?? throw new KeyNotFoundException($"Appraisal cycle with ID {dto.CycleId} not found.");
+
+            var quarters = cycle.QuarterMasters
+                .Where(q => q.IsActive == true)
+                .OrderBy(q => q.Qid)
+                .ToList();
+
+            if (quarters.Count != 4)
+                throw new InvalidOperationException(
+                    $"Cycle must have exactly 4 quarters. Found {quarters.Count} quarters.");
+
+            // 2. Duplicate check
+            var qids = quarters.Select(q => q.Qid).ToList();
+            if (await _repo.HasAnyQuarterlyDataAsync(qids, ct))
+                throw new InvalidOperationException(
+                    "Quarterly Goals or Reviews already exist for this cycle.");
+
+            // 3. Calculate years for date ranges
+            int startYear = cycle.CycleStartDate.Year;
+            int endYear = cycle.CycleEndDate.Year;
+            int cycleStartMonth = cycle.CycleStartDate.Month;
+
+            var goals = new List<QuarterlyGoal>();
+            var reviews = new List<QuarterlyReview>();
+
+            // 4. Generate Goals & Reviews for Q1-Q4
+            foreach (var quarter in quarters)
+            {
+                int fromMonth = DateTime.ParseExact(
+                    quarter.FromMonth, "MMM", CultureInfo.InvariantCulture).Month;
+
+                int year = fromMonth < cycleStartMonth ? endYear : startYear;
+
+                string yearRange =
+                    $"{quarter.FromMonth} {year} - {quarter.EndMonth} {year}";
+
+                // Add Goal
+                goals.Add(new QuarterlyGoal
+                {
+                    Qid = quarter.Qid,
+                    GoalTitle = $"{quarter.Title} Goal [{yearRange}]",
+                    YearRange = yearRange,
+                    IsActive = true,
+                    CreatedBy = hrUserId,
+                    CreatedAt = DateTime.UtcNow
+                });
+
+                // Add Review
+                reviews.Add(new QuarterlyReview
+                {
+                    Qid = quarter.Qid,
+                    ReviewTitle = $"{quarter.Title} Review [{yearRange}]",
+                    YearRange = yearRange,
+                    IsActive = true,
+                    CreatedBy = hrUserId,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+
+            // 5. Add Annual Review (linked to Q4)
+            string annualRange =
+                $"{cycle.CycleStartDate:MMM yyyy} - {cycle.CycleEndDate:MMM yyyy}";
+
+            reviews.Add(new QuarterlyReview
+            {
+                Qid = quarters.Last().Qid,  // Q4's Qid
+                ReviewTitle = $"Annual Review [{annualRange}]",
+                YearRange = annualRange,
+                IsActive = true,
+                CreatedBy = hrUserId,
+                CreatedAt = DateTime.UtcNow
+            });
+
+            // 6. Save with transaction
+            await _repo.AddQuarterlyGoalsBulkAsync(goals, ct);
+            await _repo.AddQuarterlyReviewsBulkAsync(reviews, ct);
+
+            // 7. Return result
+            return new QuarterlyStructureResultDto
+            {
+                CycleId = cycle.CycleId,
+                CycleName = cycle.CycleName,
+                Goals = goals.Select(g => new QuarterlyGoalResultDto
+                {
+                    GoalId = g.GoalId,
+                    Qid = g.Qid,
+                    Title = g.GoalTitle,
+                    YearRange = g.YearRange
+                }).ToList(),
+                Reviews = reviews.Select(r => new QuarterlyReviewResultDto
+                {
+                    ReviewId = r.ReviewId,
+                    Qid = r.Qid,
+                    Title = r.ReviewTitle,
+                    YearRange = r.YearRange,
+                    IsAnnual = r.ReviewTitle.StartsWith("Annual")
+                }).ToList()
+            };
+        }
+
+        public async Task<HrQuarterlyStructurePagedDto> GetQuarterlyStructureForHrAsync(
+            Guid companyId,
+            int? cycleId,
+            string? search,
+            int pageNo,
+            int pageSize,
+            CancellationToken ct = default)
+        {
+            var (cycles, totalCount) = await _repo.GetCyclesWithQuarterDataAsync(
+                companyId, cycleId, search, pageNo, pageSize, ct);
+
+            var items = cycles.Select(cycle => new HrCycleWithQuarterDataDto
+            {
+                CycleId = cycle.CycleId,
+                CycleName = cycle.CycleName,
+                CycleStartDate = cycle.CycleStartDate,
+                CycleEndDate = cycle.CycleEndDate,
+
+                Quarters = cycle.QuarterMasters
+                    .OrderBy(q => q.Qid)
+                    .Select(q => new HrQuarterDataDto
+                    {
+                        Qid = q.Qid,
+                        QuarterTitle = q.Title,
+
+                        Goals = q.QuarterlyGoals
+                            .Where(g => g.IsActive == true)
+                            .Select(g => new HrQuarterlyGoalDto
+                            {
+                                GoalId = g.GoalId,
+                                GoalTitle = g.GoalTitle,
+                                YearRange = g.YearRange,
+                                IsActive = g.IsActive ?? false
+                            }).ToList(),
+
+                        Reviews = q.QuarterlyReviews
+                            .Where(r => r.IsActive == true)
+                            .Select(r => new HrQuarterlyReviewDto
+                            {
+                                ReviewId = r.ReviewId,
+                                ReviewTitle = r.ReviewTitle,
+                                YearRange = r.YearRange,
+                                IsAnnual = r.ReviewTitle.StartsWith("Annual"),
+                                IsActive = r.IsActive ?? false
+                            }).ToList()
+                    }).ToList()
+            }).ToList();
+
+            return new HrQuarterlyStructurePagedDto
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+
+        #endregion
 
     }
 }

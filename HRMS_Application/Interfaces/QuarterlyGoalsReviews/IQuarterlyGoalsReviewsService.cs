@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
 using HRMS_Domain.Models.DTOs.QuarterMaster;
+using HRMS_Domain.Models.DTOs.QuarterlyGoalsReviews;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
 using System;
@@ -101,6 +102,21 @@ GetManagerEmployeeGoalDetailAsync(
             int employeeId,
             int managerId,
             CancellationToken ct);
+
+        // Quarterly Structure Creation (HR Admin Flow)
+        Task<QuarterlyStructureResultDto> CreateQuarterlyStructureAsync(
+            QuarterlyStructureCreateDto dto,
+            int hrUserId,
+            CancellationToken ct = default);
+
+        // HR View - Get Quarterly Structure
+        Task<HrQuarterlyStructurePagedDto> GetQuarterlyStructureForHrAsync(
+            Guid companyId,
+            int? cycleId,
+            string? search,
+            int pageNo,
+            int pageSize,
+            CancellationToken ct = default);
 
     }
 }

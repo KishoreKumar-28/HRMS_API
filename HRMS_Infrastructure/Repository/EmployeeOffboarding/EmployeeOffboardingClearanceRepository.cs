@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 {
     /// <inheritdoc />
-    public sealed class EmployeeOffboardingClearanceRepository : IEmployeeOffboardingClearanceRepository
+    public sealed class EmployeeOffboardingClearanceRepository : EmployeeOffboardingRepositoryBase, IEmployeeOffboardingClearanceRepository
     {
         private readonly HRMSDbContext _context;
 
@@ -95,7 +95,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     TableName = _context.Model.FindEntityType(typeof(EmployeeOffboardingClearance))?.GetTableName(),
                     RecordId = clearance.EmployeeClearanceId.ToString(),
                     OldValue = null,
-                    NewValue = JsonSerializer.Serialize(employeeOffboardingClearanceDto),
+                    NewValue = JsonSerializer.Serialize(employeeOffboardingClearanceDto, AuditSerializerOptions),
                     AuditInfo = "Created Employee Offboarding Clearance",
                     EditBy = employeeOffboardingClearanceDto.CreatedBy,
                     EditedAt = DateTime.UtcNow
@@ -136,8 +136,8 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 if (clearance == null)
                     return new();
 
-                var oldValue = JsonSerializer.Serialize(clearance);
-                var newValue = JsonSerializer.Serialize(employeeOffboardingClearanceDto);
+                var oldValue = JsonSerializer.Serialize(clearance, AuditSerializerOptions);
+                var newValue = JsonSerializer.Serialize(employeeOffboardingClearanceDto, AuditSerializerOptions);
 
                 var auditLog = new AuditLog
                 {
@@ -192,7 +192,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 {
                     TableName = _context.Model.FindEntityType(typeof(EmployeeOffboardingClearance))?.GetTableName(),
                     RecordId = employeeClearanceId.ToString(),
-                    OldValue = JsonSerializer.Serialize(clearance),
+                    OldValue = JsonSerializer.Serialize(clearance, AuditSerializerOptions),
                     NewValue = null,
                     AuditInfo = "Deleted Employee Offboarding Clearance",
                     EditBy = deletedBy,
@@ -203,7 +203,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 clearance.EditedBy = deletedBy;
                 clearance.UpdatedAt = DateTime.UtcNow;
 
-                auditLog.NewValue = JsonSerializer.Serialize(clearance);
+				auditLog.NewValue = JsonSerializer.Serialize(clearance, AuditSerializerOptions);
 
                 _context.AuditLogs.Add(auditLog);
                 _context.EmployeeOffboardingClearances.Update(clearance);
