@@ -562,7 +562,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<IClearanceTypeService, ClearanceTypeService>();
             services.AddScoped<IExitInterviewResponseRepository, ExitInterviewResponseRepository>();
             services.AddScoped<IExitInterviewResponseService, ExitInterviewResponseService>();
+			services.AddScoped<IOffboardingDocRepository, OffboardingDocRepository>();
 			services.AddScoped<IOffboardingDocService, OffboardingDocService>();
+			services.AddScoped<IOffboardingEmailService, OffboardingEmailService>();
+            services.AddScoped<IOffboardingStatusRepository, OffboardingStatusRepository>();
             #endregion
 
             services.AddScoped<IStatutoryReportRepo, StatutoryReportRepo>();

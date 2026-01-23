@@ -25,6 +25,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         private readonly IExitInterviewQuestionService _exitInterviewQuestionService;
         private readonly IExitInterviewResponseService _exitInterviewResponseService;
 		private readonly IOffboardingDocService _offboardingDocService;
+		private readonly IOffboardingEmailService _offboardingEmailService;
         private readonly CurrentUserAccessor _user;
 
         /// <summary>
@@ -41,6 +42,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             IExitInterviewQuestionService exitInterviewQuestionService,
             IExitInterviewResponseService exitInterviewResponseService,
 			IOffboardingDocService offboardingDocService,
+			IOffboardingEmailService offboardingEmailService,
             CurrentUserAccessor user)
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
@@ -49,6 +51,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             _exitInterviewQuestionService = exitInterviewQuestionService ?? throw new ArgumentNullException(nameof(exitInterviewQuestionService));
             _exitInterviewResponseService = exitInterviewResponseService ?? throw new ArgumentNullException(nameof(exitInterviewResponseService));
 			_offboardingDocService = offboardingDocService ?? throw new ArgumentNullException(nameof(offboardingDocService));
+			_offboardingEmailService = offboardingEmailService ?? throw new ArgumentNullException(nameof(offboardingEmailService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
         }
 
@@ -364,5 +367,78 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
 			}
 		}
 
+		/// <summary>
+		/// Sends an offboarding letter (system-generated or custom uploaded) to the employee.
+		/// </summary>
+		/// <param name="request">Payload containing offboardId, optional emailTo and optional fileBase64.</param>
+		[HttpPost("letter/send")]
+		[ProducesResponseType(StatusCodes.Status200OK)]
+		[ProducesResponseType(StatusCodes.Status400BadRequest)]
+		[ProducesResponseType(StatusCodes.Status404NotFound)]
+		[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+		public async Task<IActionResult> SendOffboardingLetter([FromBody] SendOffboardingLetterRequestDto request)
+		{
+			if (request == null || request.OffboardId <= 0)
+				return BadRequest("Invalid request");
+
+			var userId = _user.UserIdInt();
+			try
+			{
+				string url;
+				if (!string.IsNullOrWhiteSpace(request.FileBase64))				
+					url = await _offboardingDocService.UploadRelievingLetterAsync(request.OffboardId, request.FileBase64, request.FileName, userId);
+				else
+					url = await _offboardingDocService.GenerateRelievingLetterAsync(request.OffboardId, userId);
+
+				var sent = await _offboardingEmailService.SendRelievingLetterAsync(request.OffboardId, url, request.EmailTo, userId);
+				if (!sent)
+					return BadRequest("Failed to send offboarding letter.");
+
+				return Ok(new { message = "Offboarding letter sent successfully.", relievingLetterUrl = url });
+			}
+			catch (KeyNotFoundException)
+			{
+				return NotFound();
+			}
+			catch (InvalidOperationException ex)
+			{
+				return BadRequest(ex.Message);
+			}
+			catch (ArgumentException ex)
+			{
+				return BadRequest(ex.Message);
+			}
+		}
+
+        /// <summary>
+        /// Regenerates relieving letter for an offboarding record, overriding any previously generated URL.
+        /// </summary>
+        /// <param name="offboardId">The offboarding record ID.</param>
+        /// <returns>Relieving letter URL.</returns>
+        [HttpPost("{offboardId}/relieving-letter/regenerate")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> RegenerateRelievingLetter(long offboardId)
+        {
+            if (offboardId <= 0)
+                return BadRequest("Invalid offboardId");
+
+            try
+            {
+                var regeneratedBy = _user.UserIdInt();
+                var url = await _offboardingDocService.RegenerateRelievingLetterAsync(offboardId, regeneratedBy);
+                return Ok(new { message = "Relieving letter regenerated successfully.", relievingLetterUrl = url });
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
     }
 }
