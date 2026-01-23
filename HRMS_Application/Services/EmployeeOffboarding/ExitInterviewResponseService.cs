@@ -1,4 +1,5 @@
 using HRMS_Application.Interfaces.EmployeeOffboarding;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
@@ -8,10 +9,12 @@ namespace HRMS_Application.Services.EmployeeOffboarding
     public sealed class ExitInterviewResponseService : IExitInterviewResponseService
     {
         private readonly IExitInterviewResponseRepository _repo;
+		private readonly IOffboardingStatusRepository _offboardingStatusRepository;
 
-        public ExitInterviewResponseService(IExitInterviewResponseRepository repo)
+        public ExitInterviewResponseService(IExitInterviewResponseRepository repo, IOffboardingStatusRepository offboardingStatusRepository)
         {
             _repo = repo ?? throw new ArgumentNullException(nameof(repo));
+			_offboardingStatusRepository = offboardingStatusRepository ?? throw new ArgumentNullException(nameof(offboardingStatusRepository));
         }
 
         public async Task<IEnumerable<ExitInterviewResponseDto>> GetByOffboardIdAsync(long offboardId)
@@ -101,6 +104,10 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 				AppLogger.Info($"Saving exit interview responses. offboardId={request.OffboardId}, empId={request.EmpId}, count={normalized.Count}");
 				await _repo.SaveAsync(request.OffboardId, request.EmpId, normalized, createdBy);
 				AppLogger.Info("Exit interview responses saved successfully.");
+				var updated = await _offboardingStatusRepository.SetOffboardingStatusAsync(request.OffboardId, OffboardConstants.StateExitInterviewDone, createdBy);
+				if (!updated)
+					AppLogger.Warn($"Failed to update offboarding status to ExitInterviewDone. offboardId={request.OffboardId}");
+
 				return "Exit Interview Response has been submitted successfully.";
 			}
 			catch (ArgumentNullException)

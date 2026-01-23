@@ -283,7 +283,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                         catch (Exception ex)
                         {
                             AppLogger.Error($"[SubmitApprovalAsync] Failed to initiate offboarding clearance - OffboardId: {offboardId}", ex);
-                            // Proceed without failing the entire approval process
                         }
                     }
 

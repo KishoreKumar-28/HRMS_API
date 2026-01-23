@@ -952,6 +952,7 @@ GetManagerEmployeeGoalDetailAsync(
 
             var signOff = await _context.WorkforceSignOffComments
                 .AsNoTracking()
+                .Include(s => s.User)
                 .FirstOrDefaultAsync(s =>
                     s.QuarterlyReviewId == quarterlyReviewId &&
                     s.UserId == userId &&
@@ -1143,6 +1144,7 @@ GetManagerEmployeeGoalDetailAsync(
 
             var signOff = await _context.WorkforceSignOffComments
                 .AsNoTracking()
+                .Include(s => s.User)
                 .FirstOrDefaultAsync(s =>
                     s.QuarterlyReviewId == quarterlyReviewId &&
                     s.UserId == userId &&

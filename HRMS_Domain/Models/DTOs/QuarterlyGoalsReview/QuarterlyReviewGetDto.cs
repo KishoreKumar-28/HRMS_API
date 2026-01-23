@@ -13,6 +13,7 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public string YearRange { get; set; } = null!;
         public DateTime? CreatedAt { get; set; }
         public bool? IsActive { get; set; }
+        public bool ShowField { get; set; }
         public string? QuarterTitle { get; set; }
         public string? CompanyId { get; set; }
         public string? CompanyName { get; set; }
