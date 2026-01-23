@@ -1532,7 +1532,8 @@ GetManagerEmployeeGoalDetailAsync(
                 SignOffComment = signOff == null ? null : new WorkforceSignOffGetDto
                 {
                     SignOffId = signOff.SignOffId,
-                    CommentText = signOff.CommentText,
+                    CommentText = signOff.CommentText,    
+                    CreatedBy = signOff.CreatedBy,
                     CreatedAt = signOff.CreatedAt
                 },
 
