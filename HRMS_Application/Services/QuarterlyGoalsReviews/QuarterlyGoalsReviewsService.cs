@@ -622,7 +622,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             // Fetch all KRAs for this goal and user
             var userKras = await _repo.GetGoalKrasByGoalAndUserAsync(goalId, userId, ct);
             if (!userKras.Any())
-                throw new KeyNotFoundException($"No KRAs found for GoalId={goalId} and UserId={userId}.");
+                throw new KeyNotFoundException($"No KRAs found for this user");
 
             // Pick one representative KRA (for audit & email reference)
             var sampleKra = userKras.First();
@@ -658,7 +658,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 ?? throw new InvalidOperationException("Pending with Manager status not configured.");
 
             if (!userKras.All(k => k.StatusId == pendingStatus.StatusId))
-                throw new InvalidOperationException("Some KRAs are not in 'Pending with Manager' status and cannot be reviewed.");
+                throw new InvalidOperationException("Manager has already approved.");
 
             // Setup status variables
             Status? newStatus;

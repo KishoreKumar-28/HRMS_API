@@ -121,6 +121,14 @@ namespace HRMS_Domain.Constants
             public const string EventDelete = "events.delete";
         }
 
+        public static class EventTemplates
+        {
+            public const string EventTemplateCreate = "eventtemplate.create";
+            public const string EventTemplateUpdate = "eventtemplate.update";
+            public const string EventTemplateView = "eventtemplate.view";
+            public const string EventTemplateDelete = "eventtemplate.delete";
+        }
+
         public static class UserManagement
         {
             public const string UserCreate = "user.create";
