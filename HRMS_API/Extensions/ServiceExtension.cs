@@ -372,6 +372,8 @@ namespace HRMS_API.Extensions
             services.AddScoped<IQuarterlyGoalsReviewsService, QuarterlyGoalsReviewsService>();
             services.AddScoped<IAppraisalCycleRepository, AppraisalCycleRepository>();
             services.AddScoped<IAppraisalCycleService, AppraisalCycleService>();
+            services.AddScoped<IUserAppraisalCycleRepository, UserAppraisalCycleRepository>();
+            services.AddScoped<IUserAppraisalCycleService, UserAppraisalCycleService>();
 
             //services.AddHostedService<QuarterlySchedulerService>();
             services.AddScoped<ICandidateScreeningService, CandidateScreeningService>();

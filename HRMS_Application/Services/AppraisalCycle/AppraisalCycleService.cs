@@ -152,6 +152,10 @@ namespace HRMS_Application.Services.AppraisalCycle
             var cycle = await _cycleRepo.GetCycleByIdAsync(dto.CycleId, ct)
                 ?? throw new KeyNotFoundException("Appraisal cycle not found.");
 
+            // Security check: ensure cycle belongs to the company
+            if (cycle.CompanyId != dto.CompanyId)
+                throw new UnauthorizedAccessException("CompanyId does not match the appraisal cycle.");
+
             // Update only the fields that are provided
             if (!string.IsNullOrWhiteSpace(dto.CycleName))
                 cycle.CycleName = dto.CycleName;

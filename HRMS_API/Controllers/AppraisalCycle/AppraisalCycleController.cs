@@ -37,13 +37,13 @@ namespace HRMS_API.Controllers.AppraisalCycle
         /// <returns>A success message indicating the cycle and quarters were created.</returns>
         /// <response code="200">Appraisal cycle and quarters created successfully.</response>
         /// <response code="401">Unauthorized - user is not authenticated.</response>
-        /// <response code="400">Bad request - validation failed or invalid date range.</response>
+        /// <response code="400">Bad request - validation failed or invalid date range.</response>       
         [HttpPost("appraisal-cycles")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> CreateCycle(
-            AppraisalCycleCreateDto dto,
+            [FromBody] AppraisalCycleCreateDto dto,
             CancellationToken ct)
         {
             int adminId = _user.UserIdInt();
@@ -53,7 +53,7 @@ namespace HRMS_API.Controllers.AppraisalCycle
             await _service.CreateAppraisalCycleAsync(
                 dto,
                 adminId,
-                _user.CompanyId(),
+                dto.CompanyId,
                 ct);
 
             return Ok(new
@@ -63,30 +63,21 @@ namespace HRMS_API.Controllers.AppraisalCycle
         }
 
         /// <summary>
-        /// Retrieves appraisal cycles for the current company. 
+        /// Retrieves appraisal cycles for a specified company. 
         /// If cycleId is provided, returns a specific cycle; otherwise returns all cycles.
         /// </summary>
-        /// <param name="cycleId">Optional. The ID of a specific appraisal cycle to retrieve. If omitted, returns all cycles.</param>
+        /// <param name="companyId">The ID of the company to retrieve cycles for.</param>
+        /// <param name="cycleId">Optional. The ID of a specific appraisal cycle to retrieve.</param>
         /// <param name="ct">Cancellation token.</param>
-        /// <returns>A list of appraisal cycles with their quarters. List contains one item if cycleId is specified, or all cycles if not.</returns>
-        /// <response code="200">Returns the list of appraisal cycles (can be empty if cycleId not found).</response>
-        /// <remarks>
-        /// Sample requests:
-        /// 
-        ///     GET /api/AppraisalCycle/appraisal-cycles
-        ///     (Returns all cycles for the company)
-        ///     
-        ///     GET /api/AppraisalCycle/appraisal-cycles?cycleId=1
-        ///     (Returns only cycle with ID 1)
-        ///     
-        /// UserId is extracted from the JWT token for future admin-based filtering.
-        /// </remarks>
+        /// <returns>A list of appraisal cycles with their quarters.</returns>
         [HttpGet("appraisal-cycles")]
         [ProducesResponseType(typeof(List<AppraisalCycleGetDto>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetCycles([FromQuery] int? cycleId, CancellationToken ct)
+        public async Task<IActionResult> GetCycles(
+            [FromQuery] Guid companyId,
+            [FromQuery] int? cycleId,
+            CancellationToken ct)
         {
             int userId = _user.UserIdInt();
-            var companyId = _user.CompanyId();
 
             var result = await _service.GetCyclesAsync(cycleId, userId, companyId, ct);
 
@@ -94,27 +85,11 @@ namespace HRMS_API.Controllers.AppraisalCycle
         }
 
         /// <summary>
-        /// Updates an existing appraisal cycle. Supports partial updates - only provided fields will be updated.
+        /// Updates an existing appraisal cycle.
         /// </summary>
-        /// <param name="dto">The update data. CycleName, CycleStartDate, and CycleEndDate are all optional.</param>
+        /// <param name="dto">The update data including CompanyId and CycleId.</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>A success message indicating the cycle was updated.</returns>
-        /// <response code="200">Appraisal cycle updated successfully.</response>
-        /// <response code="401">Unauthorized - user is not authenticated.</response>
-        /// <response code="404">Not found - appraisal cycle with the specified ID does not exist.</response>
-        /// <response code="400">Bad request - validation failed or invalid date range.</response>
-        /// <remarks>
-        /// Sample request:
-        /// 
-        ///     PUT /appraisal-cycles/name
-        ///     {
-        ///        "cycleId": 1,
-        ///        "cycleName": "Updated Cycle Name 2024"
-        ///     }
-        ///     
-        /// To update only the cycle name, pass only the cycleId and cycleName. 
-        /// Other fields (CycleStartDate, CycleEndDate) can be omitted or set to null.
-        /// </remarks>
         [HttpPut("appraisal-cycles/name")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -126,7 +101,7 @@ namespace HRMS_API.Controllers.AppraisalCycle
         {
             int adminId = _user.UserIdInt();
             if (adminId <= 0)
-                return Unauthorized();
+                return Unauthorized();            
 
             await _service.UpdateCycleNameAsync(dto, adminId, ct);
 
