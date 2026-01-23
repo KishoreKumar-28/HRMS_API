@@ -64,6 +64,17 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 					throw new ArgumentException("Invalid request.");
 				}
 
+				var existingForOffboard = (await _repo.GetByEmpIdAsync(request.EmpId))
+					.Where(r => r.OffboardId == request.OffboardId)
+					.Take(1)
+					.ToList();
+
+				if (existingForOffboard.Count > 0)
+				{
+					AppLogger.Warn($"Exit interview responses already submitted for this offboarding. offboardId={request.OffboardId}, empId={request.EmpId}");
+					throw new InvalidOperationException("Exit interview responses have already been submitted.");
+				}
+
 				// Normalize and validate content
 				var normalized = request.Responses
 					.Where(r => r != null)
@@ -97,6 +108,10 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 				throw;
 			}
 			catch (ArgumentException)
+			{
+				throw;
+			}
+			catch (InvalidOperationException)
 			{
 				throw;
 			}
