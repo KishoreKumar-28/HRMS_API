@@ -73,6 +73,30 @@ public partial class User
 
     public virtual ICollection<AchievementType> AchievementTypeEditedByNavigations { get; set; } = new List<AchievementType>();
 
+    public virtual ICollection<AnnualAttributeQuestion> AnnualAttributeQuestionCreatedByNavigations { get; set; } = new List<AnnualAttributeQuestion>();
+
+    public virtual ICollection<AnnualAttributeQuestion> AnnualAttributeQuestionEditedByNavigations { get; set; } = new List<AnnualAttributeQuestion>();
+
+    public virtual ICollection<AnnualAttributeResponse> AnnualAttributeResponseCreatedByNavigations { get; set; } = new List<AnnualAttributeResponse>();
+
+    public virtual ICollection<AnnualAttributeResponse> AnnualAttributeResponseEditedByNavigations { get; set; } = new List<AnnualAttributeResponse>();
+
+    public virtual ICollection<AnnualReflectionAnswer> AnnualReflectionAnswerCreatedByNavigations { get; set; } = new List<AnnualReflectionAnswer>();
+
+    public virtual ICollection<AnnualReflectionAnswer> AnnualReflectionAnswerEditedByNavigations { get; set; } = new List<AnnualReflectionAnswer>();
+
+    public virtual ICollection<AnnualReflectionQuestion> AnnualReflectionQuestionCreatedByNavigations { get; set; } = new List<AnnualReflectionQuestion>();
+
+    public virtual ICollection<AnnualReflectionQuestion> AnnualReflectionQuestionEditedByNavigations { get; set; } = new List<AnnualReflectionQuestion>();
+
+    public virtual ICollection<AnnualReview> AnnualReviews { get; set; } = new List<AnnualReview>();
+
+    public virtual ICollection<AnnualTrainingNeed> AnnualTrainingNeedCreatedByNavigations { get; set; } = new List<AnnualTrainingNeed>();
+
+    public virtual ICollection<AnnualTrainingNeed> AnnualTrainingNeedEditedByNavigations { get; set; } = new List<AnnualTrainingNeed>();
+
+    public virtual ICollection<AnnualTrainingNeed> AnnualTrainingNeedEntryByUsers { get; set; } = new List<AnnualTrainingNeed>();
+
     public virtual ICollection<AppraisalCycleMaster> AppraisalCycleMasterCreatedByNavigations { get; set; } = new List<AppraisalCycleMaster>();
 
     public virtual ICollection<AppraisalCycleMaster> AppraisalCycleMasterEditedByNavigations { get; set; } = new List<AppraisalCycleMaster>();
@@ -300,6 +324,10 @@ public partial class User
     public virtual ICollection<EventsOption> EventsOptionCreatedByNavigations { get; set; } = new List<EventsOption>();
 
     public virtual ICollection<EventsOption> EventsOptionEditedByNavigations { get; set; } = new List<EventsOption>();
+
+    public virtual ICollection<GlobalAnnualMaster> GlobalAnnualMasterCreatedByNavigations { get; set; } = new List<GlobalAnnualMaster>();
+
+    public virtual ICollection<GlobalAnnualMaster> GlobalAnnualMasterEditedByNavigations { get; set; } = new List<GlobalAnnualMaster>();
 
     public virtual ICollection<GoalKra> GoalKraCreatedByNavigations { get; set; } = new List<GoalKra>();
 
@@ -614,6 +642,10 @@ public partial class User
     public virtual ICollection<TemplateTypeMaster> TemplateTypeMasterCreatedByNavigations { get; set; } = new List<TemplateTypeMaster>();
 
     public virtual ICollection<TemplateTypeMaster> TemplateTypeMasterUpdatedByNavigations { get; set; } = new List<TemplateTypeMaster>();
+
+    public virtual ICollection<TrainingProgramMaster> TrainingProgramMasterCreatedByNavigations { get; set; } = new List<TrainingProgramMaster>();
+
+    public virtual ICollection<TrainingProgramMaster> TrainingProgramMasterEditedByNavigations { get; set; } = new List<TrainingProgramMaster>();
 
     public virtual ICollection<UserAppraisalCycle> UserAppraisalCycleMappedByNavigations { get; set; } = new List<UserAppraisalCycle>();
 
