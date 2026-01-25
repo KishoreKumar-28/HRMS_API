@@ -1776,20 +1776,22 @@ GetManagerEmployeeGoalDetailAsync(
                 });
             }
 
-            // calculat performance score based on the ratings provides by the manager
-            var totalRating = managerKraReviews.Sum(r => r.RatingId);
-            var averageRating = (decimal)totalRating / managerKraReviews.Count;
-
+            // Fetch actual scores for the provided ratings to ensure mathematical accuracy
+            var ratings = await _repo.GetAllRatingDefinitionsAsync(ct);
+            var scores = dto.Reviews.Select(r => (decimal)ratings.FirstOrDefault(rd => rd.RatingId == r.RatingId)?.Score).Where(s => s > 0).ToList();
+            
+            var averageRating = scores.Any() ? scores.Average() : 0;
+ 
             // Determine performance level (1-3) based on the score
             short performanceLevel;
-
+ 
             if (averageRating >= 4.5m)
                 performanceLevel = 3; // High performance
             else if (averageRating >= 3.0m)
                 performanceLevel = 2; // Medium performance
             else
                 performanceLevel = 1; // low performance
-
+ 
             // Nine-box category 
             var nineBoxCategory = await _repo.GetNineBoxCategoryAsync(performanceLevel, dto.PotentialLevel, ct)
                 ?? throw new InvalidOperationException($"Nine-box category not found for Performance Level {performanceLevel} and Potential Level {dto.PotentialLevel}.");

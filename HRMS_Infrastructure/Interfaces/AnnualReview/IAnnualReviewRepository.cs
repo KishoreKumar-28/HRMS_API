@@ -20,5 +20,9 @@ namespace HRMS_Infrastructure.Interfaces.AnnualReview
         Task SaveAttributeResponsesBulkAsync(List<AnnualAttributeResponse> responses, CancellationToken ct);
         Task SaveReflectionAnswersBulkAsync(List<AnnualReflectionAnswer> answers, CancellationToken ct);
         Task SaveTrainingNeedsBulkAsync(List<AnnualTrainingNeed> needs, CancellationToken ct);
+
+        // Validation methods
+        Task<bool> IsAllAttributesRatedAsync(int annualReviewId, int userId, CancellationToken ct);
+        Task<bool> IsAllReflectionsAnsweredAsync(int annualReviewId, int userId, CancellationToken ct);
     }
 }

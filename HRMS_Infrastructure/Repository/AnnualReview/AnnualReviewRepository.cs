@@ -166,5 +166,32 @@ namespace HRMS_Infrastructure.Repository.AnnualReview
 
             await _context.SaveChangesAsync(ct);
         }
+        public async Task<bool> IsAllAttributesRatedAsync(int annualReviewId, int userId, CancellationToken ct)
+        {
+            var totalRequired = await _context.AnnualAttributeQuestions
+                .Where(q => q.IsActive == true)
+                .CountAsync(ct);
+
+            var totalRated = await _context.AnnualAttributeResponses
+                .Where(r => r.AnnualReviewId == annualReviewId && r.EmployeeRatingId != null && r.IsActive == true)
+                .Where(r => r.AnnualReview.EmployeeId == userId) // Data isolation
+                .CountAsync(ct);
+
+            return totalRequired > 0 && totalRated >= totalRequired;
+        }
+
+        public async Task<bool> IsAllReflectionsAnsweredAsync(int annualReviewId, int userId, CancellationToken ct)
+        {
+            var totalRequired = await _context.AnnualReflectionQuestions
+                .Where(q => q.IsActive == true)
+                .CountAsync(ct);
+
+            var totalAnswered = await _context.AnnualReflectionAnswers
+                .Where(r => r.AnnualReviewId == annualReviewId && !string.IsNullOrWhiteSpace(r.AnswerText) && r.IsActive == true)
+                .Where(r => r.AnnualReview.EmployeeId == userId) // Data isolation
+                .CountAsync(ct);
+
+            return totalRequired > 0 && totalAnswered >= totalRequired;
+        }
     }
 }

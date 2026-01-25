@@ -117,7 +117,7 @@ namespace HRMS_Domain.Models.DTOs.AnnualReview
         public int AnnualReviewId { get; set; }
         public string Status { get; set; } = string.Empty;
         public string? OverallComments { get; set; }
-        public List<QuarterlyScoreGetDto> QuarterlyScores { get; set; } = new();
+        public List<QuarterlyScoreGetDto> KraReview { get; set; } = new();
         public List<AttributeGroupGetDto> Attributes { get; set; } = new();
         public ReflectionSectionDto Reflections { get; set; } = new();
         public TrainingSectionDto TrainingNeeds { get; set; } = new();

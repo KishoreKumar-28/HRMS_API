@@ -124,14 +124,14 @@ namespace HRMS_Application.Services.AnnualReview
             var reflections = await _repo.GetReflectionAnswersAsync(annualReviewId, ct);
             var trainingNeeds = await _repo.GetTrainingNeedsAsync(annualReviewId, ct);
 
-            var quarterlyScores = await PopulateQuarterlyScoreHistoryAsync(review.FinancialYear, userId, ct);
+            var kraReviewScores = await PopulateQuarterlyScoreHistoryAsync(review.FinancialYear, userId, ct);
 
             return new AnnualReviewDetailsDto
             {
                 AnnualReviewId = review.AnnualReviewId,
                 Status = review.Status?.StatusAction ?? "Draft",
                 OverallComments = review.OverallComments,
-                QuarterlyScores = quarterlyScores,
+                KraReview = kraReviewScores,
                 Attributes = attributes
                     .GroupBy(r => new
                     {
@@ -233,6 +233,19 @@ namespace HRMS_Application.Services.AnnualReview
         {
             var review = await _repo.GetReviewByIdAsync(dto.AnnualReviewId, userId, ct)
                 ?? throw new KeyNotFoundException("Annual Review not found.");
+
+            // 1. Validate Attributes Completion
+            if (!await _repo.IsAllAttributesRatedAsync(dto.AnnualReviewId, userId, ct))
+                throw new InvalidOperationException("Please complete all Attribute ratings before submitting.");
+
+            // 2. Validate Reflections Completion
+            if (!await _repo.IsAllReflectionsAnsweredAsync(dto.AnnualReviewId, userId, ct))
+                throw new InvalidOperationException("Please answer all Reflection questions before submitting.");
+
+            // 3. Validate Training Needs (At least section visited/saved)
+            var trainingNeeds = await _repo.GetTrainingNeedsAsync(dto.AnnualReviewId, ct);
+            if (!trainingNeeds.Any())
+                throw new InvalidOperationException("Please select at least one Training Need or confirm the section before submitting.");
 
             var pendingManagerStatus = await _quarterlyRepo.GetStatusByActionAsync(TableConstants.PendingWithManager, ct)
                 ?? throw new InvalidOperationException("Pending with Manager status not configured.");

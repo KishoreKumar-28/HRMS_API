@@ -9,7 +9,11 @@ namespace HRMS_Domain.Models.DTOs.AnnualReview.Masters
         public string TabKey { get; set; } = string.Empty;
         public string TabName { get; set; } = string.Empty;
         public int DisplayOrder { get; set; }
-        public bool IsActive { get; set; }     
+        public bool IsActive { get; set; }
+
+        public List<AnnualAttributeMasterDto>? Attributes { get; set; }
+        public List<AnnualReflectionQuestionDto>? ReflectionQuestions { get; set; }
+        public List<TrainingProgramMasterDto>? TrainingPrograms { get; set; }
     }
 
     public class GlobalAnnualMasterCreateDto
