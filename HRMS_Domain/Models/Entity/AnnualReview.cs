@@ -13,6 +13,8 @@ public partial class AnnualReview
 
     public string FinancialYear { get; set; } = null!;
 
+    public int? QuarterlyReviewId { get; set; }
+
     public int StatusId { get; set; }
 
     public string? OverallComments { get; set; }
@@ -36,6 +38,8 @@ public partial class AnnualReview
     public virtual Company Company { get; set; } = null!;
 
     public virtual User Employee { get; set; } = null!;
+
+    public virtual QuarterlyReview? QuarterlyReview { get; set; }
 
     public virtual Status Status { get; set; } = null!;
 }

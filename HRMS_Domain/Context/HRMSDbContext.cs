@@ -387,6 +387,16 @@ public partial class HRMSDbContext : DbContext
             entity.HasOne(d => d.Company).WithMany(p => p.AnnualAttributeMasters)
                 .HasForeignKey(d => d.CompanyId)
                 .HasConstraintName("fk_annualattribute_company");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.AnnualAttributeMasterCreatedByNavigations)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_annualattribute_createdby");
+
+            entity.HasOne(d => d.EditedByNavigation).WithMany(p => p.AnnualAttributeMasterEditedByNavigations)
+                .HasForeignKey(d => d.EditedBy)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_annualattribute_editedby");
         });
 
         modelBuilder.Entity<AnnualAttributeQuestion>(entity =>
@@ -5437,6 +5447,7 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
         });
+
         modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
 
         modelBuilder.Entity<AttendanceSummaryDto>(entity =>
@@ -5448,6 +5459,7 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
+
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {

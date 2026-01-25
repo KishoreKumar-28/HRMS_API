@@ -48,6 +48,8 @@ using HRMS_Application.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Application.Interfaces.Utility;
 using HRMS_Application.Interfaces.WFHManagement;
+using HRMS_Application.Interfaces.AnnualReview;
+using HRMS_Application.Interfaces.AnnualReview.Masters;
 using HRMS_Application.Interfaces.AnnualReview.Masters;
 using HRMS_Application.Services;
 using HRMS_Application.Services.AadharApproval;
@@ -137,6 +139,7 @@ using HRMS_Infrastructure.Interfaces.Permissions;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
 using HRMS_Infrastructure.Interfaces.QuarterMasterRepository;
 using HRMS_Infrastructure.Interfaces.AppraisalCycle;
+using HRMS_Infrastructure.Interfaces.AnnualReview;
 using HRMS_Infrastructure.Interfaces.Reimbursement;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.StatutoryReport;
@@ -175,6 +178,7 @@ using HRMS_Infrastructure.Repository.Dashboard;
 using HRMS_Infrastructure.Repository.Email;
 using HRMS_Infrastructure.Repository.EmployeeOffboarding;
 using HRMS_Infrastructure.Repository.Event;
+using HRMS_Infrastructure.Repository.AnnualReview;
 using HRMS_Infrastructure.Repository.FileUploadRepository;
 using HRMS_Infrastructure.Repository.HierarchyChart;
 using HRMS_Infrastructure.Repository.HolidaysRepository;
@@ -582,6 +586,14 @@ namespace HRMS_API.Extensions
             // Annual Review Masters
             services.AddScoped<IGlobalAnnualMasterRepository, GlobalAnnualMasterRepository>();
             services.AddScoped<IGlobalAnnualMasterService, GlobalAnnualMasterService>();
+            services.AddScoped<IAnnualAttributeMasterRepository, AnnualAttributeMasterRepository>();
+            services.AddScoped<IAnnualAttributeMasterService, AnnualAttributeMasterService>();
+            services.AddScoped<IAnnualReflectionQuestionRepository, AnnualReflectionQuestionRepository>();
+            services.AddScoped<IAnnualReflectionQuestionService, AnnualReflectionQuestionService>();
+            services.AddScoped<ITrainingProgramMasterRepository, TrainingProgramMasterRepository>();
+            services.AddScoped<ITrainingProgramMasterService, TrainingProgramMasterService>();
+            services.AddScoped<IAnnualReviewRepository, AnnualReviewRepository>();
+            services.AddScoped<IAnnualReviewService, HRMS_Application.Services.AnnualReview.AnnualReviewService>();
 
             return services;
         }

@@ -73,6 +73,10 @@ public partial class User
 
     public virtual ICollection<AchievementType> AchievementTypeEditedByNavigations { get; set; } = new List<AchievementType>();
 
+    public virtual ICollection<AnnualAttributeMaster> AnnualAttributeMasterCreatedByNavigations { get; set; } = new List<AnnualAttributeMaster>();
+
+    public virtual ICollection<AnnualAttributeMaster> AnnualAttributeMasterEditedByNavigations { get; set; } = new List<AnnualAttributeMaster>();
+
     public virtual ICollection<AnnualAttributeQuestion> AnnualAttributeQuestionCreatedByNavigations { get; set; } = new List<AnnualAttributeQuestion>();
 
     public virtual ICollection<AnnualAttributeQuestion> AnnualAttributeQuestionEditedByNavigations { get; set; } = new List<AnnualAttributeQuestion>();
