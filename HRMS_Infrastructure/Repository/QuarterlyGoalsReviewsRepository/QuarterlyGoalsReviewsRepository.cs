@@ -1377,10 +1377,11 @@ GetManagerEmployeeGoalDetailAsync(
                     r.Status.StatusAction != TableConstants.DisputedByEmployee);
             }
 
-            return await query.SumAsync(r =>
-            (decimal?)(
-            r.Rating.Score * r.Kra.WeightagePercent / 100m
-            ), ct);
+            var score = await query.SumAsync(r =>
+                (decimal?)(r.Rating.Score * r.Kra.WeightagePercent / 100m)
+            , ct);
+
+            return score.HasValue ? Math.Round(score.Value, 2, MidpointRounding.AwayFromZero) : null;
         }
 
         public async Task<RatingDefinition?> GetRatingDefinitionByScoreAsync(

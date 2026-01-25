@@ -117,9 +117,35 @@ namespace HRMS_Domain.Models.DTOs.AnnualReview
         public int AnnualReviewId { get; set; }
         public string Status { get; set; } = string.Empty;
         public string? OverallComments { get; set; }
+        public List<QuarterlyScoreGetDto> QuarterlyScores { get; set; } = new();
         public List<AttributeGroupGetDto> Attributes { get; set; } = new();
         public ReflectionSectionDto Reflections { get; set; } = new();
         public TrainingSectionDto TrainingNeeds { get; set; } = new();
+    }
+
+    public class QuarterlyScoreGetDto
+    {
+        public int QuarterlyReviewId { get; set; }
+        public string QuarterTitle { get; set; } = string.Empty;
+        public string YearRange { get; set; } = string.Empty;
+        public ActorScoreDto Employee { get; set; } = new();
+        public ActorScoreDto Manager { get; set; } = new();
+        public NineBoxSummaryDto? NineBox { get; set; }
+    }
+
+    public class ActorScoreDto
+    {
+        public decimal? Score { get; set; }
+        public string? Rating { get; set; }
+    }
+
+    public class NineBoxSummaryDto
+    {
+        public decimal PerformanceScore { get; set; }
+        public short PerformanceLevel { get; set; }
+        public short PotentialLevel { get; set; }
+        public int NineBoxId { get; set; }
+        public string CategoryName { get; set; } = string.Empty;
     }
 
     public class TrainingNeedDto

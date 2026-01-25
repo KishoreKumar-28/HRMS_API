@@ -1971,11 +1971,11 @@ GetManagerEmployeeGoalDetailAsync(
                 ct);
 
             employeeScore = employeeScore.HasValue
-                ? Math.Round(employeeScore.Value, 2, MidpointRounding.ToZero)
+                ? Math.Round(employeeScore.Value, 2, MidpointRounding.AwayFromZero)
                 : null;
 
             managerScore = managerScore.HasValue
-                ? Math.Round(managerScore.Value, 2, MidpointRounding.ToZero)
+                ? Math.Round(managerScore.Value, 2, MidpointRounding.AwayFromZero)
                 : null;
 
             var employeeRating = employeeScore.HasValue

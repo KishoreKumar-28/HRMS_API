@@ -124,12 +124,14 @@ namespace HRMS_Application.Services.AnnualReview
             var reflections = await _repo.GetReflectionAnswersAsync(annualReviewId, ct);
             var trainingNeeds = await _repo.GetTrainingNeedsAsync(annualReviewId, ct);
 
+            var quarterlyScores = await PopulateQuarterlyScoreHistoryAsync(review.FinancialYear, userId, ct);
+
             return new AnnualReviewDetailsDto
             {
                 AnnualReviewId = review.AnnualReviewId,
                 Status = review.Status?.StatusAction ?? "Draft",
                 OverallComments = review.OverallComments,
-
+                QuarterlyScores = quarterlyScores,
                 Attributes = attributes
                     .GroupBy(r => new
                     {
@@ -241,6 +243,48 @@ namespace HRMS_Application.Services.AnnualReview
             review.EditedBy = userId;
 
             await _repo.UpdateReviewAsync(review, ct);
+        }
+
+        private async Task<List<QuarterlyScoreGetDto>> PopulateQuarterlyScoreHistoryAsync(string yearRange, int userId, CancellationToken ct)
+        {
+            // The repository method already filters Quarters, Goals, and Reviews by the User's ACTIVE CycleId.
+            var data = await _quarterlyRepo.GetCurrentYearGoalsAndReviewsAsync(userId, ct);
+            var result = new List<QuarterlyScoreGetDto>();
+
+            // We iterate through the quarters of the cycle
+            foreach (var quarter in data.Quarters.OrderBy(q => q.Qid))
+            {
+                // We find the review for this specific quarter in the cycle
+                var qReview = data.Reviews.FirstOrDefault(r => r.Qid == quarter.Qid);
+                if (qReview == null) continue;
+
+                var empScore = await _quarterlyRepo.GetScoreAsync(qReview.ReviewId, userId, TableConstants.Workforce, ct);
+                var mgrScore = await _quarterlyRepo.GetScoreAsync(qReview.ReviewId, userId, TableConstants.ReportingManager, ct);
+
+                var empRating = empScore.HasValue ? await _quarterlyRepo.GetRatingDefinitionByScoreAsync(empScore.Value, ct) : null;
+                var mgrRating = mgrScore.HasValue ? await _quarterlyRepo.GetRatingDefinitionByScoreAsync(mgrScore.Value, ct) : null;
+
+                var outcome = await _quarterlyRepo.GetActiveOutcomeAsync(qReview.ReviewId, userId, ct);
+
+                result.Add(new QuarterlyScoreGetDto
+                {
+                    QuarterlyReviewId = qReview.ReviewId,
+                    QuarterTitle = quarter.Title ?? $"Q{quarter.Qid}",
+                    YearRange = qReview.YearRange, // Display the actual label stored in the review
+                    Employee = new ActorScoreDto { Score = empScore, Rating = empRating?.RatingName },
+                    Manager = new ActorScoreDto { Score = mgrScore, Rating = mgrRating?.RatingName },
+                    NineBox = outcome == null ? null : new NineBoxSummaryDto
+                    {
+                        PerformanceScore = outcome.PerformanceScore,
+                        PerformanceLevel = outcome.PerformanceLevel,
+                        PotentialLevel = outcome.PotentialLevel,
+                        NineBoxId = outcome.NineBoxId,
+                        CategoryName = outcome.CategoryName
+                    }
+                });
+            }
+
+            return result;
         }
     }
 }
