@@ -142,8 +142,10 @@ namespace HRMS_Infrastructure.Repository.Payroll
             {
                 var userRows = captureData.Where(x => x.UserId == userId).ToList();
                 if (!userRows.Any()) continue;
+               
 
                 var u = userRows.First();
+                 
                 var joiningDate = u.JoiningDate ?? DateOnly.MinValue;
                 var effectiveFrom = from < joiningDate ? joiningDate : from;
 
@@ -350,7 +352,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
        ? parsedSpec
        : 0m;
             var run = await _context.PayrollRuns
-                .FirstOrDefaultAsync(x => x.Month == month && x.Year == year);
+                .FirstOrDefaultAsync(x => x.Month == month && x.Year == year && x.Status== PayrollStatus.Finalized);
 
             if (run == null)
                throw new InvalidOperationException("Payroll run not found.");
@@ -389,7 +391,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 MonthlyHRA = Math.Round(annualHra / 12, 2, MidpointRounding.AwayFromZero),
                 MonthlyConveyance = Math.Round(annualConveyance / 12, 2, MidpointRounding.AwayFromZero),
                 MonthlyMedicalAllowance = Math.Round(annualMedical / 12, 2, MidpointRounding.AwayFromZero),
-                MonthlySpecialAllowance = Math.Round(annualConveyance / 12, 2, MidpointRounding.AwayFromZero),
+                MonthlySpecialAllowance = Math.Round(annualSpecialAllowance / 12, 2, MidpointRounding.AwayFromZero),
                 Earnings = earnings.Select(x => new PayrollComponent
                 {
                     Code = x.ComponentCode,
