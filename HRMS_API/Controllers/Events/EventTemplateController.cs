@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.Event;
 using HRMS_Application.Interfaces.Permissions;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Events;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using System.Security;
 
 namespace HRMS_API.Controllers.Events
 {
@@ -21,13 +23,14 @@ namespace HRMS_API.Controllers.Events
         private readonly IUserPermissionValidator _permissionValidator;
         private readonly PermissionSettings _options;
 
-        public EventTemplateController(IEventTemplateService service, CurrentUserAccessor user, IUserPermissionValidator permissionValidator,IOptions<PermissionSettings> options)
+        public EventTemplateController(IEventTemplateService service, CurrentUserAccessor user, IUserPermissionValidator permissionValidator, IOptions<PermissionSettings> options)
         {
             _service = service;
             _user = user;
             _permissionValidator = permissionValidator;
             _options = options.Value;
         }
+
         /// <summary>
         /// Creates a new event template.
         /// </summary>
@@ -37,14 +40,6 @@ namespace HRMS_API.Controllers.Events
         /// Returns HTTP 201 (Created) when successful, 
         /// or HTTP 401/403 when unauthorized.
         /// </returns>
-        /// <remarks>
-        /// This endpoint allows a user (must be SuperAdmin or self) to create a new Event Template.
-        /// If the logged-in user is not a SuperAdmin, they can only create templates for themselves.
-        /// </remarks>
-        /// <response code="201">Event template created successfully.</response>
-        /// <response code="401">Invalid user token or unauthorized access.</response>
-        /// <response code="403">User does not have permission to create the template.</response>
-
         [HttpPost("create")]
         public async Task<IActionResult> CreateEventTemplate([FromBody] EventTemplateDto dto, CancellationToken ct = default)
         {
@@ -56,25 +51,11 @@ namespace HRMS_API.Controllers.Events
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (dto.CreatedBy <= 0 || dto.CreatedBy != tokenUserId)
-            {
-                AppLogger.Warn("Unauthorized CreateEventTemplate attempt. Token invalid.");
-                return Unauthorized("Invalid user information in token.");
-            }
-
-            bool isAdmin = await _user.HasPermissionAsync(tokenUserId, _options.EventTemplate.ManageAdmin);
-
-            bool isHrManager = await _user.HasPermissionAsync(tokenUserId, _options.EventTemplate.ManageHr);
-
-            if (!isAdmin && !isHrManager)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new
-                {
-                    Message = "You do not have permission to create an event template. Only Admin and HR Manager are allowed."
-                });
-            }
+            if (!await _user.HasPermissionAsync(tokenUserId, PermissionConstants.EventTemplates.EventTemplateCreate))
+                throw new SecurityException("You do not have permission to create event templates.");
 
             dto.CompanyId = companyId;
+            dto.CreatedBy = tokenUserId;
 
             var templateId = await _service.AddEventTemplateAsync(dto, ct);
 
@@ -94,13 +75,6 @@ namespace HRMS_API.Controllers.Events
         /// Returns HTTP 200 (OK) when successful, 
         /// or HTTP 401/403 when unauthorized.
         /// </returns>
-        /// <remarks>
-        /// Only the creator or a SuperAdmin can update an event template.
-        /// If a user is not a SuperAdmin, they can only update templates they created.
-        /// </remarks>
-        /// <response code="200">Event template updated successfully.</response>
-        /// <response code="401">Invalid user token or unauthorized access.</response>
-        /// <response code="403">User does not have permission to update the template.</response>
         [HttpPut("update")]
         public async Task<IActionResult> UpdateEventTemplate([FromBody] EventTemplateDto dto, CancellationToken ct = default)
         {
@@ -112,36 +86,29 @@ namespace HRMS_API.Controllers.Events
                 return Unauthorized("Invalid user information in token.");
             }
 
-            if (dto.CreatedBy <= 0 || dto.CreatedBy != tokenUserId)
-            {
-                AppLogger.Warn($"Unauthorized UpdateEventTemplate attempt for Id={dto.TemplateId}");
-                return Unauthorized("Invalid user information in token.");
-            }
-
-            bool isAdmin = await _user.HasPermissionAsync(tokenUserId, _options.EventTemplate.ManageAdmin);
-            bool isHrManager = await _user.HasPermissionAsync(tokenUserId, _options.EventTemplate.ManageHr);
-
-            if (!isAdmin && !isHrManager)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new
-                {
-                    Message = "You do not have permission to update an event template. Only Admin and HR Manager are allowed."
-                });
-            }
+            if (!await _user.HasPermissionAsync(tokenUserId, PermissionConstants.EventTemplates.EventTemplateUpdate))
+                throw new SecurityException("You do not have permission to update event templates.");
 
             await _service.UpdateEventTemplateAsync(dto, ct);
 
             return Ok(new { Message = "Event Template updated successfully." });
         }
 
+        /// <summary>
+        /// Retrieves event templates.
+        /// </summary>
         [HttpGet]
         public async Task<IActionResult> GetEventTemplates(
             [FromQuery] Guid companyId,
             [FromQuery] short eventsOptionId,
             [FromQuery] int? templateId,
             CancellationToken ct = default)
-        {           
-            
+        {
+            var tokenUserId = _user.UserIdInt();
+
+            if (!await _user.HasPermissionAsync(tokenUserId, PermissionConstants.EventTemplates.EventTemplateView))
+                throw new SecurityException("You do not have permission to view event templates.");
+
             var result = await _service.GetEventTemplatesAsync(companyId, eventsOptionId, templateId, ct);
 
             if (templateId.HasValue && !result.Any())
@@ -151,26 +118,9 @@ namespace HRMS_API.Controllers.Events
             return Ok(result);
         }
 
-
         /// <summary>
         /// Deletes an existing Event Template.
         /// </summary>
-        /// <param name="companyId">The company ID associated with the event template.</param>
-        /// <param name="id">The unique ID of the event template to delete.</param>
-        /// <param name="userId">The ID of the user performing the delete action.</param>
-        /// <param name="ct">Cancellation token.</param>
-        /// <returns>
-        /// Returns HTTP 200 (OK) if deleted successfully, 
-        /// 403 (Forbidden) if the user is not a SuperAdmin,
-        /// or 401 (Unauthorized) if the token does not match.
-        /// </returns>
-        /// <remarks>
-        /// This endpoint is **restricted to SuperAdmin users only**.
-        /// Any non-SuperAdmin attempting to delete an event template will receive a 403 Forbidden response.
-        /// </remarks>
-        /// <response code="200">Event template deleted successfully.</response>
-        /// <response code="403">User is not authorized to delete event templates.</response>
-        /// <response code="401">Invalid user token or token mismatch.</response>
         [HttpDelete("delete/{id:int}")]
         public async Task<IActionResult> DeleteEventTemplate(
             [FromQuery] Guid companyId,
@@ -192,22 +142,11 @@ namespace HRMS_API.Controllers.Events
                 return Unauthorized("Invalid CompanyId in token.");
             }
 
-            bool isAdmin = await _user.HasPermissionAsync(tokenUserId, _options.EventTemplate.ManageAdmin);
-            bool isHrManager = await _user.HasPermissionAsync(tokenUserId, _options.EventTemplate.ManageHr);
+            if (!await _user.HasPermissionAsync(tokenUserId, PermissionConstants.EventTemplates.EventTemplateDelete))
+                throw new SecurityException("You do not have permission to delete event templates.");
 
-            if (!isAdmin && !isHrManager)
-            {
-                AppLogger.Warn($"Access denied — User {tokenUserId} attempted to delete EventTemplate {id} without proper rights.");
-                return StatusCode(StatusCodes.Status403Forbidden, new
-                {
-                    Message = "You do not have permission to delete an event template. Only Admin and HR Manager are allowed."
-                });
-            }
-
-            companyId = tokenCompanyId;
-
-            await _service.DeleteEventTemplateAsync(companyId, id, userId, ct);
-            AppLogger.Info($"EventTemplate {id} deleted by User={userId}");
+            await _service.DeleteEventTemplateAsync(tokenCompanyId, id, tokenUserId, ct);
+            AppLogger.Info($"EventTemplate {id} deleted by User={tokenUserId}");
 
             return Ok(new { Message = "EventTemplate deleted successfully." });
         }

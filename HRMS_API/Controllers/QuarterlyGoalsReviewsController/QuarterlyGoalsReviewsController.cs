@@ -384,7 +384,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
 
             await _service.ReviewGoalKraAsync(goalId, userId, managerUserId, action, ct);
 
-            return Ok(new { Message = $"Goal KRA {action} successfully." });
+            return Ok(new { Message = $"Goal KRA approved successfully." });
         }
 
         #region Master for list Rating Definition
