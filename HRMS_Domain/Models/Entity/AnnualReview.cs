@@ -13,11 +13,9 @@ public partial class AnnualReview
 
     public string FinancialYear { get; set; } = null!;
 
-    public int? QuarterlyReviewId { get; set; }
-
     public int StatusId { get; set; }
 
-    public string? OverallComments { get; set; }
+    public string? EmployeeOverallComment { get; set; }
 
     public bool? IsActive { get; set; }
 
@@ -29,15 +27,25 @@ public partial class AnnualReview
 
     public DateTime? EditedAt { get; set; }
 
+    public int? QuarterlyReviewId { get; set; }
+
+    public int? ManagerId { get; set; }
+
+    public string? ManagerOverallComment { get; set; }
+
     public virtual ICollection<AnnualAttributeResponse> AnnualAttributeResponses { get; set; } = new List<AnnualAttributeResponse>();
 
     public virtual ICollection<AnnualReflectionAnswer> AnnualReflectionAnswers { get; set; } = new List<AnnualReflectionAnswer>();
+
+    public virtual ICollection<AnnualReviewNineBoxOutcome> AnnualReviewNineBoxOutcomes { get; set; } = new List<AnnualReviewNineBoxOutcome>();
 
     public virtual ICollection<AnnualTrainingNeed> AnnualTrainingNeeds { get; set; } = new List<AnnualTrainingNeed>();
 
     public virtual Company Company { get; set; } = null!;
 
     public virtual User Employee { get; set; } = null!;
+
+    public virtual User? Manager { get; set; }
 
     public virtual QuarterlyReview? QuarterlyReview { get; set; }
 

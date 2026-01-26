@@ -23,6 +23,8 @@ public partial class QuarterlyReview
 
     public DateTime? EditedAt { get; set; }
 
+    public virtual ICollection<AnnualReview> AnnualReviews { get; set; } = new List<AnnualReview>();
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }

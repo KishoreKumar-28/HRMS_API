@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading;
 using System.Threading.Tasks;
+using static HRMS_Domain.Models.DTOs.AnnualReview.TrainingNeedDto;
 
 namespace HRMS_API.Controllers.AnnualReview
 {
@@ -69,6 +70,56 @@ namespace HRMS_API.Controllers.AnnualReview
             int userId = _user.UserIdInt();
             await _service.SubmitReviewAsync(dto, userId, ct);
             return Ok(new { message = "Annual Review submitted to manager successfully." });
+        }
+
+        // Manager Workflow APIs
+        [HttpGet("manager/list/{quarterlyReviewId}")]
+        public async Task<IActionResult> GetManagerEmployees(
+            int quarterlyReviewId,
+            [FromQuery] int? userId,
+            [FromQuery] string? search,
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10,
+            CancellationToken ct = default)
+        {
+            int managerId = _user.UserIdInt();
+
+            var result = await _service.GetManagerEmployeesForReviewAsync(
+                managerId,
+                quarterlyReviewId,
+                userId,
+                search,
+                pageNumber,
+                pageSize,
+                ct);
+
+            return Ok(result);
+        }
+
+
+        [HttpGet("manager/detail/{annualReviewId}")]
+        public async Task<IActionResult> GetEmployeeReviewDetail(int annualReviewId, [FromQuery] int userId, CancellationToken ct)
+        {
+            int managerId = _user.UserIdInt();
+            var result = await _service.GetEmployeeReviewDetailForManagerAsync(annualReviewId, managerId, userId, ct);
+            return Ok(result);
+        }
+
+        [HttpPost("manager/save-attributes")]
+        public async Task<IActionResult> SaveManagerAttributeReview([FromBody] ManagerAttributeSaveDto dto, CancellationToken ct)
+        {
+            int managerId = _user.UserIdInt();
+            await _service.SaveManagerAttributeReviewAsync(dto, managerId, ct);
+            return Ok(new { message = "Manager attribute ratings and comments saved successfully." });
+        }
+
+        [HttpPost("manager/submit-final")]
+        public async Task<IActionResult> SubmitManagerReviewFinal([FromBody] ManagerFinalSubmitDto dto, CancellationToken ct)
+        {
+            int managerId = _user.UserIdInt();
+            await _service.SubmitManagerReviewFinalAsync(dto, managerId, ct);
+            // Result is void, so just return success message
+            return Ok(new { message = "Annual Review signed-off and submitted to HR Manager successfully." });
         }
     }
 }

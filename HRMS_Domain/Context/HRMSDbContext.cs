@@ -28,6 +28,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<AnnualReview> AnnualReviews { get; set; }
 
+    public virtual DbSet<AnnualReviewNineBoxOutcome> AnnualReviewNineBoxOutcomes { get; set; }
+
     public virtual DbSet<AnnualTrainingNeed> AnnualTrainingNeeds { get; set; }
 
     public virtual DbSet<AppraisalCycleMaster> AppraisalCycleMasters { get; set; }
@@ -538,15 +540,55 @@ public partial class HRMSDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_annualreview_company");
 
-            entity.HasOne(d => d.Employee).WithMany(p => p.AnnualReviews)
+            entity.HasOne(d => d.Employee).WithMany(p => p.AnnualReviewEmployees)
                 .HasForeignKey(d => d.EmployeeId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_annualreview_employee");
+
+            entity.HasOne(d => d.Manager).WithMany(p => p.AnnualReviewManagers)
+                .HasForeignKey(d => d.ManagerId)
+                .HasConstraintName("fk_annualreview_manager");
+
+            entity.HasOne(d => d.QuarterlyReview).WithMany(p => p.AnnualReviews)
+                .HasForeignKey(d => d.QuarterlyReviewId)
+                .HasConstraintName("fk_annualreview_quarterlyreview");
 
             entity.HasOne(d => d.Status).WithMany(p => p.AnnualReviews)
                 .HasForeignKey(d => d.StatusId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_annualreview_status");
+        });
+
+        modelBuilder.Entity<AnnualReviewNineBoxOutcome>(entity =>
+        {
+            entity.HasKey(e => e.AnnualNineBoxOutcomeId).HasName("AnnualReviewNineBoxOutcome_pkey");
+
+            entity.ToTable("AnnualReviewNineBoxOutcome");
+
+            entity.HasIndex(e => e.AnnualReviewId, "idx_annualninebox_review");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.AnnualReview).WithMany(p => p.AnnualReviewNineBoxOutcomes)
+                .HasForeignKey(d => d.AnnualReviewId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_annualninebox_annualreview");
+
+            entity.HasOne(d => d.Employee).WithMany(p => p.AnnualReviewNineBoxOutcomeEmployees)
+                .HasForeignKey(d => d.EmployeeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_annualninebox_employee");
+
+            entity.HasOne(d => d.Manager).WithMany(p => p.AnnualReviewNineBoxOutcomeManagers)
+                .HasForeignKey(d => d.ManagerId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_annualninebox_manager");
+
+            entity.HasOne(d => d.NineBox).WithMany(p => p.AnnualReviewNineBoxOutcomes)
+                .HasForeignKey(d => d.NineBoxId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_annualninebox_ninebox");
         });
 
         modelBuilder.Entity<AnnualTrainingNeed>(entity =>
@@ -5459,7 +5501,6 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
-
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>
         {

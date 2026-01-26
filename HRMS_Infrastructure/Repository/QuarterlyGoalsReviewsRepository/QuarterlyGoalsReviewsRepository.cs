@@ -698,6 +698,7 @@ GetManagerEmployeeGoalDetailAsync(
             var reviews = await _context.QuarterlyReviews
                 .AsNoTracking()
                 .Include(r => r.QidNavigation)
+                .Include(r => r.AnnualReviews)
                 .Where(r =>
                     r.IsActive == true &&
                     cycleIds.Contains(r.QidNavigation.CycleId!.Value))

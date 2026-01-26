@@ -9,6 +9,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using HRMS_Domain.Utilities.Pagination;
+using static HRMS_Domain.Models.DTOs.AnnualReview.TrainingNeedDto;
 
 namespace HRMS_Application.Services.AnnualReview
 {
@@ -130,8 +132,18 @@ namespace HRMS_Application.Services.AnnualReview
             {
                 AnnualReviewId = review.AnnualReviewId,
                 Status = review.Status?.StatusAction ?? "Draft",
-                OverallComments = review.OverallComments,
+                EmployeeOverallComment = review.EmployeeOverallComment,
+                ManagerOverallComment = review.ManagerOverallComment,
                 KraReview = kraReviewScores,
+                AnnualNineBox = review.AnnualReviewNineBoxOutcomes
+                    .Where(o => o.IsActive == true)
+                    .Select(o => new NineBoxSummaryDto
+                    {
+                        PerformanceLevel = o.PerformanceLevel,
+                        PotentialLevel = o.PotentialLevel,
+                        NineBoxId = o.NineBoxId,
+                        CategoryName = o.CategoryName
+                    }).FirstOrDefault(),
                 Attributes = attributes
                     .GroupBy(r => new
                     {
@@ -250,7 +262,7 @@ namespace HRMS_Application.Services.AnnualReview
             var pendingManagerStatus = await _quarterlyRepo.GetStatusByActionAsync(TableConstants.PendingWithManager, ct)
                 ?? throw new InvalidOperationException("Pending with Manager status not configured.");
 
-            review.OverallComments = dto.OverallComments;
+            review.EmployeeOverallComment = dto.OverallComments;
             review.StatusId = pendingManagerStatus.StatusId;
             review.EditedAt = DateTime.UtcNow;
             review.EditedBy = userId;
@@ -298,6 +310,146 @@ namespace HRMS_Application.Services.AnnualReview
             }
 
             return result;
+        }
+
+        public async Task<PagedResult<ManagerAnnualReviewEmployeeGetDto>>
+   GetManagerEmployeesForReviewAsync(
+       int managerId,
+       int quarterlyReviewId,
+       int? userId,
+       string? search,
+       int pageNumber,
+       int pageSize,
+       CancellationToken ct)
+        {
+            var (employees, totalCount) =
+                await _repo.GetManagerEmployeesForAnnualReviewAsync(
+                    managerId,
+                    quarterlyReviewId,
+                    userId,
+                    search,
+                    pageNumber,
+                    pageSize,
+                    ct);
+
+            var items = employees.Select(emp =>
+            {
+                var empAnnualReview = emp.AnnualReviewEmployees
+                    .FirstOrDefault(ar =>
+                        ar.IsActive == true &&
+                        ar.QuarterlyReviewId == quarterlyReviewId);
+
+                string status = "Not Started";
+                DateTime? submittedAt = null;
+
+                if (empAnnualReview != null)
+                {
+                    submittedAt = empAnnualReview.EditedAt;
+
+                    status = empAnnualReview.Status?.StatusAction switch
+                    {
+                        TableConstants.Draft => "Draft",
+                        TableConstants.PendingWithManager => "Pending with Manager",
+                        TableConstants.PendingHrManager => "Submitted to HR",
+                        _ => empAnnualReview.Status?.StatusAction ?? "In Progress"
+                    };
+                }
+
+                return new ManagerAnnualReviewEmployeeGetDto
+                {
+                    AnnualReviewId = empAnnualReview?.AnnualReviewId, 
+                    EmployeeId = emp.UserId,
+                    EmployeeName = emp.UserName,
+                    Department = emp.Department?.DepartmentName ?? "N/A",
+                    Designation = emp.Designation?.DesignationName ?? "N/A",
+                    Status = status,
+                    SubmittedAt = submittedAt
+                };
+            }).ToList();
+
+            return new PagedResult<ManagerAnnualReviewEmployeeGetDto>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNo = pageNumber,
+                PageSize = pageSize
+            };
+        }
+
+
+        public async Task<AnnualReviewDetailsDto> GetEmployeeReviewDetailForManagerAsync(int annualReviewId, int managerId, int userId, CancellationToken ct)
+        {
+            // Verify context via the AnnualReviewId passed (which might be the specific employee's review ID from the list)
+            var review = await _repo.GetReviewByIdAsync(annualReviewId, userId, ct)
+                ?? throw new KeyNotFoundException("Annual Review not found.");
+
+            if (review.Employee.ReportingTo != managerId)
+                throw new UnauthorizedAccessException("You are not authorized to view this appraisal.");
+
+            return await GetReviewDetailsAsync(annualReviewId, review.EmployeeId, ct);
+        }
+
+        public async Task SaveManagerAttributeReviewAsync(ManagerAttributeSaveDto dto, int managerId, CancellationToken ct)
+        {
+            var review = await _repo.GetReviewByIdAsync(dto.AnnualReviewId, 0, ct)
+                ?? throw new KeyNotFoundException("Annual Review not found.");
+
+            if (review.Employee.ReportingTo != managerId)
+                throw new UnauthorizedAccessException("You are not authorized to review this employee.");
+
+            var responses = dto.Attributes.Select(a => new AnnualAttributeResponse
+            {
+                AnnualReviewId = dto.AnnualReviewId,
+                QuestionId = a.QuestionId,
+                ManagerRatingId = a.RatingId,
+                ManagerComment = a.Comments,
+                EditedBy = managerId,
+                EditedAt = DateTime.UtcNow,
+                IsActive = true
+            }).ToList();
+
+            await _repo.SaveManagerAttributeResponsesBulkAsync(responses, ct);
+        }
+
+        public async Task SubmitManagerReviewFinalAsync(ManagerFinalSubmitDto dto, int managerId, CancellationToken ct)
+        {
+            var review = await _repo.GetReviewByIdAsync(dto.AnnualReviewId, 0, ct)
+                ?? throw new KeyNotFoundException("Annual Review not found.");
+
+            if (review.Employee.ReportingTo != managerId)
+                throw new UnauthorizedAccessException("You are not authorized to sign-off this appraisal.");
+
+            // 1. Save manual Nine-Box outcome
+            var nineBoxMaster = await _quarterlyRepo.GetNineBoxCategoryAsync(dto.PerformanceLevel, dto.PotentialLevel, ct)
+                ?? throw new InvalidOperationException("Nine-Box category mapping not found.");
+
+            var outcome = new AnnualReviewNineBoxOutcome
+            {
+                AnnualReviewId = dto.AnnualReviewId,
+                EmployeeId = review.EmployeeId,
+                ManagerId = managerId,
+                PerformanceLevel = dto.PerformanceLevel,
+                PotentialLevel = dto.PotentialLevel,
+                NineBoxId = nineBoxMaster.NineBoxId,
+                CategoryName = nineBoxMaster.CategoryName,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = managerId,
+                IsActive = true
+            };
+
+            await _repo.SaveManualNineBoxOutcomeAsync(outcome, ct);
+
+            // 2. Finalize review status and comment
+            var hrStatus = await _quarterlyRepo.GetStatusByActionAsync(TableConstants.PendingHrManager, ct)
+                ?? throw new InvalidOperationException("Pending HR Manager status not configured.");
+
+            review.ManagerOverallComment = dto.OverallComment;
+            review.StatusId = hrStatus.StatusId;
+            review.ManagerId = managerId;
+            review.EditedBy = managerId;
+            review.EditedAt = DateTime.UtcNow;
+
+            await _repo.UpdateReviewAsync(review, ct);
         }
     }
 }

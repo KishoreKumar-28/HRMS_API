@@ -116,11 +116,13 @@ namespace HRMS_Domain.Models.DTOs.AnnualReview
     {
         public int AnnualReviewId { get; set; }
         public string Status { get; set; } = string.Empty;
-        public string? OverallComments { get; set; }
+        public string? EmployeeOverallComment { get; set; }
+        public string? ManagerOverallComment { get; set; }
         public List<QuarterlyScoreGetDto> KraReview { get; set; } = new();
         public List<AttributeGroupGetDto> Attributes { get; set; } = new();
         public ReflectionSectionDto Reflections { get; set; } = new();
         public TrainingSectionDto TrainingNeeds { get; set; } = new();
+        public NineBoxSummaryDto? AnnualNineBox { get; set; }
     }
 
     public class QuarterlyScoreGetDto
@@ -154,6 +156,37 @@ namespace HRMS_Domain.Models.DTOs.AnnualReview
         public string ProgramName { get; set; } = string.Empty;
         public string? Comments { get; set; }
         public string? CreatedBy { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime CreatedAt { get; set; }        
+    }
+    public class ManagerAnnualReviewEmployeeGetDto
+    {
+        public int? AnnualReviewId { get; set; }
+        public int EmployeeId { get; set; }
+        public string EmployeeName { get; set; } = string.Empty;
+        public string Department { get; set; } = string.Empty;
+        public string Designation { get; set; } = string.Empty;
+        public string Status { get; set; } = string.Empty;
+        public DateTime? SubmittedAt { get; set; }
+    }
+
+    public class ManagerAttributeSaveDto
+    {
+        public int AnnualReviewId { get; set; }
+        public List<ManagerAttributeReviewDto> Attributes { get; set; } = new();
+    }
+
+    public class ManagerAttributeReviewDto
+    {
+        public int QuestionId { get; set; }
+        public short RatingId { get; set; }
+        public string? Comments { get; set; }
+    }
+
+    public class ManagerFinalSubmitDto
+    {
+        public int AnnualReviewId { get; set; }
+        public short PerformanceLevel { get; set; }
+        public short PotentialLevel { get; set; }
+        public string? OverallComment { get; set; }
     }
 }

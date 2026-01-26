@@ -29,7 +29,12 @@ namespace HRMS_Infrastructure.Repository.AnnualReview
         {
             return await _context.AnnualReviews
                 .Include(a => a.Status)
-                .FirstOrDefaultAsync(a => a.AnnualReviewId == annualReviewId && a.EmployeeId == userId && a.IsActive == true, ct);
+                .Include(a => a.Employee)
+                .FirstOrDefaultAsync(
+                a => a.AnnualReviewId == annualReviewId
+                && a.EmployeeId == userId
+                && a.IsActive == true,
+                ct);
         }
 
         public async Task AddReviewAsync(HRMS_Domain.Models.Entity.AnnualReview review, CancellationToken ct)
@@ -138,6 +143,39 @@ namespace HRMS_Infrastructure.Repository.AnnualReview
             await _context.SaveChangesAsync(ct);
         }
 
+        public async Task SaveManagerAttributeResponsesBulkAsync(List<AnnualAttributeResponse> responses, CancellationToken ct)
+        {
+            if (!responses.Any()) return;
+
+            var reviewId = responses.First().AnnualReviewId;
+            var questionIds = responses.Select(r => r.QuestionId).ToList();
+
+            var existingRecords = await _context.AnnualAttributeResponses
+                .Where(r => r.AnnualReviewId == reviewId && questionIds.Contains(r.QuestionId))
+                .ToListAsync(ct);
+
+            foreach (var incoming in responses)
+            {
+                var existing = existingRecords.FirstOrDefault(r => r.QuestionId == incoming.QuestionId);
+
+                if (existing != null)
+                {
+                    existing.ManagerRatingId = incoming.ManagerRatingId;
+                    existing.ManagerComment = incoming.ManagerComment;
+                    existing.EditedBy = incoming.EditedBy;
+                    existing.EditedAt = DateTime.UtcNow;
+                }
+                else
+                {
+                    // Should theoretically exist if employee started it, but if not, we can add it or handle it.
+                    // Assuming we can add it if missing.
+                    _context.AnnualAttributeResponses.Add(incoming);
+                }
+            }
+
+            await _context.SaveChangesAsync(ct);
+        }
+
         public async Task SaveTrainingNeedsBulkAsync(List<AnnualTrainingNeed> needs, CancellationToken ct)
         {
             if (!needs.Any()) return;
@@ -166,6 +204,71 @@ namespace HRMS_Infrastructure.Repository.AnnualReview
 
             await _context.SaveChangesAsync(ct);
         }
+        public async Task<(List<User> Employees, int TotalCount)>
+            GetManagerEmployeesForAnnualReviewAsync(
+            int managerId,
+            int quarterlyReviewId,
+            int? userId,
+            string? search,
+            int pageNumber,
+            int pageSize,
+            CancellationToken ct)
+        {
+            var query = _context.Users
+                .Include(u => u.Department)
+                .Include(u => u.Designation)
+                .Include(u => u.AnnualReviewEmployees)
+                .Where(u => u.ReportingTo == managerId && u.IsActive == true);
+
+            if (userId.HasValue)
+                query = query.Where(u => u.UserId == userId.Value);
+
+            if (!string.IsNullOrWhiteSpace(search))
+                query = query.Where(u => u.UserName.Contains(search));
+
+            var totalCount = await query.CountAsync(ct);
+
+            var employees = await query
+                .OrderBy(u => u.UserName)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            return (employees, totalCount);
+        }
+
+
+        public async Task SaveManualNineBoxOutcomeAsync(AnnualReviewNineBoxOutcome outcome, CancellationToken ct)
+        {
+            var existing = await _context.AnnualReviewNineBoxOutcomes
+                .FirstOrDefaultAsync(o => o.AnnualReviewId == outcome.AnnualReviewId, ct);
+
+            if (existing != null)
+            {
+                existing.PerformanceLevel = outcome.PerformanceLevel;
+                existing.PotentialLevel = outcome.PotentialLevel;
+                existing.NineBoxId = outcome.NineBoxId;
+                existing.CategoryName = outcome.CategoryName;
+                existing.UpdatedAt = DateTime.UtcNow;
+                existing.UpdatedBy = outcome.CreatedBy;
+                existing.IsActive = true;
+            }
+            else
+            {
+                _context.AnnualReviewNineBoxOutcomes.Add(outcome);
+            }
+
+            await _context.SaveChangesAsync(ct);
+        }
+
+        public async Task<AnnualReviewNineBoxOutcome?> GetAnnualNineBoxOutcomeAsync(int annualReviewId, CancellationToken ct)
+        {
+            return await _context.AnnualReviewNineBoxOutcomes
+                .Include(o => o.NineBox)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(o => o.AnnualReviewId == annualReviewId && o.IsActive == true, ct);
+        }
+
         public async Task<bool> IsAllAttributesRatedAsync(int annualReviewId, int userId, CancellationToken ct)
         {
             var totalRequired = await _context.AnnualAttributeQuestions

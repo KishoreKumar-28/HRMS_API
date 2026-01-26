@@ -20,6 +20,21 @@ namespace HRMS_Infrastructure.Interfaces.AnnualReview
         Task SaveAttributeResponsesBulkAsync(List<AnnualAttributeResponse> responses, CancellationToken ct);
         Task SaveReflectionAnswersBulkAsync(List<AnnualReflectionAnswer> answers, CancellationToken ct);
         Task SaveTrainingNeedsBulkAsync(List<AnnualTrainingNeed> needs, CancellationToken ct);
+        Task SaveManagerAttributeResponsesBulkAsync(List<AnnualAttributeResponse> responses, CancellationToken ct);
+
+        // Manager Workflow
+        Task<(List<User> Employees, int TotalCount)>
+            GetManagerEmployeesForAnnualReviewAsync(
+            int managerId,
+            int quarterlyReviewId,
+            int? userId,
+            string? search,
+            int pageNumber,
+            int pageSize,
+            CancellationToken ct);
+
+        Task SaveManualNineBoxOutcomeAsync(AnnualReviewNineBoxOutcome outcome, CancellationToken ct);
+        Task<AnnualReviewNineBoxOutcome?> GetAnnualNineBoxOutcomeAsync(int annualReviewId, CancellationToken ct);
 
         // Validation methods
         Task<bool> IsAllAttributesRatedAsync(int annualReviewId, int userId, CancellationToken ct);

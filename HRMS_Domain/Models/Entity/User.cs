@@ -93,7 +93,13 @@ public partial class User
 
     public virtual ICollection<AnnualReflectionQuestion> AnnualReflectionQuestionEditedByNavigations { get; set; } = new List<AnnualReflectionQuestion>();
 
-    public virtual ICollection<AnnualReview> AnnualReviews { get; set; } = new List<AnnualReview>();
+    public virtual ICollection<AnnualReview> AnnualReviewEmployees { get; set; } = new List<AnnualReview>();
+
+    public virtual ICollection<AnnualReview> AnnualReviewManagers { get; set; } = new List<AnnualReview>();
+
+    public virtual ICollection<AnnualReviewNineBoxOutcome> AnnualReviewNineBoxOutcomeEmployees { get; set; } = new List<AnnualReviewNineBoxOutcome>();
+
+    public virtual ICollection<AnnualReviewNineBoxOutcome> AnnualReviewNineBoxOutcomeManagers { get; set; } = new List<AnnualReviewNineBoxOutcome>();
 
     public virtual ICollection<AnnualTrainingNeed> AnnualTrainingNeedCreatedByNavigations { get; set; } = new List<AnnualTrainingNeed>();
 

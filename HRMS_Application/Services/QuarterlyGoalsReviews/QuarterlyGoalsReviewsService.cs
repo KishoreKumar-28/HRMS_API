@@ -199,7 +199,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     CompanyName = companyName,
                     StatusText = statusText,
                     MethodChange = methodChange,
-                    AnnualReviewId = annualReview?.AnnualReviewId // Map the ID here
+                    AnnualReviewId = annualReview?.AnnualReviewId ?? r.AnnualReviews.FirstOrDefault(ar => ar.IsActive == true)?.AnnualReviewId
                 });
             }
 
@@ -348,7 +348,8 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                         IsActive = r.IsActive,
                         QuarterTitle = r.QidNavigation.Title,
                         CompanyId = companyId.ToString(),
-                        CompanyName = companyName
+                        CompanyName = companyName,
+                        AnnualReviewId = r.AnnualReviews.FirstOrDefault(ar => ar.IsActive == true) ?.AnnualReviewId
                     })
                     .ToList();
 
