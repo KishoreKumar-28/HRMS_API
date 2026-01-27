@@ -6,6 +6,11 @@ namespace HRMS_Domain.Models.DTOs.EmployeeOffboarding
 	public class OffboardingInfoDto
 	{
 		/// <summary>
+		/// Total number of progress steps in the offboarding workflow.
+		/// </summary>
+		public const int TotalProgressSteps = 4;
+
+		/// <summary>
 		/// Gets or sets the offboarding record identifier.
 		/// </summary>
 		public long OffboardId { get; set; }
@@ -76,44 +81,14 @@ namespace HRMS_Domain.Models.DTOs.EmployeeOffboarding
 		public string? OffboardingStatus { get; set; }
 
 		/// <summary>
-		/// Gets or sets the total number of clearance items.
+		/// Gets the total number of progress steps (always 4).
 		/// </summary>
-		public int TotalClearanceItems { get; set; }
+		public int TotalSteps => TotalProgressSteps;
 
 		/// <summary>
-		/// Gets or sets the number of completed clearance items.
+		/// Gets or sets the current completed step based on offboarding status.
+		/// 1 = Initiated, 2 = Approved, 3 = ExitInterviewDone, 4 = Completed.
 		/// </summary>
-		public int CompletedClearanceItems { get; set; }
-
-		/// <summary>
-		/// Gets or sets the clearance progress details.
-		/// </summary>
-		public List<ClearanceProgressItemDto> ClearanceProgress { get; set; } = [];
-	}
-
-	/// <summary>
-	/// Represents a single clearance item's progress.
-	/// </summary>
-	public class ClearanceProgressItemDto
-	{
-		/// <summary>
-		/// Gets or sets the clearance type identifier.
-		/// </summary>
-		public int ClearanceTypeId { get; set; }
-
-		/// <summary>
-		/// Gets or sets the clearance type name.
-		/// </summary>
-		public string? ClearanceTypeName { get; set; }
-
-		/// <summary>
-		/// Gets or sets the clearance status (Open/Completed).
-		/// </summary>
-		public string Status { get; set; } = null!;
-
-		/// <summary>
-		/// Gets or sets whether this clearance is completed.
-		/// </summary>
-		public bool IsCompleted { get; set; }
+		public int CompletedSteps { get; set; }
 	}
 }

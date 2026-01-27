@@ -23,7 +23,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly INoticePeriodService _noticePeriodService;
         private readonly IOffboardApprovalService _offboardApprovalService;
         private readonly IUserManagementService _userManagementService;
-        private readonly IEmployeeOffboardingClearanceService _clearanceService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="OffboardService"/> class.
@@ -32,19 +31,16 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         /// <param name="noticePeriodService">Service for retrieving employee notice period information.</param>
         /// <param name="offboardApprovalService">Service for managing offboarding approval workflows.</param>
         /// <param name="userManagementService">Service for retrieving user/employee details.</param>
-        /// <param name="clearanceService">Service for managing offboarding clearances.</param>
         public OffboardService(
             IOffboardRepository repository,
             INoticePeriodService noticePeriodService,
             IOffboardApprovalService offboardApprovalService,
-            IUserManagementService userManagementService,
-            IEmployeeOffboardingClearanceService clearanceService)
+            IUserManagementService userManagementService)
         {
             _repository = repository;
             _noticePeriodService = noticePeriodService;
             _offboardApprovalService = offboardApprovalService;
             _userManagementService = userManagementService;
-            _clearanceService = clearanceService;
         }
 
         /// <summary>
@@ -467,20 +463,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             // Calculate relieving days
             var relievingInDays = offboard.EmploymentEndDate.DayNumber - DateOnly.FromDateTime(DateTime.UtcNow).DayNumber;
 
-            // Get clearance progress
-            var clearances = await _clearanceService.GetByEmpIdAndOffboardIdAsync(offboard.EmpId, offboardId);
-            var clearanceList = clearances?.ToList() ?? [];
-
-            var clearanceProgress = clearanceList.Select(c => new ClearanceProgressItemDto
-            {
-                ClearanceTypeId = c.ClearanceTypeId,
-                ClearanceTypeName = c.ClearanceTypeName,
-                Status = c.Status,
-                IsCompleted = c.Status == OffboardConstants.ClearanceStatusCompleted
-            }).ToList();
-
-            var totalClearance = clearanceProgress.Count;
-            var completedClearance = clearanceProgress.Count(c => c.IsCompleted);
+            // Calculate completed steps based on status
+            // 1 = Initiated, 2 = Approved, 3 = ExitInterviewDone, 4 = Completed
+            var completedSteps = GetCompletedStepsFromStatus(offboard.OffboardingStatus);
 
             return new OffboardingInfoDto
             {
@@ -498,9 +483,34 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 EmploymentEndDate = offboard.EmploymentEndDate,
                 RelievingInDays = relievingInDays,
                 OffboardingStatus = offboard.OffboardingStatus,
-                TotalClearanceItems = totalClearance,
-                CompletedClearanceItems = completedClearance,
-                ClearanceProgress = clearanceProgress
+                CompletedSteps = completedSteps
+            };
+        }
+
+        /// <summary>
+        /// Determines the number of completed progress steps based on offboarding status.
+        /// </summary>
+        /// <param name="status">The current offboarding status.</param>
+        /// <returns>
+        /// 0 for Withdrawn/Rejected (terminated flows),
+        /// 1 for Initiated/UnderApproval,
+        /// 2 for Approved/InProgress,
+        /// 3 for ExitInterviewDone,
+        /// 4 for Completed.
+        /// </returns>
+        private static int GetCompletedStepsFromStatus(string? status)
+        {
+            return status switch
+            {
+                OffboardConstants.StateInitiated => 1,
+                OffboardConstants.StateUnderApproval => 1,
+                OffboardConstants.StateApproved => 2,
+                OffboardConstants.StateInProgress => 2,
+                OffboardConstants.StateExitInterviewDone => 3,
+                OffboardConstants.StateCompleted => 4,
+                OffboardConstants.StateWithdrawn => 0,
+                OffboardConstants.StateRejected => 0,
+                _ => 0
             };
         }
     }
