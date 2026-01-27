@@ -463,5 +463,20 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             var result = await _service.GetOffboardingInfoAsync(offboardId);
             return result == null ? NotFound() : Ok(result);
         }
+
+        /// <summary>
+        /// Retrieves the process timeline for an offboarding record showing all workflow steps and their status.
+        /// </summary>
+        /// <param name="offboardId">The offboarding record ID.</param>
+        /// <returns>Timeline response with all process steps, their status, and when they occurred.</returns>
+        [HttpGet("{offboardId}/process-timeline")]
+        [ProducesResponseType(typeof(OffboardingTimelineResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GetProcessTimeline(long offboardId)
+        {
+            var result = await _service.GetProcessTimelineAsync(offboardId);
+            return result == null ? NotFound() : Ok(result);
+        }
     }
 }

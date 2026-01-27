@@ -574,6 +574,7 @@ namespace HRMS_API.Extensions
 			services.AddScoped<IOffboardingDocService, OffboardingDocService>();
 			services.AddScoped<IOffboardingEmailService, OffboardingEmailService>();
             services.AddScoped<IOffboardingStatusRepository, OffboardingStatusRepository>();
+            services.AddScoped<IEmployeeOffboardStateHistoryRepository, EmployeeOffboardStateHistoryRepository>();
             #endregion
 
             services.AddScoped<IStatutoryReportRepo, StatutoryReportRepo>();

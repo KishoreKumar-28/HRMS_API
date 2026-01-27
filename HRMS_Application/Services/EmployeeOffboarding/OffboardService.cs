@@ -23,6 +23,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly INoticePeriodService _noticePeriodService;
         private readonly IOffboardApprovalService _offboardApprovalService;
         private readonly IUserManagementService _userManagementService;
+        private readonly IEmployeeOffboardStateHistoryRepository _stateHistoryRepository;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="OffboardService"/> class.
@@ -31,16 +32,19 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         /// <param name="noticePeriodService">Service for retrieving employee notice period information.</param>
         /// <param name="offboardApprovalService">Service for managing offboarding approval workflows.</param>
         /// <param name="userManagementService">Service for retrieving user/employee details.</param>
+        /// <param name="stateHistoryRepository">Repository for offboarding state history.</param>
         public OffboardService(
             IOffboardRepository repository,
             INoticePeriodService noticePeriodService,
             IOffboardApprovalService offboardApprovalService,
-            IUserManagementService userManagementService)
+            IUserManagementService userManagementService,
+            IEmployeeOffboardStateHistoryRepository stateHistoryRepository)
         {
             _repository = repository;
             _noticePeriodService = noticePeriodService;
             _offboardApprovalService = offboardApprovalService;
             _userManagementService = userManagementService;
+            _stateHistoryRepository = stateHistoryRepository;
         }
 
         /// <summary>
@@ -511,6 +515,139 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 OffboardConstants.StateRevoked => 0,
                 OffboardConstants.StateRejected => 0,
                 _ => 0
+            };
+        }
+
+        /// <summary>
+        /// Gets the process timeline for an offboarding record showing all steps and their status.
+        /// </summary>
+        /// <param name="offboardId">Offboarding identifier.</param>
+        /// <returns>Timeline response with all process steps and their current status.</returns>
+        public async Task<OffboardingTimelineResponse?> GetProcessTimelineAsync(long offboardId)
+        {
+            if (offboardId <= 0)
+                return null;
+
+            var offboard = await _repository.GetByIdAsync(offboardId);
+            if (offboard == null || offboard.OffboardId == 0)
+                return null;
+
+            // Get state history for this offboarding (empty list if none found)
+            var stateHistoryResult = await _stateHistoryRepository.GetByOffboardIdAsync(offboardId);
+            var stateHistory = stateHistoryResult?.ToList() ?? [];
+
+            // Define the standard workflow steps in order
+            var workflowSteps = GetWorkflowSteps();
+
+            // Determine current step index based on current status
+            var currentStepIndex = GetStepIndex(offboard.OffboardingStatus);
+
+            // Build timeline items
+            var timelineItems = new List<OffboardingTimelineItemDto>();
+
+            for (int i = 0; i < workflowSteps.Count; i++)
+            {
+                var step = workflowSteps[i];
+                var historyRecord = stateHistory.FirstOrDefault(h => h.ToStatus == step.State);
+
+                string uiStatus;
+                if (offboard.OffboardingStatus == OffboardConstants.StateRevoked || 
+                    offboard.OffboardingStatus == OffboardConstants.StateRejected)
+                {
+                    // For terminated flows, mark completed steps and the rest as pending
+                    uiStatus = historyRecord != null ? TimelineUiStatus.Completed : TimelineUiStatus.Pending;
+                }
+                else if (i < currentStepIndex)
+                {
+                    uiStatus = TimelineUiStatus.Completed;
+                }
+                else if (i == currentStepIndex)
+                {
+                    uiStatus = TimelineUiStatus.Active;
+                }
+                else
+                {
+                    uiStatus = TimelineUiStatus.Pending;
+                }
+
+                timelineItems.Add(new OffboardingTimelineItemDto
+                {
+                    State = step.State,
+                    Title = step.Title,
+                    Description = historyRecord?.Description ?? step.DefaultDescription,
+                    OccurredAt = historyRecord?.ChangedAt,
+                    UiStatus = uiStatus
+                });
+            }
+
+            // Add Revoked/Rejected step if applicable
+            if (offboard.OffboardingStatus == OffboardConstants.StateRevoked)
+            {
+                var revokedHistory = stateHistory.FirstOrDefault(h => h.ToStatus == OffboardConstants.StateRevoked);
+                timelineItems.Add(new OffboardingTimelineItemDto
+                {
+                    State = OffboardConstants.StateRevoked,
+                    Title = "Resignation Revoked",
+                    Description = revokedHistory?.Description ?? "The resignation request has been revoked by the employee.",
+                    OccurredAt = revokedHistory?.ChangedAt,
+                    UiStatus = TimelineUiStatus.Completed
+                });
+            }
+            else if (offboard.OffboardingStatus == OffboardConstants.StateRejected)
+            {
+                var rejectedHistory = stateHistory.FirstOrDefault(h => h.ToStatus == OffboardConstants.StateRejected);
+                timelineItems.Add(new OffboardingTimelineItemDto
+                {
+                    State = OffboardConstants.StateRejected,
+                    Title = "Resignation Rejected",
+                    Description = rejectedHistory?.Description ?? "The resignation request has been rejected.",
+                    OccurredAt = rejectedHistory?.ChangedAt,
+                    UiStatus = TimelineUiStatus.Completed
+                });
+            }
+
+            return new OffboardingTimelineResponse
+            {
+                OffboardId = offboardId,
+                CurrentState = offboard.OffboardingStatus ?? string.Empty,
+                Items = timelineItems
+            };
+        }
+
+        /// <summary>
+        /// Gets the ordered list of workflow steps for the offboarding process.
+        /// </summary>
+        private static List<(string State, string Title, string DefaultDescription)> GetWorkflowSteps()
+        {
+            return
+            [
+                (OffboardConstants.StateInitiated, "Resignation Initiated", "The resignation request has been submitted."),
+                (OffboardConstants.StateApprovalInProgress, "Approval In Progress", "The resignation is pending approval from manager and HR."),
+                (OffboardConstants.StateApproved, "Resignation Approved", "The resignation has been approved."),
+                (OffboardConstants.StateClearancePending, "Clearance Pending", "Clearance process is in progress."),
+                (OffboardConstants.StateClearanceDone, "Clearance Completed", "All clearances have been completed."),
+                (OffboardConstants.StateExitInterviewPending, "Exit Interview Pending", "Exit interview is pending."),
+                (OffboardConstants.StateExitInterviewDone, "Exit Interview Completed", "Exit interview has been completed."),
+                (OffboardConstants.StateCompleted, "Offboarding Completed", "The offboarding process has been completed.")
+            ];
+        }
+
+        /// <summary>
+        /// Gets the step index for a given status in the workflow.
+        /// </summary>
+        private static int GetStepIndex(string? status)
+        {
+            return status switch
+            {
+                OffboardConstants.StateInitiated => 0,
+                OffboardConstants.StateApprovalInProgress => 1,
+                OffboardConstants.StateApproved => 2,
+                OffboardConstants.StateClearancePending => 3,
+                OffboardConstants.StateClearanceDone => 4,
+                OffboardConstants.StateExitInterviewPending => 5,
+                OffboardConstants.StateExitInterviewDone => 6,
+                OffboardConstants.StateCompleted => 7,
+                _ => -1
             };
         }
     }
