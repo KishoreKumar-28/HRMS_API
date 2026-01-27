@@ -542,5 +542,30 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             return Ok(leaveDayParts);
         }
+
+        /// <summary>
+        /// Bulk credits leave entitlements for all active employees in a company.
+        /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeaveEntitlement</c>
+        /// </remarks>
+        [HttpPost("credit/bulk/company")]
+        [ProducesResponseType(typeof(BulkLeaveActionResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> BulkCreditLeaveByCompany([FromBody] BulkLeaveCreditRequest request, CancellationToken ct)
+        {
+            var userId = _user.UserIdInt();
+            var canCredit = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.ManageLeaveEntitlement, ct);
+            if (!canCredit)
+                return Forbid();
+
+            if (request == null || request.CompanyId == Guid.Empty)
+                return BadRequest(new { message = "CompanyId is required." });
+
+            var result = await _leaveManagerService.BulkCreditEmployeeLeaveByCompanyAsync(request.CompanyId, userId, ct);
+            return Ok(result);
+        }
     }
 }
