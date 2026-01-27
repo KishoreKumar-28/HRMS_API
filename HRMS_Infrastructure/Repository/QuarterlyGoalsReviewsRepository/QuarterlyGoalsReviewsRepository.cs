@@ -154,7 +154,8 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                            string CompanyName,
                            List<QuarterMaster> Quarters,
                            DateTime FiscalYearStart,
-                           DateTime FiscalYearEnd)>
+                           DateTime FiscalYearEnd,
+                           List<HRMS_Domain.Models.Entity.AnnualReview> AnnualReviews)>
         GetCurrentYearGoalsAndReviewsAsync(
             int userId,
             CancellationToken cancellationToken = default)
@@ -172,14 +173,11 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                         string.Empty,
                         new List<QuarterMaster>(),
                         DateTime.MinValue,
-                        DateTime.MinValue);
+                        DateTime.MinValue,
+                        new List<HRMS_Domain.Models.Entity.AnnualReview>());
 
-            //var companyId = user.CompanyId;
             var companyName = user.Company?.Name ?? string.Empty;
-
             var cycleId = await GetActiveCycleIdForUserAsync(userId, cancellationToken);
-
-            // If user NOT mapped to any cycle  empty result
 
             if (cycleId == null)
                 return (Enumerable.Empty<QuarterlyGoal>(),
@@ -188,7 +186,8 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                         companyName,
                         new List<QuarterMaster>(),
                         DateTime.MinValue,
-                        DateTime.MinValue);
+                        DateTime.MinValue,
+                        new List<HRMS_Domain.Models.Entity.AnnualReview>());
 
             var cycle = await _context.AppraisalCycleMasters
                 .AsNoTracking()
@@ -200,8 +199,6 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
             var fiscalEnd = cycle.CycleEndDate
                 .ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
 
-
-            // ONLY Q1–Q4 (NO Annual here)
             var quarters = await _context.QuarterMasters
                 .AsNoTracking()
                 .Where(q => q.CycleId == cycleId &&
@@ -216,9 +213,9 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                         companyName,
                         new List<QuarterMaster>(),
                         fiscalStart,
-                        fiscalEnd);
+                        fiscalEnd,
+                        new List<HRMS_Domain.Models.Entity.AnnualReview>());
 
-            
             var goals = await _context.QuarterlyGoals
                 .AsNoTracking()
                 .Include(g => g.QidNavigation)
@@ -231,15 +228,15 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                 .ToListAsync(cancellationToken);
 
             var reviews = await _context.QuarterlyReviews
-        .AsNoTracking()
-        .Include(r => r.QidNavigation)
-        .Where(r =>
-            r.IsActive == true &&
-            r.QidNavigation.CycleId == cycleId &&
-            r.CreatedAt >= fiscalStart &&
-            r.CreatedAt <= fiscalEnd)
-        .OrderBy(r => r.Qid)
-        .ToListAsync(cancellationToken);
+                .AsNoTracking()
+                .Include(r => r.QidNavigation)
+                .Where(r =>
+                    r.IsActive == true &&
+                    r.QidNavigation.CycleId == cycleId &&
+                    r.CreatedAt >= fiscalStart &&
+                    r.CreatedAt <= fiscalEnd)
+                .OrderBy(r => r.Qid)
+                .ToListAsync(cancellationToken);
 
             var goalIds = goals.Select(g => g.GoalId).ToList();
 
@@ -251,7 +248,13 @@ namespace HRMS_Infrastructure.Repository.QuarterlyGoalsReviewsRepository
                     goalIds.Contains(k.GoalId))
                 .ToListAsync(cancellationToken);
 
-            return (goals, reviews, kras, companyName, quarters, fiscalStart, fiscalEnd);
+            var annualReviews = await _context.AnnualReviews
+                .AsNoTracking()
+                .Include(a => a.Status)
+                .Where(a => a.EmployeeId == userId && a.IsActive == true)
+                .ToListAsync(cancellationToken);
+
+            return (goals, reviews, kras, companyName, quarters, fiscalStart, fiscalEnd, annualReviews);
         }
 
 
@@ -695,6 +698,7 @@ GetManagerEmployeeGoalDetailAsync(
             var reviews = await _context.QuarterlyReviews
                 .AsNoTracking()
                 .Include(r => r.QidNavigation)
+                .Include(r => r.AnnualReviews)
                 .Where(r =>
                     r.IsActive == true &&
                     cycleIds.Contains(r.QidNavigation.CycleId!.Value))
@@ -1374,10 +1378,11 @@ GetManagerEmployeeGoalDetailAsync(
                     r.Status.StatusAction != TableConstants.DisputedByEmployee);
             }
 
-            return await query.SumAsync(r =>
-            (decimal?)(
-            r.Rating.Score * r.Kra.WeightagePercent / 100m
-            ), ct);
+            var score = await query.SumAsync(r =>
+                (decimal?)(r.Rating.Score * r.Kra.WeightagePercent / 100m)
+            , ct);
+
+            return score.HasValue ? Math.Round(score.Value, 2, MidpointRounding.AwayFromZero) : null;
         }
 
         public async Task<RatingDefinition?> GetRatingDefinitionByScoreAsync(

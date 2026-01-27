@@ -48,6 +48,9 @@ using HRMS_Application.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Application.Interfaces.UserOnboarding;
 using HRMS_Application.Interfaces.Utility;
 using HRMS_Application.Interfaces.WFHManagement;
+using HRMS_Application.Interfaces.AnnualReview;
+using HRMS_Application.Interfaces.AnnualReview.Masters;
+using HRMS_Application.Interfaces.AnnualReview.Masters;
 using HRMS_Application.Services;
 using HRMS_Application.Services.AadharApproval;
 using HRMS_Application.Services.Approvals;
@@ -99,6 +102,7 @@ using HRMS_Application.Services.UserManagement.Identification;
 using HRMS_Application.Services.UserOnboarding;
 using HRMS_Application.Services.Utility;
 using HRMS_Application.Services.WFHManagement;
+using HRMS_Application.Services.AnnualReview.Masters;
 using HRMS_Domain.Models.DTOs.Email;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
@@ -135,6 +139,7 @@ using HRMS_Infrastructure.Interfaces.Permissions;
 using HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository;
 using HRMS_Infrastructure.Interfaces.QuarterMasterRepository;
 using HRMS_Infrastructure.Interfaces.AppraisalCycle;
+using HRMS_Infrastructure.Interfaces.AnnualReview;
 using HRMS_Infrastructure.Interfaces.Reimbursement;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.StatutoryReport;
@@ -150,6 +155,7 @@ using HRMS_Infrastructure.Interfaces.UserManagement.EmploymentAchievementReposit
 using HRMS_Infrastructure.Interfaces.UserManagement.IdentificationDetail;
 using HRMS_Infrastructure.Interfaces.UserOnboarding;
 using HRMS_Infrastructure.Interfaces.WFHManagement;
+using HRMS_Infrastructure.Interfaces.AnnualReview;
 using HRMS_Infrastructure.Repositories;
 using HRMS_Infrastructure.Repositories.Intervals;
 using HRMS_Infrastructure.Repositories.Master;
@@ -172,6 +178,7 @@ using HRMS_Infrastructure.Repository.Dashboard;
 using HRMS_Infrastructure.Repository.Email;
 using HRMS_Infrastructure.Repository.EmployeeOffboarding;
 using HRMS_Infrastructure.Repository.Event;
+using HRMS_Infrastructure.Repository.AnnualReview;
 using HRMS_Infrastructure.Repository.FileUploadRepository;
 using HRMS_Infrastructure.Repository.HierarchyChart;
 using HRMS_Infrastructure.Repository.HolidaysRepository;
@@ -202,6 +209,7 @@ using HRMS_Infrastructure.Repository.UserManagement.EmployeeReferenceRepository;
 using HRMS_Infrastructure.Repository.UserManagement.IdentificationRepository;
 using HRMS_Infrastructure.Repository.UserOnboarding;
 using HRMS_Infrastructure.Repository.WFHManagement;
+using HRMS_Infrastructure.Repository.AnnualReview;
 using HRMS_Infrastructure.Services.Biometric;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
@@ -574,6 +582,19 @@ namespace HRMS_API.Extensions
             services.AddScoped<ISalaryBreakUpService, SalaryBreakUpService>();
             services.AddScoped<IPayrollProcessRepo, PayrollProcessRepo>();
             services.AddScoped<IPayrollProcessService, PayrollProcessService>();
+
+            // Annual Review Masters
+            services.AddScoped<IGlobalAnnualMasterRepository, GlobalAnnualMasterRepository>();
+            services.AddScoped<IGlobalAnnualMasterService, GlobalAnnualMasterService>();
+            services.AddScoped<IAnnualAttributeMasterRepository, AnnualAttributeMasterRepository>();
+            services.AddScoped<IAnnualAttributeMasterService, AnnualAttributeMasterService>();
+            services.AddScoped<IAnnualReflectionQuestionRepository, AnnualReflectionQuestionRepository>();
+            services.AddScoped<IAnnualReflectionQuestionService, AnnualReflectionQuestionService>();
+            services.AddScoped<ITrainingProgramMasterRepository, TrainingProgramMasterRepository>();
+            services.AddScoped<ITrainingProgramMasterService, TrainingProgramMasterService>();
+            services.AddScoped<IAnnualReviewRepository, AnnualReviewRepository>();
+            services.AddScoped<IAnnualReviewService, HRMS_Application.Services.AnnualReview.AnnualReviewService>();
+
             return services;
         }
 
