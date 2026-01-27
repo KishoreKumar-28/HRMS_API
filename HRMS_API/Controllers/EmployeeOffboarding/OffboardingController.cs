@@ -88,10 +88,12 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
                 States = new
                 {
                     Initiated = HRMS_Domain.Constants.OffboardConstants.StateInitiated,
-                    Withdrawn = HRMS_Domain.Constants.OffboardConstants.StateRevoked,
-                    UnderApproval = HRMS_Domain.Constants.OffboardConstants.StateApprovalInProgress,
+                    Revoked = HRMS_Domain.Constants.OffboardConstants.StateRevoked,
+                    ApprovalInProgress = HRMS_Domain.Constants.OffboardConstants.StateApprovalInProgress,
                     Approved = HRMS_Domain.Constants.OffboardConstants.StateApproved,
-                    InProgress = HRMS_Domain.Constants.OffboardConstants.StateClearancePending,
+                    ClearancePending = HRMS_Domain.Constants.OffboardConstants.StateClearancePending,
+                    ClearanceDone = HRMS_Domain.Constants.OffboardConstants.StateClearanceDone,
+                    ExitInterviewPending = HRMS_Domain.Constants.OffboardConstants.StateExitInterviewPending,
                     ExitInterviewDone = HRMS_Domain.Constants.OffboardConstants.StateExitInterviewDone,
                     Completed = HRMS_Domain.Constants.OffboardConstants.StateCompleted,
                     Rejected = HRMS_Domain.Constants.OffboardConstants.StateRejected
