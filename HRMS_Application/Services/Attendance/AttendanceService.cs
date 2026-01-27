@@ -1049,13 +1049,13 @@ namespace HRMS_Application.Services.Attendance
             }
 
             // 2. Fetch User Details (Base set of users)
-            // reusing GetUsersByCompanyBranchAsync from Repo
-            var users = await _repo.GetUsersByCompanyBranchAsync(
+            // reusing GetUsersForReportAsync from Repo
+            var users = await _repo.GetUsersForReportAsync(
                 companyId, branchId, ct,
-                null,
                 req.DepartmentId,
                 req.DivisionId,
-                null, 
+                req.DesignationId,
+                null, // we filter later if needed, or pass employeeIds here if it contains single list of all relevant IDs
                 req.SearchText);
             
             // Filter by Resolved Employee IDs if any
@@ -1114,7 +1114,7 @@ namespace HRMS_Application.Services.Attendance
             // Let's rely on StatusCode or ID if possible. 
             
             var pendingWithEmpCounts = dailyStats
-                .Where(d => !existingRegKeys.Contains(((int)d.UserId, d.AttendanceDate)))
+                .Where(d => d.UserId.HasValue && d.AttendanceDate.HasValue && !existingRegKeys.Contains((d.UserId.Value, d.AttendanceDate.Value)))
                 .Where(d => d.AttendanceStatusCode == AttendanceConstants.Absent || 
                             d.FirstHalfStatusCode == AttendanceConstants.Absent || 
                             d.SecondHalfStatusCode == AttendanceConstants.Absent) 
@@ -1147,7 +1147,7 @@ namespace HRMS_Application.Services.Attendance
                     u.DateOfBirth,
                     u.BranchName ?? "",
                     u.Grade ?? "",
-                    u.SubFunctionName ?? "",
+                    u.SubFunction ?? "",
                     u.DesignationName ?? "",
                     pendingEmp,
                     pendingAppraiser,

@@ -363,5 +363,71 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Where(x => x.IsActive)
                 .ToListAsync(ct);
         }
+        public async Task<List<UserReportDetailDto>> GetUsersForReportAsync(
+             Guid companyId,
+             short branchId,
+             CancellationToken ct,
+             int? departmentId = null,
+             int? divisionId = null,
+             int? designationId = null,
+             List<int>? employeeIds = null,
+             string? searchText = null)
+        {
+            var qry = _db.Users
+                 .Include(u => u.PersonalDatumUsers)
+                 .Include(u => u.Grade)
+                 .Include(u => u.Branch)
+                 .Include(u => u.Team)
+                 .Include(u => u.Designation)
+                 .Include(u => u.Department)
+                 .AsNoTracking()
+                 .Where(u => u.CompanyId == companyId && u.BranchId == branchId && u.IsActive == true);
+
+            if (departmentId.HasValue) qry = qry.Where(u => u.DepartmentId == departmentId.Value);
+            if (divisionId.HasValue) qry = qry.Where(u => u.TeamId == divisionId.Value);
+            if (designationId.HasValue) qry = qry.Where(u => u.DesignationId == designationId.Value);
+            if (employeeIds != null && employeeIds.Any()) qry = qry.Where(u => employeeIds.Contains(u.UserId));
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var s = searchText.Trim();
+                qry = qry.Where(u =>
+                    (u.UserName != null && EF.Functions.ILike(u.UserName, $"%{s}%")) ||
+                    (u.EmployeeCode != null && EF.Functions.ILike(u.EmployeeCode, $"%{s}%")));
+            }
+
+            // Project to DTO
+            // Handling DateOfBirth from PersonalDatum (Collection) -> FirstOrDefault
+            var data = await qry
+                .Select(u => new
+                {
+                    u.UserId,
+                    u.EmployeeCode,
+                    u.UserName,
+                    DateOfBirth = u.PersonalDatumUsers.Select(p => p.Dob).FirstOrDefault(),
+                    Grade = u.Grade != null ? u.Grade.GradeName : "",
+                    BranchName = u.Branch != null ? u.Branch.BranchName : "",
+                    SubFunction = u.Team != null ? u.Team.TeamName : "", // Team is used as SubFunction/Division
+                    DesignationName = u.Designation != null ? u.Designation.DesignationName : "",
+                    DepartmentName = u.Department != null ? u.Department.DepartmentName : ""
+                })
+                .ToListAsync(ct);
+
+            // Client-side mapping for DateOfBirth conversion if needed (DateTime? to DateOnly?)
+            // Assuming DTO asks for DateOnly? and Entity has DateTime?
+            
+            return data.Select(x => new UserReportDetailDto(
+                x.UserId,
+                x.EmployeeCode ?? "",
+                x.UserName,
+                x.DateOfBirth.HasValue ? DateOnly.FromDateTime(x.DateOfBirth.Value) : null,
+                x.Grade,
+                x.BranchName,
+                x.SubFunction,
+                x.DesignationName,
+                x.DepartmentName
+            )).ToList();
+        }
+
     }
 }
