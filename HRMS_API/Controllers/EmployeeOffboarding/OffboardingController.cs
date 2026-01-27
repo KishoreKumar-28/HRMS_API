@@ -446,5 +446,20 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
                 return BadRequest(ex.Message);
             }
         }
+
+        /// <summary>
+        /// Retrieves offboarding info summary including employee details, reporting manager, relieving countdown, and clearance progress.
+        /// </summary>
+        /// <param name="offboardId">The offboarding record ID.</param>
+        /// <returns>Offboarding info summary for the details page header.</returns>
+        [HttpGet("{offboardId}/info")]
+        [ProducesResponseType(typeof(OffboardingInfoDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GetOffboardingInfo(long offboardId)
+        {
+            var result = await _service.GetOffboardingInfoAsync(offboardId);
+            return result == null ? NotFound() : Ok(result);
+        }
     }
 }

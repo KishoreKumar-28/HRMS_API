@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.EmployeeOffboarding;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
@@ -21,6 +22,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly IOffboardRepository _repository;
         private readonly INoticePeriodService _noticePeriodService;
         private readonly IOffboardApprovalService _offboardApprovalService;
+        private readonly IUserManagementService _userManagementService;
+        private readonly IEmployeeOffboardingClearanceService _clearanceService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="OffboardService"/> class.
@@ -28,11 +31,20 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         /// <param name="repository">Repository for offboarding data operations.</param>
         /// <param name="noticePeriodService">Service for retrieving employee notice period information.</param>
         /// <param name="offboardApprovalService">Service for managing offboarding approval workflows.</param>
-        public OffboardService(IOffboardRepository repository, INoticePeriodService noticePeriodService, IOffboardApprovalService offboardApprovalService)
+        /// <param name="userManagementService">Service for retrieving user/employee details.</param>
+        /// <param name="clearanceService">Service for managing offboarding clearances.</param>
+        public OffboardService(
+            IOffboardRepository repository,
+            INoticePeriodService noticePeriodService,
+            IOffboardApprovalService offboardApprovalService,
+            IUserManagementService userManagementService,
+            IEmployeeOffboardingClearanceService clearanceService)
         {
             _repository = repository;
             _noticePeriodService = noticePeriodService;
             _offboardApprovalService = offboardApprovalService;
+            _userManagementService = userManagementService;
+            _clearanceService = clearanceService;
         }
 
         /// <summary>
@@ -404,6 +416,92 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
             var updated = await _repository.UpdateEmployeeOffboardAsync(existing);
             return updated;
+        }
+
+        /// <summary>
+        /// Gets offboarding info summary including employee details, reporting manager, relieving countdown, and clearance progress.
+        /// </summary>
+        /// <param name="offboardId">Offboarding identifier.</param>
+        /// <returns>Offboarding info summary.</returns>
+        public async Task<OffboardingInfoDto?> GetOffboardingInfoAsync(long offboardId)
+        {
+            if (offboardId <= 0)
+                return null;
+
+            var offboard = await _repository.GetByIdAsync(offboardId);
+            if (offboard == null || offboard.OffboardId == 0)
+                return null;
+
+            // Get employee details
+            var employees = await _userManagementService.GetUserListAsync(userId: offboard.EmpId);
+            var employee = employees?.FirstOrDefault();
+
+            // Get reporting manager details if available
+            string? reportingManagerName = null;
+            string? reportingManagerDesignation = null;
+            if (employee?.ReportingTo != null && employee.ReportingTo > 0)
+            {
+                var managers = await _userManagementService.GetUserListAsync(userId: employee.ReportingTo);
+                var manager = managers?.FirstOrDefault();
+                reportingManagerName = manager?.UserName;
+                reportingManagerDesignation = manager?.Designation;
+            }
+
+            // Calculate tenure
+            string? tenure = null;
+            if (employee?.JoiningDate != null)
+            {
+                var joiningDate = employee.JoiningDate.Value;
+                var today = DateOnly.FromDateTime(DateTime.UtcNow);
+                var totalMonths = ((today.Year - joiningDate.Year) * 12) + today.Month - joiningDate.Month;
+                if (today.Day < joiningDate.Day)
+                    totalMonths--;
+
+                var years = totalMonths / 12;
+                var months = totalMonths % 12;
+                tenure = years > 0
+                    ? $"{years} year{(years > 1 ? "s" : "")} {months} month{(months != 1 ? "s" : "")}"
+                    : $"{months} month{(months != 1 ? "s" : "")}";
+            }
+
+            // Calculate relieving days
+            var relievingInDays = offboard.EmploymentEndDate.DayNumber - DateOnly.FromDateTime(DateTime.UtcNow).DayNumber;
+
+            // Get clearance progress
+            var clearances = await _clearanceService.GetByEmpIdAndOffboardIdAsync(offboard.EmpId, offboardId);
+            var clearanceList = clearances?.ToList() ?? [];
+
+            var clearanceProgress = clearanceList.Select(c => new ClearanceProgressItemDto
+            {
+                ClearanceTypeId = c.ClearanceTypeId,
+                ClearanceTypeName = c.ClearanceTypeName,
+                Status = c.Status,
+                IsCompleted = c.Status == OffboardConstants.ClearanceStatusCompleted
+            }).ToList();
+
+            var totalClearance = clearanceProgress.Count;
+            var completedClearance = clearanceProgress.Count(c => c.IsCompleted);
+
+            return new OffboardingInfoDto
+            {
+                OffboardId = offboard.OffboardId,
+                EmpId = offboard.EmpId,
+                EmployeeCode = employee?.EmployeeCode,
+                EmployeeName = employee?.UserName ?? offboard.EmpName,
+                DepartmentName = employee?.DepartmentName,
+                DesignationName = employee?.Designation,
+                Tenure = tenure,
+                JoiningDate = employee?.JoiningDate,
+                ReportingManagerId = employee?.ReportingTo,
+                ReportingManagerName = reportingManagerName,
+                ReportingManagerDesignation = reportingManagerDesignation,
+                EmploymentEndDate = offboard.EmploymentEndDate,
+                RelievingInDays = relievingInDays,
+                OffboardingStatus = offboard.OffboardingStatus,
+                TotalClearanceItems = totalClearance,
+                CompletedClearanceItems = completedClearance,
+                ClearanceProgress = clearanceProgress
+            };
         }
     }
 }

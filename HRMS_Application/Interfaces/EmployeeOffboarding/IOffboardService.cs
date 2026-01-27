@@ -63,5 +63,12 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         /// <param name="changedBy">User id performing the update.</param>
         /// <returns>The updated offboarding record.</returns>
         Task<EmployeeOffboardDto?> UpdateLastWorkingDayAsync(long offboardId, DateOnly employmentEndDate, int changedBy);
+
+        /// <summary>
+        /// Gets offboarding info summary including employee details, reporting manager, relieving countdown, and clearance progress.
+        /// </summary>
+        /// <param name="offboardId">Offboarding identifier.</param>
+        /// <returns>Offboarding info summary.</returns>
+        Task<OffboardingInfoDto?> GetOffboardingInfoAsync(long offboardId);
     }
 }
