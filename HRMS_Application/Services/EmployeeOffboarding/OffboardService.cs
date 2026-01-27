@@ -1,4 +1,5 @@
 ﻿using HRMS_Application.Interfaces.EmployeeOffboarding;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
@@ -21,6 +22,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly IOffboardRepository _repository;
         private readonly INoticePeriodService _noticePeriodService;
         private readonly IOffboardApprovalService _offboardApprovalService;
+        private readonly IUserManagementService _userManagementService;
+        private readonly IEmployeeOffboardStateHistoryRepository _stateHistoryRepository;
+        private readonly IOffboardStateService _offboardStateService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="OffboardService"/> class.
@@ -28,11 +32,22 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         /// <param name="repository">Repository for offboarding data operations.</param>
         /// <param name="noticePeriodService">Service for retrieving employee notice period information.</param>
         /// <param name="offboardApprovalService">Service for managing offboarding approval workflows.</param>
-        public OffboardService(IOffboardRepository repository, INoticePeriodService noticePeriodService, IOffboardApprovalService offboardApprovalService)
+        /// <param name="userManagementService">Service for retrieving user/employee details.</param>
+        /// <param name="stateHistoryRepository">Repository for offboarding state history.</param>
+        public OffboardService(
+            IOffboardRepository repository,
+            INoticePeriodService noticePeriodService,
+            IOffboardApprovalService offboardApprovalService,
+            IUserManagementService userManagementService,
+            IEmployeeOffboardStateHistoryRepository stateHistoryRepository,
+            IOffboardStateService offboardStateService)
         {
             _repository = repository;
             _noticePeriodService = noticePeriodService;
             _offboardApprovalService = offboardApprovalService;
+            _userManagementService = userManagementService;
+            _stateHistoryRepository = stateHistoryRepository;
+            _offboardStateService = offboardStateService;
         }
 
         /// <summary>
@@ -78,6 +93,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
                 // TODO: Send notification to reporting manager about pending approval
 
+                // Try to record initial state history (non-blocking) via state service
+                _ = _offboardStateService.TryCreateHistoryAsync(createdRecord?.OffboardId ?? 0, string.Empty, createdRecord?.OffboardingStatus, createdBy, "Offboard Created", "Offboarding record created");
+
                 return createdRecord;
             }
             catch (InvalidOperationException ex)
@@ -102,6 +120,379 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         }
 
         /// <summary>
+        /// Retrieves offboarding records based on optional filter criteria.
+        /// </summary>
+        /// <param name="empId">Optional employee ID to filter by. If null, returns all offboardings.</param>
+        /// <param name="state">Optional offboarding status to filter by (e.g., 'Initiated', 'UnderApproval', 'Approved').</param>
+        /// <returns>A collection of offboarding records matching the filter criteria, including navigation properties (EmpName, ExitTypeName, ExitReasonName, CompanyName).</returns>
+        /// <remarks>
+        /// <para>Filters can be combined or used independently:</para>
+        /// <list type="bullet">
+        /// <item><description>No filters: Returns all offboarding records</description></item>
+        /// <item><description>Only empId: Returns all offboardings for that employee</description></item>
+        /// <item><description>Only state: Returns all offboardings in that status</description></item>
+        /// <item><description>Both: Returns offboardings for that employee in that status</description></item>
+        /// </list>
+        /// </remarks>
+        public async Task<IEnumerable<EmployeeOffboardDto>> GetOffboardingsAsync(int? empId, string? state)
+        {
+            var result = await _repository.GetAllAsync(empId, state);
+            return result;
+        }
+
+        /// <summary>
+        /// Retrieves a specific offboarding record by its unique identifier.
+        /// </summary>
+        /// <param name="offboardId">The unique identifier of the offboarding record.</param>
+        /// <returns>
+        /// The offboarding record if found (including navigation properties: EmpName, ExitTypeName, ExitReasonName, CompanyName), or an empty DTO if not found.
+        /// </returns>
+        /// <remarks>
+        /// Returns an empty DTO (default values) rather than null when the record is not found.
+        /// Check the OffboardId property to determine if a valid record was returned.
+        /// </remarks>
+        public async Task<EmployeeOffboardDto?> GetByIdAsync(long offboardId)
+        {
+            var employeeOffboard = await _repository.GetByIdAsync(offboardId);
+            return employeeOffboard;
+        }
+
+        /// <summary>
+        /// Allows an employee to withdraw their resignation request.
+        /// </summary>
+        /// <param name="offboardId">The unique identifier of the offboarding record to withdraw.</param>
+        /// <param name="empId">The employee ID attempting to withdraw the resignation.</param>
+        /// <returns>
+        /// <c>true</c> if the withdrawal was successful; <c>false</c> if the request could not be withdrawn.
+        /// </returns>
+        /// <remarks>
+        /// <para>Withdrawal is only allowed under the following conditions:</para>
+        /// <list type="bullet">
+        /// <item><description>The offboarding record exists</description></item>
+        /// <item><description>The requesting user is the employee who initiated the resignation</description></item>
+        /// <item><description>The current status is 'Initiated', 'UnderApproval', or 'InProgress'</description></item>
+        /// </list>
+        /// <para>Note: There's a validation inconsistency in the code - the initial check requires 'Initiated' status,
+        /// but the withdrawal logic allows 'Initiated', 'UnderApproval', or 'InProgress'. The first check should be removed
+        /// or aligned with the second check.</para>
+        /// <para>Upon successful withdrawal, the status is changed to 'Withdrawn' and audit fields are updated.</para>
+        /// </remarks>
+        public async Task<bool> WithdrawResignationAsync(long offboardId, int empId)
+        {
+            var employeeOffboard = await _repository.GetByIdAsync(offboardId);
+            if (employeeOffboard == null
+                || employeeOffboard.EmpId != empId
+                || employeeOffboard.OffboardingStatus != OffboardConstants.StateInitiated)
+                return false;
+
+            if (employeeOffboard.OffboardingStatus is OffboardConstants.StateInitiated
+            or OffboardConstants.StateApprovalInProgress
+            or OffboardConstants.StateClearancePending)
+            {
+                // delegate status update and history creation to state service
+                var result = await _offboardStateService.SetOffboardingStatusAsync(offboardId, OffboardConstants.StateRevoked, empId, "Resignation Revoked", "Resignation revoked by employee");
+                return result != null;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Submits the exit interview completion and marks the offboarding as completed.
+        /// </summary>
+        /// <param name="offboardId">The unique identifier of the offboarding record.</param>
+        /// <param name="remarks">Exit interview remarks or notes (currently not persisted to the entity).</param>
+        /// <param name="hrUserId">The HR user ID conducting the exit interview.</param>
+        /// <returns>
+        /// <c>true</c> if the exit interview was submitted successfully; <c>false</c> if the offboard record was not found.
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown when the offboarding status is not 'InProgress'.
+        /// </exception>
+        /// <remarks>
+        /// <para>This method should only be called when:</para>
+        /// <list type="number">
+        /// <item><description>The offboarding has been approved</description></item>
+        /// <item><description>The employee is in their final days/has completed their notice period</description></item>
+        /// <item><description>All exit formalities have been completed</description></item>
+        /// </list>
+        /// <para>Upon successful submission, the status changes from 'InProgress' to 'Completed'.</para>
+        /// <para>Note: The remarks parameter is currently not saved to the database. Consider adding an ExitInterviewRemarks
+        /// field to the EmployeeOffboard entity if these remarks need to be persisted.</para>
+        /// </remarks>
+        public async Task<bool> SubmitExitInterviewAsync(long offboardId, string remarks, int hrUserId)
+        {
+            var offboard = await _repository.GetByIdAsync(offboardId);
+            if (offboard == null) return false;
+
+            if (offboard.OffboardId != 0 && offboard.OffboardingStatus != OffboardConstants.StateClearancePending)
+            {
+                throw new InvalidOperationException($"Cannot submit exit interview for this offboarding because it is in {offboard.OffboardingStatus} state.");
+            }
+
+            if (offboard.OffboardingStatus == OffboardConstants.StateClearancePending)
+            {
+                var result = await _offboardStateService.SetOffboardingStatusAsync(offboardId, OffboardConstants.StateCompleted, hrUserId, "Exit Interview Submitted", remarks);
+                return result != null;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Updates an existing offboarding record with modified information.
+        /// </summary>
+        /// <param name="offboardDto">The offboarding DTO containing updated information.</param>
+        /// <param name="updatedBy">The user ID performing the update.</param>
+        /// <returns>The updated offboarding record.</returns>
+        /// <remarks>
+        /// <para>This method provides a general-purpose update mechanism for offboarding records.</para>
+        /// <para>The EditedBy and UpdatedAt fields are automatically set before persistence.</para>
+        /// <para>Consider adding validation to restrict which fields can be updated based on the current status,
+        /// as some fields should only be modifiable in specific workflow states.</para>
+        /// <para>The update operation is performed within a transaction and includes audit logging.</para>
+        /// </remarks>
+        public async Task<EmployeeOffboardDto?> UpdateOffboardingAsync(EmployeeOffboardDto offboardDto, int updatedBy)
+        {
+            offboardDto.EditedBy = updatedBy;
+
+            // get existing to compare status
+            var existing = await _repository.GetByIdAsync(offboardDto.OffboardId);
+            var oldStatus = existing?.OffboardingStatus;
+
+            var updatedOffboarding = await _repository.UpdateEmployeeOffboardAsync(offboardDto);
+
+            try
+            {
+                var newStatus = updatedOffboarding?.OffboardingStatus;
+                if (!string.Equals(oldStatus, newStatus, StringComparison.OrdinalIgnoreCase))
+                {
+                    _ = _offboardStateService.TryCreateHistoryAsync(offboardDto.OffboardId, oldStatus, newStatus, updatedBy, "Offboard Updated", $"Status changed from '{oldStatus}' to '{newStatus}'");
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[OFFBOARD][StateHistory] Failed to create history for UpdateOffboarding OffboardId={offboardDto.OffboardId}", ex);
+            }
+
+            return updatedOffboarding;
+        }
+
+        public async Task<EmployeeOffboardDto?> UpdateLastWorkingDayAsync(long offboardId, DateOnly employmentEndDate, int changedBy)
+        {
+            if (offboardId <= 0)
+                throw new ArgumentException("Invalid offboardId.");
+
+            var existing = await _repository.GetByIdAsync(offboardId);
+            if (existing == null || existing.OffboardId == 0)
+                return null;
+
+            existing.EmploymentEndDate = employmentEndDate;
+            existing.EmploymentEndDateChangedBy = changedBy;
+            existing.EditedBy = changedBy;
+            existing.UpdatedAt = DateTime.UtcNow;
+
+            var updated = await _repository.UpdateEmployeeOffboardAsync(existing);
+            return updated;
+        }
+
+        /// <summary>
+        /// Gets offboarding info summary including employee details, reporting manager, relieving countdown, and clearance progress.
+        /// </summary>
+        /// <param name="offboardId">Offboarding identifier.</param>
+        /// <returns>Offboarding info summary.</returns>
+        public async Task<OffboardingInfoDto?> GetOffboardingInfoAsync(long offboardId)
+        {
+            if (offboardId <= 0)
+                return null;
+
+            var offboard = await _repository.GetByIdAsync(offboardId);
+            if (offboard == null || offboard.OffboardId == 0)
+                return null;
+
+            // Get employee details
+            var employees = await _userManagementService.GetUserListAsync(userId: offboard.EmpId);
+            var employee = employees?.FirstOrDefault();
+
+            // Get reporting manager details if available
+            string? reportingManagerName = null;
+            string? reportingManagerDesignation = null;
+            if (employee?.ReportingTo != null && employee.ReportingTo > 0)
+            {
+                var managers = await _userManagementService.GetUserListAsync(userId: employee.ReportingTo);
+                var manager = managers?.FirstOrDefault();
+                reportingManagerName = manager?.UserName;
+                reportingManagerDesignation = manager?.Designation;
+            }
+
+            // Calculate tenure
+            string? tenure = null;
+            if (employee?.JoiningDate != null)
+            {
+                var joiningDate = employee.JoiningDate.Value;
+                var today = DateOnly.FromDateTime(DateTime.UtcNow);
+                var totalMonths = ((today.Year - joiningDate.Year) * 12) + today.Month - joiningDate.Month;
+                if (today.Day < joiningDate.Day)
+                    totalMonths--;
+
+                var years = totalMonths / 12;
+                var months = totalMonths % 12;
+                tenure = years > 0
+                    ? $"{years} year{(years > 1 ? "s" : "")} {months} month{(months != 1 ? "s" : "")}"
+                    : $"{months} month{(months != 1 ? "s" : "")}";
+            }
+
+            // Calculate relieving days
+            var relievingInDays = offboard.EmploymentEndDate.DayNumber - DateOnly.FromDateTime(DateTime.UtcNow).DayNumber;
+
+            // Calculate completed steps based on status
+            // 1 = Initiated, 2 = Approved, 3 = ExitInterviewDone, 4 = Completed
+            var completedSteps = GetCompletedStepsFromStatus(offboard.OffboardingStatus);
+
+            return new OffboardingInfoDto
+            {
+                OffboardId = offboard.OffboardId,
+                EmpId = offboard.EmpId,
+                EmployeeCode = employee?.EmployeeCode,
+                EmployeeName = employee?.UserName ?? offboard.EmpName,
+                DepartmentName = employee?.DepartmentName,
+                DesignationName = employee?.Designation,
+                Tenure = tenure,
+                JoiningDate = employee?.JoiningDate,
+                ReportingManagerId = employee?.ReportingTo,
+                ReportingManagerName = reportingManagerName,
+                ReportingManagerDesignation = reportingManagerDesignation,
+                EmploymentEndDate = offboard.EmploymentEndDate,
+                RelievingInDays = relievingInDays,
+                OffboardingStatus = offboard.OffboardingStatus,
+                CompletedSteps = completedSteps
+            };
+        }
+
+        /// <summary>
+        /// Gets the process timeline for an offboarding record showing all steps and their status.
+        /// </summary>
+        /// <param name="offboardId">Offboarding identifier.</param>
+        /// <returns>Timeline response with all process steps and their current status.</returns>
+        public async Task<OffboardingTimelineResponse?> GetProcessTimelineAsync(long offboardId)
+        {
+            if (offboardId <= 0)
+                return null;
+
+            var offboard = await _repository.GetByIdAsync(offboardId);
+            if (offboard == null || offboard.OffboardId == 0)
+                return null;
+
+            // Get state history for this offboarding (empty list if none found)
+            var stateHistoryResult = await _stateHistoryRepository.GetByOffboardIdAsync(offboardId);
+            var stateHistory = stateHistoryResult?.ToList() ?? [];
+
+            // Define the standard workflow steps in order
+            var workflowSteps = GetWorkflowSteps();
+
+            // Determine current step index based on current status
+            var currentStepIndex = GetStepIndex(offboard.OffboardingStatus);
+
+            // Build timeline items
+            var timelineItems = new List<OffboardingTimelineItemDto>();
+
+            for (int i = 0; i < workflowSteps.Count; i++)
+            {
+                var step = workflowSteps[i];
+                var historyRecord = stateHistory.FirstOrDefault(h => h.ToStatus == step.State);
+
+                string uiStatus;
+                if (offboard.OffboardingStatus == OffboardConstants.StateRevoked || 
+                    offboard.OffboardingStatus == OffboardConstants.StateRejected)
+                {
+                    // For terminated flows, mark completed steps and the rest as pending
+                    uiStatus = historyRecord != null ? TimelineUiStatus.Completed : TimelineUiStatus.Pending;
+                }
+                else if (i < currentStepIndex)
+                {
+                    uiStatus = TimelineUiStatus.Completed;
+                }
+                else if (i == currentStepIndex)
+                {
+                    uiStatus = TimelineUiStatus.Active;
+                }
+                else
+                {
+                    uiStatus = TimelineUiStatus.Pending;
+                }
+
+                timelineItems.Add(new OffboardingTimelineItemDto
+                {
+                    State = step.State,
+                    Title = step.Title,
+                    Description = historyRecord?.Description ?? step.DefaultDescription,
+                    OccurredAt = historyRecord?.ChangedAt,
+                    UiStatus = uiStatus
+                });
+            }
+
+            // Add Revoked/Rejected step if applicable
+            if (offboard.OffboardingStatus == OffboardConstants.StateRevoked)
+            {
+                var revokedHistory = stateHistory.FirstOrDefault(h => h.ToStatus == OffboardConstants.StateRevoked);
+                timelineItems.Add(new OffboardingTimelineItemDto
+                {
+                    State = OffboardConstants.StateRevoked,
+                    Title = "Resignation Revoked",
+                    Description = revokedHistory?.Description ?? "The resignation request has been revoked by the employee.",
+                    OccurredAt = revokedHistory?.ChangedAt,
+                    UiStatus = TimelineUiStatus.Completed
+                });
+            }
+            else if (offboard.OffboardingStatus == OffboardConstants.StateRejected)
+            {
+                var rejectedHistory = stateHistory.FirstOrDefault(h => h.ToStatus == OffboardConstants.StateRejected);
+                timelineItems.Add(new OffboardingTimelineItemDto
+                {
+                    State = OffboardConstants.StateRejected,
+                    Title = "Resignation Rejected",
+                    Description = rejectedHistory?.Description ?? "The resignation request has been rejected.",
+                    OccurredAt = rejectedHistory?.ChangedAt,
+                    UiStatus = TimelineUiStatus.Completed
+                });
+            }
+
+            return new OffboardingTimelineResponse
+            {
+                OffboardId = offboardId,
+                CurrentState = offboard.OffboardingStatus ?? string.Empty,
+                Items = timelineItems
+            };
+        }
+
+        /// <summary>
+        /// Determines the number of completed progress steps based on offboarding status.
+        /// </summary>
+        /// <param name="status">The current offboarding status.</param>
+        /// <returns>
+        /// 0 for Withdrawn/Rejected (terminated flows),
+        /// 1 for Initiated/UnderApproval,
+        /// 2 for Approved/InProgress,
+        /// 3 for ExitInterviewDone,
+        /// 4 for Completed.
+        /// </returns>
+        private static int GetCompletedStepsFromStatus(string? status)
+        {
+            return status switch
+            {
+                OffboardConstants.StateInitiated => 1,
+                OffboardConstants.StateApprovalInProgress => 1,
+                OffboardConstants.StateApproved => 2,
+                OffboardConstants.StateClearancePending => 2,
+                OffboardConstants.StateExitInterviewDone => 3,
+                OffboardConstants.StateCompleted => 4,
+                OffboardConstants.StateRevoked => 0,
+                OffboardConstants.StateRejected => 0,
+                _ => 0
+            };
+        }
+
+        /// <summary>
         /// Validates that no active offboarding process exists for the specified employee.
         /// </summary>
         /// <param name="empId">The employee ID to validate.</param>
@@ -116,8 +507,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         {
             var existingOffboards = await _repository.GetAllAsync(empId, null);
 
-            var hasActiveOffboarding = existingOffboards.Any(o => 
-                o.OffboardingStatus != OffboardConstants.StateWithdrawn &&
+            var hasActiveOffboarding = existingOffboards.Any(o =>
+                o.OffboardingStatus != OffboardConstants.StateRevoked &&
                 o.OffboardingStatus != OffboardConstants.StateRejected &&
                 o.OffboardingStatus != OffboardConstants.StateCompleted);
 
@@ -142,7 +533,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private async Task<dynamic> ValidateAndGetNoticePeriodAsync(int empId)
         {
             var noticePeriod = await _noticePeriodService.GetEmployeeNoticePeriodByEmpIdAsync(empId);
-            
+
             if (noticePeriod.EmpNoticeId == 0)
             {
                 throw new InvalidOperationException("Notice Period not available for employee type.");
@@ -239,171 +630,40 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         }
 
         /// <summary>
-        /// Retrieves offboarding records based on optional filter criteria.
+        /// Gets the ordered list of workflow steps for the offboarding process.
         /// </summary>
-        /// <param name="empId">Optional employee ID to filter by. If null, returns all offboardings.</param>
-        /// <param name="state">Optional offboarding status to filter by (e.g., 'Initiated', 'UnderApproval', 'Approved').</param>
-        /// <returns>A collection of offboarding records matching the filter criteria, including navigation properties (EmpName, ExitTypeName, ExitReasonName, CompanyName).</returns>
-        /// <remarks>
-        /// <para>Filters can be combined or used independently:</para>
-        /// <list type="bullet">
-        /// <item><description>No filters: Returns all offboarding records</description></item>
-        /// <item><description>Only empId: Returns all offboardings for that employee</description></item>
-        /// <item><description>Only state: Returns all offboardings in that status</description></item>
-        /// <item><description>Both: Returns offboardings for that employee in that status</description></item>
-        /// </list>
-        /// </remarks>
-        public async Task<IEnumerable<EmployeeOffboardDto>> GetOffboardingsAsync(int? empId, string? state)
+        private static List<(string State, string Title, string DefaultDescription)> GetWorkflowSteps()
         {
-            var result = await _repository.GetAllAsync(empId, state);
-            return result;
+            return
+            [
+                (OffboardConstants.StateInitiated, "Resignation Initiated", "The resignation request has been submitted."),
+                (OffboardConstants.StateApprovalInProgress, "Approval In Progress", "The resignation is pending approval from manager and HR."),
+                (OffboardConstants.StateApproved, "Resignation Approved", "The resignation has been approved."),
+                (OffboardConstants.StateClearancePending, "Clearance Pending", "Clearance process is in progress."),
+                (OffboardConstants.StateClearanceDone, "Clearance Completed", "All clearances have been completed."),
+                (OffboardConstants.StateExitInterviewPending, "Exit Interview Pending", "Exit interview is pending."),
+                (OffboardConstants.StateExitInterviewDone, "Exit Interview Completed", "Exit interview has been completed."),
+                (OffboardConstants.StateCompleted, "Offboarding Completed", "The offboarding process has been completed.")
+            ];
         }
 
         /// <summary>
-        /// Retrieves a specific offboarding record by its unique identifier.
+        /// Gets the step index for a given status in the workflow.
         /// </summary>
-        /// <param name="offboardId">The unique identifier of the offboarding record.</param>
-        /// <returns>
-        /// The offboarding record if found (including navigation properties: EmpName, ExitTypeName, ExitReasonName, CompanyName), or an empty DTO if not found.
-        /// </returns>
-        /// <remarks>
-        /// Returns an empty DTO (default values) rather than null when the record is not found.
-        /// Check the OffboardId property to determine if a valid record was returned.
-        /// </remarks>
-        public async Task<EmployeeOffboardDto?> GetByIdAsync(long offboardId)
+        private static int GetStepIndex(string? status)
         {
-            var employeeOffboard = await _repository.GetByIdAsync(offboardId);
-            return employeeOffboard;
-        }
-
-        /// <summary>
-        /// Allows an employee to withdraw their resignation request.
-        /// </summary>
-        /// <param name="offboardId">The unique identifier of the offboarding record to withdraw.</param>
-        /// <param name="empId">The employee ID attempting to withdraw the resignation.</param>
-        /// <returns>
-        /// <c>true</c> if the withdrawal was successful; <c>false</c> if the request could not be withdrawn.
-        /// </returns>
-        /// <remarks>
-        /// <para>Withdrawal is only allowed under the following conditions:</para>
-        /// <list type="bullet">
-        /// <item><description>The offboarding record exists</description></item>
-        /// <item><description>The requesting user is the employee who initiated the resignation</description></item>
-        /// <item><description>The current status is 'Initiated', 'UnderApproval', or 'InProgress'</description></item>
-        /// </list>
-        /// <para>Note: There's a validation inconsistency in the code - the initial check requires 'Initiated' status,
-        /// but the withdrawal logic allows 'Initiated', 'UnderApproval', or 'InProgress'. The first check should be removed
-        /// or aligned with the second check.</para>
-        /// <para>Upon successful withdrawal, the status is changed to 'Withdrawn' and audit fields are updated.</para>
-        /// </remarks>
-        public async Task<bool> WithdrawResignationAsync(long offboardId, int empId)
-        {
-            var employeeOffboard = await _repository.GetByIdAsync(offboardId);
-            if (employeeOffboard == null
-                || employeeOffboard.EmpId != empId
-                || employeeOffboard.OffboardingStatus != OffboardConstants.StateInitiated)
-                return false;
-
-            if (employeeOffboard.OffboardingStatus is OffboardConstants.StateInitiated
-            or OffboardConstants.StateUnderApproval
-            or OffboardConstants.StateInProgress)
+            return status switch
             {
-                employeeOffboard.OffboardingStatus = OffboardConstants.StateWithdrawn;
-                employeeOffboard.EditedBy = empId;
-                employeeOffboard.UpdatedAt = DateTime.UtcNow;
-
-                await _repository.UpdateEmployeeOffboardAsync(employeeOffboard);
-
-                return true;
-            }
-
-            return false;
-        }
-
-        /// <summary>
-        /// Submits the exit interview completion and marks the offboarding as completed.
-        /// </summary>
-        /// <param name="offboardId">The unique identifier of the offboarding record.</param>
-        /// <param name="remarks">Exit interview remarks or notes (currently not persisted to the entity).</param>
-        /// <param name="hrUserId">The HR user ID conducting the exit interview.</param>
-        /// <returns>
-        /// <c>true</c> if the exit interview was submitted successfully; <c>false</c> if the offboard record was not found.
-        /// </returns>
-        /// <exception cref="InvalidOperationException">
-        /// Thrown when the offboarding status is not 'InProgress'.
-        /// </exception>
-        /// <remarks>
-        /// <para>This method should only be called when:</para>
-        /// <list type="number">
-        /// <item><description>The offboarding has been approved</description></item>
-        /// <item><description>The employee is in their final days/has completed their notice period</description></item>
-        /// <item><description>All exit formalities have been completed</description></item>
-        /// </list>
-        /// <para>Upon successful submission, the status changes from 'InProgress' to 'Completed'.</para>
-        /// <para>Note: The remarks parameter is currently not saved to the database. Consider adding an ExitInterviewRemarks
-        /// field to the EmployeeOffboard entity if these remarks need to be persisted.</para>
-        /// </remarks>
-        public async Task<bool> SubmitExitInterviewAsync(long offboardId, string remarks, int hrUserId)
-        {
-            var offboard = await _repository.GetByIdAsync(offboardId);
-            if (offboard == null) return false;
-
-            if (offboard.OffboardId != 0 && offboard.OffboardingStatus != OffboardConstants.StateInProgress)
-            {
-                throw new InvalidOperationException($"Cannot submit exit interview for this offboarding because it is in {offboard.OffboardingStatus} state.");
-            }
-
-            if (offboard.OffboardingStatus == OffboardConstants.StateInProgress)
-            {
-                offboard.OffboardingStatus = OffboardConstants.StateCompleted;
-                offboard.EditedBy = hrUserId;
-                offboard.UpdatedAt = DateTime.UtcNow;
-
-                await _repository.UpdateEmployeeOffboardAsync(offboard);
-                
-                return true;
-            }
-
-            return false;
-        }
-
-        /// <summary>
-        /// Updates an existing offboarding record with modified information.
-        /// </summary>
-        /// <param name="offboardDto">The offboarding DTO containing updated information.</param>
-        /// <param name="updatedBy">The user ID performing the update.</param>
-        /// <returns>The updated offboarding record.</returns>
-        /// <remarks>
-        /// <para>This method provides a general-purpose update mechanism for offboarding records.</para>
-        /// <para>The EditedBy and UpdatedAt fields are automatically set before persistence.</para>
-        /// <para>Consider adding validation to restrict which fields can be updated based on the current status,
-        /// as some fields should only be modifiable in specific workflow states.</para>
-        /// <para>The update operation is performed within a transaction and includes audit logging.</para>
-        /// </remarks>
-        public async Task<EmployeeOffboardDto?> UpdateOffboardingAsync(EmployeeOffboardDto offboardDto, int updatedBy)
-        {
-            offboardDto.EditedBy = updatedBy;
-            var updatedOffboarding = await _repository.UpdateEmployeeOffboardAsync(offboardDto);
-
-            return updatedOffboarding;
-        }
-
-        public async Task<EmployeeOffboardDto?> UpdateLastWorkingDayAsync(long offboardId, DateOnly employmentEndDate, int changedBy)
-        {
-            if (offboardId <= 0)
-                throw new ArgumentException("Invalid offboardId.");
-
-            var existing = await _repository.GetByIdAsync(offboardId);
-            if (existing == null || existing.OffboardId == 0)
-                return null;
-
-            existing.EmploymentEndDate = employmentEndDate;
-            existing.EmploymentEndDateChangedBy = changedBy;
-            existing.EditedBy = changedBy;
-            existing.UpdatedAt = DateTime.UtcNow;
-
-            var updated = await _repository.UpdateEmployeeOffboardAsync(existing);
-            return updated;
+                OffboardConstants.StateInitiated => 0,
+                OffboardConstants.StateApprovalInProgress => 1,
+                OffboardConstants.StateApproved => 2,
+                OffboardConstants.StateClearancePending => 3,
+                OffboardConstants.StateClearanceDone => 4,
+                OffboardConstants.StateExitInterviewPending => 5,
+                OffboardConstants.StateExitInterviewDone => 6,
+                OffboardConstants.StateCompleted => 7,
+                _ => -1
+            };
         }
     }
 }

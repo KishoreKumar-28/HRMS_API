@@ -304,6 +304,26 @@ CREATE TABLE IF NOT EXISTS "ExitInterviewResponse" (
 );
 
 
+-- ================================
+-- EmployeeOffboardStateHistory
+-- ================================
+CREATE TABLE IF NOT EXISTS  "EmployeeOffboardStateHistory" (
+    "HistoryId" BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    "OffboardId" BIGINT NOT NULL,
+    "FromStatus" VARCHAR(50) NOT NULL,
+    "ToStatus" VARCHAR(50) NOT NULL,
+    "Remarks" TEXT,
+    "ChangedBy" VARCHAR(200) NOT NULL,
+    "ChangedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "Title" VARCHAR(150),
+    "Description" VARCHAR(200),
+
+    CONSTRAINT fk_offboard_history
+        FOREIGN KEY ("OffboardId")
+        REFERENCES "EmployeeOffboards"("OffboardId")
+        ON DELETE CASCADE
+);
+
 -- =============================================
 -- Error Handling and Commit
 -- =============================================

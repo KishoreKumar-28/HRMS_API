@@ -185,6 +185,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 await transaction.CommitAsync();
 
                 var createdDto = await GetByIdAsync(employeeOffboard.OffboardId);
+
                 return createdDto;
             }
             catch
@@ -321,7 +322,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     EmploymentEndDateChangedBy = employeeOffboardDto.EmploymentEndDateChangedBy,
                     IsNoticeWaived = employeeOffboardDto.IsNoticeWaived,
                     IsNoticeWaivedChangedBy = employeeOffboardDto.IsNoticeWaivedChangedBy,
-                    OffboardingStatus = "UnderApproval", // Directly set to UnderApproval
+                    OffboardingStatus = HRMS_Domain.Constants.OffboardConstants.StateApprovalInProgress, // Directly set to ApprovalInProgress
                     RelievingLetterUrl = employeeOffboardDto.RelievingLetterUrl,
                     RelievingLetterSentAt = employeeOffboardDto.RelievingLetterSentAt,
                     RelievingLetterSentBy = employeeOffboardDto.RelievingLetterSentBy,
