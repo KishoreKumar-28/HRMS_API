@@ -15,17 +15,20 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly IOffboardRepository _offboardRepo;
 		private readonly IEmployeeOffboardingChecklistRepository _checklistRepo;
 		private readonly HRMSDbContext _context;
+        private readonly IOffboardStateService _offboardStateService;
 
 		public EmployeeOffboardingClearanceService(
 			IEmployeeOffboardingClearanceRepository repo,
 			IOffboardRepository offboardRepo,
 			IEmployeeOffboardingChecklistRepository checklistRepo,
-			HRMSDbContext context)
+			HRMSDbContext context,
+			IOffboardStateService offboardStateService)
         {
             _repo = repo ?? throw new ArgumentNullException(nameof(repo));
             _offboardRepo = offboardRepo ?? throw new ArgumentNullException(nameof(offboardRepo));
 			_checklistRepo = checklistRepo ?? throw new ArgumentNullException(nameof(checklistRepo));
 			_context = context ?? throw new ArgumentNullException(nameof(context));
+            _offboardStateService = offboardStateService ?? throw new ArgumentNullException(nameof(offboardStateService));
         }
 
         public Task<EmployeeOffboardingClearanceDto> GetByIdAsync(long employeeClearanceId)
@@ -65,11 +68,22 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 				throw new KeyNotFoundException("Offboarding record not found.");
 			}
 
+			// Ensure offboard is in a state that allows clearance initiation
 			if (!IsOffboardingApproved(offboard.OffboardingStatus))
 			{
 				AppLogger.Warn($"Offboarding is not approved. offboardId={offboardId}, status={offboard.OffboardingStatus}");
 				throw new InvalidOperationException("Offboarding is not approved for clearance initiation.");
 			}
+
+            // Ensure offboarding status reflects that clearance has begun
+            try
+            {
+                _ = _offboardStateService.SetOffboardingStatusAsync(offboardId, OffboardConstants.StateClearancePending, createdBy, "Clearance Initiated", "Offboarding clearance initiated");
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[CLEARANCE] Failed to set offboard status to ClearancePending for OffboardId={offboardId}", ex);
+            }
 
 			var existing = (await _repo.GetAllAsync(offboardId)).ToList();
 
