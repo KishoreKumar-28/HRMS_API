@@ -11,6 +11,7 @@ using HRMS_Application.Interfaces.CostCenter;
 using HRMS_Application.Interfaces.Dashboard;
 using HRMS_Application.Interfaces.Email;
 using HRMS_Application.Interfaces.EmployeeOffboarding;
+using HRMS_Application.Services.EmployeeOffboarding;
 using HRMS_Application.Interfaces.Event;
 using HRMS_Application.Interfaces.FileUploadService;
 using HRMS_Application.Interfaces.HierarchyChart;
@@ -575,6 +576,7 @@ namespace HRMS_API.Extensions
 			services.AddScoped<IOffboardingEmailService, OffboardingEmailService>();
             services.AddScoped<IOffboardingStatusRepository, OffboardingStatusRepository>();
             services.AddScoped<IEmployeeOffboardStateHistoryRepository, EmployeeOffboardStateHistoryRepository>();
+            services.AddScoped<IOffboardStateService, OffboardStateService>();
             #endregion
 
             services.AddScoped<IStatutoryReportRepo, StatutoryReportRepo>();
