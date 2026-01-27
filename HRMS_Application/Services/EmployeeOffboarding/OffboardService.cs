@@ -39,13 +39,15 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             INoticePeriodService noticePeriodService,
             IOffboardApprovalService offboardApprovalService,
             IUserManagementService userManagementService,
-            IEmployeeOffboardStateHistoryRepository stateHistoryRepository)
+            IEmployeeOffboardStateHistoryRepository stateHistoryRepository,
+            IOffboardStateService offboardStateService)
         {
             _repository = repository;
             _noticePeriodService = noticePeriodService;
             _offboardApprovalService = offboardApprovalService;
             _userManagementService = userManagementService;
             _stateHistoryRepository = stateHistoryRepository;
+            _offboardStateService = offboardStateService;
         }
 
         /// <summary>
@@ -91,8 +93,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
                 // TODO: Send notification to reporting manager about pending approval
 
-                // Try to record initial state history (non-blocking)
-                _ = TryCreateHistoryAsync(createdRecord?.OffboardId ?? 0, string.Empty, createdRecord?.OffboardingStatus, createdBy, "Offboard Created", "Offboarding record created");
+                // Try to record initial state history (non-blocking) via state service
+                _ = _offboardStateService.TryCreateHistoryAsync(createdRecord?.OffboardId ?? 0, string.Empty, createdRecord?.OffboardingStatus, createdBy, "Offboard Created", "Offboarding record created");
 
                 return createdRecord;
             }
@@ -324,17 +326,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             or OffboardConstants.StateApprovalInProgress
             or OffboardConstants.StateClearancePending)
             {
-                var oldStatus = employeeOffboard.OffboardingStatus;
-                employeeOffboard.OffboardingStatus = OffboardConstants.StateRevoked;
-                employeeOffboard.EditedBy = empId;
-                employeeOffboard.UpdatedAt = DateTime.UtcNow;
-
-                var updated = await _repository.UpdateEmployeeOffboardAsync(employeeOffboard);
-
-                // Try to create history (non-blocking)
-                _ = TryCreateHistoryAsync(offboardId, oldStatus, OffboardConstants.StateRevoked, empId, "Resignation Revoked", "Resignation revoked by employee");
-
-                return updated != null;
+                // delegate status update and history creation to state service
+                var result = await _offboardStateService.SetOffboardingStatusAsync(offboardId, OffboardConstants.StateRevoked, empId, "Resignation Revoked", "Resignation revoked by employee");
+                return result != null;
             }
 
             return false;
@@ -375,17 +369,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
             if (offboard.OffboardingStatus == OffboardConstants.StateClearancePending)
             {
-                var oldStatus = offboard.OffboardingStatus;
-                offboard.OffboardingStatus = OffboardConstants.StateCompleted;
-                offboard.EditedBy = hrUserId;
-                offboard.UpdatedAt = DateTime.UtcNow;
-
-                var updated = await _repository.UpdateEmployeeOffboardAsync(offboard);
-
-                // Try to create history (non-blocking)
-                _ = TryCreateHistoryAsync(offboardId, oldStatus, OffboardConstants.StateCompleted, hrUserId, "Exit Interview Submitted", remarks);
-
-                return updated != null;
+                var result = await _offboardStateService.SetOffboardingStatusAsync(offboardId, OffboardConstants.StateCompleted, hrUserId, "Exit Interview Submitted", remarks);
+                return result != null;
             }
 
             return false;
@@ -419,7 +404,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 var newStatus = updatedOffboarding?.OffboardingStatus;
                 if (!string.Equals(oldStatus, newStatus, StringComparison.OrdinalIgnoreCase))
                 {
-                    _ = TryCreateHistoryAsync(offboardDto.OffboardId, oldStatus, newStatus, updatedBy, "Offboard Updated", $"Status changed from '{oldStatus}' to '{newStatus}'");
+                    _ = _offboardStateService.TryCreateHistoryAsync(offboardDto.OffboardId, oldStatus, newStatus, updatedBy, "Offboard Updated", $"Status changed from '{oldStatus}' to '{newStatus}'");
                 }
             }
             catch (Exception ex)
@@ -644,34 +629,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             };
         }
 
-        /// <summary>
-        /// Tries to create a state history record. Exceptions are swallowed and logged so caller is not affected.
-        /// </summary>
-        private async Task TryCreateHistoryAsync(long offboardId, string? fromStatus, string? toStatus, int changedBy, string title, string description)
-        {
-            try
-            {
-                if (offboardId <= 0) return;
-
-                var dto = new EmployeeOffboardStateHistoryDto
-                {
-                    OffboardId = offboardId,
-                    FromStatus = fromStatus ?? string.Empty,
-                    ToStatus = toStatus ?? string.Empty,
-                    Remarks = description,
-                    ChangedBy = changedBy.ToString(),
-                    ChangedAt = DateTime.UtcNow,
-                    Title = title,
-                    Description = description
-                };
-
-                await _stateHistoryRepository.CreateAsync(dto);
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error($"[OFFBOARD][StateHistory] Non-blocking history creation failed for OffboardId={offboardId}", ex);
-            }
-        }
+        // History creation now delegated to IOffboardStateService
 
         /// <summary>
         /// Gets the ordered list of workflow steps for the offboarding process.

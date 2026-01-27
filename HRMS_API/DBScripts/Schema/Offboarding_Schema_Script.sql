@@ -305,7 +305,7 @@ CREATE TABLE IF NOT EXISTS "ExitInterviewResponse" (
 
 
 -- ================================
--- ExitInterviewResponse
+-- EmployeeOffboardStateHistory
 -- ================================
 CREATE TABLE IF NOT EXISTS  "EmployeeOffboardStateHistory" (
     "HistoryId" BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
