@@ -310,6 +310,12 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetExitInterviewResponsesByEmp([FromQuery] int empId)
         {
+            if(empId <= 0)
+            {
+                empId = _user.UserIdInt();
+                if(empId <= 0)
+                    return BadRequest("Invalid empId");
+            }
             var result = (await _exitInterviewResponseService.GetByEmpIdAsync(empId)).ToList();
             return result.Count == 0 ? NotFound() : Ok(result);
         }
