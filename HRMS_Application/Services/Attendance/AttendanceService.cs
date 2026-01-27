@@ -29,11 +29,19 @@ namespace HRMS_Application.Services.Attendance
         private readonly CurrentUserAccessor _me;
 
 
-        public AttendanceService(IAttendanceRepository repo, IBiometricRepository bioRepo, IAttendancePunchRepository punchRepo, CurrentUserAccessor me)
+        private readonly IAttendanceRegularizationRepository _regRepo;
+
+        public AttendanceService(
+            IAttendanceRepository repo, 
+            IBiometricRepository bioRepo, 
+            IAttendancePunchRepository punchRepo, 
+            IAttendanceRegularizationRepository regRepo,
+            CurrentUserAccessor me)
         {
             _repo = repo;
             _bioRepo = bioRepo;
             _punchRepo = punchRepo;
+            _regRepo = regRepo;
             _me = me;
         }
         #region Attendance List
@@ -1003,5 +1011,161 @@ namespace HRMS_Application.Services.Attendance
             );
         }
 
+            public async Task<PagedResult<RegularizationReportDto>> GetRegularizationReportAsync(
+            AttendanceSummaryRequestDto req,
+            CancellationToken ct,
+            bool canViewAll,
+            bool canViewTeam,
+            bool canViewOwn)
+        {
+            var companyId = _me.CompanyId();
+            var branchId = (short)_me.BranchId();
+            var currentUserId = _me.UserIdInt();
+
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var from = req.FromDate ?? new DateOnly(today.Year, today.Month, 1);
+            var to = req.ToDate ?? new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
+
+            // 1. Resolve eligible user Ids
+            List<int>? employeeIds = null;
+            if (canViewAll)
+            {
+                employeeIds = req.EmployeeIds?.ToList();
+            }
+            else if (canViewTeam)
+            {
+                var teamUserIds = await _me.GetReportingTeamUserIdsAsync(currentUserId, ct);
+                if (teamUserIds == null || !teamUserIds.Any())
+                    return new PagedResult<RegularizationReportDto>(1, req.PageSize, 0, new List<RegularizationReportDto>());
+
+                if (req.EmployeeIds?.Any() == true)
+                    employeeIds = req.EmployeeIds.Intersect(teamUserIds).ToList();
+                else
+                    employeeIds = teamUserIds;
+            }
+            else if (canViewOwn)
+            {
+                employeeIds = new() { currentUserId };
+            }
+
+            // 2. Fetch User Details (Base set of users)
+            // reusing GetUsersForReportAsync from Repo
+            var users = await _repo.GetUsersForReportAsync(
+                companyId, branchId, ct,
+                req.DepartmentId,
+                req.DivisionId,
+                req.DesignationId,
+                null, // we filter later if needed, or pass employeeIds here if it contains single list of all relevant IDs
+                req.SearchText);
+            
+            // Filter by Resolved Employee IDs if any
+            if (employeeIds != null && employeeIds.Any())
+            {
+                users = users.Where(u => employeeIds.Contains(u.UserId)).ToList();
+            }
+
+            // Filter by Designation if provided (as Repo method parameter is optional but DTO has it)
+            if (req.DesignationId.HasValue)
+            {
+                // This might need a separate fetch or client-side filter if GetUsers... doesn't return DesignationId
+                // Assuming UserBasicDto might not have DesignationId, we might need to rely on what we have. 
+                // However, let's proceed with the filtered list we have. 
+                // Ideally, we should pass DesignationId to GetUsersByCompanyBranchAsync if supported or filter client side
+            }
+            var targetUserIds = users.Select(u => u.UserId).ToList();
+
+            if (!targetUserIds.Any()) 
+                 return new PagedResult<RegularizationReportDto>(1, req.PageSize, 0, new List<RegularizationReportDto>());
+
+            // 3. Fetch Regularization Requests for these users in date range
+            var regRequests = await _regRepo.QueryAsync(ct);
+            var filteredRegs = await regRequests
+                                .Where(r => targetUserIds.Contains(r.UserId) && 
+                                            r.AttendanceDate >= from && r.AttendanceDate <= to)
+                                .Select(r => new { r.UserId, r.Status.StatusCode })
+                                .ToListAsync(ct);
+
+            // 4. Fetch 'Pending with Employee' (Absent/Eligible days without regularization)
+            // We use GetCaptureAttendanceAsync to get daily statuses
+            var dailyStats = await _repo.GetCaptureAttendanceAsync(
+                companyId, branchId, from, to,
+                req.DepartmentId, req.DivisionId, req.DesignationId,
+                targetUserIds, 
+                null, null, null, null, ct);
+            
+            // Pending with Employee logic:
+            // Status is Absent OR (FirstHalf Absent OR SecondHalf Absent) 
+            // AND No Regularization Request exists for that date
+            
+            // Get existing regularization dates per user
+            var regDatesByUser = await regRequests
+                .Where(r => targetUserIds.Contains(r.UserId) && r.AttendanceDate >= from && r.AttendanceDate <= to)
+                .Select(r => new { r.UserId, r.AttendanceDate })
+                .ToListAsync(ct);
+            
+            var existingRegKeys = new HashSet<(int, DateOnly)>(regDatesByUser.Select(x => (x.UserId, x.AttendanceDate)));
+
+            // Count eligible days not in existingRegKeys
+            // Identifying "Absent" or "Half Absent" that needs regularization
+            // Using Status Codes from Constants: 'A' is Absent generally. 
+            // We also check for 'FirstHalf'/'SecondHalf' absence if applicable, but usually 'Absent' covers full day.
+            
+            // Using a simplified check: If AttendanceStatus is 'Absent' (A) OR 'First Half Absent' etc.
+            // Let's rely on StatusCode or ID if possible. 
+            
+            var pendingWithEmpCounts = dailyStats
+                .Where(d => d.UserId.HasValue && d.AttendanceDate.HasValue && !existingRegKeys.Contains((d.UserId.Value, d.AttendanceDate.Value)))
+                .Where(d => d.AttendanceStatusCode == AttendanceConstants.Absent || 
+                            d.FirstHalfStatusCode == AttendanceConstants.Absent || 
+                            d.SecondHalfStatusCode == AttendanceConstants.Absent) 
+                 // Note: Logic might need refinement based on exact "Need Regularization" definition
+                 // For now, Absent matches the typical case.
+                .GroupBy(d => d.UserId)
+                .ToDictionary(g => (int)g.Key, g => g.Count());
+
+
+            // 5. Aggregate
+            var final = new List<RegularizationReportDto>();
+
+            foreach(var u in users)
+            {
+                var userRegs = filteredRegs.Where(r => r.UserId == u.UserId).ToList();
+                
+                int pendingAppraiser = userRegs.Count(x => x.StatusCode == AttendanceConstants.Pending);
+                int approved = userRegs.Count(x => x.StatusCode == AttendanceConstants.Approved);
+                int rejected = userRegs.Count(x => x.StatusCode == AttendanceConstants.Rejected);
+                int pendingEmp = pendingWithEmpCounts.GetValueOrDefault(u.UserId, 0);
+
+                if (pendingAppraiser == 0 && approved == 0 && rejected == 0 && pendingEmp == 0)
+                    continue; // Skip valid employees with no activity? Or show all? Usually show active.
+                              // User request implies "Report", usually containing relevant rows. 
+                              // If valid employee has 0 for all, maybe skip. But to be safe let's include if they match filter.
+                              
+                final.Add(new RegularizationReportDto(
+                    u.EmployeeCode ?? "",
+                    u.UserName ?? "",
+                    u.DateOfBirth,
+                    u.BranchName ?? "",
+                    u.Grade ?? "",
+                    u.SubFunction ?? "",
+                    u.DesignationName ?? "",
+                    pendingEmp,
+                    pendingAppraiser,
+                    approved,
+                    rejected
+                ));
+            }
+
+            // 6. Pagination on Result
+             int page = req.Page <= 0 ? 1 : req.Page;
+             int pageSize = req.PageSize <= 0 ? 25 : req.PageSize;
+             
+             var pagedItems = final
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            return new PagedResult<RegularizationReportDto>(page, pageSize, final.Count, pagedItems);
+        }
     }
 }

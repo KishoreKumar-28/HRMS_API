@@ -312,5 +312,39 @@ namespace HRMS_API.Controllers.Attendance
 
             return Ok(result);
         }
+
+        /// <summary>
+        /// Retrieves a regularization report with counts of pending, approved, and rejected requests per employee.
+        /// Also calculates "pending with employee" (absent days eligible for regularization but not applied).
+        /// </summary>
+        /// <param name="req">Filter params (date range, department, etc.)</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Paged list of regularization stats per employee.</returns>
+        [HttpPost("regularization-report")]
+        [ProducesResponseType(typeof(PagedResult<RegularizationReportDto>), StatusCodes.Status200OK)]
+        public async Task<ActionResult<PagedResult<RegularizationReportDto>>> GetRegularizationReport(
+            [FromBody] AttendanceSummaryRequestDto req,
+            CancellationToken ct)
+        {
+            var uid = _me.UserIdInt();
+
+            // Reusing the same permissions structure as specific Regularization reports or Summary View
+            // Checking "AttendanceReport.SummaryView..." permissions as this is a summary-style report
+            
+            var canViewAll = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.SummaryViewAll, ct);
+
+            var canViewTeam = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.SummaryViewTeam, ct);
+
+            var canViewOwn = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.SummaryViewOwn, ct);
+
+            if (!canViewAll && !canViewTeam && !canViewOwn)
+                throw new SecurityException("You do not have permission to view attendance reports.");
+
+            var result = await _svc.GetRegularizationReportAsync(req, ct, canViewAll, canViewTeam, canViewOwn);
+            return Ok(result);
+        }
     }
 }
