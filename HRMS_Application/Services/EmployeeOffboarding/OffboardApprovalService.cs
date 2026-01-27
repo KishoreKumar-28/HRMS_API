@@ -59,7 +59,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 AppLogger.Info($"[CreateApprovalWorkflowAsync] Creating approval workflow - OffboardId: {offboardId}");
 
                 // Update offboarding status
-                offboarding.OffboardingStatus = OffboardConstants.StateUnderApproval;
+                offboarding.OffboardingStatus = OffboardConstants.StateApprovalInProgress;
 
                 // Use repository method to create workflow atomically
                 var success = await _repository.CreateApprovalWorkflowWithOffboardUpdateAsync(
@@ -115,9 +115,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     throw new ArgumentException("The offboarding request does not exist.");
                 }
 
-                if (offboarding.OffboardingStatus != OffboardConstants.StateUnderApproval)
+                if (offboarding.OffboardingStatus != OffboardConstants.StateApprovalInProgress)
                 {
-                    AppLogger.Warn($"[SubmitApprovalAsync] Invalid offboarding status - OffboardId: {offboardId}, CurrentStatus: {offboarding.OffboardingStatus}, ExpectedStatus: {OffboardConstants.StateUnderApproval}");
+                    AppLogger.Warn($"[SubmitApprovalAsync] Invalid offboarding status - OffboardId: {offboardId}, CurrentStatus: {offboarding.OffboardingStatus}, ExpectedStatus: {OffboardConstants.StateApprovalInProgress}");
                     throw new InvalidOperationException($"Cannot submit approval. The offboarding request is currently in '{offboarding.OffboardingStatus}' state and not awaiting approval.");
                 }
 

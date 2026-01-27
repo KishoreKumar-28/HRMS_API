@@ -125,7 +125,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             var existingOffboards = await _repository.GetAllAsync(empId, null);
 
             var hasActiveOffboarding = existingOffboards.Any(o => 
-                o.OffboardingStatus != OffboardConstants.StateWithdrawn &&
+                o.OffboardingStatus != OffboardConstants.StateRevoked &&
                 o.OffboardingStatus != OffboardConstants.StateRejected &&
                 o.OffboardingStatus != OffboardConstants.StateCompleted);
 
@@ -313,10 +313,10 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 return false;
 
             if (employeeOffboard.OffboardingStatus is OffboardConstants.StateInitiated
-            or OffboardConstants.StateUnderApproval
-            or OffboardConstants.StateInProgress)
+            or OffboardConstants.StateApprovalInProgress
+            or OffboardConstants.StateClearancePending)
             {
-                employeeOffboard.OffboardingStatus = OffboardConstants.StateWithdrawn;
+                employeeOffboard.OffboardingStatus = OffboardConstants.StateRevoked;
                 employeeOffboard.EditedBy = empId;
                 employeeOffboard.UpdatedAt = DateTime.UtcNow;
 
@@ -356,12 +356,12 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             var offboard = await _repository.GetByIdAsync(offboardId);
             if (offboard == null) return false;
 
-            if (offboard.OffboardId != 0 && offboard.OffboardingStatus != OffboardConstants.StateInProgress)
+            if (offboard.OffboardId != 0 && offboard.OffboardingStatus != OffboardConstants.StateClearancePending)
             {
                 throw new InvalidOperationException($"Cannot submit exit interview for this offboarding because it is in {offboard.OffboardingStatus} state.");
             }
 
-            if (offboard.OffboardingStatus == OffboardConstants.StateInProgress)
+            if (offboard.OffboardingStatus == OffboardConstants.StateClearancePending)
             {
                 offboard.OffboardingStatus = OffboardConstants.StateCompleted;
                 offboard.EditedBy = hrUserId;
@@ -503,12 +503,12 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             return status switch
             {
                 OffboardConstants.StateInitiated => 1,
-                OffboardConstants.StateUnderApproval => 1,
+                OffboardConstants.StateApprovalInProgress => 1,
                 OffboardConstants.StateApproved => 2,
-                OffboardConstants.StateInProgress => 2,
+                OffboardConstants.StateClearancePending => 2,
                 OffboardConstants.StateExitInterviewDone => 3,
                 OffboardConstants.StateCompleted => 4,
-                OffboardConstants.StateWithdrawn => 0,
+                OffboardConstants.StateRevoked => 0,
                 OffboardConstants.StateRejected => 0,
                 _ => 0
             };

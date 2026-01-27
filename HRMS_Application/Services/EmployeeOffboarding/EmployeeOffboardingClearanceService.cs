@@ -182,7 +182,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 				return false;
 
 			return status.Trim().Equals(OffboardConstants.StateApproved, StringComparison.OrdinalIgnoreCase)
-				|| status.Trim().Equals(OffboardConstants.StateInProgress, StringComparison.OrdinalIgnoreCase)
+				|| status.Trim().Equals(OffboardConstants.StateClearancePending, StringComparison.OrdinalIgnoreCase)
 				|| status.Trim().Equals(OffboardConstants.StateExitInterviewDone, StringComparison.OrdinalIgnoreCase)
 				|| status.Trim().Equals(OffboardConstants.StateCompleted, StringComparison.OrdinalIgnoreCase);
 		}
