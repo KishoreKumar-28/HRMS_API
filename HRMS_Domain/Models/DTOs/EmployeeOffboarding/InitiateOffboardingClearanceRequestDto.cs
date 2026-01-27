@@ -7,7 +7,6 @@ namespace HRMS_Domain.Models.DTOs.EmployeeOffboarding
         [Required]
         public long OffboardId { get; set; }
 
-        [Required]
-        public int ClearanceTypeId { get; set; }
+		public int? ClearanceTypeId { get; set; }
     }
 }

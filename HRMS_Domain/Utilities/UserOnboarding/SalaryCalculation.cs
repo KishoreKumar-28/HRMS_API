@@ -31,12 +31,12 @@ namespace HRMS_Domain.Utilities.UserOnboarding
             var conveyance = 19200m;                   // Fixed yearly
             var medicalAllowance = 15000m;             // Fixed yearly
             decimal gratuity = Math.Round(basic * 0.05m, 2);
-            var reduction = (basic + hra + conveyance + medicalAllowance+ gratuity+1800);
+            var reduction = (basic + hra + conveyance + medicalAllowance+ gratuity);
             decimal specialAllowance = 0;
             if (reduction > salaryPool)
                 specialAllowance = 0;
             else
-                specialAllowance = salaryPool - (basic + hra + conveyance + medicalAllowance + gratuity + 1800);
+                specialAllowance = salaryPool - (basic + hra + conveyance + medicalAllowance + gratuity);
 
             return new SalaryBreakupResult
             {
@@ -95,7 +95,7 @@ namespace HRMS_Domain.Utilities.UserOnboarding
             decimal employerESI = Math.Round(grossWithoutSpecial * 0.0325m, 2);
            // decimal specialAllowanceAnnual = calculativeCTC - (basicAnnual + hraAnnual+(conveyanceMonthly * 12) +(medicalMonthly * 12));
 
-            var reduction = (basicAnnual + hraAnnual + conveyance + medicalAllowance + gratuity + 1800);
+            var reduction = (basicAnnual + hraAnnual + conveyance + medicalAllowance + gratuity);
             decimal specialAllowanceAnnual = 0;
             if (reduction > calculativeCTC)
                 specialAllowanceAnnual = 0;

@@ -4,6 +4,7 @@ using HRMS_Application.Services.QuarterlyGoalsReview;
 using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
+using HRMS_Domain.Models.DTOs.QuarterlyGoalsReviews;
 using HRMS_Domain.Models.DTOs.QuarterMaster;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
@@ -89,7 +90,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             var (goals, reviews) = await _service.GetCurrentYearGoalsAndReviewsAsync(userId, ct);
             
             if (!goals.Any() && !reviews.Any())
-                return NotFound("No goals or reviews found for the current year.");
+                return NotFound("Quarterly cycle is not assigned for this user");
 
             return Ok(new
             {
@@ -153,16 +154,12 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
                 return Forbid("Managers can only view their team's goals and reviews.");
             }
 
-            var (goals, reviews) = await _service.GetManagerQuarterGoalsAndReviewsAsync(managerId, ct);
+            var cycles = await _service.GetManagerQuarterGoalsAndReviewsAsync(managerId, ct);
 
-            if (!goals.Any() && !reviews.Any())
-                return NotFound("No goals or reviews found for the current appraisal period.");
+            if (cycles == null || !cycles.Any())
+                return NotFound("No goals or reviews found for the current appraisal cycles.");
 
-            return Ok(new
-            {
-                Goals = goals,
-                Reviews = reviews
-            });
+            return Ok(cycles);
         }
 
 
@@ -214,12 +211,12 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
 
         [HttpGet("manager/{goalId}/employees")]
         public async Task<IActionResult> GetManagerEmployeesForGoal(
-    int goalId,
-    [FromQuery] int? userId,
-    [FromQuery] string? search,
-    [FromQuery] int pageNumber = 1,
-    [FromQuery] int pageSize = 10,
-    CancellationToken ct = default)
+            int goalId,
+            [FromQuery] int? userId,
+            [FromQuery] string? search,
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10,
+            CancellationToken ct = default)
         {
             int managerId = _user.UserIdInt();
             if (managerId <= 0) return Unauthorized();
@@ -387,7 +384,7 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
 
             await _service.ReviewGoalKraAsync(goalId, userId, managerUserId, action, ct);
 
-            return Ok(new { Message = $"Goal KRA {action} successfully." });
+            return Ok(new { Message = $"Goal KRA approved successfully." });
         }
 
         #region Master for list Rating Definition
@@ -808,6 +805,113 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             return Ok(result);
         }
 
+        #region Quarterly Structure Creation
+
+        /// <summary>
+        /// Creates quarterly goals and reviews for all quarters in a specific appraisal cycle (HR Admin operation).
+        /// </summary>
+        /// <param name="dto">Contains the cycle ID to create goals/reviews for.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Created goals and reviews with generated IDs and formatted titles.</returns>
+        /// <response code="200">Goals and reviews created successfully.</response>
+        /// <response code="400">Cycle doesn't have 4 quarters, or goals/reviews already exist.</response>
+        /// <response code="404">Appraisal cycle not found.</response>
+        /// <response code="401">User not authenticated.</response>
+        /// <remarks>
+        /// This is an HR/Admin-only operation that automatically generates:
+        /// - 4 Quarterly Goals (Q1-Q4) with proper year calculation
+        /// - 4 Quarterly Reviews (Q1-Q4) with proper year calculation  
+        /// - 1 Annual Review linked to Q4's quarter
+        /// 
+        /// The system calculates year ranges based on the cycle start date:
+        /// - If a quarter starts before the cycle start month, it's in the next year
+        /// - Otherwise, it's in the cycle start year
+        /// 
+        /// Example for cycle Jul 2025 - Jun 2026:
+        /// - Q1 Goal [Jul 2025 - Sep 2025]
+        /// - Q2 Goal [Oct 2025 - Dec 2025]
+        /// - Q3 Goal [Jan 2026 - Mar 2026]
+        /// - Q4 Goal [Apr 2026 - Jun 2026]
+        /// - Annual Review [Jul 2025 – Jun 2026] (Qid = Q4)
+        /// 
+        /// Duplicate prevention: Fails if any goals/reviews already exist for this cycle.
+        /// </remarks>
+        [HttpPost("create-quarterly-structure")]
+        [ProducesResponseType(typeof(QuarterlyStructureResultDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> CreateQuarterlyStructure(
+            [FromBody] QuarterlyStructureCreateDto dto,
+            CancellationToken ct)
+        {
+            int hrUserId = _user.UserIdInt();
+            if (hrUserId <= 0)
+                return Unauthorized("Invalid user information in token.");
+
+            var result = await _service.CreateQuarterlyStructureAsync(dto, hrUserId, ct);
+
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Gets all appraisal cycles or a specific cycle with quarter-wise goals and reviews for HR (with pagination and search).
+        /// </summary>
+        /// <param name="cycleId">Optional cycle ID to get a specific cycle. If null, returns all cycles.</param>
+        /// <param name="search">Optional search term to filter cycles by name (case-insensitive).</param>
+        /// <param name="pageNo">Page number (default: 1).</param>
+        /// <param name="pageSize">Number of items per page (default: 10).</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Paginated list of cycles with quarters, goals, and reviews.</returns>
+        /// <response code="200">Successfully retrieved cycle data.</response>
+        /// <response code="401">User not authenticated or invalid company.</response>
+        /// <remarks>
+        /// This endpoint returns a hierarchical structure with pagination support:
+        /// - Cycle → Quarters → Goals + Reviews
+        /// 
+        /// Each quarter contains:
+        /// - All active goals for that quarter
+        /// - All active reviews for that quarter (including annual review on Q4)
+        /// 
+        /// Usage examples:
+        /// - Get all cycles (page 1): `GET /api/QuarterlyGoalsReviews/quarterly-structure?pageNo=1&amp;pageSize=10`
+        /// - Search cycles: `GET /api/QuarterlyGoalsReviews/quarterly-structure?search=FY&amp;pageNo=1&amp;pageSize=10`
+        /// - Get specific cycle: `GET /api/QuarterlyGoalsReviews/quarterly-structure?cycleId=1&amp;pageNo=1&amp;pageSize=10`
+        /// 
+        /// Response includes:
+        /// - `items`: Array of cycle data
+        /// - `totalCount`: Total number of matching cycles
+        /// - `pageNo`: Current page number
+        /// - `pageSize`: Items per page
+        /// - `totalPages`: Calculated total pages
+        /// </remarks>
+        [HttpGet("quarterly-structure")]
+        [ProducesResponseType(typeof(HrQuarterlyStructurePagedDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GetQuarterlyStructure(
+            [FromQuery] int? cycleId,
+            [FromQuery] string? search,
+            [FromQuery] int pageNo = 1,
+            [FromQuery] int pageSize = 10,
+            CancellationToken ct = default)
+        {
+            Guid companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+                return Unauthorized("Invalid company information in token.");
+
+            // Validate pagination parameters
+            if (pageNo < 1)
+                pageNo = 1;
+            if (pageSize < 1 || pageSize > 100)
+                pageSize = 10;
+
+            var result = await _service.GetQuarterlyStructureForHrAsync(
+                companyId, cycleId, search, pageNo, pageSize, ct);
+
+            return Ok(result);
+        }
+
+        #endregion
 
     }
 }

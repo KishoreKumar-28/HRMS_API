@@ -87,29 +87,34 @@ namespace HRMS_API.Controllers.Payroll
         }
         /// <summary>
         /// Retrieves the list of payroll months for the current user.
+        /// <param name="year"></param>
         /// </summary>
         /// <param name="ct">Cancellation token for the operation.</param>
         /// <returns>An <see cref="IActionResult"/> containing the payroll months data.</returns>
 
         [HttpGet("payroll-months")]
-        public async Task<IActionResult> GetPayrollMonths(CancellationToken ct = default)
+        public async Task<IActionResult> GetPayrollMonths(int year,CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
-            var result = await _svc.GetPayrollMonthsAsync(uid, ct);
+            var result = await _svc.GetPayrollMonthsAsync(uid, year, ct);
             return Ok(result);
 
         }
         /// <summary>
         /// Retrieves the list of finalized payroll months for the current user.
         /// </summary>
+        /// <param name="userId"></param>
+        /// <param name="year"></param>
         /// <param name="ct">Cancellation token for the operation.</param>
         /// <returns>An <see cref="IActionResult"/> containing the finalized payroll months data.</returns>
 
         [HttpGet("payroll-finalized-months")]
-        public async Task<IActionResult> GetPayrollFinalizedMonths(CancellationToken ct = default)
+        public async Task<IActionResult> GetPayrollFinalizedMonths(int userId,int year, CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
-            var result = await _svc.GetPayrollFinalizedMonthsAsync(uid, ct);
+            if (uid != userId && !await _me.HasPermissionAsync(uid, PermissionConstants.Payroll.PayslipView))
+                throw new ForbiddenException("You do not have permission to view others' payslips.");
+            var result = await _svc.GetPayrollFinalizedMonthsAsync(uid,year, ct);
             return Ok(result);
         }
     }

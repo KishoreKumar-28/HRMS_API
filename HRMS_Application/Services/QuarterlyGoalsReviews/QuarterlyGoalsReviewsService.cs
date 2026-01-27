@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.QuarterlyGoalsReviews;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
+using HRMS_Domain.Models.DTOs.QuarterlyGoalsReviews;
 using HRMS_Domain.Models.DTOs.QuarterMaster;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
@@ -99,7 +100,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             int userId,
             CancellationToken cancellationToken = default)
         {
-            var (goals, reviews, kras, companyName, quarters, fiscalStart, fiscalEnd)
+            var (goals, reviews, kras, companyName, quarters, fiscalStart, fiscalEnd, annualReviews)
                 = await _repo.GetCurrentYearGoalsAndReviewsAsync(userId, cancellationToken);
 
             if (!quarters.Any())
@@ -107,20 +108,14 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                         Enumerable.Empty<QuarterlyReviewGetDto>());
 
             var today = DateTime.UtcNow;
-
-            //  Detect active quarter
             QuarterMaster? activeQuarter = null;
 
             foreach (var q in quarters)
             {
                 int from = DateTime.ParseExact(q.FromMonth, "MMM", null).Month;
                 int to = DateTime.ParseExact(q.EndMonth, "MMM", null).Month;
-
                 bool crossesYear = from > to;
-
-                bool inQuarter = !crossesYear
-                    ? today.Month >= from && today.Month <= to
-                    : today.Month >= from || today.Month <= to;
+                bool inQuarter = !crossesYear ? today.Month >= from && today.Month <= to : today.Month >= from || today.Month <= to;
 
                 if (inQuarter)
                 {
@@ -130,90 +125,55 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             }
 
             if (activeQuarter == null)
-                return (Enumerable.Empty<QuarterlyGoalGetDto>(),
-                        Enumerable.Empty<QuarterlyReviewGetDto>());
+                return (Enumerable.Empty<QuarterlyGoalGetDto>(), Enumerable.Empty<QuarterlyReviewGetDto>());
 
             var q4 = quarters.Last();
-
-            // Identify Q1 dynamically 
-            var q1Quarter = quarters.First(q =>
-                q.Title.Equals("Q1", StringComparison.OrdinalIgnoreCase));
-
-            var validQuarterIds = quarters
-                .Where(q => q.Qid <= activeQuarter.Qid)
-                .Select(q => q.Qid)
-                .ToList();
-
+            var q1Quarter = quarters.First(q => q.Title.Equals("Q1", StringComparison.OrdinalIgnoreCase));
+            var validQuarterIds = quarters.Where(q => q.Qid <= activeQuarter.Qid).Select(q => q.Qid).ToList();
             int nextFiscalStartYear = fiscalEnd.Year;
 
-            // GOALS 
-            var goalDtos = goals
-                .Where(g =>
-                    validQuarterIds.Contains(g.Qid) &&
-                    !(g.Qid == q1Quarter.Qid &&
-                      g.YearRange == nextFiscalStartYear.ToString()))
-                .OrderBy(g => g.Qid)
-                .Select(g =>
-                {
-                    var relatedKras = kras.Where(k => k.GoalId == g.GoalId).ToList();
-
-                    string status = TableConstants.PendingWithMe;
-
-                    if (relatedKras.Any())
-                    {
-                        var statuses = relatedKras
-                            .Select(k => k.Status?.StatusAction?.ToLowerInvariant())
-                            .ToList();
-
-                        if (statuses.All(s => s == TableConstants.Completed.ToLowerInvariant()))
-                            status = TableConstants.Completed;
-                        else if (statuses.Any(s => s == TableConstants.PendingWithManager.ToLowerInvariant()))
-                            status = TableConstants.PendingWithManager;
-                    }
-
-                    return new QuarterlyGoalGetDto
-                    {
-                        GoalId = g.GoalId,
-                        GoalTitle = g.GoalTitle,
-                        YearRange = g.YearRange,
-                        CreatedAt = g.CreatedAt,
-                        IsActive = g.IsActive,
-                        QuarterTitle = g.QidNavigation.Title,
-                        CompanyId = g.QidNavigation.CompanyId.ToString(),
-                        CompanyName = companyName,
-                        StatusText = status
-                    };
-                })
-                .ToList();
-
-            // REVIEWS 
-            var filteredReviews = reviews
-                .Where(r =>
-                    validQuarterIds.Contains(r.Qid) &&
-                    !(r.Qid == q1Quarter.Qid &&
-                      r.YearRange == nextFiscalStartYear.ToString()))
-                .OrderBy(r => r.Qid)
-                .ToList();
-
-            // Annual Review ONLY when Q4 is active
-            if (activeQuarter.Qid == q4.Qid)
+            var goalDtos = new List<QuarterlyGoalGetDto>();
+            foreach (var g in goals.Where(g => validQuarterIds.Contains(g.Qid) && !(g.Qid == q1Quarter.Qid && g.YearRange == nextFiscalStartYear.ToString())).OrderBy(g => g.Qid))
             {
-                filteredReviews.AddRange(
-                    reviews.Where(r =>
-                        r.ReviewTitle.Contains("Annual", StringComparison.OrdinalIgnoreCase)));
+                var relatedKras = kras.Where(k => k.GoalId == g.GoalId).ToList();
+                string status = TableConstants.PendingWithMe;
+                if (relatedKras.Any())
+                {
+                    var statuses = relatedKras.Select(k => k.Status?.StatusAction?.ToLowerInvariant()).ToList();
+                    if (statuses.All(s => s == TableConstants.Completed.ToLowerInvariant())) status = TableConstants.Completed;
+                    else if (statuses.Any(s => s == TableConstants.PendingWithManager.ToLowerInvariant())) status = TableConstants.PendingWithManager;
+                }
+
+                bool showField = g.Qid == q1Quarter.Qid || await IsPreviousQuarterReviewApprovedAsync(g.Qid, userId, reviews, cancellationToken);
+                goalDtos.Add(new QuarterlyGoalGetDto { GoalId = g.GoalId, GoalTitle = g.GoalTitle, YearRange = g.YearRange, CreatedAt = g.CreatedAt, IsActive = g.IsActive, QuarterTitle = g.QidNavigation.Title, CompanyId = g.QidNavigation.CompanyId.ToString(), CompanyName = companyName, StatusText = status, ShowField = showField });
             }
 
-            var reviewDtos = new List<QuarterlyReviewGetDto>();
+            var completedGoalQuarterMap = goalDtos.Where(g => g.StatusText == TableConstants.Completed).ToDictionary(g => g.QuarterTitle!, g => true);
+            var filteredReviews = reviews.Where(r => validQuarterIds.Contains(r.Qid) && !(r.Qid == q1Quarter.Qid && r.YearRange == nextFiscalStartYear.ToString())).OrderBy(r => r.Qid).ToList();
 
+            //if (activeQuarter.Qid == q4.Qid)
+            //{
+            //    filteredReviews.AddRange(reviews.Where(r => r.ReviewTitle.Contains("Annual", StringComparison.OrdinalIgnoreCase)));
+            //}
+
+            var reviewDtos = new List<QuarterlyReviewGetDto>();
             foreach (var r in filteredReviews)
             {
-                var (reviewItems, signOff)
-                    = await _repo.GetReviewStatusForListAsync(
-                        r.ReviewId, userId, cancellationToken);
+                var (reviewItems, signOff) = await _repo.GetReviewStatusForListAsync(r.ReviewId, userId, cancellationToken);
 
                 string statusText;
+                string methodChange = "POST"; // Default for fresh reviews
 
-                if (!reviewItems.Any())
+                // Check if this is an Annual Review record
+                var annualReview = annualReviews.FirstOrDefault(a => a.QuarterlyReviewId == r.ReviewId);
+                
+                if (annualReview != null)
+                {
+                    statusText = annualReview.Status?.StatusAction ?? "Draft";
+                    // If status is not Draft, then it's submitted/view-only
+                    methodChange = statusText.Trim().ToLower() == "draft" ? "POST" : "GET";
+                }
+                else if (!reviewItems.Any())
                     statusText = "Pending with Me";
                 else if (reviewItems.Any(x => x.Status?.StatusAction == TableConstants.PendingHrManager))
                     statusText = "Pending HR Manager";
@@ -224,6 +184,8 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 else
                     statusText = "Completed";
 
+                bool showField = completedGoalQuarterMap.ContainsKey(r.QidNavigation.Title);
+
                 reviewDtos.Add(new QuarterlyReviewGetDto
                 {
                     ReviewId = r.ReviewId,
@@ -231,10 +193,13 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     YearRange = r.YearRange,
                     CreatedAt = r.CreatedAt,
                     IsActive = r.IsActive,
+                    ShowField = showField,
                     QuarterTitle = r.QidNavigation.Title,
                     CompanyId = r.QidNavigation.CompanyId.ToString(),
                     CompanyName = companyName,
-                    StatusText = statusText
+                    StatusText = statusText,
+                    MethodChange = methodChange,
+                    AnnualReviewId = annualReview?.AnnualReviewId ?? r.AnnualReviews.FirstOrDefault(ar => ar.IsActive == true)?.AnnualReviewId
                 });
             }
 
@@ -242,6 +207,30 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         }
 
 
+
+        private async Task<bool> IsPreviousQuarterReviewApprovedAsync(
+            int currentQid,
+            int userId,
+            IEnumerable<QuarterlyReview> reviews,
+            CancellationToken ct)
+        {
+            var previousReview = reviews
+                .FirstOrDefault(r => r.Qid == currentQid - 1);
+
+            if (previousReview == null)
+                return false;
+
+            var (reviewItems, signOff)
+                = await _repo.GetReviewStatusForListAsync(
+                    previousReview.ReviewId, userId, ct);
+
+            if (!reviewItems.Any())
+                return false;
+
+            return reviewItems.Any(x =>
+                x.Status?.StatusAction == TableConstants.PendingHrManager ||
+                x.Status?.StatusAction == TableConstants.Completed);
+        }
 
 
 
@@ -314,104 +303,66 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
         #region quarters1to4
 
 
-        public async Task<(IEnumerable<QuarterlyGoalGetDto> Goals,
-                           IEnumerable<QuarterlyReviewGetDto> Reviews)>
+        public async Task<List<ManagerCycleGoalsReviewsDto>>
         GetManagerQuarterGoalsAndReviewsAsync(
             int managerId,
             CancellationToken cancellationToken = default)
         {
-            var (goals, reviews, quarters, companyName, companyId, fiscalStart, fiscalEnd)
+            var (cycles, quarters, goals, reviews, companyName, companyId)
                 = await _repo.GetManagerQuarterGoalsAndReviewsAsync(managerId, cancellationToken);
 
-            if (!quarters.Any())
-                return (Enumerable.Empty<QuarterlyGoalGetDto>(),
-                        Enumerable.Empty<QuarterlyReviewGetDto>());
+            var result = new List<ManagerCycleGoalsReviewsDto>();
 
-            var today = DateTime.UtcNow;
-
-            QuarterMaster? activeQuarter = null;
-
-            foreach (var q in quarters)
+            foreach (var cycle in cycles)
             {
-                int from = DateTime.ParseExact(q.FromMonth, "MMM", null).Month;
-                int to = DateTime.ParseExact(q.EndMonth, "MMM", null).Month;
+                var cycleQuarterIds = quarters
+                    .Where(q => q.CycleId == cycle.CycleId)
+                    .Select(q => q.Qid)
+                    .ToList();
 
-                bool crossesYear = from > to;
+                var cycleGoals = goals
+                    .Where(g => cycleQuarterIds.Contains(g.Qid))
+                    .OrderBy(g => g.Qid)
+                    .Select(g => new QuarterlyGoalGetDto
+                    {
+                        GoalId = g.GoalId,
+                        GoalTitle = g.GoalTitle,
+                        YearRange = g.YearRange,
+                        CreatedAt = g.CreatedAt,
+                        IsActive = g.IsActive,
+                        QuarterTitle = g.QidNavigation.Title,
+                        CompanyId = companyId.ToString(),
+                        CompanyName = companyName
+                    })
+                    .ToList();
 
-                bool inQuarter = !crossesYear
-                    ? today.Month >= from && today.Month <= to
-                    : today.Month >= from || today.Month <= to;
+                var cycleReviews = reviews
+                    .Where(r => cycleQuarterIds.Contains(r.Qid))
+                    .OrderBy(r => r.ReviewTitle.Contains("Annual") ? 99 : r.Qid)
+                    .Select(r => new QuarterlyReviewGetDto
+                    {
+                        ReviewId = r.ReviewId,
+                        ReviewTitle = r.ReviewTitle,
+                        YearRange = r.YearRange,
+                        CreatedAt = r.CreatedAt,
+                        IsActive = r.IsActive,
+                        QuarterTitle = r.QidNavigation.Title,
+                        CompanyId = companyId.ToString(),
+                        CompanyName = companyName,
+                        AnnualReviewId = r.AnnualReviews.FirstOrDefault(ar => ar.IsActive == true) ?.AnnualReviewId
+                    })
+                    .ToList();
 
-                if (inQuarter)
+                result.Add(new ManagerCycleGoalsReviewsDto
                 {
-                    activeQuarter = q;
-                    break;
-                }
+                    CycleId = cycle.CycleId,
+                    CycleName = cycle.CycleName,
+                    Goals = cycleGoals,
+                    Reviews = cycleReviews
+                });
             }
 
-            if (activeQuarter == null)
-                return (Enumerable.Empty<QuarterlyGoalGetDto>(),
-                        Enumerable.Empty<QuarterlyReviewGetDto>());
-
-            var q4 = quarters.Last();
-
-            var q1Quarter = quarters.First(q =>
-                q.Title.Equals("Q1", StringComparison.OrdinalIgnoreCase));
-
-            var validQuarterIds = quarters
-                .Where(q => q.Qid <= activeQuarter.Qid)
-                .Select(q => q.Qid)
-                .ToList();
-
-            int nextFiscalStartYear = fiscalEnd.Year;
-
-            var goalDtos = goals
-                .Where(g =>
-                    validQuarterIds.Contains(g.Qid) &&
-                    !(g.Qid == q1Quarter.Qid &&
-                      g.YearRange == nextFiscalStartYear.ToString()))
-                .OrderBy(g => g.Qid)
-                .Select(g => new QuarterlyGoalGetDto
-                {
-                    GoalId = g.GoalId,
-                    GoalTitle = g.GoalTitle,
-                    YearRange = g.YearRange,
-                    CreatedAt = g.CreatedAt,
-                    IsActive = g.IsActive,
-                    QuarterTitle = g.QidNavigation.Title,
-                    CompanyId = companyId.ToString(),
-                    CompanyName = companyName
-                })
-                .ToList();
-
-            var filteredReviews = reviews
-                .Where(r =>
-                    validQuarterIds.Contains(r.Qid) &&
-                    !(r.Qid == q1Quarter.Qid &&
-                      r.YearRange == nextFiscalStartYear.ToString()))
-                .OrderBy(r => r.Qid)
-                .ToList();
-
-            if (activeQuarter.Qid == q4.Qid)
-            {
-                filteredReviews.AddRange(
-                    reviews.Where(r =>
-                        r.ReviewTitle.Contains("Annual", StringComparison.OrdinalIgnoreCase)));
-            }
-
-            var reviewDtos = filteredReviews.Select(r => new QuarterlyReviewGetDto
-            {
-                ReviewId = r.ReviewId,
-                ReviewTitle = r.ReviewTitle,
-                YearRange = r.YearRange,
-                CreatedAt = r.CreatedAt,
-                IsActive = r.IsActive,
-                QuarterTitle = r.QidNavigation.Title,
-                CompanyId = companyId.ToString(),
-                CompanyName = companyName
-            }).ToList();
-
-            return (goalDtos, reviewDtos);
+            return result;
         }
 
 
@@ -420,6 +371,15 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
         public async Task AddGoalKrasBulkAsync(GoalKraBulkCreateDto dto, int userId, CancellationToken ct = default)
         {
+
+            bool canCreateGoals =
+                await _repo.CanCreateGoalsForQuarterAsync(dto.GoalId, dto.UserId, ct);
+
+            if (!canCreateGoals)
+                throw new InvalidOperationException(
+                    "Complete the previous review before creating new one."
+                );
+
             // Validate inputs
             if (dto.Kras == null || dto.Kras.Count == 0)
                 throw new ArgumentException("At least one KRA must be provided.");
@@ -607,7 +567,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             // Fetch all KRAs for this goal and user
             var userKras = await _repo.GetGoalKrasByGoalAndUserAsync(goalId, userId, ct);
             if (!userKras.Any())
-                throw new KeyNotFoundException($"No KRAs found for GoalId={goalId} and UserId={userId}.");
+                throw new KeyNotFoundException($"No KRAs found for this user");
 
             // Pick one representative KRA (for audit & email reference)
             var sampleKra = userKras.First();
@@ -619,23 +579,31 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             if (employee.ReportingTo != managerUserId)
                 throw new UnauthorizedAccessException("Only the reporting manager can review KRAs for this user.");
 
-            // Check goal cycle validity
+            // Validate cycle based on GOAL
+            var cycle = await _repo.GetCycleByGoalIdAsync(goalId, ct)
+                ?? throw new InvalidOperationException("Appraisal cycle not found for this goal.");
 
-            var (goals, reviews, kras, companyName, quarters, fiscalStart, fiscalEnd)
-                = await _repo.GetCurrentYearGoalsAndReviewsAsync(userId, ct);
+            var fiscalStart = cycle.CycleStartDate
+                .ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+
+            var fiscalEnd = cycle.CycleEndDate
+                .ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
 
             if (DateTime.UtcNow > fiscalEnd)
+            {
                 throw new InvalidOperationException(
-                    $"The goal cycle for {companyName} has ended on {fiscalEnd:dd-MMM-yyyy}. " +
-                    $"You cannot approve KRAs after the cycle end date."
+                    $"The appraisal cycle '{cycle.CycleName}' ended on {fiscalEnd:dd-MMM-yyyy}. " +
+                    $"You cannot approve KRAs after the cycle end."
                 );
+            }
+
 
             // Validate current status
             var pendingStatus = await _repo.GetStatusByActionAsync("Pending with Manager", ct)
                 ?? throw new InvalidOperationException("Pending with Manager status not configured.");
 
             if (!userKras.All(k => k.StatusId == pendingStatus.StatusId))
-                throw new InvalidOperationException("Some KRAs are not in 'Pending with Manager' status and cannot be reviewed.");
+                throw new InvalidOperationException("Manager has already approved.");
 
             // Setup status variables
             Status? newStatus;
@@ -959,10 +927,22 @@ GetManagerEmployeeGoalDetailAsync(
                 if (kra == null)
                     throw new KeyNotFoundException($"KRA with Id {reviewDto.KraId} not found for Goal {dto.QuarterlyReviewId}.");
 
-                bool reviewExists = await _repo.IsKraReviewExistsAsync(reviewDto.KraId, userId, ct);
-                if (reviewExists)
-                    throw new InvalidOperationException($"Review for KRA {reviewDto.KraId} already submitted.");
+                var lastReview = await _repo.GetLatestKraReviewAsync(reviewDto.KraId, userId, ct);
 
+                if (lastReview != null)
+                {
+                    var lastStatus = lastReview.Status?.StatusAction;
+
+                    if (!string.Equals(
+                            lastStatus,
+                            TableConstants.RejectedByManager,
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new InvalidOperationException(
+                            $"You cannot re-submit review for KRA {reviewDto.KraId} " +
+                            $"because current status is '{lastStatus}'.");
+                    }
+                }
                 var review = new GoalKrareview
                 {
                     Kraid = reviewDto.KraId,
@@ -1021,17 +1001,17 @@ GetManagerEmployeeGoalDetailAsync(
         {
             Guard.NotNull(dto, nameof(dto));
 
-            // Validate Goal
-            var goal = await _repo.GetGoalByIdAsync(dto.GoalId, ct);
+            var goal = await _repo.GetGoalWithCycleAsync(dto.GoalId, userId, ct);
             if (goal == null)
-                throw new KeyNotFoundException($"Goal with Id {dto.QuarterlyReviewId} not found.");
+                throw new UnauthorizedAccessException(
+                    "Goal not found or does not belong to your appraisal cycle.");
 
             // Ensure all KRAs are reviewed and total weightage is 100
             var totalWeightage = await _repo.GetTotalKraWeightageAsync(dto.GoalId, userId, ct);
             if (totalWeightage < 100)
                 throw new InvalidOperationException("All KRAs must be created with 100% total weightage before adding overall comments.");
 
-            string evaluationType = dto.RevieweeId == userId ? "Workforce" : "Reporting Manager";
+            string evaluationType = dto.RevieweeId == userId ? TableConstants.Workforce : TableConstants.ReportingManager;
 
 
             bool allReviewed = await _repo.IsAllKraReviewedAsync(dto.GoalId, userId, evaluationType, ct);
@@ -1105,6 +1085,8 @@ GetManagerEmployeeGoalDetailAsync(
                 r.Status?.StatusAction == TableConstants.PendingHrManager ||
                 r.Status?.StatusAction == TableConstants.PendingWithManager);
 
+            bool isManagerReview = managerReviews.Any(r =>
+            r.Status?.StatusAction == TableConstants.PendingWithManager);
 
             disputeStatus = hasEverDisputed && !managerReReviewedAfterDispute;
 
@@ -1227,6 +1209,7 @@ GetManagerEmployeeGoalDetailAsync(
                 DisputeStatus = disputeStatus,
                 CanDispute = canDispute,
                 EmployeeSignOff = employeeSignOff,
+                IsManagerReview = isManagerReview,
                 StatusText = statusText,
                 GoalId = goalId,
                 Reviews = kraWiseReviews,
@@ -1494,7 +1477,8 @@ GetManagerEmployeeGoalDetailAsync(
                 SignOffComment = signOff == null ? null : new WorkforceSignOffGetDto
                 {
                     SignOffId = signOff.SignOffId,
-                    CommentText = signOff.CommentText,
+                    CommentText = signOff.CommentText,    
+                    CreatedBy = signOff.CreatedBy,
                     CreatedAt = signOff.CreatedAt
                 },
 
@@ -1523,15 +1507,12 @@ GetManagerEmployeeGoalDetailAsync(
             CancellationToken ct = default)
         {
 
-            bool hasOverallComment = await _repo.HasEmployeeSubmittedOverallCommentForQuarterlyReview(
+            bool hasPendingOverallComment = await _repo.HasPendingOverallCommentForQuarterlyReviewAsync(
                 quarterlyReviewId, userId, ct);
 
-            if (!hasOverallComment)
+            if (!hasPendingOverallComment)
                 throw new InvalidOperationException(
-                    "The employee must submit an overall comment before the manager can approve or reject the Quarterly Review.");
-
-            bool hasWorkforceSignOff = await _repo.HasEmployeeSubmittedSignOffCommentForQuarterlyReview(
-                quarterlyReviewId, userId, ct);
+                    "Employee must submit an overall comment.");
 
             var reviews = await _repo.GetGoalKraReviewsByQuarterAndUserAsync(
                 quarterlyReviewId, userId, managerUserId, ct);
@@ -1796,20 +1777,22 @@ GetManagerEmployeeGoalDetailAsync(
                 });
             }
 
-            // calculat performance score based on the ratings provides by the manager
-            var totalRating = managerKraReviews.Sum(r => r.RatingId);
-            var averageRating = (decimal)totalRating / managerKraReviews.Count;
-
+            // Fetch actual scores for the provided ratings to ensure mathematical accuracy
+            var ratings = await _repo.GetAllRatingDefinitionsAsync(ct);
+            var scores = dto.Reviews.Select(r => (decimal)ratings.FirstOrDefault(rd => rd.RatingId == r.RatingId)?.Score).Where(s => s > 0).ToList();
+            
+            var averageRating = scores.Any() ? scores.Average() : 0;
+ 
             // Determine performance level (1-3) based on the score
             short performanceLevel;
-
+ 
             if (averageRating >= 4.5m)
                 performanceLevel = 3; // High performance
             else if (averageRating >= 3.0m)
                 performanceLevel = 2; // Medium performance
             else
                 performanceLevel = 1; // low performance
-
+ 
             // Nine-box category 
             var nineBoxCategory = await _repo.GetNineBoxCategoryAsync(performanceLevel, dto.PotentialLevel, ct)
                 ?? throw new InvalidOperationException($"Nine-box category not found for Performance Level {performanceLevel} and Potential Level {dto.PotentialLevel}.");
@@ -1991,11 +1974,11 @@ GetManagerEmployeeGoalDetailAsync(
                 ct);
 
             employeeScore = employeeScore.HasValue
-                ? Math.Round(employeeScore.Value, 2, MidpointRounding.ToZero)
+                ? Math.Round(employeeScore.Value, 2, MidpointRounding.AwayFromZero)
                 : null;
 
             managerScore = managerScore.HasValue
-                ? Math.Round(managerScore.Value, 2, MidpointRounding.ToZero)
+                ? Math.Round(managerScore.Value, 2, MidpointRounding.AwayFromZero)
                 : null;
 
             var employeeRating = employeeScore.HasValue
@@ -2070,6 +2053,174 @@ GetManagerEmployeeGoalDetailAsync(
                 ManagerRating = managerRating?.RatingName ?? "N/A"
             };
         }
+
+        #region Quarterly Structure Creation
+
+        public async Task<QuarterlyStructureResultDto> CreateQuarterlyStructureAsync(
+            QuarterlyStructureCreateDto dto,
+            int hrUserId,
+            CancellationToken ct = default)
+        {
+            // 1. Get cycle with quarters
+            var cycle = await _repo.GetCycleWithQuartersAsync(dto.CycleId, ct)
+                ?? throw new KeyNotFoundException($"Appraisal cycle with ID {dto.CycleId} not found.");
+
+            var quarters = cycle.QuarterMasters
+                .Where(q => q.IsActive == true)
+                .OrderBy(q => q.Qid)
+                .ToList();
+
+            if (quarters.Count != 4)
+                throw new InvalidOperationException(
+                    $"Cycle must have exactly 4 quarters. Found {quarters.Count} quarters.");
+
+            // 2. Duplicate check
+            var qids = quarters.Select(q => q.Qid).ToList();
+            if (await _repo.HasAnyQuarterlyDataAsync(qids, ct))
+                throw new InvalidOperationException(
+                    "Quarterly Goals or Reviews already exist for this cycle.");
+
+            // 3. Calculate years for date ranges
+            int startYear = cycle.CycleStartDate.Year;
+            int endYear = cycle.CycleEndDate.Year;
+            int cycleStartMonth = cycle.CycleStartDate.Month;
+
+            var goals = new List<QuarterlyGoal>();
+            var reviews = new List<QuarterlyReview>();
+
+            // 4. Generate Goals & Reviews for Q1-Q4
+            foreach (var quarter in quarters)
+            {
+                int fromMonth = DateTime.ParseExact(
+                    quarter.FromMonth, "MMM", CultureInfo.InvariantCulture).Month;
+
+                int year = fromMonth < cycleStartMonth ? endYear : startYear;
+
+                string yearRange =
+                    $"{quarter.FromMonth} {year} - {quarter.EndMonth} {year}";
+
+                // Add Goal
+                goals.Add(new QuarterlyGoal
+                {
+                    Qid = quarter.Qid,
+                    GoalTitle = $"{quarter.Title} Goal [{yearRange}]",
+                    YearRange = yearRange,
+                    IsActive = true,
+                    CreatedBy = hrUserId,
+                    CreatedAt = DateTime.UtcNow
+                });
+
+                // Add Review
+                reviews.Add(new QuarterlyReview
+                {
+                    Qid = quarter.Qid,
+                    ReviewTitle = $"{quarter.Title} Review [{yearRange}]",
+                    YearRange = yearRange,
+                    IsActive = true,
+                    CreatedBy = hrUserId,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+
+            // 5. Add Annual Review (linked to Q4)
+            string annualRange =
+                $"{cycle.CycleStartDate:MMM yyyy} - {cycle.CycleEndDate:MMM yyyy}";
+
+            reviews.Add(new QuarterlyReview
+            {
+                Qid = quarters.Last().Qid,  // Q4's Qid
+                ReviewTitle = $"Annual Review [{annualRange}]",
+                YearRange = annualRange,
+                IsActive = true,
+                CreatedBy = hrUserId,
+                CreatedAt = DateTime.UtcNow
+            });
+
+            // 6. Save with transaction
+            await _repo.AddQuarterlyGoalsBulkAsync(goals, ct);
+            await _repo.AddQuarterlyReviewsBulkAsync(reviews, ct);
+
+            // 7. Return result
+            return new QuarterlyStructureResultDto
+            {
+                CycleId = cycle.CycleId,
+                CycleName = cycle.CycleName,
+                Goals = goals.Select(g => new QuarterlyGoalResultDto
+                {
+                    GoalId = g.GoalId,
+                    Qid = g.Qid,
+                    Title = g.GoalTitle,
+                    YearRange = g.YearRange
+                }).ToList(),
+                Reviews = reviews.Select(r => new QuarterlyReviewResultDto
+                {
+                    ReviewId = r.ReviewId,
+                    Qid = r.Qid,
+                    Title = r.ReviewTitle,
+                    YearRange = r.YearRange,
+                    IsAnnual = r.ReviewTitle.StartsWith("Annual")
+                }).ToList()
+            };
+        }
+
+        public async Task<HrQuarterlyStructurePagedDto> GetQuarterlyStructureForHrAsync(
+            Guid companyId,
+            int? cycleId,
+            string? search,
+            int pageNo,
+            int pageSize,
+            CancellationToken ct = default)
+        {
+            var (cycles, totalCount) = await _repo.GetCyclesWithQuarterDataAsync(
+                companyId, cycleId, search, pageNo, pageSize, ct);
+
+            var items = cycles.Select(cycle => new HrCycleWithQuarterDataDto
+            {
+                CycleId = cycle.CycleId,
+                CycleName = cycle.CycleName,
+                CycleStartDate = cycle.CycleStartDate,
+                CycleEndDate = cycle.CycleEndDate,
+
+                Quarters = cycle.QuarterMasters
+                    .OrderBy(q => q.Qid)
+                    .Select(q => new HrQuarterDataDto
+                    {
+                        Qid = q.Qid,
+                        QuarterTitle = q.Title,
+
+                        Goals = q.QuarterlyGoals
+                            .Where(g => g.IsActive == true)
+                            .Select(g => new HrQuarterlyGoalDto
+                            {
+                                GoalId = g.GoalId,
+                                GoalTitle = g.GoalTitle,
+                                YearRange = g.YearRange,
+                                IsActive = g.IsActive ?? false
+                            }).ToList(),
+
+                        Reviews = q.QuarterlyReviews
+                            .Where(r => r.IsActive == true)
+                            .Select(r => new HrQuarterlyReviewDto
+                            {
+                                ReviewId = r.ReviewId,
+                                ReviewTitle = r.ReviewTitle,
+                                YearRange = r.YearRange,
+                                IsAnnual = r.ReviewTitle.StartsWith("Annual"),
+                                IsActive = r.IsActive ?? false
+                            }).ToList()
+                    }).ToList()
+            }).ToList();
+
+            return new HrQuarterlyStructurePagedDto
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+
+        #endregion
 
     }
 }

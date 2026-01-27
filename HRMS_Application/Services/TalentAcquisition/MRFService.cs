@@ -156,7 +156,7 @@ namespace HRMS_Application.Services.MRF
                         PrimaryInterviewerId = i.PrimaryInterviewer,
                         PrimaryInterviewerName = i.PrimaryInterviewerNavigation.UserName,
                         SecondaryInterviewerId = i.SecondaryInterviewer,
-                        SecondaryIterviewerName = i.SecondaryInterviewerNavigation.UserName,
+                        SecondaryIterviewerName = i.SecondaryInterviewerNavigation?.UserName ?? string.Empty,
                         StatusId = i.StatusId,
                         MeetingLink = i.MeetingLink,
                         IsActive = i.IsActive,
@@ -232,7 +232,7 @@ namespace HRMS_Application.Services.MRF
                     ExistingEmployeeName = m.ExistingEmployee?.UserName ?? string.Empty,
 
                     Location = m.Location ?? "",
-                    Currency = m.Currency,
+                    Currency = m.Currency??"",
                     AnnualCtcFrom = m.AnnualCtcfrom,
                     AnnualCtcTo = m.AnnualCtcto,
                     PayrollType = m.PayrollType,

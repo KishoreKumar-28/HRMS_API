@@ -43,10 +43,13 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <response code="401">If the user is not authenticated.</response>
         [HttpGet("{employeeClearanceId:long}")]
         [ProducesResponseType(typeof(EmployeeOffboardingClearanceDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetById(long employeeClearanceId, CancellationToken ct = default)
         {
             var result = await _service.GetByIdAsync(employeeClearanceId);
+			if (result.EmployeeClearanceId == 0)
+				return NotFound();
             return Ok(result);
         }
 
@@ -73,11 +76,6 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
                 return BadRequest("empId and offboardId are required");
 
             var loggedInUserId = _user.UserIdInt();
-            if (loggedInUserId != empId)
-            {
-                // no permission constants provided for offboarding clearance yet; enforce self-only access for now
-                return Forbid();
-            }
 
             IEnumerable<EmployeeOffboardingClearanceDto> result = await _service.GetByEmpIdAndOffboardIdAsync(empId, offboardId);
             return Ok(result);
@@ -97,15 +95,18 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <response code="400">If the request is invalid.</response>
         /// <response code="401">If the user is not authenticated.</response>
         [HttpPost("initiate")]
-        [ProducesResponseType(typeof(EmployeeOffboardingClearanceDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(IEnumerable<EmployeeOffboardingClearanceDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> InitiateOffboardingClearance(
             [FromBody] InitiateOffboardingClearanceRequestDto request,
             CancellationToken ct = default)
         {
-            if (request is null || request.OffboardId <= 0 || request.ClearanceTypeId <= 0)
-                return BadRequest("offboardId and clearanceTypeId are required");
+            if (request is null || request.OffboardId <= 0)
+                return BadRequest("offboardId is required");
+
+			if (request.ClearanceTypeId.HasValue && request.ClearanceTypeId.Value <= 0)
+				return BadRequest("clearanceTypeId must be > 0 when provided");
 
             var userId = _user.UserIdInt();
 

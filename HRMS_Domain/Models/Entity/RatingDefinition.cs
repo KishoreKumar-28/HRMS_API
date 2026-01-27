@@ -23,6 +23,10 @@ public partial class RatingDefinition
 
     public DateTime? EditedAt { get; set; }
 
+    public virtual ICollection<AnnualAttributeResponse> AnnualAttributeResponseEmployeeRatings { get; set; } = new List<AnnualAttributeResponse>();
+
+    public virtual ICollection<AnnualAttributeResponse> AnnualAttributeResponseManagerRatings { get; set; } = new List<AnnualAttributeResponse>();
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }

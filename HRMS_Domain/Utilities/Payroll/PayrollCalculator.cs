@@ -40,8 +40,8 @@ namespace HRMS_Domain.Utilities.Payroll
                 ? Round(earnedGross * 0.0075m)
                 : 0;
 
-            decimal pt = earnedGross > 15000 ? 200 : 0; // TEMP slab
-
+            //decimal pt = earnedGross > 15000 ? 200 : 0; // TEMP slab
+            decimal pt = 0;
             // ---------------- Result ----------------
             var result = new PayrollCalculationResult
             {

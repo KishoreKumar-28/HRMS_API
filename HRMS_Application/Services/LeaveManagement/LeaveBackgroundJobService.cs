@@ -3,6 +3,7 @@ using HRMS_Application.Interfaces.Shared;
 using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.LeaveManagement;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.Logging;
 
 namespace HRMS_Application.Services.LeaveManagement
@@ -16,18 +17,138 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IUserManagementService _userManagementService;
         private readonly ILeavePolicyService _leavePolicyService;
         private readonly ILeaveEntitlementService _leaveEntitlementService;
+        private readonly ILeaveTypeService _leaveTypeService;
         private readonly IMaritalDataService _maritalDataService;
 
         public LeaveBackgroundJobService(
             IUserManagementService userManagementService,
             ILeavePolicyService leavePolicyService,
             ILeaveEntitlementService leaveEntitlementService,
+            ILeaveTypeService leaveTypeService,
             IMaritalDataService maritalDataService)
         {
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
             _leavePolicyService = leavePolicyService ?? throw new ArgumentNullException(nameof(leavePolicyService));
             _leaveEntitlementService = leaveEntitlementService ?? throw new ArgumentNullException(nameof(leaveEntitlementService));
+            _leaveTypeService = leaveTypeService ?? throw new ArgumentNullException(nameof(leaveTypeService));
             _maritalDataService = maritalDataService ?? throw new ArgumentNullException(nameof(maritalDataService));
+        }
+
+        /// <inheritdoc/>
+        public async Task<int> RecalculateLeaveBalancesAsync(
+            int year,
+            Guid companyId,
+            string? empCode,
+            int? empId,
+            string? leaveTypeCode,
+            CancellationToken cancellationToken)
+        {
+            AppLogger.Info($"Manual trigger: Leave balance recalculation | Year={year} CompanyId={companyId} EmpId={empId?.ToString() ?? "(all)"} EmpCode={empCode ?? "(null)"} LeaveTypeCode={leaveTypeCode ?? "(null)"}");
+
+            if (year < 2000 || year > 2100)
+                throw new ArgumentOutOfRangeException(nameof(year), "Year must be between 2000 and 2100.");
+
+            if (companyId == Guid.Empty)
+                throw new ArgumentException("companyId is required", nameof(companyId));
+
+            if (empId.HasValue && empId.Value <= 0)
+                throw new ArgumentException("empId must be greater than zero when provided", nameof(empId));
+
+            if (empId.HasValue && !string.IsNullOrWhiteSpace(empCode))
+                throw new ArgumentException("Provide either empId or empCode (not both)", nameof(empId));
+
+			if (string.IsNullOrWhiteSpace(leaveTypeCode))
+				throw new ArgumentException("leaveTypeCode is required", nameof(leaveTypeCode));
+
+			leaveTypeCode = leaveTypeCode.Trim();
+			var leaveTypes = await _leaveTypeService.GetByCompanyIdAsync(companyId);
+			var matched = leaveTypes.FirstOrDefault(x =>
+				string.Equals(x.ShortCode, leaveTypeCode, StringComparison.OrdinalIgnoreCase));
+
+			if (matched == null || matched.LeaveTypeId <= 0)
+				throw new ArgumentException($"Invalid leaveTypeCode: '{leaveTypeCode}'.", nameof(leaveTypeCode));
+
+			var leaveTypeId = matched.LeaveTypeId;
+
+            // Get target employees scoped to company (optionally filtered)
+            IEnumerable<UserDto> employees;
+            if (empId.HasValue)
+            {
+                employees = await _userManagementService.GetUserListAsync(
+                    companyId: companyId,
+                    userId: empId.Value,
+                    IsActive: true,
+                    ct: cancellationToken);
+            }
+            else if (!string.IsNullOrWhiteSpace(empCode))
+            {
+                var list = await _userManagementService.GetUserListAsync(
+                    companyId: companyId,
+                    IsActive: true,
+                    ct: cancellationToken);
+
+                employees = list.Where(u => string.Equals(u.EmployeeCode, empCode, StringComparison.OrdinalIgnoreCase));
+            }
+            else
+            {
+                employees = await _userManagementService.GetUserListAsync(
+                    companyId: companyId,
+                    IsActive: true,
+                    ct: cancellationToken);
+            }
+
+            var employeeIds = employees
+                .Select(e => e.UserId)
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
+
+            if (employeeIds.Count == 0)
+            {
+                AppLogger.Info("No employees found for leave balance recalculation.");
+                return 0;
+            }
+
+            var processedEmployees = 0;
+
+            foreach (var employeeId in employeeIds)
+            {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    AppLogger.Info($"Leave balance recalculation cancelled after processing {processedEmployees} employees.");
+                    break;
+                }
+
+                try
+                {
+                    var entitlements = await _leaveEntitlementService.GetLeaveEntitlementAsync(
+                        empId: employeeId,
+                        leaveTypeId: leaveTypeId,
+                        year: (short)year);
+
+                    var entList = entitlements?.ToList() ?? new List<LeaveEntitlementDto>();
+                    if (entList.Count == 0)
+                        continue;
+
+                    foreach (var entitlement in entList)
+                    {
+                        entitlement.EditedBy = 1;
+                        entitlement.UpdatedAt = DateTime.UtcNow;
+                        entitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(entitlement);
+                        await _leaveEntitlementService.UpdateLeaveEntitlementAsync(entitlement);
+                    }
+
+                    processedEmployees++;
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error(
+                        $"Error recalculating balances for employee {employeeId}. ExceptionType={ex.GetType().FullName} Message={ex.Message}");
+                }
+            }
+
+            AppLogger.Info($"Completed leave balance recalculation. Year={year} CompanyId={companyId} ProcessedEmployees={processedEmployees}");
+            return processedEmployees;
         }
 
         /// <inheritdoc/>

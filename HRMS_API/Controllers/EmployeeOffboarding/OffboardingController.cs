@@ -23,6 +23,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         private readonly IOffboardApprovalService _approvalService;
         private readonly IOffboardExitTypeService _exitTypeService;
         private readonly IExitInterviewQuestionService _exitInterviewQuestionService;
+        private readonly IExitInterviewResponseService _exitInterviewResponseService;
+		private readonly IOffboardingDocService _offboardingDocService;
+		private readonly IOffboardingEmailService _offboardingEmailService;
         private readonly CurrentUserAccessor _user;
 
         /// <summary>
@@ -37,12 +40,18 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             IOffboardApprovalService approvalService,
             IOffboardExitTypeService exitTypeService,
             IExitInterviewQuestionService exitInterviewQuestionService,
+            IExitInterviewResponseService exitInterviewResponseService,
+			IOffboardingDocService offboardingDocService,
+			IOffboardingEmailService offboardingEmailService,
             CurrentUserAccessor user)
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _approvalService = approvalService ?? throw new ArgumentNullException(nameof(approvalService));
             _exitTypeService = exitTypeService ?? throw new ArgumentNullException(nameof(exitTypeService));
             _exitInterviewQuestionService = exitInterviewQuestionService ?? throw new ArgumentNullException(nameof(exitInterviewQuestionService));
+            _exitInterviewResponseService = exitInterviewResponseService ?? throw new ArgumentNullException(nameof(exitInterviewResponseService));
+			_offboardingDocService = offboardingDocService ?? throw new ArgumentNullException(nameof(offboardingDocService));
+			_offboardingEmailService = offboardingEmailService ?? throw new ArgumentNullException(nameof(offboardingEmailService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
         }
 
@@ -275,5 +284,167 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             return Ok(result);
         }
 
+        /// <summary>
+        /// Retrieves exit interview responses for a specific offboarding record.
+        /// </summary>
+        /// <param name="offboardId">The offboarding record ID.</param>
+        /// <returns>List of exit interview responses.</returns>
+        [HttpGet("{offboardId}/exit-interview/responses")]
+        [ProducesResponseType(typeof(IEnumerable<ExitInterviewResponseDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GetExitInterviewResponses(long offboardId)
+        {
+            var result = (await _exitInterviewResponseService.GetByOffboardIdAsync(offboardId)).ToList();
+            return result.Count == 0 ? NotFound() : Ok(result);
+        }
+
+        /// <summary>
+        /// Retrieves exit interview responses for a specific employee.
+        /// </summary>
+        /// <param name="empId">Employee ID.</param>
+        /// <returns>List of exit interview responses.</returns>
+        [HttpGet("exit-interview/responses")]
+        [ProducesResponseType(typeof(IEnumerable<ExitInterviewResponseDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GetExitInterviewResponsesByEmp([FromQuery] int empId)
+        {
+            if(empId <= 0)
+            {
+                empId = _user.UserIdInt();
+                if(empId <= 0)
+                    return BadRequest("Invalid empId");
+            }
+            var result = (await _exitInterviewResponseService.GetByEmpIdAsync(empId)).ToList();
+            return result.Count == 0 ? NotFound() : Ok(result);
+        }
+
+		/// <summary>
+		/// Saves exit interview responses for an offboarding record.
+		/// </summary>
+		/// <param name="request">Payload containing offboardId, empId and responses.</param>
+		/// <returns>Action result indicating success or failure.</returns>
+		[HttpPost("exit-interview/responses/submit")]
+		[ProducesResponseType(StatusCodes.Status200OK)]
+		[ProducesResponseType(StatusCodes.Status400BadRequest)]
+		[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+		public async Task<IActionResult> SaveExitInterviewResponses([FromBody] SaveExitInterviewResponsesRequestDto request)
+		{
+			if (request == null)
+				return BadRequest("Invalid request");
+
+			var createdBy = _user.UserIdInt();
+			var message = await _exitInterviewResponseService.SaveAsync(request, createdBy);
+			return Ok(new
+			{
+				message
+			});
+		}
+
+		/// <summary>
+		/// Generates relieving letter for an offboarding record once the exit interview is completed.
+		/// </summary>
+		/// <param name="offboardId">The offboarding record ID.</param>
+		/// <returns>Relieving letter URL.</returns>
+		[HttpPost("{offboardId}/relieving-letter")]
+		[ProducesResponseType(StatusCodes.Status200OK)]
+		[ProducesResponseType(StatusCodes.Status400BadRequest)]
+		[ProducesResponseType(StatusCodes.Status404NotFound)]
+		[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+		public async Task<IActionResult> GenerateRelievingLetter(long offboardId)
+		{
+			if (offboardId <= 0)
+				return BadRequest("Invalid offboardId");
+
+			try
+			{
+				var generatedBy = _user.UserIdInt();
+				var url = await _offboardingDocService.GenerateRelievingLetterAsync(offboardId, generatedBy);
+				return Ok(new { message = "Relieving letter generated successfully.", relievingLetterUrl = url });
+			}
+			catch (KeyNotFoundException)
+			{
+				return NotFound();
+			}
+			catch (InvalidOperationException ex)
+			{
+				return BadRequest(ex.Message);
+			}
+		}
+
+		/// <summary>
+		/// Sends an offboarding letter (system-generated or custom uploaded) to the employee.
+		/// </summary>
+		/// <param name="request">Payload containing offboardId, optional emailTo and optional fileBase64.</param>
+		[HttpPost("letter/send")]
+		[ProducesResponseType(StatusCodes.Status200OK)]
+		[ProducesResponseType(StatusCodes.Status400BadRequest)]
+		[ProducesResponseType(StatusCodes.Status404NotFound)]
+		[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+		public async Task<IActionResult> SendOffboardingLetter([FromBody] SendOffboardingLetterRequestDto request)
+		{
+			if (request == null || request.OffboardId <= 0)
+				return BadRequest("Invalid request");
+
+			var userId = _user.UserIdInt();
+			try
+			{
+				string url;
+				if (!string.IsNullOrWhiteSpace(request.FileBase64))				
+					url = await _offboardingDocService.UploadRelievingLetterAsync(request.OffboardId, request.FileBase64, request.FileName, userId);
+				else
+					url = await _offboardingDocService.GenerateRelievingLetterAsync(request.OffboardId, userId);
+
+				var sent = await _offboardingEmailService.SendRelievingLetterAsync(request.OffboardId, url, request.EmailTo, userId);
+				if (!sent)
+					return BadRequest("Failed to send offboarding letter.");
+
+				return Ok(new { message = "Offboarding letter sent successfully.", relievingLetterUrl = url });
+			}
+			catch (KeyNotFoundException)
+			{
+				return NotFound();
+			}
+			catch (InvalidOperationException ex)
+			{
+				return BadRequest(ex.Message);
+			}
+			catch (ArgumentException ex)
+			{
+				return BadRequest(ex.Message);
+			}
+		}
+
+        /// <summary>
+        /// Regenerates relieving letter for an offboarding record, overriding any previously generated URL.
+        /// </summary>
+        /// <param name="offboardId">The offboarding record ID.</param>
+        /// <returns>Relieving letter URL.</returns>
+        [HttpPost("{offboardId}/relieving-letter/regenerate")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> RegenerateRelievingLetter(long offboardId)
+        {
+            if (offboardId <= 0)
+                return BadRequest("Invalid offboardId");
+
+            try
+            {
+                var regeneratedBy = _user.UserIdInt();
+                var url = await _offboardingDocService.RegenerateRelievingLetterAsync(offboardId, regeneratedBy);
+                return Ok(new { message = "Relieving letter regenerated successfully.", relievingLetterUrl = url });
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
     }
 }

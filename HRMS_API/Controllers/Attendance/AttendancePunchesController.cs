@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Attendance;
 using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Attendance;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using System.Net;
+using System.Security;
 
 namespace HRMS_API.Controllers.Attendance
 {
@@ -22,7 +24,8 @@ namespace HRMS_API.Controllers.Attendance
     /// 
     /// <para>
     /// <b>Permissions:</b>  
-    /// - <c>attendance.punches.use</c> → required for all punch actions (in/out/breaks).  
+    /// - <c>attendance.punches.work</c> → required for work punches (check-in / check-out).  
+    /// - <c>attendance.punches.break</c> → required for break punches (break-in / break-out).  
     /// - <c>attendance.punches.view</c> → required to view personal punch timeline.  
     /// </para>
     /// </summary>  
@@ -55,12 +58,16 @@ namespace HRMS_API.Controllers.Attendance
         /// <returns>The created punch entry.</returns>  
         /// <response code="200">Punch recorded successfully.</response>
         /// <response code="400">Invalid request body.</response>
-        /// <response code="403">If the user does not have <c>attendance.punches.use</c> permission.</response>
+        /// <response code="403">If the user does not have <c>attendance.punches.work</c> permission.</response>
         [HttpPost("check-in")]
         public async Task<IActionResult> CheckIn([FromBody] PunchRequestDto dto, CancellationToken ct)
         {
             await _me.EnsureWebPunchAllowedAsync(ct);
             var uid = RequireUserId();
+
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.PunchesWork, ct))
+                throw new SecurityException("You do not have permission to check-in.");
+
             dto = NormalizeAndValidate(dto);
             AppLogger.Info($"[Punch] CheckIn requested | User={uid} Location={dto.LocationId}");
             return Ok(await _svc.CheckInAsync(uid, dto, ct));
@@ -74,6 +81,10 @@ namespace HRMS_API.Controllers.Attendance
         {
             await _me.EnsureWebPunchAllowedAsync(ct);
             var uid = RequireUserId();
+
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.PunchesBreak, ct))
+                throw new SecurityException("You do not have permission to break-out.");
+
             dto = NormalizeAndValidate(dto);
             AppLogger.Info($"[Punch] BreakOut requested | User={uid} Location={dto.LocationId}");
             return Ok(await _svc.BreakOutAsync(uid, dto, ct));
@@ -87,6 +98,10 @@ namespace HRMS_API.Controllers.Attendance
         {
             await _me.EnsureWebPunchAllowedAsync(ct);
             var uid = RequireUserId();
+
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.PunchesBreak, ct))
+                throw new SecurityException("You do not have permission to break-in.");
+
             dto = NormalizeAndValidate(dto);
             AppLogger.Info($"[Punch] BreakIn requested | User={uid} Location={dto.LocationId}");
             return Ok(await _svc.BreakInAsync(uid, dto, ct));
@@ -100,6 +115,10 @@ namespace HRMS_API.Controllers.Attendance
         {
             await _me.EnsureWebPunchAllowedAsync(ct);
             var uid = RequireUserId();
+
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.PunchesWork, ct))
+                throw new SecurityException("You do not have permission to check-out.");
+
             dto = NormalizeAndValidate(dto);
             AppLogger.Info($"[Punch] CheckOut requested | User={uid} Location={dto.LocationId}");
             return Ok(await _svc.CheckOutAsync(uid, dto, ct));
@@ -117,6 +136,10 @@ namespace HRMS_API.Controllers.Attendance
         public async Task<IActionResult> MyTimeline([FromQuery] DateOnly? date, CancellationToken ct)
         {
             var uid = RequireUserId();
+
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.PunchesView, ct))
+                throw new SecurityException("You do not have permission to view punch timeline.");
+
             var d = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
             AppLogger.Info($"[Punch] Timeline requested | User={uid} Date={d}");
             var res = await _svc.GetMyDayTimelineAsync(uid, d, ct);

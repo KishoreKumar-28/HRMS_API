@@ -38,10 +38,17 @@ namespace HRMS_Domain.Constants
         public const string GoalKraoverallComment = "GoalKraoverallComment";
         public const string Workforce = "Workforce";
         public const string ReportingManager = "Reporting Manager";
+        public const string RejectedByManager = "Rejected by Manager";
         public const string PendingHrManager = "Pending HR Manager";
         public const string WorkforceSignOffComment = "WorkforceSignOffComment";
         public const string CostCenter = "CostCenter";
         public const string DisputedByEmployee = "Disputed by Employee";
-
+        public const string Draft = "Draft";
+        
+        // Annual Review Tab Keys
+        public const string AnnualTabKra = "KRA";
+        public const string AnnualTabAttribute = "ATTRIBUTE";
+        public const string AnnualTabReflection = "REFLECTION";
+        public const string AnnualTabTraining = "TRAINING";
     }
 }

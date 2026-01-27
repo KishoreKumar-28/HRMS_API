@@ -26,9 +26,9 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         /// Initiates (creates) an offboarding clearance entry for an offboarding record.
         /// </summary>
         /// <param name="offboardId">Offboarding identifier.</param>
-        /// <param name="clearanceTypeId">Clearance type identifier.</param>
+        /// <param name="clearanceTypeId">Optional clearance type identifier. When null, initiates clearances for all available types.</param>
         /// <param name="createdBy">User id performing the operation.</param>
-        /// <returns>The created (or existing) clearance record.</returns>
-        Task<EmployeeOffboardingClearanceDto> InitiateOffboardingClearanceAsync(long offboardId, int clearanceTypeId, int createdBy);
+		/// <returns>The created (or existing) clearance record(s).</returns>
+		Task<IEnumerable<EmployeeOffboardingClearanceDto>> InitiateOffboardingClearanceAsync(long offboardId, int? clearanceTypeId, int createdBy);
     }
 }

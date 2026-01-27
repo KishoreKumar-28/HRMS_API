@@ -25,6 +25,8 @@ public partial class NineBoxMatrixMaster
 
     public DateTime? UpdatedAt { get; set; }
 
+    public virtual ICollection<AnnualReviewNineBoxOutcome> AnnualReviewNineBoxOutcomes { get; set; } = new List<AnnualReviewNineBoxOutcome>();
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual ICollection<QuarterlyReviewOutcome> QuarterlyReviewOutcomes { get; set; } = new List<QuarterlyReviewOutcome>();

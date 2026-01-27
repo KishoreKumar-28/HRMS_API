@@ -142,8 +142,10 @@ namespace HRMS_Infrastructure.Repository.Payroll
             {
                 var userRows = captureData.Where(x => x.UserId == userId).ToList();
                 if (!userRows.Any()) continue;
+               
 
                 var u = userRows.First();
+                 
                 var joiningDate = u.JoiningDate ?? DateOnly.MinValue;
                 var effectiveFrom = from < joiningDate ? joiningDate : from;
 
@@ -350,7 +352,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
        ? parsedSpec
        : 0m;
             var run = await _context.PayrollRuns
-                .FirstOrDefaultAsync(x => x.Month == month && x.Year == year);
+                .FirstOrDefaultAsync(x => x.Month == month && x.Year == year && x.Status== PayrollStatus.Finalized);
 
             if (run == null)
                throw new InvalidOperationException("Payroll run not found.");
@@ -389,7 +391,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 MonthlyHRA = Math.Round(annualHra / 12, 2, MidpointRounding.AwayFromZero),
                 MonthlyConveyance = Math.Round(annualConveyance / 12, 2, MidpointRounding.AwayFromZero),
                 MonthlyMedicalAllowance = Math.Round(annualMedical / 12, 2, MidpointRounding.AwayFromZero),
-                MonthlySpecialAllowance = Math.Round(annualConveyance / 12, 2, MidpointRounding.AwayFromZero),
+                MonthlySpecialAllowance = Math.Round(annualSpecialAllowance / 12, 2, MidpointRounding.AwayFromZero),
                 Earnings = earnings.Select(x => new PayrollComponent
                 {
                     Code = x.ComponentCode,
@@ -474,41 +476,41 @@ namespace HRMS_Infrastructure.Repository.Payroll
         }
 
         public async Task<List<PayrollRun>> GetPayrollFinalizedMonthList(
-    int userId,
+    int userId, int year,
     CancellationToken ct = default)
         {
             var payrollRuns = await (
                 from pr in _context.PayrollRuns.AsNoTracking()
                 join u in _context.Users.AsNoTracking()
                     on pr.CompanyId equals u.CompanyId
-                where u.UserId == userId
+                where u.UserId == userId && pr.Year == year
                       && pr.BranchId == u.BranchId
                       && pr.Status == PayrollStatus.Finalized
                 orderby pr.Year descending, pr.Month descending
                 select pr
             ).ToListAsync(ct);
 
-            if (!payrollRuns.Any())
-                throw new InvalidOperationException("User not found or no payroll data available.");
+            //if (!payrollRuns.Any())
+            //    throw new InvalidOperationException("User not found or no payroll data available.");
 
             return payrollRuns;
         }
         public async Task<List<PayrollRun>> GetPayrollMonthList(
-    int userId,
+    int userId,int year,
     CancellationToken ct = default)
         {
             var payrollRuns = await (
                 from pr in _context.PayrollRuns.AsNoTracking()
                 join u in _context.Users.AsNoTracking()
                     on pr.CompanyId equals u.CompanyId
-                where u.UserId == userId
-                      && pr.BranchId == u.BranchId
+                where u.UserId == userId && pr.Year == year
+                      && pr.BranchId == u.BranchId 
                 orderby pr.Year descending, pr.Month descending
                 select pr
             ).ToListAsync(ct);
 
-            if (!payrollRuns.Any())
-                throw new InvalidOperationException("User not found or no payroll data available.");
+            //if (!payrollRuns.Any())
+            //    throw new InvalidOperationException("User not found or no payroll data available.");
 
             return payrollRuns;
         }

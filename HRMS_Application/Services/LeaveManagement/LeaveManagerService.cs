@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.AssignShiftUser;
+﻿using DocumentFormat.OpenXml.Spreadsheet;
+using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.LeaveManagement;
@@ -44,8 +45,10 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IEmployeeGradeService _employeeGradeService;
         private readonly IEmployeeTypeService _employeeTypeService;
         private readonly IAttendancePunchService _attendancePunchService;
+        private readonly IAttendancePunchRepository _attendancePunchRepository;
         private const int BackwardLeaveLimitDays = -60;
         private const int ForwardLeaveLimitDays = 180;
+		private const int BulkCreditPageSize = 500;
 
         public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService,
             ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
@@ -53,7 +56,8 @@ namespace HRMS_Application.Services.LeaveManagement
             IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions,
             IMaritalStatusMasterService maritalStatusMasterService, ICompOffRepository compOffRepository,
             ILeaveNotificationService leaveNotificationService, IConflictResolutionService conflictResolutionService,
-            IEmployeeGradeService employeeGradeService, IEmployeeTypeService employeeTypeService, IAttendancePunchService attendancePunchService)
+            IEmployeeGradeService employeeGradeService, IEmployeeTypeService employeeTypeService, IAttendancePunchService attendancePunchService,
+            IAttendancePunchRepository attendancePunchRepository)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -74,6 +78,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _employeeGradeService = employeeGradeService ?? throw new ArgumentNullException(nameof(employeeGradeService));
             _employeeTypeService = employeeTypeService ?? throw new ArgumentNullException(nameof(employeeTypeService));
             _attendancePunchService = attendancePunchService ?? throw new ArgumentNullException(nameof(attendancePunchService));
+            _attendancePunchRepository = attendancePunchRepository ?? throw new ArgumentNullException(nameof(attendancePunchRepository));
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -264,6 +269,8 @@ namespace HRMS_Application.Services.LeaveManagement
             AppLogger.Info($"ApplyLeave started for EmpId: {userId}");
             try
             {
+                await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(userId, applyLeaveRequest.FromDate, applyLeaveRequest.ToDate, CancellationToken.None);
+
                 var leaveDocumentUrl = string.Empty;
                 var defaultTransactionStatus = LeaveStatusConstants.Pending;
 
@@ -370,6 +377,13 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Notify Reporting Manager if required
                 if (!leavePolicy.RequiresManagerApproval && createdLeaveTransaction.LeaveStatus == LeaveStatusConstants.Approved)
                 {
+                    // Recalculate attendance for Auto-approval
+                    await RecalculateAttendanceIfRequiredAsync(
+                    leaveTransaction.LeaveTransactionId,
+                    leaveTransaction.EmpId,
+                    leaveTransaction.FromDate,
+                    leaveTransaction.ToDate);
+
                     await _leaveNotificationService.NotifyLeaveApplicationResponse(createdLeaveTransaction);
                     await _leaveEmailService.SendLeaveResponse(createdLeaveTransaction);
                     AppLogger.Info($"Notification sent to employee for auto-approved leave request {createdLeaveTransaction.LeaveTransactionId}");
@@ -694,6 +708,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
                 if (leaveTransaction == null)
                     throw new ArgumentException("Cannot approve leave request. Leave transaction not found.");
+
+                await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(leaveTransaction.EmpId, leaveTransaction.FromDate, leaveTransaction.ToDate, CancellationToken.None);
 
                 // Set remarks if provided
                 if (!string.IsNullOrWhiteSpace(remarks))
@@ -1052,6 +1068,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (leaveTransaction == null)
                     return false;
 
+                await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(leaveTransaction.EmpId, leaveTransaction.FromDate, leaveTransaction.ToDate, CancellationToken.None);
+
                 // Set remarks if provided
                 if (!string.IsNullOrWhiteSpace(remarks))
                 {
@@ -1134,6 +1152,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
                 if (leaveTransaction == null)
                     return false;
+
+                await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(leaveTransaction.EmpId, leaveTransaction.FromDate, leaveTransaction.ToDate, CancellationToken.None);
 
                 // Append revoke remarks if provided
                 if (!string.IsNullOrWhiteSpace(remarks))
@@ -1234,6 +1254,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
                 if (leaveTransaction == null)
                     return false;
+
+                await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(leaveTransaction.EmpId, leaveTransaction.FromDate, leaveTransaction.ToDate, CancellationToken.None);
 
                 // Check Permission
                 var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelf, new CancellationToken());
@@ -1824,5 +1846,39 @@ namespace HRMS_Application.Services.LeaveManagement
             }
         }
 
+        public async Task<BulkLeaveActionResponse> BulkCreditEmployeeLeaveByCompanyAsync(Guid companyId, int createdBy, CancellationToken ct)
+        {
+            AppLogger.Info($"[LEAVE][BulkCreditCompany] Started. companyId={companyId}, createdBy={createdBy}");
+
+            var response = new BulkLeaveActionResponse();
+            if (companyId == Guid.Empty)
+                return response;
+            if (createdBy <= 0)
+                return response;
+
+            var users = await _userManagementService.GetUserListAsync(companyId: companyId, IsActive: true, ct: ct);
+            foreach (var emp in users)
+            {
+                if (ct.IsCancellationRequested)
+                    break;
+
+                if (!(emp.IsActive ?? false) || emp.UserId <= 0)
+                    continue;
+
+                try
+                {
+                    await CreditEmployeeLeave(new CreditLeaveRequest { EmpId = emp.UserId }, createdBy);
+                    response.ProcessedIds.Add(emp.UserId);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"[LEAVE][BulkCreditCompany] Failed for empId={emp.UserId}. {ex.Message}", ex);
+                    response.FailedIds.Add(emp.UserId);
+                }
+            }
+
+            AppLogger.Info($"[LEAVE][BulkCreditCompany] Completed. companyId={companyId}, processed={response.ProcessedIds.Count}, failed={response.FailedIds.Count}");
+            return response;
+        }
     }
 }

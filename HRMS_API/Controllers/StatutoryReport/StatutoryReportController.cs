@@ -7,6 +7,7 @@ using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using SendGrid.Helpers.Errors.Model;
 using System.Security;
 
 
@@ -46,6 +47,8 @@ namespace HRMS_API.Controllers.StatutoryReport
                   CancellationToken ct)
         {
             var uid = _me.UserIdInt();
+            //if (!await _me.HasPermissionAsync(uid, PermissionConstants.AttendanceReport.StatutoryView))
+            //    throw new ForbiddenException("You do not have permission to view statutory report.");
             var result = await _svc.GetStatutoryReportAsync(req, ct);
             return Ok(result);
         }

@@ -121,6 +121,14 @@ namespace HRMS_Domain.Constants
             public const string EventDelete = "events.delete";
         }
 
+        public static class EventTemplates
+        {
+            public const string EventTemplateCreate = "eventtemplate.create";
+            public const string EventTemplateUpdate = "eventtemplate.update";
+            public const string EventTemplateView = "eventtemplate.view";
+            public const string EventTemplateDelete = "eventtemplate.delete";
+        }
+
         public static class UserManagement
         {
             public const string UserCreate = "user.create";
@@ -209,6 +217,7 @@ namespace HRMS_Domain.Constants
             public const string SummaryViewOwn = "attendance.report.summaryview.own";
             public const string LateViewAll = "attendance.report.lateview.all";
             public const string LateViewTeam = "attendance.report.lateview.team";
+            public const string StatutoryView = "attendance.report.statutoryreport.view";
         }
 
         public static class Attendance
@@ -216,7 +225,8 @@ namespace HRMS_Domain.Constants
             public const string ViewMasters = "attendance.masters.view";
             public const string ManageMasters = "attendance.masters.manage";
 
-            public const string PunchesUse = "attendance.punches.use";
+            public const string PunchesWork = "attendance.punches.work";
+            public const string PunchesBreak = "attendance.punches.break";
             public const string PunchesView = "attendance.punches.view";
 
             public const string ViewPolicies = "attendance.policies.view";
@@ -238,9 +248,14 @@ namespace HRMS_Domain.Constants
             public const string Unfreeze = "attendance.unfreeze";
             public const string FreezeView = "attendance.freeze.view";
 
-            public const string CompOffViewOwn = "attendance.compoff.view.self";
+            public const string CompOffViewSelf = "attendance.compoff.view.self";
             public const string CompOffViewTeam = "attendance.compoff.view.team";
             public const string CompOffApprover = "attendance.compoff.approver";
+
+            public const string CalendarViewSelf = "attendance.calendar.view.self";
+            public const string CalendarRosterViewSelf = "attendance.calendar-roster.view.self";
+            public const string WorkScheduleViewSelf = "attendance.work-schedule.view.self";
+
         }
 
         public static class Company

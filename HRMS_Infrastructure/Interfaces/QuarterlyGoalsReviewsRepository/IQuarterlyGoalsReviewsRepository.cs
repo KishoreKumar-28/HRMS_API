@@ -12,6 +12,11 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
         Task<bool> GoalsExists(int qId, Guid companyId, string yearRange, CancellationToken cancellationToken = default);
         Task AddGoal(QuarterlyGoal goal, CancellationToken cancellationToken = default);
 
+        Task<bool> CanCreateGoalsForQuarterAsync(
+            int goalId,
+            int userId,
+            CancellationToken ct);
+
         Task<QuarterlyGoal?> GetGoalByQuarterAndYearAsync(int qId, string yearRange, CancellationToken ct = default);
         Task<QuarterlyReview?> GetReviewByQuarterAndYearAsync(int qId, string yearRange, CancellationToken ct = default);
 
@@ -28,7 +33,8 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
                    string CompanyName,
                    List<QuarterMaster> Quarters,
                    DateTime FiscalYearStart,
-                   DateTime FiscalYearEnd)>
+                   DateTime FiscalYearEnd,
+                   List<HRMS_Domain.Models.Entity.AnnualReview> AnnualReviews)>
     GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default);
 
         Task<(List<GoalKrareview> Reviews,
@@ -71,16 +77,20 @@ GetManagerEmployeeGoalDetailAsync(
     int userId,
     CancellationToken ct);
 
-        Task<(IEnumerable<QuarterlyGoal> Goals,
-                   IEnumerable<QuarterlyReview> Reviews,
-                   List<QuarterMaster> Quarters,
-                   string CompanyName,
-                   Guid CompanyId,
-                   DateTime FiscalYearStart,
-                   DateTime FiscalYearEnd)>
-    GetManagerQuarterGoalsAndReviewsAsync(int managerId, CancellationToken cancellationToken = default);
+        Task<(List<AppraisalCycleMaster> Cycles,
+                                   List<QuarterMaster> Quarters,
+                                   IEnumerable<QuarterlyGoal> Goals,
+                                   IEnumerable<QuarterlyReview> Reviews,
+                                   string CompanyName,
+                                   Guid CompanyId)>
+                GetManagerQuarterGoalsAndReviewsAsync(
+                    int managerId,
+                    CancellationToken cancellationToken = default);
 
         Task<List<GoalKra>> GetGoalKrasByGoalAndUserAsync(int goalId, int userId, CancellationToken ct = default);
+        Task<AppraisalCycleMaster?> GetCycleByGoalIdAsync(
+            int goalId,
+            CancellationToken ct);
 
         Task<(QuarterlyGoal? Goal, List<GoalKra> Kras, string CompanyName)>
 GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = default);
@@ -99,10 +109,13 @@ GetGoalWithKrasByUserAsync(int goalId, int userId, CancellationToken ct = defaul
 
         #region Goal Kra review methods interface
         Task AddKraReviewAsync(GoalKrareview entity, CancellationToken ct = default);
-        Task<bool> IsKraReviewExistsAsync(int kraId, int reviewerId, CancellationToken ct = default);
+        Task<GoalKrareview?> GetLatestKraReviewAsync(
+            int kraId,
+            int reviewerId,
+            CancellationToken ct = default);
         Task AddGoalKraReviewCommentAsync(GoalKrareviewComment entity, CancellationToken ct = default);
 
-
+        Task<QuarterlyGoal?> GetGoalWithCycleAsync(int goalId, int userId, CancellationToken ct);
         Task<QuarterlyGoal?> GetGoalByIdAsync(int goalId, CancellationToken ct = default);
         Task<bool> IsAllKraReviewedAsync(int goalId, int userId, string evaluationType, CancellationToken ct);
         Task AddGoalKraOverallCommentAsync(GoalKraoverallComment entity, CancellationToken ct);
@@ -148,7 +161,7 @@ GetEmployeeReviewDetailAsync(
         Task<List<GoalKrareview>> GetManagerReviewsAsync(int quarterlyReviewId, int employeeUserId, CancellationToken ct);
         Task UpdateGoalKraReviewsBulkAsync(List<GoalKrareview> reviews, CancellationToken ct);
         Task<List<GoalKrareview>> GetAllReviewsForQuarterAndEmployeeAsync(int quarterlyReviewId, int employeeUserId, CancellationToken ct);
-        Task<bool> HasEmployeeSubmittedOverallCommentForQuarterlyReview(int quarterlyReviewId, int userId, CancellationToken ct);
+        Task<bool> HasPendingOverallCommentForQuarterlyReviewAsync(int quarterlyReviewId, int userId, CancellationToken ct);
         Task<bool> HasEmployeeSubmittedSignOffCommentForQuarterlyReview(int quarterlyReviewId, int userId, CancellationToken ct);
 
         Task AddManagerKraAndOverallReplyAsync(
@@ -200,6 +213,21 @@ GetEmployeeReviewDetailAsync(
 
         Task UpdateGoalKraOverallCommentsBulkAsync(
             List<GoalKraoverallComment> comments,
+            CancellationToken ct);
+
+        // Quarterly Structure Creation Methods
+        Task<AppraisalCycleMaster?> GetCycleWithQuartersAsync(int cycleId, CancellationToken ct);
+        Task<bool> HasAnyQuarterlyDataAsync(List<int> qids, CancellationToken ct);
+        Task AddQuarterlyGoalsBulkAsync(List<QuarterlyGoal> goals, CancellationToken ct);
+        Task AddQuarterlyReviewsBulkAsync(List<QuarterlyReview> reviews, CancellationToken ct);
+
+        // HR View - Get Cycles with Quarter Data
+        Task<(List<AppraisalCycleMaster> Cycles, int TotalCount)> GetCyclesWithQuarterDataAsync(
+            Guid companyId,
+            int? cycleId,
+            string? search,
+            int pageNo,
+            int pageSize,
             CancellationToken ct);
     }
 }
