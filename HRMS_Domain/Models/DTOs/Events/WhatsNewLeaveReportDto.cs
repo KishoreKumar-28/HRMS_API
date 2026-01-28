@@ -13,7 +13,7 @@ namespace HRMS_Domain.Models.DTOs.Events
         public string LeaveTypeName { get; set; }
         public decimal TotalAllocated { get; set; }
         public decimal TotalUsed { get; set; }
-        public decimal Available => TotalAllocated - TotalUsed;
+        public decimal Balance { get; set; }
     }
 
     public class WhatsNewUserLeaveReportDto
