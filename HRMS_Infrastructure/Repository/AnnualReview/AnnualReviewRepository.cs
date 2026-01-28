@@ -30,12 +30,26 @@ namespace HRMS_Infrastructure.Repository.AnnualReview
             return await _context.AnnualReviews
                 .Include(a => a.Status)
                 .Include(a => a.Employee)
+                .Include(a => a.AnnualReviewNineBoxOutcomes)
                 .FirstOrDefaultAsync(
                 a => a.AnnualReviewId == annualReviewId
                 && a.EmployeeId == userId
                 && a.IsActive == true,
                 ct);
         }
+
+        public async Task<HRMS_Domain.Models.Entity.AnnualReview?> GetReviewForManagerAsync(int annualReviewId, CancellationToken ct)
+        {
+            return await _context.AnnualReviews
+                .Include(a => a.Status)
+                .Include(a => a.Employee)
+                .Include(a => a.AnnualReviewNineBoxOutcomes)
+                .FirstOrDefaultAsync(a =>
+                    a.AnnualReviewId == annualReviewId &&
+                    a.IsActive == true,
+                    ct);
+        }
+
 
         public async Task AddReviewAsync(HRMS_Domain.Models.Entity.AnnualReview review, CancellationToken ct)
         {
@@ -217,7 +231,7 @@ namespace HRMS_Infrastructure.Repository.AnnualReview
             var query = _context.Users
                 .Include(u => u.Department)
                 .Include(u => u.Designation)
-                .Include(u => u.AnnualReviewEmployees)
+                .Include(u => u.AnnualReviewEmployees).ThenInclude(ar => ar.Status)
                 .Where(u => u.ReportingTo == managerId && u.IsActive == true);
 
             if (userId.HasValue)

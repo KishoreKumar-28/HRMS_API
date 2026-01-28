@@ -10,6 +10,7 @@ namespace HRMS_Infrastructure.Interfaces.AnnualReview
     {
         Task<HRMS_Domain.Models.Entity.AnnualReview?> GetReviewByQuarterlyIdAsync(int quarterlyReviewId, int userId, CancellationToken ct);
         Task<HRMS_Domain.Models.Entity.AnnualReview?> GetReviewByIdAsync(int annualReviewId, int userId, CancellationToken ct);
+        Task<HRMS_Domain.Models.Entity.AnnualReview?> GetReviewForManagerAsync(int annualReviewId, CancellationToken ct);
         Task AddReviewAsync(HRMS_Domain.Models.Entity.AnnualReview review, CancellationToken ct);
         Task UpdateReviewAsync(HRMS_Domain.Models.Entity.AnnualReview review, CancellationToken ct);
 
