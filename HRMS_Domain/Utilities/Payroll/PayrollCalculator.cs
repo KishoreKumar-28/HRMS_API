@@ -47,8 +47,8 @@ namespace HRMS_Domain.Utilities.Payroll
             {
                 UserId = salary.UserId,
                 Gross = earnedGross,
-                PayDays = (int)payDays,
-                LOPDays = (int)lopDays,
+                PayDays = payDays,
+                LOPDays = lopDays,
                 TotalDays = totalDays,
 
             };
