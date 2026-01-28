@@ -90,11 +90,11 @@ namespace HRMS_API.Controllers.Attendance
                 if (canViewOwn && !canViewAll && !canViewTeam && req.UserId != uid)
                     throw new ForbiddenException("You do not have permission to view others regularization attendances.");
 
-                var list = await _svc.ListAsync(req,_me, ct);
+                var list = await _svc.ListAsync(req,_me, ct,canViewAll, canViewTeam, canViewOwn);
                 return Ok(list);
             }
 
-            var all = await _svc.ListAsync(req, _me, ct);
+            var all = await _svc.ListAsync(req, _me, ct, canViewAll, canViewTeam, canViewOwn);
             return Ok(all);
         }
 

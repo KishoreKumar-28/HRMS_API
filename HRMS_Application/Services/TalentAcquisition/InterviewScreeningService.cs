@@ -74,8 +74,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 DepartmentId = c.DepartmentId,
                 CandidateName = c.CandidateName,
                 Gender = c.Gender,
-                ResumeName = c.ResumeName,
-                ResumeUrl = c.ResumeUrl,
+                ResumeName = c.ResumeName ?? "",
+                ResumeUrl = c.ResumeUrl ?? "",
                 //Dob = c.Dob,
                 EmailId = c.EmailId,
                 ContactNumber = c.ContactNumber,
@@ -87,7 +87,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 Percentage = c.Percentage,
                 CurrentCtc = c.CurrentCtc,
                 ExpectedCtc = c.ExpectedCtc,
-                NoticePeriod = c.NoticePeriod,
+                NoticePeriod = c.NoticePeriod ?? "",
                 Location = c.Location,
                 Hrremark = c.Hrremark,
                 EmployeeSource = c.EmployeeSource,
@@ -109,19 +109,19 @@ namespace HRMS_Application.Services.TalentAcquisition
             InterviewId = i.InterviewId,
             CandidateScreeningId = i.CandidateScreeningId,
             InterviewModeId = i.InterviewModeId,
-            InterviewModeName = i.InterviewMode?.InterviewModeName,
+            InterviewModeName = i.InterviewMode?.InterviewModeName ?? "",
             ScheduledDate = i.ScheduledDate,
             InterviewRound = i.InterviewRound,
             PrimaryInterviewerId = i.PrimaryInterviewer,
             PrimaryInterviewerName = i.PrimaryInterviewerNavigation.UserName,
             SecondaryInterviewerId = i.SecondaryInterviewer,
-            SecondaryIterviewerName = i.SecondaryInterviewerNavigation.UserName,
-            FromTime = i.FromTime,
-            ToTime = i.ToTime,
+            SecondaryIterviewerName = i.SecondaryInterviewerNavigation?.UserName??"",
+            FromTime = i.FromTime ?? "",
+            ToTime = i.ToTime ?? "",
             MeetingLink = i.MeetingLink,
             IsActive = i.IsActive,
             StatusId = i.StatusId,
-            Status = i.Status?.StatusAction,
+            Status = i.Status?.StatusAction ?? "",
             CreatedAt = i.CreatedAt,
             UpdatedAt = i.UpdatedAt
         })
@@ -270,8 +270,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 var config = configs.FirstOrDefault();
                 if (config != null)
                 {
-                    string notifTitle = config?.Title;
-                    string notifMessage = config?.Description;
+                    string notifTitle = config?.Title ?? "";
+                    string notifMessage = config?.Description ?? "";
                     string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
 
                     if (dto.PrimaryInterviewer > 0)
@@ -570,8 +570,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 var config = configs.FirstOrDefault();
                 if (config != null)
                 {
-                    string notifTitle = config?.Title;
-                    string notifMessage = config?.Description;
+                    string notifTitle = config?.Title ?? "";
+                    string notifMessage = config?.Description ?? "";
                     string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
 
                     if (dto.PrimaryInterviewer > 0)
@@ -756,30 +756,30 @@ namespace HRMS_Application.Services.TalentAcquisition
                         EmployeeSource = candidate.EmployeeSource,
                         ReferralEmployeeId = candidate.ReferralEmployeeId,
                         StatusId = candidate.StatusId,
-                        Status = candidate.Status?.StatusAction,
+                        Status = candidate.Status?.StatusAction ?? "",
                         CreatedAt = candidate.CreatedAt,
                         CreatedBy = candidate.CreatedBy,
-                        CreatedByName = candidate.CreatedByNavigation?.UserName,
+                        CreatedByName = candidate.CreatedByNavigation?.UserName ?? "",
                         EditedAt = candidate.EditedAt,
                         EditedBy = candidate.EditedBy,
-                        EditedByName = candidate.EditedByNavigation?.UserName,
+                        EditedByName = candidate.EditedByNavigation?.UserName ?? "",
                         IsActive = candidate.IsActive,
-                        AddressLine1 = candidate.AddressLine1,
-                        AddressLine2 = candidate.AddressLine2,
-                        AddressLine3 = candidate.AddressLine3,
+                        AddressLine1 = candidate.AddressLine1 ?? "",
+                        AddressLine2 = candidate.AddressLine2 ?? "",
+                        AddressLine3 = candidate.AddressLine3 ?? "",
                         CityId = (short)candidate.CityId,
                         StateId = (short)candidate.StateId,
                         CountryId = (short)candidate.CountryId,
-                        City = candidate.City?.CityName,
-                        State = candidate.State?.StateName,
-                        Country = candidate.Country?.CountryName,
-                        AlternateContactNumber = candidate.AlternateContactNumber,
-                        EmergencyContactPersonName = candidate.EmergencyContactPersonName,
-                        EmergencyContactNumber = candidate.EmergencyContactNumber,
-                        Domicile = candidate.Domicile,
-                        PlaceOfBirth = candidate.PlaceOfBirth,
-                        Religion = candidate.Religion,
-                        Nationality = candidate.Nationality,
+                        City = candidate.City?.CityName ?? "",
+                        State = candidate.State?.StateName ?? "",
+                        Country = candidate.Country?.CountryName ?? "",
+                        AlternateContactNumber = candidate.AlternateContactNumber ?? "",
+                        EmergencyContactPersonName = candidate.EmergencyContactPersonName ?? "",
+                        EmergencyContactNumber = candidate.EmergencyContactNumber ?? "",
+                        Domicile = candidate.Domicile ?? "",
+                        PlaceOfBirth = candidate.PlaceOfBirth ?? "",
+                        Religion = candidate.Religion ?? "",
+                        Nationality = candidate.Nationality ?? "",
                         IsOfferReleased = candidate.IsOfferReleased,
                         Experiences = candidate.CandidateExperiences?
         .Where(e => e.IsActive)                    
@@ -806,18 +806,18 @@ namespace HRMS_Application.Services.TalentAcquisition
                             InterviewId = i.InterviewId,
                             CandidateScreeningId = i.CandidateScreeningId,
                             InterviewModeId = i.InterviewModeId,
-                            InterviewModeName = i.InterviewMode?.InterviewModeName,
+                            InterviewModeName = i.InterviewMode?.InterviewModeName?? "",
                             ScheduledDate = i.ScheduledDate,
                             InterviewRound = i.InterviewRound,
-                            FromTime = i.FromTime,
-                            ToTime = i.ToTime,
-                            Feedback = i.Feedback,
+                            FromTime = i.FromTime ?? "",
+                            ToTime = i.ToTime ?? "",
+                            Feedback = i.Feedback ?? "",
                             StatusId = i.StatusId,
-                            Status = i.Status?.StatusAction,
+                            Status = i.Status?.StatusAction ?? "",
                             PrimaryInterviewerId = i.PrimaryInterviewer,
                             PrimaryInterviewerName = i.PrimaryInterviewerNavigation.UserName,
                             SecondaryInterviewerId = i.SecondaryInterviewer,
-                            SecondaryIterviewerName = i.SecondaryInterviewerNavigation.UserName,
+                            SecondaryIterviewerName = i.SecondaryInterviewerNavigation?.UserName??"",
                             MeetingLink = i.MeetingLink,
                             IsInterviewComplete = i.IsInterviewComplete,
                             IsActive = i.IsActive,

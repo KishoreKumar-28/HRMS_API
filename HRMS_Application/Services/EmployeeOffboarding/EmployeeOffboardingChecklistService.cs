@@ -1,4 +1,5 @@
 using HRMS_Application.Interfaces.EmployeeOffboarding;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
@@ -10,13 +11,16 @@ namespace HRMS_Application.Services.EmployeeOffboarding
     {
         private readonly IEmployeeOffboardingChecklistRepository _checklistRepo;
         private readonly IEmployeeOffboardingClearanceRepository _clearanceRepo;
+        private readonly IOffboardStateService _offboardStateService;
 
         public EmployeeOffboardingChecklistService(
             IEmployeeOffboardingChecklistRepository checklistRepo,
-            IEmployeeOffboardingClearanceRepository clearanceRepo)
+            IEmployeeOffboardingClearanceRepository clearanceRepo,
+            IOffboardStateService offboardStateService)
         {
             _checklistRepo = checklistRepo ?? throw new ArgumentNullException(nameof(checklistRepo));
             _clearanceRepo = clearanceRepo ?? throw new ArgumentNullException(nameof(clearanceRepo));
+            _offboardStateService = offboardStateService ?? throw new ArgumentNullException(nameof(offboardStateService));
         }
 
         public Task<IEnumerable<EmployeeOffboardingChecklistDto>> GetByEmployeeClearanceIdAsync(long employeeClearanceId)
@@ -195,6 +199,16 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             clearance.EditedBy = updatedBy;
             clearance.UpdatedAt = DateTime.UtcNow;
             await _clearanceRepo.UpdateAsync(clearance);
+
+            // Update offboard status to ClearanceDone and record history (non-blocking)
+            try
+            {
+                _ = _offboardStateService.SetOffboardingStatusAsync(clearance.OffboardId, OffboardConstants.StateClearanceDone, updatedBy, "Clearance Completed", "All clearances completed");
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[CHECKLIST] Failed to set offboard status to ClearanceDone for OffboardId={clearance.OffboardId}", ex);
+            }
         }
 
         private async Task MarkClearanceOpenAsync(EmployeeOffboardingClearanceDto clearance, int updatedBy)
@@ -210,6 +224,16 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             clearance.EditedBy = updatedBy;
             clearance.UpdatedAt = DateTime.UtcNow;
             await _clearanceRepo.UpdateAsync(clearance);
+
+            // Ensure offboard status is at least ClearancePending
+            try
+            {
+                _ = _offboardStateService.SetOffboardingStatusAsync(clearance.OffboardId, OffboardConstants.StateClearancePending, updatedBy, "Clearance Opened", "Clearance reopened");
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[CHECKLIST] Failed to set offboard status to ClearancePending for OffboardId={clearance.OffboardId}", ex);
+            }
         }
     }
 }

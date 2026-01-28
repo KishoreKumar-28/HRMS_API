@@ -130,6 +130,8 @@ public partial class HRMSDbContext : DbContext
 
     public virtual DbSet<EmployeeOffboard> EmployeeOffboards { get; set; }
 
+    public virtual DbSet<EmployeeOffboardStateHistory> EmployeeOffboardStateHistories { get; set; }
+
     public virtual DbSet<EmployeeOffboardingChecklist> EmployeeOffboardingChecklists { get; set; }
 
     public virtual DbSet<EmployeeOffboardingClearance> EmployeeOffboardingClearances { get; set; }
@@ -2209,6 +2211,25 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.ExitTypeId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_employeeoffboards_exittype");
+        });
+
+        modelBuilder.Entity<EmployeeOffboardStateHistory>(entity =>
+        {
+            entity.HasKey(e => e.HistoryId).HasName("EmployeeOffboardStateHistory_pkey");
+
+            entity.ToTable("EmployeeOffboardStateHistory");
+
+            entity.Property(e => e.HistoryId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.ChangedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.ChangedBy).HasMaxLength(200);
+            entity.Property(e => e.Description).HasMaxLength(200);
+            entity.Property(e => e.FromStatus).HasMaxLength(50);
+            entity.Property(e => e.Title).HasMaxLength(150);
+            entity.Property(e => e.ToStatus).HasMaxLength(50);
+
+            entity.HasOne(d => d.Offboard).WithMany(p => p.EmployeeOffboardStateHistories)
+                .HasForeignKey(d => d.OffboardId)
+                .HasConstraintName("fk_offboard_history");
         });
 
         modelBuilder.Entity<EmployeeOffboardingChecklist>(entity =>
