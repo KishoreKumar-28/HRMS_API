@@ -13,12 +13,6 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
     {
         private readonly HRMSDbContext _context;
 
-        private static readonly JsonSerializerOptions AuditSerializerOptions = new()
-        {
-            ReferenceHandler = ReferenceHandler.IgnoreCycles,
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-        };
-
         public OffboardRepository(HRMSDbContext context)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
