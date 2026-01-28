@@ -84,6 +84,16 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
             CancellationToken ct);
         Task<IReadOnlyList<AttendanceStatusMaster>> GetAttendanceStatusMastersAsync(
             CancellationToken ct);
+
+        Task<List<UserReportDetailDto>> GetUsersForReportAsync(
+             Guid companyId,
+             short branchId,
+             CancellationToken ct,
+             int? departmentId = null,
+             int? divisionId = null,
+             int? designationId = null,
+             List<int>? employeeIds = null,
+             string? searchText = null);
     }
 
 }

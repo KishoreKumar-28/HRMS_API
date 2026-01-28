@@ -43,5 +43,12 @@ namespace HRMS_Application.Interfaces.Attendance
     bool canViewAll,
     bool canViewTeam);
 
+        Task<PagedResult<RegularizationReportDto>> GetRegularizationReportAsync(
+            AttendanceSummaryRequestDto req,
+            CancellationToken ct,
+            bool canViewAll,
+            bool canViewTeam,
+            bool canViewOwn);
+
     }
 }

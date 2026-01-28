@@ -124,5 +124,14 @@ namespace HRMS_Application.Interfaces.LeaveManagement
         /// <param name="actionedBy">The ID of the user who actioned the leaves.</param>
         /// <returns>A <see cref="BulkLeaveActionResponse"/> containing the result of the bulk action, including processed and failed IDs.</returns>
         Task<BulkLeaveActionResponse> BulkLeaveAction(List<long> LeaveTransactionIds, int status, int actionedBy);
+
+        /// <summary>
+        /// Credits leave entitlements in bulk for all active employees in a company.
+        /// </summary>
+        /// <param name="companyId">Company identifier.</param>
+        /// <param name="createdBy">The ID of the user who initiated the bulk credit.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Bulk credit result containing processed and failed employee IDs.</returns>
+        Task<BulkLeaveActionResponse> BulkCreditEmployeeLeaveByCompanyAsync(Guid companyId, int createdBy, CancellationToken ct);
     }
 }

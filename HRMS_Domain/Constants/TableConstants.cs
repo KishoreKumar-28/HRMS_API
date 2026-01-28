@@ -43,6 +43,12 @@ namespace HRMS_Domain.Constants
         public const string WorkforceSignOffComment = "WorkforceSignOffComment";
         public const string CostCenter = "CostCenter";
         public const string DisputedByEmployee = "Disputed by Employee";
-
+        public const string Draft = "Draft";
+        
+        // Annual Review Tab Keys
+        public const string AnnualTabKra = "KRA";
+        public const string AnnualTabAttribute = "ATTRIBUTE";
+        public const string AnnualTabReflection = "REFLECTION";
+        public const string AnnualTabTraining = "TRAINING";
     }
 }

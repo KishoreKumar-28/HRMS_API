@@ -37,22 +37,35 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 
 			AppLogger.Info($"[OFFBOARD][Status] Updating offboarding status. offboardId={offboardId}, status={status}, editedBy={editedBy}");
 
-			var offboard = await _context.EmployeeOffboards
-				.FirstOrDefaultAsync(o => o.OffboardId == offboardId && o.IsActive, ct);
 
-			if (offboard == null)
+			await using var tx = await _context.Database.BeginTransactionAsync(ct);
+			try
 			{
-				AppLogger.Warn($"[OFFBOARD][Status] Offboarding record not found. offboardId={offboardId}");
-				return false;
+				var offboard = await _context.EmployeeOffboards
+					.FirstOrDefaultAsync(o => o.OffboardId == offboardId && o.IsActive, ct);
+
+				if (offboard == null)
+				{
+					AppLogger.Warn($"[OFFBOARD][Status] Offboarding record not found. offboardId={offboardId}");
+					return false;
+				}
+
+				offboard.OffboardingStatus = status;
+				offboard.EditedBy = editedBy;
+				offboard.UpdatedAt = DateTime.UtcNow;
+
+				await _context.SaveChangesAsync(ct);
+				await tx.CommitAsync(ct);
+
+				AppLogger.Info($"[OFFBOARD][Status] Offboarding status updated successfully. offboardId={offboardId}, status={status}");
+				return true;
 			}
-
-			offboard.OffboardingStatus = status;
-			offboard.EditedBy = editedBy;
-			offboard.UpdatedAt = DateTime.UtcNow;
-
-			await _context.SaveChangesAsync(ct);
-			AppLogger.Info($"[OFFBOARD][Status] Offboarding status updated successfully. offboardId={offboardId}, status={status}");
-			return true;
+			catch (Exception ex)
+			{
+				await tx.RollbackAsync(ct);
+				AppLogger.Error($"[OFFBOARD][Status] Failed to update offboarding status. offboardId={offboardId}, status={status}", ex);
+				throw;
+			}
 		}
 	}
 }

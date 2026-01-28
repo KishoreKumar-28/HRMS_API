@@ -33,7 +33,8 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
                    string CompanyName,
                    List<QuarterMaster> Quarters,
                    DateTime FiscalYearStart,
-                   DateTime FiscalYearEnd)>
+                   DateTime FiscalYearEnd,
+                   List<HRMS_Domain.Models.Entity.AnnualReview> AnnualReviews)>
     GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default);
 
         Task<(List<GoalKrareview> Reviews,

@@ -86,6 +86,82 @@ VALUES
 ON CONFLICT ("ModuleId") DO NOTHING;
 
 ------------------------------------------------------------
+-- ATTEDNANCE STATUS MASTER - NEW LEAVE TYPES
+------------------------------------------------------------
+INSERT INTO "AttendanceStatusMaster" (
+    "StatusId",
+    "StatusCode",
+    "StatusName",
+    "ShortCode",
+    "IsActive",
+    "CreatedBy",
+    "CreatedAt",
+    "IsPresent",
+    "IsAbsent",
+    "IsLeave",
+    "IsWeekOff",
+    "IsHoliday",
+    "IsWFH",
+    "IsLossOfPay",
+    "CountsAsPaid",
+    "IsHalfDayApplicable"
+)
+VALUES (
+    22,
+    'SPOUSE_BIRTHDAY',
+    'Spouse Birthday',
+    'SB',
+    TRUE,
+    1,
+    CURRENT_TIMESTAMP,
+    FALSE,
+    FALSE,
+    TRUE,
+    FALSE,
+    FALSE,
+    FALSE,
+    FALSE,
+    TRUE,
+    TRUE
+);
+INSERT INTO "AttendanceStatusMaster" (
+    "StatusId",
+    "StatusCode",
+    "StatusName",
+    "ShortCode",
+    "IsActive",
+    "CreatedBy",
+    "CreatedAt",
+    "IsPresent",
+    "IsAbsent",
+    "IsLeave",
+    "IsWeekOff",
+    "IsHoliday",
+    "IsWFH",
+    "IsLossOfPay",
+    "CountsAsPaid",
+    "IsHalfDayApplicable"
+)
+VALUES (
+    23,
+    'WEDDING_ANNIVERSARY',
+    'Wedding Anniversary',
+    'WA',
+    TRUE,
+    1,
+    CURRENT_TIMESTAMP,
+    FALSE,
+    FALSE,
+    TRUE,
+    FALSE,
+    FALSE,
+    FALSE,
+    FALSE,
+    TRUE,
+    TRUE
+);
+
+------------------------------------------------------------
 -- PERMISSIONS
 ------------------------------------------------------------
 INSERT INTO "Permissions"

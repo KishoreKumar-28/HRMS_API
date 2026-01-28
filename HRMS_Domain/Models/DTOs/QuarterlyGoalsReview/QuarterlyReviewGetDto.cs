@@ -18,6 +18,9 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public string? CompanyId { get; set; }
         public string? CompanyName { get; set; }
         public string? StatusText { get; set; }
+        public bool IsAnnualReview { get; set; }
+        public int? AnnualReviewId { get; set; }
+        public string? MethodChange { get; set; }
     }
 
     public class ManagerCycleGoalsReviewsDto

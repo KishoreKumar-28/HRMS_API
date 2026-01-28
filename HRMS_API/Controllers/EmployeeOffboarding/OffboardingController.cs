@@ -88,10 +88,12 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
                 States = new
                 {
                     Initiated = HRMS_Domain.Constants.OffboardConstants.StateInitiated,
-                    Withdrawn = HRMS_Domain.Constants.OffboardConstants.StateWithdrawn,
-                    UnderApproval = HRMS_Domain.Constants.OffboardConstants.StateUnderApproval,
+                    Revoked = HRMS_Domain.Constants.OffboardConstants.StateRevoked,
+                    ApprovalInProgress = HRMS_Domain.Constants.OffboardConstants.StateApprovalInProgress,
                     Approved = HRMS_Domain.Constants.OffboardConstants.StateApproved,
-                    InProgress = HRMS_Domain.Constants.OffboardConstants.StateInProgress,
+                    ClearancePending = HRMS_Domain.Constants.OffboardConstants.StateClearancePending,
+                    ClearanceDone = HRMS_Domain.Constants.OffboardConstants.StateClearanceDone,
+                    ExitInterviewPending = HRMS_Domain.Constants.OffboardConstants.StateExitInterviewPending,
                     ExitInterviewDone = HRMS_Domain.Constants.OffboardConstants.StateExitInterviewDone,
                     Completed = HRMS_Domain.Constants.OffboardConstants.StateCompleted,
                     Rejected = HRMS_Domain.Constants.OffboardConstants.StateRejected
@@ -310,6 +312,12 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetExitInterviewResponsesByEmp([FromQuery] int empId)
         {
+            if(empId <= 0)
+            {
+                empId = _user.UserIdInt();
+                if(empId <= 0)
+                    return BadRequest("Invalid empId");
+            }
             var result = (await _exitInterviewResponseService.GetByEmpIdAsync(empId)).ToList();
             return result.Count == 0 ? NotFound() : Ok(result);
         }
@@ -439,6 +447,36 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             {
                 return BadRequest(ex.Message);
             }
+        }
+
+        /// <summary>
+        /// Retrieves offboarding info summary including employee details, reporting manager, relieving countdown, and clearance progress.
+        /// </summary>
+        /// <param name="offboardId">The offboarding record ID.</param>
+        /// <returns>Offboarding info summary for the details page header.</returns>
+        [HttpGet("{offboardId}/info")]
+        [ProducesResponseType(typeof(OffboardingInfoDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GetOffboardingInfo(long offboardId)
+        {
+            var result = await _service.GetOffboardingInfoAsync(offboardId);
+            return result == null ? NotFound() : Ok(result);
+        }
+
+        /// <summary>
+        /// Retrieves the process timeline for an offboarding record showing all workflow steps and their status.
+        /// </summary>
+        /// <param name="offboardId">The offboarding record ID.</param>
+        /// <returns>Timeline response with all process steps, their status, and when they occurred.</returns>
+        [HttpGet("{offboardId}/process-timeline")]
+        [ProducesResponseType(typeof(OffboardingTimelineResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GetProcessTimeline(long offboardId)
+        {
+            var result = await _service.GetProcessTimelineAsync(offboardId);
+            return result == null ? NotFound() : Ok(result);
         }
     }
 }

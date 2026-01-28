@@ -35,7 +35,6 @@ namespace HRMS_Application.Services.Attendance
     {
         private readonly IAttendanceRegularizationRepository _repo;
         private readonly IAuditRepository _audit;
-        private readonly PermissionSettings _permissions;
         private readonly INotificationService _notification;
         private readonly IEmailSender _emailSender;
         private readonly CurrentUserAccessor _me;
@@ -46,7 +45,6 @@ namespace HRMS_Application.Services.Attendance
         public AttendanceRegularizationService(
             IAttendanceRegularizationRepository repo,
             IAuditRepository audit,
-            IOptions<PermissionSettings> permissions,
             INotificationService notification,
             IEmailSender emailSender,
             CurrentUserAccessor me,
@@ -56,7 +54,6 @@ namespace HRMS_Application.Services.Attendance
         {
             _repo = repo;
             _audit = audit;
-            _permissions = permissions.Value;
             _notification = notification;
             _emailSender = emailSender;
             _me = me;
@@ -68,18 +65,11 @@ namespace HRMS_Application.Services.Attendance
         public async Task<PagedResult<RegularizationListItemDto>> ListAsync(
                RegularizationListRequestDto req,
                CurrentUserAccessor me,
-               CancellationToken ct)
+               CancellationToken ct,bool canViewAll, bool canViewTeam, bool canViewOwn)
         {
             var uid = me.UserIdInt();
             if (uid <= 0)
                 throw new UnauthorizedAccessException("Invalid user.");
-
-            var canViewAll = await me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationView, ct);
-            var canViewTeam = await me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewTeam, ct);
-            var canViewOwn = await me.HasPermissionAsync(uid, _permissions.Attendance.RegularizationViewOwn, ct);
-
-            if (!canViewAll && !canViewTeam && !canViewOwn)
-                throw new ForbiddenException("You do not have permission to view regularizations.");
 
             IQueryable<AttendanceRegularization> qry = await _repo.QueryAsync(ct);
 

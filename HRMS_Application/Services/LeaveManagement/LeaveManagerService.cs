@@ -48,6 +48,7 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IAttendancePunchRepository _attendancePunchRepository;
         private const int BackwardLeaveLimitDays = -60;
         private const int ForwardLeaveLimitDays = 180;
+		private const int BulkCreditPageSize = 500;
 
         public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService,
             ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
@@ -1845,5 +1846,39 @@ namespace HRMS_Application.Services.LeaveManagement
             }
         }
 
+        public async Task<BulkLeaveActionResponse> BulkCreditEmployeeLeaveByCompanyAsync(Guid companyId, int createdBy, CancellationToken ct)
+        {
+            AppLogger.Info($"[LEAVE][BulkCreditCompany] Started. companyId={companyId}, createdBy={createdBy}");
+
+            var response = new BulkLeaveActionResponse();
+            if (companyId == Guid.Empty)
+                return response;
+            if (createdBy <= 0)
+                return response;
+
+            var users = await _userManagementService.GetUserListAsync(companyId: companyId, IsActive: true, ct: ct);
+            foreach (var emp in users)
+            {
+                if (ct.IsCancellationRequested)
+                    break;
+
+                if (!(emp.IsActive ?? false) || emp.UserId <= 0)
+                    continue;
+
+                try
+                {
+                    await CreditEmployeeLeave(new CreditLeaveRequest { EmpId = emp.UserId }, createdBy);
+                    response.ProcessedIds.Add(emp.UserId);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"[LEAVE][BulkCreditCompany] Failed for empId={emp.UserId}. {ex.Message}", ex);
+                    response.FailedIds.Add(emp.UserId);
+                }
+            }
+
+            AppLogger.Info($"[LEAVE][BulkCreditCompany] Completed. companyId={companyId}, processed={response.ProcessedIds.Count}, failed={response.FailedIds.Count}");
+            return response;
+        }
     }
 }
