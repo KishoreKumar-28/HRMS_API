@@ -2067,6 +2067,17 @@ GetManagerEmployeeGoalDetailAsync(
             var cycle = await _repo.GetCycleWithQuartersAsync(dto.CycleId, ct)
                 ?? throw new KeyNotFoundException($"Appraisal cycle with ID {dto.CycleId} not found.");
 
+            var totalMonths =
+                ((cycle.CycleEndDate.Year - cycle.CycleStartDate.Year) * 12)
+                + cycle.CycleEndDate.Month
+                - cycle.CycleStartDate.Month
+                + 1;
+
+            if (totalMonths != 12)
+                throw new InvalidOperationException(
+                    "Invalid appraisal cycle. Only full financial year cycles (12 months) are supported.");
+
+
             var quarters = cycle.QuarterMasters
                 .Where(q => q.IsActive == true)
                 .OrderBy(q => q.Qid)
