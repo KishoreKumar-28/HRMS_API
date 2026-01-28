@@ -637,7 +637,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EmailId = c.EmailId,
                 //Dob = c.Dob,
                 Gender = c.Gender,
-
+                Institution=c.Institution,
                 Specialization = c.Specialization,
                 ResumeName = c.ResumeName ?? string.Empty,
                 ResumeUrl = c.ResumeUrl ?? string.Empty,

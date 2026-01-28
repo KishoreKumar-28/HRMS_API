@@ -13,9 +13,9 @@ namespace HRMS_Domain.Models.DTOs.Payslip
         public decimal TotalEarnings { get; set; }
         public decimal TotalDeductions { get; set; }
         public decimal NetPay { get; set; }
-        public int PayDays { get; set; }
-        public int LOPDays { get; set; }
-        public int TotalDays { get; set; }
+        public decimal PayDays { get; set; }
+        public decimal LOPDays { get; set; }
+        public decimal TotalDays { get; set; }
         public decimal MonthlyBasic { get; set; }
         public List<PayrollComponent> Earnings { get; set; } = new();
         public List<PayrollComponent> Deductions { get; set; } = new();
@@ -37,9 +37,9 @@ namespace HRMS_Domain.Models.DTOs.Payslip
         public string DOB { get; set; }
         public decimal Gross { get; set; }
         public decimal NetPay { get; set; }
-        public int PayDays { get; set; }
-        public int LOPDays { get; set; }
-        public int TotalDays { get; set; }
+        public decimal PayDays { get; set; }
+        public decimal LOPDays { get; set; }
+        public decimal TotalDays { get; set; }
         public decimal MonthlyBasic { get; set; }   
         public decimal MonthlyHRA { get; set; }
         public decimal MonthlyConveyance { get; set; }

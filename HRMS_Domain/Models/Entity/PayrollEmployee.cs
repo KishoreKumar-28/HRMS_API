@@ -19,13 +19,13 @@ public partial class PayrollEmployee
 
     public decimal NetPay { get; set; }
 
-    public int PayDays { get; set; }
+    public decimal PayDays { get; set; }
 
-    public int Lopdays { get; set; }
+    public decimal Lopdays { get; set; }
 
     public DateTime CreatedAt { get; set; }
 
-    public int? TotalDays { get; set; }
+    public decimal? TotalDays { get; set; }
 
     public virtual ICollection<PayrollDeduction> PayrollDeductions { get; set; } = new List<PayrollDeduction>();
 
