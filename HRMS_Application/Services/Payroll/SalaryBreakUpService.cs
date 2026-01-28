@@ -174,6 +174,10 @@ namespace HRMS_Application.Services.Payroll
                 throw new ArgumentException("Annual Employee PF contribution cannot be greater than AnnualCtc.", nameof(dto.pfEmployeeMonthly));
             if(dto.esiEmployeeMonthly * 12 > dto.AnnualCtc)
                 throw new ArgumentException("Annual Employee ESI contribution cannot be greater than AnnualCtc.", nameof(dto.esiEmployeeMonthly));
+            if(dto.IsEsiApplicable== false && dto.esiMonthly > 0)
+                throw new ArgumentException("ESI Monthly contribution must be zero if ESI is not applicable.", nameof(dto.esiMonthly));
+            if(dto.IsEsiApplicable== false && dto.esiEmployeeMonthly > 0)
+                throw new ArgumentException("Employee ESI Monthly contribution must be zero if ESI is not applicable.", nameof(dto.esiEmployeeMonthly));
 
             if (string.IsNullOrWhiteSpace(dto.EmployeeCode))
                 throw new ArgumentException("EmployeeCode is required.", nameof(dto.EmployeeCode));
