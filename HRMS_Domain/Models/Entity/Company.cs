@@ -21,6 +21,12 @@ public partial class Company
 
     public long? ReasonId { get; set; }
 
+    public virtual ICollection<AnnualAttributeMaster> AnnualAttributeMasters { get; set; } = new List<AnnualAttributeMaster>();
+
+    public virtual ICollection<AnnualReflectionQuestion> AnnualReflectionQuestions { get; set; } = new List<AnnualReflectionQuestion>();
+
+    public virtual ICollection<AnnualReview> AnnualReviews { get; set; } = new List<AnnualReview>();
+
     public virtual ICollection<AppraisalCycleMaster> AppraisalCycleMasters { get; set; } = new List<AppraisalCycleMaster>();
 
     public virtual ICollection<ApproveCheckList> ApproveCheckLists { get; set; } = new List<ApproveCheckList>();
@@ -110,6 +116,8 @@ public partial class Company
     public virtual ICollection<Team> Teams { get; set; } = new List<Team>();
 
     public virtual ICollection<TempUser> TempUsers { get; set; } = new List<TempUser>();
+
+    public virtual ICollection<TrainingProgramMaster> TrainingProgramMasters { get; set; } = new List<TrainingProgramMaster>();
 
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 

@@ -57,6 +57,8 @@ public partial class EmployeeOffboard
 
     public virtual User Emp { get; set; } = null!;
 
+    public virtual ICollection<EmployeeOffboardStateHistory> EmployeeOffboardStateHistories { get; set; } = new List<EmployeeOffboardStateHistory>();
+
     public virtual ICollection<EmployeeOffboardingClearance> EmployeeOffboardingClearances { get; set; } = new List<EmployeeOffboardingClearance>();
 
     public virtual ICollection<ExitInterviewResponse> ExitInterviewResponses { get; set; } = new List<ExitInterviewResponse>();
