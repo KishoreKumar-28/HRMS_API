@@ -126,6 +126,8 @@ namespace HRMS_Application.Services.AnnualReview
             var reflections = await _repo.GetReflectionAnswersAsync(annualReviewId, ct);
             var trainingNeeds = await _repo.GetTrainingNeedsAsync(annualReviewId, ct);
 
+            var nineBoxOutcome = await _repo.GetAnnualNineBoxOutcomeAsync(annualReviewId, ct);
+
             var kraReviewScores = await PopulateQuarterlyScoreHistoryAsync(review.FinancialYear, userId, ct);
 
             return new AnnualReviewDetailsDto
@@ -135,15 +137,15 @@ namespace HRMS_Application.Services.AnnualReview
                 EmployeeOverallComment = review.EmployeeOverallComment,
                 ManagerOverallComment = review.ManagerOverallComment,
                 KraReview = kraReviewScores,
-                AnnualNineBox = review.AnnualReviewNineBoxOutcomes
-                    .Where(o => o.IsActive == true)
-                    .Select(o => new NineBoxSummaryDto
-                    {
-                        PerformanceLevel = o.PerformanceLevel,
-                        PotentialLevel = o.PotentialLevel,
-                        NineBoxId = o.NineBoxId,
-                        CategoryName = o.CategoryName
-                    }).FirstOrDefault(),
+                AnnualNineBox = nineBoxOutcome == null
+                ? null
+                : new AnnualNineBoxOutCome
+                {
+                    PerformanceLevel = nineBoxOutcome.PerformanceLevel,
+                    PotentialLevel = nineBoxOutcome.PotentialLevel,
+                    NineBoxId = nineBoxOutcome.NineBoxId,
+                    CategoryName = nineBoxOutcome.CategoryName
+                },
                 Attributes = attributes
                     .GroupBy(r => new
                     {
@@ -391,7 +393,7 @@ namespace HRMS_Application.Services.AnnualReview
 
         public async Task SaveManagerAttributeReviewAsync(ManagerAttributeSaveDto dto, int managerId, CancellationToken ct)
         {
-            var review = await _repo.GetReviewByIdAsync(dto.AnnualReviewId, 0, ct)
+            var review = await _repo.GetReviewForManagerAsync(dto.AnnualReviewId, ct)
                 ?? throw new KeyNotFoundException("Annual Review not found.");
 
             if (review.Employee.ReportingTo != managerId)
@@ -413,7 +415,7 @@ namespace HRMS_Application.Services.AnnualReview
 
         public async Task SubmitManagerReviewFinalAsync(ManagerFinalSubmitDto dto, int managerId, CancellationToken ct)
         {
-            var review = await _repo.GetReviewByIdAsync(dto.AnnualReviewId, 0, ct)
+            var review = await _repo.GetReviewForManagerAsync(dto.AnnualReviewId, ct)
                 ?? throw new KeyNotFoundException("Annual Review not found.");
 
             if (review.Employee.ReportingTo != managerId)

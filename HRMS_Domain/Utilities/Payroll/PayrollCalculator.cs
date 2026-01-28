@@ -12,7 +12,7 @@ namespace HRMS_Domain.Utilities.Payroll
     {
         public PayrollCalculationResult Calculate(
             SalaryBreakupDto salary,
-            EmployeeStatutoryDetail stat)
+            EmployeeStatutoryDetail stat, decimal? professionalTax=null)
         {
             int totalDays = (int)stat.TotalDays;
             decimal payDays = stat.NumberOfDaysToPaid;
@@ -41,14 +41,16 @@ namespace HRMS_Domain.Utilities.Payroll
                 : 0;
 
             //decimal pt = earnedGross > 15000 ? 200 : 0; // TEMP slab
-            decimal pt = 0;
+            if(professionalTax==null)
+                professionalTax=0;
+            decimal pt = (decimal)professionalTax;
             // ---------------- Result ----------------
             var result = new PayrollCalculationResult
             {
                 UserId = salary.UserId,
                 Gross = earnedGross,
-                PayDays = (int)payDays,
-                LOPDays = (int)lopDays,
+                PayDays = payDays,
+                LOPDays = lopDays,
                 TotalDays = totalDays,
 
             };

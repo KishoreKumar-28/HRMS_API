@@ -140,6 +140,45 @@ namespace HRMS_Application.Services.Payroll
 
             if(dto.UserId <= 0)
                 throw new ArgumentException("UserId must be a positive integer.", nameof(dto.UserId));
+            if(dto.AnnualCtc <= 0)
+                throw new ArgumentException("AnnualCtc must be a positive decimal.", nameof(dto.AnnualCtc));
+            if(dto.pfMonthly < 0)
+                throw new ArgumentException("pfMonthly cannot be negative.", nameof(dto.pfMonthly));
+            if(dto.esiMonthly < 0)  
+                throw new ArgumentException("esiMonthly cannot be negative.", nameof(dto.esiMonthly));
+            if(dto.pfEmployeeMonthly < 0)
+                throw new ArgumentException("pfEmployeeMonthly cannot be negative.", nameof(dto.pfEmployeeMonthly));
+            if(dto.RetentionPay < 0)
+                throw new ArgumentException("RetentionPay cannot be negative.", nameof(dto.RetentionPay));
+            if(dto.PerformanceLinkedPay < 0)
+                throw new ArgumentException("PerformanceLinkedPay cannot be negative.", nameof(dto.PerformanceLinkedPay));
+            if(dto.HealthInsurance < 0)
+                throw new ArgumentException("HealthInsurance cannot be negative.", nameof(dto.HealthInsurance));
+            if(dto.IsEsiApplicable != true && dto.IsEsiApplicable != false)
+                throw new ArgumentException("IsEsiApplicable must be a boolean value.", nameof(dto.IsEsiApplicable));
+            if(dto.TempUserId.HasValue && dto.TempUserId <= 0)
+                throw new ArgumentException("TempUserId must be a positive integer if provided.", nameof(dto.TempUserId));
+            if(dto.EmployeeCode == null)
+                throw new ArgumentException("EmployeeCode cannot be null.", nameof(dto.EmployeeCode));
+            if(dto.HealthInsurance> dto.AnnualCtc)
+                throw new ArgumentException("HealthInsurance cannot be greater than AnnualCtc.", nameof(dto.HealthInsurance));
+            if(dto.PerformanceLinkedPay > dto.AnnualCtc)
+                throw new ArgumentException("PerformanceLinkedPay cannot be greater than AnnualCtc.", nameof(dto.PerformanceLinkedPay));
+            if(dto.RetentionPay > dto.AnnualCtc)
+                throw new ArgumentException("RetentionPay cannot be greater than AnnualCtc.", nameof(dto.RetentionPay));
+            if(dto.pfMonthly * 12 > dto.AnnualCtc)
+                throw new ArgumentException("Annual PF contribution cannot be greater than AnnualCtc.", nameof(dto.pfMonthly));
+            if(dto.esiMonthly * 12 > dto.AnnualCtc)
+                throw new ArgumentException("Annual ESI contribution cannot be greater than AnnualCtc.", nameof(dto.esiMonthly));
+            if(dto.pfEmployeeMonthly * 12 > dto.AnnualCtc)
+                throw new ArgumentException("Annual Employee PF contribution cannot be greater than AnnualCtc.", nameof(dto.pfEmployeeMonthly));
+            if(dto.esiEmployeeMonthly * 12 > dto.AnnualCtc)
+                throw new ArgumentException("Annual Employee ESI contribution cannot be greater than AnnualCtc.", nameof(dto.esiEmployeeMonthly));
+            if(dto.IsEsiApplicable== false && dto.esiMonthly > 0)
+                throw new ArgumentException("ESI Monthly contribution must be zero if ESI is not applicable.", nameof(dto.esiMonthly));
+            if(dto.IsEsiApplicable== false && dto.esiEmployeeMonthly > 0)
+                throw new ArgumentException("Employee ESI Monthly contribution must be zero if ESI is not applicable.", nameof(dto.esiEmployeeMonthly));
+
             if (string.IsNullOrWhiteSpace(dto.EmployeeCode))
                 throw new ArgumentException("EmployeeCode is required.", nameof(dto.EmployeeCode));
             if(dto.FinancialYearStartMonth < 1 || dto.FinancialYearStartMonth > 12)

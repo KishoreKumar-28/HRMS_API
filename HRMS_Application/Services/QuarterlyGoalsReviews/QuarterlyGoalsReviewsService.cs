@@ -186,6 +186,8 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
                 bool showField = completedGoalQuarterMap.ContainsKey(r.QidNavigation.Title);
 
+                bool isAnnual = annualReview != null;
+
                 reviewDtos.Add(new QuarterlyReviewGetDto
                 {
                     ReviewId = r.ReviewId,
@@ -194,7 +196,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     CreatedAt = r.CreatedAt,
                     IsActive = r.IsActive,
                     ShowField = showField,
-                    QuarterTitle = r.QidNavigation.Title,
+                    QuarterTitle = isAnnual ? "Annual" : r.QidNavigation.Title,
                     CompanyId = r.QidNavigation.CompanyId.ToString(),
                     CompanyName = companyName,
                     StatusText = statusText,
@@ -2064,6 +2066,17 @@ GetManagerEmployeeGoalDetailAsync(
             // 1. Get cycle with quarters
             var cycle = await _repo.GetCycleWithQuartersAsync(dto.CycleId, ct)
                 ?? throw new KeyNotFoundException($"Appraisal cycle with ID {dto.CycleId} not found.");
+
+            var totalMonths =
+                ((cycle.CycleEndDate.Year - cycle.CycleStartDate.Year) * 12)
+                + cycle.CycleEndDate.Month
+                - cycle.CycleStartDate.Month
+                + 1;
+
+            if (totalMonths != 12)
+                throw new InvalidOperationException(
+                    "Invalid appraisal cycle. Only full financial year cycles (12 months) are supported.");
+
 
             var quarters = cycle.QuarterMasters
                 .Where(q => q.IsActive == true)

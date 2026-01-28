@@ -43,7 +43,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
             _auditRepository = auditRepository;
         }
 
-        public async Task RunPayroll(Guid companyId,short branchId,int month, int year, int currentUserId, short? departmentId=null, CancellationToken ct = default)
+        public async Task RunPayroll(Guid companyId,short branchId,int month, int year, int currentUserId, short? departmentId=null, decimal? professionalTax=null, CancellationToken ct = default)
         {
             if (month < 1 || month > 12)
                 throw new ArgumentException("Invalid payroll month.");
@@ -248,7 +248,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 var stat = Records.FirstOrDefault(x => x.UserId == emp.UserId);
                 if (stat == null) continue;
 
-                var result = calc.Calculate(emp, stat);
+                var result = calc.Calculate(emp, stat, professionalTax);
 
                 var pe = new PayrollEmployee
                 {
