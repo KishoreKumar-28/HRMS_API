@@ -186,6 +186,8 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
                 bool showField = completedGoalQuarterMap.ContainsKey(r.QidNavigation.Title);
 
+                bool isAnnual = annualReview != null;
+
                 reviewDtos.Add(new QuarterlyReviewGetDto
                 {
                     ReviewId = r.ReviewId,
@@ -194,7 +196,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     CreatedAt = r.CreatedAt,
                     IsActive = r.IsActive,
                     ShowField = showField,
-                    QuarterTitle = r.QidNavigation.Title,
+                    QuarterTitle = isAnnual ? "Annual" : r.QidNavigation.Title,
                     CompanyId = r.QidNavigation.CompanyId.ToString(),
                     CompanyName = companyName,
                     StatusText = statusText,
