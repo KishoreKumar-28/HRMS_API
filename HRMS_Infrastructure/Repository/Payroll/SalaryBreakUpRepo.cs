@@ -90,9 +90,9 @@ namespace HRMS_Infrastructure.Repository.Payroll
             var grouped = data
                 .GroupBy(x => x.UserId)
                 .Select(g => g
-                    .OrderByDescending(x => x.EffectiveFromYear)
+                    .OrderByDescending(x => x.CreatedAt)
+                    .ThenByDescending(x => x.EffectiveFromYear)
                     .ThenByDescending(x => x.EffectiveFromMonth)
-                    .ThenByDescending(x => x.CreatedAt)
                     .First());
 
             var totalRecords = grouped.Count();
@@ -101,7 +101,9 @@ namespace HRMS_Infrastructure.Repository.Payroll
             var size = pageSize <= 0 ? 20 : pageSize;
 
             var latestByUser = grouped
-                .OrderBy(x => x.EmployeeCode)
+                .OrderByDescending(x => x.CreatedAt)
+                .ThenByDescending(x => x.EffectiveFromYear)
+                .ThenByDescending(x => x.EffectiveFromMonth)
                 .Skip((int)((page - 1) * size))
                 .Take((int)size)
                 .ToList();

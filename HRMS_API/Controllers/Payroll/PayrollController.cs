@@ -43,6 +43,7 @@ namespace HRMS_API.Controllers.Payroll
             int month,
             int year,
             short? departmentId = null,
+            decimal? professionalTax = null,
             CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
@@ -63,6 +64,7 @@ namespace HRMS_API.Controllers.Payroll
                 year,
                 uid,
                 departmentId,   // pass nullable safely
+                professionalTax,
                 ct
             );
 
