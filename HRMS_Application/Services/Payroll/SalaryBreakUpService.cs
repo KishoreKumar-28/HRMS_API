@@ -4,6 +4,7 @@ using HRMS_Domain.Models.DTOs.Payslip;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.UserOnboarding;
 using HRMS_Infrastructure.Interfaces.Audit;
@@ -30,10 +31,16 @@ namespace HRMS_Application.Services.Payroll
 
         public async Task<bool> AddSalaryBreakUpAsync(CreateSalaryBreakUpIn salaryBreakUp, int loggedUserId, CancellationToken ct = default)
         {
+            AppLogger.Info($"Creating salary breakup details of user.User Id: {salaryBreakUp.UserId}, IsEsiApplicable: {salaryBreakUp.IsEsiApplicable}");
             ValidateSalaryBreakUpDto(salaryBreakUp);
+            AppLogger.Info("Validation of salary breakup input data successful.");
             var recordExists = await _repo.IsDuplicateSalaryBreakUpAsync(salaryBreakUp.UserId, salaryBreakUp.EffectiveFromMonth, salaryBreakUp.EffectiveFromYear, ct);
             if (recordExists)
+            {
+                AppLogger.Warn($"Salary breakup for the given user and effective date already exists.UserId : {salaryBreakUp.UserId}, EffectiveFromMonth:{salaryBreakUp.EffectiveFromMonth},EffectiveFromYear :{salaryBreakUp.EffectiveFromYear}");
                 throw new InvalidOperationException("Salary breakup for the given user and effective date already exists.");
+            }
+
 
             //Salary Breakup calculation logic can be added here before creating the entity
             CreateSalaryBreakUpDto dto = new CreateSalaryBreakUpDto();
@@ -86,7 +93,7 @@ namespace HRMS_Application.Services.Payroll
                 dto.EffectiveFromYear = salaryBreakUp.EffectiveFromYear;
             }
 
-
+            AppLogger.Info("Salary breakup calculation completed successfully.");
             var entity = new SalaryBreakUp
             {
                 UserId = salaryBreakUp.UserId,
@@ -116,8 +123,12 @@ namespace HRMS_Application.Services.Payroll
           
             var id = await _repo.AddAsync(entity, ct);
             if (id <= 0)
+            {
+                AppLogger.Info("Failed to create salary breakup details of user.");
                 throw new InvalidOperationException("Failed to create salary breakup details of user.");
-
+            }
+               
+            AppLogger.Info($"Successfully created salary breakup details of user. SalaryBreakUpId: {id}");
             var auditId = await _auditRepository.AddAsync(
                 nameof(DocumentTypeMaster),
                 id.ToString(),
