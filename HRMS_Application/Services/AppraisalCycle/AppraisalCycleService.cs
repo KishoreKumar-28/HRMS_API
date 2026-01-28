@@ -32,6 +32,16 @@ namespace HRMS_Application.Services.AppraisalCycle
             if (dto.CycleStartDate >= dto.CycleEndDate)
                 throw new InvalidOperationException("Cycle start date must be before end date.");
 
+            var totalMonths =
+                ((dto.CycleEndDate.Year - dto.CycleStartDate.Year) * 12)
+                + dto.CycleEndDate.Month
+                - dto.CycleStartDate.Month + 1;
+
+            if (totalMonths != 12)
+                throw new InvalidOperationException(
+                    "Invalid appraisal cycle. Only full financial year cycles (12 months) are allowed.");
+
+
             var cycle = new AppraisalCycleMaster
             {
                 CompanyId = companyId,
