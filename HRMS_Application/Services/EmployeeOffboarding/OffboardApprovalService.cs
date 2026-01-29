@@ -30,11 +30,19 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             _offboardStateService = offboardStateService ?? throw new ArgumentNullException(nameof(offboardStateService));
         }
 
-        public async Task<bool> CreateApprovalWorkflowAsync(long offboardId, int reportingManagerId, int hrId, int createdBy)
+        /// <inheritdoc />
+        public async Task<bool> CreateApprovalWorkflowAsync(long offboardId, int reportingManagerId, int hrId, int createdBy, string approvalType = OffboardConstants.ApprovalTypeOffboard)
         {
             try
             {
-                AppLogger.Info($"[CreateApprovalWorkflowAsync] Started - OffboardId: {offboardId}, ReportingManagerId: {reportingManagerId}, HRId: {hrId}");
+                AppLogger.Info($"[CreateApprovalWorkflowAsync] Started - OffboardId: {offboardId}, ReportingManagerId: {reportingManagerId}, HRId: {hrId}, ApprovalType: {approvalType}");
+
+                // Validate approval type
+                if (approvalType != OffboardConstants.ApprovalTypeOffboard && approvalType != OffboardConstants.ApprovalTypeRevoke)
+                {
+                    AppLogger.Warn($"[CreateApprovalWorkflowAsync] Invalid approval type - ApprovalType: {approvalType}");
+                    throw new ArgumentException($"Invalid approval type. Allowed values are '{OffboardConstants.ApprovalTypeOffboard}' and '{OffboardConstants.ApprovalTypeRevoke}'.");
+                }
 
                 // Check if Offboarding exists
                 var offboarding = await _offboardingRepository.GetByIdAsync(offboardId);
@@ -44,22 +52,27 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     throw new ArgumentException("The offboarding request does not exist.");
                 }
 
-                if (offboarding.OffboardingStatus != OffboardConstants.StateInitiated)
+                // Validate status based on approval type
+                var (isValidStatus, expectedStatus) = ValidateStatusForApprovalType(offboarding.OffboardingStatus, approvalType);
+                if (!isValidStatus)
                 {
-                    AppLogger.Warn($"[CreateApprovalWorkflowAsync] Invalid offboarding status - OffboardId: {offboardId}, CurrentStatus: {offboarding.OffboardingStatus}");
-                    throw new InvalidOperationException($"Cannot create approval workflow for this offboarding because it is in {offboarding.OffboardingStatus} state.");
+                    AppLogger.Warn($"[CreateApprovalWorkflowAsync] Invalid offboarding status - OffboardId: {offboardId}, CurrentStatus: {offboarding.OffboardingStatus}, ExpectedStatus: {expectedStatus}, ApprovalType: {approvalType}");
+                    throw new InvalidOperationException($"Cannot create {approvalType.ToLower()} approval workflow for this offboarding because it is in {offboarding.OffboardingStatus} state. Expected status: {expectedStatus}.");
                 }
 
-                // Check if Approval workflow already exists
-                var offboardingApprovals = await _repository.GetAllAsync(offboardId) ?? [];
+                // Check if Approval workflow already exists for this approval type
+                var offboardingApprovals = await _repository.GetAllAsync(offboardId, approvalType: approvalType) ?? [];
 
                 if (offboardingApprovals.Any())
                 {
-                    AppLogger.Warn($"[CreateApprovalWorkflowAsync] Approval workflow already exists - OffboardId: {offboardId}");
-                    throw new InvalidOperationException("Approval workflow already exists for this offboarding.");
+                    AppLogger.Warn($"[CreateApprovalWorkflowAsync] Approval workflow already exists - OffboardId: {offboardId}, ApprovalType: {approvalType}");
+                    throw new InvalidOperationException($"{approvalType} approval workflow already exists for this offboarding.");
                 }
 
-                AppLogger.Info($"[CreateApprovalWorkflowAsync] Creating approval workflow - OffboardId: {offboardId}");
+                AppLogger.Info($"[CreateApprovalWorkflowAsync] Creating {approvalType} approval workflow - OffboardId: {offboardId}");
+
+                // Determine the previous status for history
+                var previousStatus = offboarding.OffboardingStatus;
 
                 // Update offboarding status
                 offboarding.OffboardingStatus = OffboardConstants.StateApprovalInProgress;
@@ -70,15 +83,22 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     reportingManagerId, 
                     hrId, 
                     createdBy, 
-                    offboarding);
+                    offboarding,
+                    approvalType);
 
                 if (success)
                 {
-                    AppLogger.Info($"[CreateApprovalWorkflowAsync] Successfully created approval workflow - OffboardId: {offboardId}");
+                    AppLogger.Info($"[CreateApprovalWorkflowAsync] Successfully created {approvalType} approval workflow - OffboardId: {offboardId}");
                     // record history for state change to ApprovalInProgress (non-blocking)
                     try
                     {
-                        _ = _offboardStateService.TryCreateHistoryAsync(offboardId, OffboardConstants.StateInitiated, OffboardConstants.StateApprovalInProgress, createdBy, "Approval Workflow Created", "Approval workflow started");
+                        var historyTitle = approvalType == OffboardConstants.ApprovalTypeRevoke 
+                            ? "Revoke Approval Workflow Created" 
+                            : "Approval Workflow Created";
+                        var historyDescription = approvalType == OffboardConstants.ApprovalTypeRevoke 
+                            ? "Revoke approval workflow started" 
+                            : "Approval workflow started";
+                        _ = _offboardStateService.TryCreateHistoryAsync(offboardId, previousStatus, OffboardConstants.StateApprovalInProgress, createdBy, historyTitle, historyDescription);
                     }
                     catch (Exception ex)
                     {
@@ -91,19 +111,40 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             }
             catch (ArgumentException ex)
             {
-                AppLogger.Error($"[CreateApprovalWorkflowAsync] Validation error - OffboardId: {offboardId}, Error: {ex.Message}", ex);
+                AppLogger.Error($"[CreateApprovalWorkflowAsync] Validation error - OffboardId: {offboardId}, ApprovalType: {approvalType}, Error: {ex.Message}", ex);
                 throw;
             }
             catch (InvalidOperationException ex)
             {
-                AppLogger.Error($"[CreateApprovalWorkflowAsync] Operation error - OffboardId: {offboardId}, Error: {ex.Message}", ex);
+                AppLogger.Error($"[CreateApprovalWorkflowAsync] Operation error - OffboardId: {offboardId}, ApprovalType: {approvalType}, Error: {ex.Message}", ex);
                 throw;
             }
             catch (Exception ex)
             {
-                AppLogger.Error($"[CreateApprovalWorkflowAsync] Unexpected error - OffboardId: {offboardId}", ex);
+                AppLogger.Error($"[CreateApprovalWorkflowAsync] Unexpected error - OffboardId: {offboardId}, ApprovalType: {approvalType}", ex);
                 throw new Exception("An unexpected error occurred while creating the approval workflow. Please try again later.", ex);
             }
+        }
+
+        /// <summary>
+        /// Validates if the current offboarding status is valid for the given approval type.
+        /// </summary>
+        /// <param name="currentStatus">The current offboarding status.</param>
+        /// <param name="approvalType">The type of approval being created.</param>
+        /// <returns>A tuple indicating if the status is valid and the expected status.</returns>
+        private static (bool IsValid, string ExpectedStatus) ValidateStatusForApprovalType(string? currentStatus, string approvalType)
+        {
+            return approvalType switch
+            {
+                OffboardConstants.ApprovalTypeOffboard => (currentStatus == OffboardConstants.StateInitiated, OffboardConstants.StateInitiated),
+                OffboardConstants.ApprovalTypeRevoke => (currentStatus == OffboardConstants.StateApproved || 
+                                                         currentStatus == OffboardConstants.StateClearancePending ||
+                                                         currentStatus == OffboardConstants.StateClearanceDone ||
+                                                         currentStatus == OffboardConstants.StateExitInterviewPending ||
+                                                         currentStatus == OffboardConstants.StateExitInterviewDone,
+                                                         $"{OffboardConstants.StateApproved}, {OffboardConstants.StateClearancePending}, {OffboardConstants.StateClearanceDone}, {OffboardConstants.StateExitInterviewPending}, or {OffboardConstants.StateExitInterviewDone}"),
+                _ => (false, "Unknown")
+            };
         }
 
         public async Task<IEnumerable<OffboardApprovalDto>> GetApprovalsAsync(long? offboardId, ApprovalsQuery query)

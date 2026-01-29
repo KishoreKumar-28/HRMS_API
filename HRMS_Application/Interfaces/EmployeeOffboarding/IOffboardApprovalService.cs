@@ -11,11 +11,12 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         /// Creates the initial approval workflow (typically Manager + HR) for an offboarding record.
         /// </summary>
         /// <param name="offboardId">Offboarding identifier.</param>
-        /// <param name="reportingMangerId">Reporting manager user id.</param>
+        /// <param name="reportingManagerId">Reporting manager user id.</param>
         /// <param name="hrId">HR user id.</param>
         /// <param name="createdBy">User id performing the operation.</param>
+        /// <param name="approvalType">Type of approval workflow (e.g., Offboard, Revoke). Defaults to Offboard.</param>
         /// <returns><c>true</c> if workflow created; otherwise <c>false</c>.</returns>
-        Task<bool> CreateApprovalWorkflowAsync(long offboardId, int reportingMangerId, int hrId, int createdBy);
+        Task<bool> CreateApprovalWorkflowAsync(long offboardId, int reportingManagerId, int hrId, int createdBy, string approvalType = HRMS_Domain.Constants.OffboardConstants.ApprovalTypeOffboard);
 
         /// <summary>
         /// Gets approvals for an offboarding record.

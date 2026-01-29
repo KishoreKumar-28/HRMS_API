@@ -181,17 +181,26 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         {
             var employeeOffboard = await _repository.GetByIdAsync(offboardId);
             if (employeeOffboard == null
-                || employeeOffboard.EmpId != empId
-                || employeeOffboard.OffboardingStatus != OffboardConstants.StateInitiated)
+                || employeeOffboard.EmpId != empId)
                 return false;
 
+            // Trigger status change only if in allowed states
             if (employeeOffboard.OffboardingStatus is OffboardConstants.StateInitiated
             or OffboardConstants.StateApprovalInProgress
             or OffboardConstants.StateClearancePending)
             {
-                // delegate status update and history creation to state service
-                var result = await _offboardStateService.SetOffboardingStatusAsync(offboardId, OffboardConstants.StateRevoked, empId, "Resignation Revoked", "Resignation revoked by employee");
-                return result != null;
+                // Get the reporting manager and HR for approval workflow
+                var (reportingManagerId, hrId) = await ValidateAndGetApproversAsync(empId);
+
+                // Create approval workflow with ApprovalType = Revoke
+                await _offboardApprovalService.CreateApprovalWorkflowAsync(
+                    offboardId, 
+                    reportingManagerId, 
+                    hrId, 
+                    empId, 
+                    OffboardConstants.ApprovalTypeRevoke);
+
+                return true;
             }
 
             return false;
