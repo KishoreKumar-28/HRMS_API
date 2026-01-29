@@ -20,7 +20,6 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
     public sealed class OffboardingController : ControllerBase
     {
         private readonly IOffboardService _service;
-        private readonly IOffboardApprovalService _approvalService;
         private readonly IOffboardExitTypeService _exitTypeService;
         private readonly IExitInterviewQuestionService _exitInterviewQuestionService;
         private readonly IExitInterviewResponseService _exitInterviewResponseService;
@@ -37,7 +36,6 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <param name="user">Accessor for current user information.</param>
         public OffboardingController(
             IOffboardService service,
-            IOffboardApprovalService approvalService,
             IOffboardExitTypeService exitTypeService,
             IExitInterviewQuestionService exitInterviewQuestionService,
             IExitInterviewResponseService exitInterviewResponseService,
@@ -46,7 +44,6 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             CurrentUserAccessor user)
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
-            _approvalService = approvalService ?? throw new ArgumentNullException(nameof(approvalService));
             _exitTypeService = exitTypeService ?? throw new ArgumentNullException(nameof(exitTypeService));
             _exitInterviewQuestionService = exitInterviewQuestionService ?? throw new ArgumentNullException(nameof(exitInterviewQuestionService));
             _exitInterviewResponseService = exitInterviewResponseService ?? throw new ArgumentNullException(nameof(exitInterviewResponseService));
@@ -164,40 +161,6 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         {
             var result = await _service.GetByIdAsync(offboardId);
             return result == null ? NotFound() : Ok(result);
-        }
-
-        /// <summary>
-        /// Get Approvals for an offboarding request.
-        /// </summary>
-        /// <param name="offboardId">The offboarding record ID.</param>
-        /// <param name="query">Approvals Query parameters.</param>
-        /// <returns>Action result indicating success or failure.</returns>
-        [HttpGet("{offboardId}/approvals")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> GetApprovals(long offboardId, [FromQuery] ApprovalsQuery query)
-        {
-            var userId = _user.UserIdInt();
-            var result = await _approvalService.GetApprovalsAsync(offboardId, query);
-            return result != null ? Ok(result) : BadRequest("Approval retrieval failed");
-        }
-
-        /// <summary>
-        /// Approves or rejects an offboarding request.
-        /// </summary>
-        /// <param name="offboardId">The offboarding record ID.</param>
-        /// <param name="request">Approval request details.</param>
-        /// <returns>Action result indicating success or failure.</returns>
-        [HttpPost("{offboardId}/approvals")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> Approve(long offboardId, [FromBody] ApprovalRequestDto request)
-        {
-            var userId = _user.UserIdInt();
-            var success = await _approvalService.SubmitApprovalAsync(offboardId, request, userId);
-            return success ? Ok() : BadRequest("Approval failed");
         }
 
         [Obsolete("This endpoint is deprecated. Use the new exit interview endpoint instead.")]
