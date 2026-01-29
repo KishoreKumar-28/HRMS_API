@@ -113,7 +113,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 await _context.SaveChangesAsync(ct);
 
                 AppLogger.Info($"Payroll run record created with ID: {payrollRun.PayrollRunId}");
-                var salaryList = await _salaryRepo.GetSalaryBreakupListAsync(companyId,branchId,null,userIds,1,6000,ct);
+                var salaryList = await _salaryRepo.GetSalaryBreakupListAsync(companyId,branchId,dto.Month,dto.Year,null,userIds,1,6000,ct);
                
                 StatutoryRequestDto req = new StatutoryRequestDto
             {
@@ -347,7 +347,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
             List<int> userIds = new List<int> { userId };
             var salaryList = await _salaryRepo.GetSalaryBreakupListAsync(
                 userDetails.CompanyId,
-                userDetails.BranchId ?? 0, 
+                userDetails.BranchId ?? 0, month,year,
                 null,
                 userIds,
                 1,
@@ -526,7 +526,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 from pr in _context.PayrollRuns.AsNoTracking()
                 join u in _context.Users.AsNoTracking()
                     on pr.CompanyId equals u.CompanyId
-                where u.UserId == userId && pr.Year == year
+                where u.UserId == userId && pr.Year == year && pr.Status== PayrollStatus.Finalized
                       && pr.BranchId == u.BranchId 
                 orderby pr.Year descending, pr.Month descending
                 select pr

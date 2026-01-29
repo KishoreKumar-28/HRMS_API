@@ -1,4 +1,5 @@
 ﻿using DocumentFormat.OpenXml.Office2016.Drawing.Command;
+using Microsoft.AspNetCore.Http;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,6 +28,36 @@ namespace HRMS_Domain.Models.DTOs.Payslip
 
     }
 
+    public class CreateSalaryBreakBulkInDto
+    {
+        public IFormFile? file { get; set; }
+        public short FinancialYearStartMonth { get; set; }
+        public short EffectiveFromMonth { get; set; }
+        public int EffectiveFromYear { get; set; }
+    }
+
+    public class SalaryBreakUpBulkExcelUploadDto
+    {
+        public string EmployeeCode { get; set; }
+        public string EmployeeName { get; set; }
+        public string Email { get; set; }
+        public string AnnualCTC { get; set; }
+        public string PFMonthly { get; set; }
+        public string ESIMonthly { get; set; }
+        public string EmployeePFMonthly { get; set; }
+        public string EmployeeESIMonthly { get; set; }
+        public string RetentionPay { get; set; }
+        public string PerformanceLinkedPay { get; set; }
+        public string HealthInsurance { get; set; }
+        public bool IsEsiApplicable { get; set; }
+    }
+    public class BulkUploadResultDto
+    {
+        public int TotalRows { get; set; }
+        public int SuccessCount { get; set; }
+        public int FailedCount { get; set; }
+        public List<string> Errors { get; set; } = new();
+    }
     public class CreateSalaryBreakUpDto
     {
         public int UserId { get; set; }

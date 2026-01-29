@@ -10,6 +10,9 @@ using HRMS_Domain.Utilities.UserOnboarding;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Payroll;
 using HRMS_Infrastructure.Interfaces.StatutoryReport;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Office.Interop.Word;
+using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,6 +30,140 @@ namespace HRMS_Application.Services.Payroll
         {
            _repo = repo;
             _auditRepository = auditRepository;
+        }
+
+        //        public async Task<bool> SalaryBreakupBulkExcelUploadAsync(CreateSalaryBreakBulkInDto dto, int loggedUserId,Guid companyId,short branchId, CancellationToken ct = default)
+        //        {
+
+        //            if(dto.file != null && dto.file.Length > 0)
+        //            {
+        //                var excelData = await ParseExcelFileAsync(dto.file, ct);
+
+        //                var users = await _repo.GetUserListAsync(
+        //                    companyId,
+        //                    branchId,null,null,
+        //                    ct);
+        //                List<CreateSalaryBreakUpIn> salaryBreakupList = new List<CreateSalaryBreakUpIn>();
+        //                foreach (var row in excelData)
+        //                {
+        //                    var user = users.FirstOrDefault(u => (!string.IsNullOrWhiteSpace(row.EmployeeCode) && u.EmployeeCode == row.EmployeeCode)
+        //                                                        || (!string.IsNullOrWhiteSpace(row.Email) && u.Email == row.Email));
+        //                    if (user == null)
+        //                    {
+        //                        throw new InvalidOperationException($"No matching user found for Employee Code: {row.EmployeeCode} or Email: {row.Email}.");
+        //                    }
+        //                    var salaryBreakUpDto = new CreateSalaryBreakUpIn
+        //                    {
+        //                        UserId = user.UserId,
+        //                        EmployeeCode = user.EmployeeCode,
+        //                        AnnualCtc = Convert.ToDecimal(row.AnnualCTC),
+        //                        pfMonthly = Convert.ToDecimal(row.PFMonthly),
+        //                        esiMonthly = Convert.ToDecimal(row.ESIMonthly),
+        //                        pfEmployeeMonthly = Convert.ToDecimal(row.EmployeePFMonthly),
+        //                        esiEmployeeMonthly = Convert.ToDecimal(row.EmployeeESIMonthly),
+        //                        RetentionPay = Convert.ToDecimal(row.RetentionPay),
+        //                        PerformanceLinkedPay = Convert.ToDecimal(row.PerformanceLinkedPay),
+        //                        HealthInsurance = Convert.ToDecimal(row.HealthInsurance),
+        //                        IsEsiApplicable = row.IsEsiApplicable,
+        //                        FinancialYearStartMonth = dto.FinancialYearStartMonth,
+        //                        EffectiveFromMonth = dto.EffectiveFromMonth,
+        //                        EffectiveFromYear = dto.EffectiveFromYear
+        //};
+        //                    salaryBreakupList.Add(salaryBreakUpDto);
+        //                }
+        //                foreach (var salaryBreakUp in salaryBreakupList)
+        //                {
+        //                    await AddSalaryBreakUpAsync(salaryBreakUp, loggedUserId, ct);
+        //                }
+        //                return true;
+        //            }
+        //            else if(dto.file == null || dto.file.Length==0)
+        //            {
+        //                throw new ArgumentNullException("File is required for bulk upload.");
+        //            }
+        //            return false;
+        //        }
+
+        //      private async Task<List<SalaryBreakUpBulkExcelUploadDto>> ParseExcelFileAsync(
+        //IFormFile file,
+        //CancellationToken cancellationToken)
+        //      {
+        //          var excelRows = new List<SalaryBreakUpBulkExcelUploadDto>();
+
+        //          ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+        //          using var stream = new MemoryStream();
+        //          await file.CopyToAsync(stream, cancellationToken);
+        //          stream.Position = 0;
+
+        //          using var package = new ExcelPackage(stream);
+        //          var worksheet = package.Workbook.Worksheets.FirstOrDefault()
+        //                          ?? throw new InvalidOperationException("No worksheet found.");
+
+        //          int totalRows = worksheet.Dimension.Rows;
+
+        //          for (int r = 2; r <= totalRows; r++)
+        //          {
+        //              var empCode = worksheet.Cells[r, 1].Text?.Trim();
+        //              var empName = worksheet.Cells[r, 2].Text?.Trim();
+        //              var email = worksheet.Cells[r, 3].Text?.Trim();
+        //              var annualCTC = worksheet.Cells[r, 4].Text?.Trim();
+        //              var pfMonthly = worksheet.Cells[r, 5].Text?.Trim();
+        //              var empPFMonthly = worksheet.Cells[r, 6].Text?.Trim();
+        //              var isESI = worksheet.Cells[r, 7].Text?.Trim();
+        //              var esiMonthly = worksheet.Cells[r, 8].Text?.Trim();
+        //              var empESIMonthly = worksheet.Cells[r, 9].Text?.Trim();
+        //              var retentionPay = worksheet.Cells[r, 10].Text?.Trim();
+        //              var performancePay = worksheet.Cells[r, 11].Text?.Trim();
+        //              var healthInsurance = worksheet.Cells[r, 12].Text?.Trim();
+
+        //              if (string.IsNullOrWhiteSpace(empCode) && string.IsNullOrWhiteSpace(email))
+        //                  continue;
+        //              if(string.IsNullOrWhiteSpace(annualCTC))
+        //                  throw new InvalidOperationException($"Annual CTC is required for employee code: {empCode}.");
+        //              if(string.IsNullOrWhiteSpace(pfMonthly))
+        //                  throw new InvalidOperationException($"PF Monthly is required for employee code: {empCode}.");
+        //              if(string.IsNullOrWhiteSpace(isESI))
+        //                  isESI= "false";
+        //              if (isESI.ToLower() != "true" && isESI.ToLower() != "false")
+        //                  throw new InvalidOperationException($"Is ESI Applicable must be 'true' or 'false' for employee code: {empCode}.");
+        //              if(isESI.ToLower() == "true" && string.IsNullOrWhiteSpace(esiMonthly))
+        //                  throw new InvalidOperationException($"ESI Monthly is required for employee code: {empCode} as ESI is applicable.");
+        //              if(isESI.ToLower() == "false")
+        //                  esiMonthly = "0";
+        //              if (string.IsNullOrWhiteSpace(empESIMonthly))
+        //                  empESIMonthly = "0";
+        //              if (string.IsNullOrWhiteSpace(retentionPay))
+        //                  retentionPay = "0";
+        //              if (string.IsNullOrWhiteSpace(performancePay))
+        //                  performancePay = "0";
+        //              if (string.IsNullOrWhiteSpace(healthInsurance))
+        //                  healthInsurance = "0";
+
+        //              excelRows.Add(new SalaryBreakUpBulkExcelUploadDto
+        //              {
+        //                  EmployeeCode = empCode,
+        //                  EmployeeName = empName,
+        //                  Email = email,
+        //                  AnnualCTC = annualCTC,
+        //                  PFMonthly = pfMonthly,
+        //                  ESIMonthly = esiMonthly,
+        //                  EmployeePFMonthly = empPFMonthly,
+        //                  EmployeeESIMonthly = empESIMonthly,
+        //                  RetentionPay = retentionPay,
+        //                  PerformanceLinkedPay = performancePay,
+        //                  HealthInsurance = healthInsurance,
+        //                  IsEsiApplicable = isESI.ToLower() == "true"
+        //              });
+        //          }
+
+        //          return excelRows;
+        //      }
+
+
+        public async Task<BulkUploadResultDto> SalaryBreakupBulkExcelUploadAsync(CreateSalaryBreakBulkInDto dto, int loggedUserId, Guid companyId, short branchId, CancellationToken ct = default)
+        {
+            return await _repo.SalaryBreakupBulkExcelUploadAsync(dto, loggedUserId, companyId, branchId, ct);
         }
 
         public async Task<bool> AddSalaryBreakUpAsync(CreateSalaryBreakUpIn salaryBreakUp, int loggedUserId, CancellationToken ct = default)
