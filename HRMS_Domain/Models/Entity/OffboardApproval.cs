@@ -30,4 +30,6 @@ public partial class OffboardApproval
     public DateTime? UpdatedAt { get; set; }
 
     public long? AuditId { get; set; }
+
+    public string? ApprovalType { get; set; }
 }
