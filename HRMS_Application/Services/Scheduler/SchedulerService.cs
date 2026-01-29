@@ -173,7 +173,8 @@ namespace HRMS_Application.Services.Scheduler
                         ct
                     );
 
-                    AppLogger.Info($"[PeriodReminder] Users loaded for filtering: {users?.Count() ?? 0}");
+                    var usersCount = users == null ? 0 : users.Count();
+                    AppLogger.Info($"[PeriodReminder] Users loaded for filtering: {usersCount}");
 
                     var grouped =
                         (from p in pending
