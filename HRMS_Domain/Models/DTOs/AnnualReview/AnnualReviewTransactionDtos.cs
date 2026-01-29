@@ -24,8 +24,6 @@ namespace HRMS_Domain.Models.DTOs.AnnualReview
     public class AttributeGroupDto
     {
         public int AttributeId { get; set; }
-        public string? AttributeName { get; set; }
-        public bool IsSubmitted { get; set; }
         public List<AttributeRatingDto> Questions { get; set; } = new();
     }
 
@@ -33,12 +31,7 @@ namespace HRMS_Domain.Models.DTOs.AnnualReview
     {
         public int QuestionId { get; set; }
         public short EmployeeRatingId { get; set; }
-        public string? EmployeeRatingName { get; set; }
         public string? EmployeeComments { get; set; }
-
-        public short? ManagerRatingId { get; set; }
-        public string? ManagerRatingName { get; set; }
-        public string? ManagerComments { get; set; }
     }
 
     public class AttributeGroupGetDto

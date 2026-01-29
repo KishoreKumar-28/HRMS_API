@@ -12,7 +12,7 @@ namespace HRMS_Domain.Utilities.Payroll
     {
         public PayrollCalculationResult Calculate(
             SalaryBreakupDto salary,
-            EmployeeStatutoryDetail stat, decimal? professionalTax=null)
+            EmployeeStatutoryDetail stat, decimal? professionalTax=null, decimal? incomeTax=null)
         {
             int totalDays = (int)stat.TotalDays;
             decimal payDays = stat.NumberOfDaysToPaid;
@@ -44,6 +44,7 @@ namespace HRMS_Domain.Utilities.Payroll
             if(professionalTax==null)
                 professionalTax=0;
             decimal pt = (decimal)professionalTax;
+            decimal it = (decimal)incomeTax;
             // ---------------- Result ----------------
             var result = new PayrollCalculationResult
             {
@@ -66,6 +67,7 @@ namespace HRMS_Domain.Utilities.Payroll
             result.Deductions.Add(new PayrollComponent { Code = "PF", Name = "Provident Fund", Amount = pf });
             result.Deductions.Add(new PayrollComponent { Code = "ESI", Name = "ESI", Amount = esi });
             result.Deductions.Add(new PayrollComponent { Code = "PT", Name = "Professional Tax", Amount = pt });
+            result.Deductions.Add(new PayrollComponent { Code = "IT", Name = "Income Tax", Amount = it });
 
             result.TotalEarnings = result.Earnings.Sum(x => x.Amount);
             result.TotalDeductions = result.Deductions.Sum(x => x.Amount);

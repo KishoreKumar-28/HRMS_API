@@ -231,5 +231,17 @@ GetEmployeeReviewDetailAsync(
             int pageNo,
             int pageSize,
             CancellationToken ct);
+
+        #region HR dashboard to view all company Appraisal cycles
+        Task<(List<AppraisalCycleMaster> Cycles,
+                   List<QuarterMaster> Quarters,
+                   IEnumerable<QuarterlyGoal> Goals,
+                   IEnumerable<QuarterlyReview> Reviews,
+                   string CompanyName,
+                   Guid CompanyId)>
+            GetCompanyQuarterGoalsAndReviewsAsync(
+            Guid companyId,
+            CancellationToken ct = default);
+        #endregion
     }
 }

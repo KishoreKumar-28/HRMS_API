@@ -1,5 +1,6 @@
 ﻿using HRMS_Application.Interfaces.Payroll;
 using HRMS_Domain.Constants;
+using HRMS_Domain.Models.DTOs.Payroll;
 using HRMS_Domain.Models.DTOs.Payslip;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
@@ -40,19 +41,16 @@ namespace HRMS_API.Controllers.Payroll
         /// <returns>An <see cref="IActionResult"/> indicating the result of the payroll run.</returns>
         [HttpPost("payroll-run")]
         public async Task<IActionResult> PayrollRun(
-            int month,
-            int year,
-            short? departmentId = null,
-            decimal? professionalTax = null,
+           PayrollRunInDto dto,
             CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
             var companyId = _me.CompanyId();
             short branchId = (short)_me.BranchId();
-            if (month < 1 || month > 12)
+            if (dto.Month < 1 || dto.Month > 12)
                 return BadRequest("Invalid month.");
 
-            if (year < 2000)
+            if (dto.Year < 2000)
                 return BadRequest("Invalid year.");
             if (!await _me.HasPermissionAsync(uid, PermissionConstants.Payroll.PayrollRun, ct))
                 throw new ForbiddenException("You do not have permission to run payroll.");
@@ -60,11 +58,8 @@ namespace HRMS_API.Controllers.Payroll
             await _svc.RunPayroll(
                 companyId,
                 branchId,
-                month,
-                year,
                 uid,
-                departmentId,   // pass nullable safely
-                professionalTax,
+                dto,
                 ct
             );
 

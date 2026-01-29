@@ -2,6 +2,7 @@
 using DocumentFormat.OpenXml.Presentation;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.Payroll;
 using HRMS_Domain.Models.DTOs.Payslip;
 using HRMS_Domain.Models.DTOs.StatutoryReport;
 using HRMS_Domain.Models.Entity;
@@ -12,16 +13,18 @@ using HRMS_Infrastructure.Interfaces.Payroll;
 using HRMS_Infrastructure.Interfaces.StatutoryReport;
 using HRMS_Infrastructure.Interfaces.UserManagement;
 using HRMS_Infrastructure.Interfaces.UserManagement.EmployeeBankInfoRepository;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Org.BouncyCastle.Ocsp;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using static HRMS_Domain.Constants.PermissionConstants;
-
+using OfficeOpenXml;
 namespace HRMS_Infrastructure.Repository.Payroll
 {
    
@@ -44,19 +47,24 @@ namespace HRMS_Infrastructure.Repository.Payroll
             _auditRepository = auditRepository;
         }
 
-        public async Task RunPayroll(Guid companyId,short branchId,int month, int year, int currentUserId, short? departmentId=null, decimal? professionalTax=null, CancellationToken ct = default)
+        public async Task RunPayroll(Guid companyId,short branchId, int currentUserId, PayrollRunInDto dto, CancellationToken ct = default)
         {
-            if (month < 1 || month > 12)
+            if (dto.Month < 1 || dto.Month > 12)
                 throw new ArgumentException("Invalid payroll month.");
 
-            if (year < 2000)
+            if (dto.Year < 2000)
                 throw new ArgumentException("Invalid payroll year.");
+            
+            List<IncomeTaxDeductionMonthDto> incomeTaxDeductionMonthDtos = new List<IncomeTaxDeductionMonthDto>();
+            
+            if (dto.File != null && dto.File.Length >0)
+                incomeTaxDeductionMonthDtos = await ParseExcelFileAsync(dto.File, ct);
 
             bool alreadyFinalized = await _context.PayrollRuns.AnyAsync(x =>
         x.CompanyId == companyId &&
         x.BranchId == branchId &&
-        x.Month == month &&
-        x.Year == year &&
+        x.Month == dto.Month &&
+        x.Year == dto.Year &&
         x.Status == PayrollStatus.Finalized,
         ct);
 
@@ -67,9 +75,9 @@ namespace HRMS_Infrastructure.Repository.Payroll
 
             try
             {
-                AppLogger.Info($"Starting payroll process for CompanyId: {companyId}, BranchId: {branchId}, Month: {month}, Year: {year} by UserId: {currentUserId}");
+                AppLogger.Info($"Starting payroll process for CompanyId: {companyId}, BranchId: {branchId}, Month: {dto.Month}, Year: {dto.Year} by UserId: {currentUserId}");
                 List<int> userIds = new List<int>();
-            var users = await GetUserListAsync(companyId, branchId, departmentId, null, ct);
+            var users = await GetUserListAsync(companyId, branchId, null, null, ct);
                 userIds = users.Select(u => u.UserId).ToList();
             if (!userIds.Any())
             {
@@ -81,8 +89,8 @@ namespace HRMS_Infrastructure.Repository.Payroll
             {
                 CompanyId = companyId,
                 BranchId = branchId,
-                Month = month,
-                Year = year,
+                Month = dto.Month,
+                Year = dto.Year,
                 Status = PayrollStatus.Draft,
                 CreatedBy = currentUserId
             };
@@ -105,16 +113,16 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 await _context.SaveChangesAsync(ct);
 
                 AppLogger.Info($"Payroll run record created with ID: {payrollRun.PayrollRunId}");
-                var salaryList = await _salaryRepo.GetSalaryBreakupListAsync(companyId,branchId,departmentId,userIds,1,6000,ct);
+                var salaryList = await _salaryRepo.GetSalaryBreakupListAsync(companyId,branchId,null,userIds,1,6000,ct);
                
                 StatutoryRequestDto req = new StatutoryRequestDto
             {
                 EmployeeIds = userIds,
-                FromDate = new DateOnly(year, month, 1),
-                ToDate = new DateOnly(year, month, DateTime.DaysInMonth(year, month)),
+                FromDate = new DateOnly(dto.Year, dto.Month, 1),
+                ToDate = new DateOnly(dto.Year, dto.Month, DateTime.DaysInMonth(dto.Year, dto.Month)),
                 Page = 1,
                 PageSize = 6000,
-                DepartmentId = departmentId
+                DepartmentId = null
             };
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var from = req.FromDate ?? new DateOnly(today.Year, today.Month, 1);
@@ -186,17 +194,23 @@ namespace HRMS_Infrastructure.Repository.Payroll
                         else if (s.StatusCode == AttendanceConstants.CompOff) compensatoryLeave += 0.5m;
                     }
 
-                    if (att != null)
-                    {
-                        CountHalf(att.FirstHalfStatusId);
-                        CountHalf(att.SecondHalfStatusId);
-                    }
-                    else
-                    {
-                        absent += 1m;
-                    }
+                        if (att != null)
+                        {
+                            if (!att.FirstHalfStatusId.HasValue && !att.SecondHalfStatusId.HasValue)
+                                absent += 1m;
+                            else
+                            {
+                                CountHalf(att.FirstHalfStatusId);
+                                CountHalf(att.SecondHalfStatusId);
+                            }
+                        }
+                        else
+                        {
+                            absent += 1m;
+                        }
 
-                    items.Add(new DaywiseAttendance
+
+                        items.Add(new DaywiseAttendance
                     {
                         Key = day.ToString(),
                         Value = att?.AttendanceStatusCode ?? "AA"
@@ -250,10 +264,12 @@ namespace HRMS_Infrastructure.Repository.Payroll
 
                 foreach (var emp in salaryList.Items)
             {
+                    
                 var stat = Records.FirstOrDefault(x => x.UserId == emp.UserId);
                 if (stat == null) continue;
-
-                var result = calc.Calculate(emp, stat, professionalTax);
+                var incomeTaxRecord = incomeTaxDeductionMonthDtos.FirstOrDefault(x => x.EmployeeCode == emp.EmployeeCode);
+                
+                var result = calc.Calculate(emp, stat, dto.ProfessionalTax,incomeTaxRecord?.TaxDeductionAmount??0);
 
                 var pe = new PayrollEmployee
                 {
@@ -520,6 +536,52 @@ namespace HRMS_Infrastructure.Repository.Payroll
             //    throw new InvalidOperationException("User not found or no payroll data available.");
 
             return payrollRuns;
+        }
+
+        private async Task<List<IncomeTaxDeductionMonthDto>> ParseExcelFileAsync(
+          IFormFile file,
+          CancellationToken cancellationToken)
+        {
+            var excelRows = new List<IncomeTaxDeductionMonthDto>();
+
+            ExcelPackage.LicenseContext = OfficeOpenXml.LicenseContext.NonCommercial;
+
+            using var stream = new MemoryStream();
+            await file.CopyToAsync(stream, cancellationToken);
+            stream.Position = 0;
+
+            using var package = new ExcelPackage(stream);
+            var worksheet = package.Workbook.Worksheets.FirstOrDefault()
+                            ?? throw new InvalidOperationException("No worksheet found.");
+
+            int totalRows = worksheet.Dimension.Rows;
+
+            for (int r = 2; r <= totalRows; r++)
+            {
+                var empCode = worksheet.Cells[r, 1].Text?.Trim();
+                var empName = worksheet.Cells[r, 2].Text?.Trim();
+                var email = worksheet.Cells[r, 3].Text?.Trim();
+                var taxAmount = worksheet.Cells[r, 4].Text?.Trim();
+                decimal parsedTaxAmount = 0;
+              
+                if (string.IsNullOrWhiteSpace(empCode) && string.IsNullOrWhiteSpace(email))
+                    continue;
+                if(string.IsNullOrWhiteSpace(taxAmount))
+                    continue;
+                parsedTaxAmount = decimal.TryParse(taxAmount, out var tempTax) ? tempTax : 0;
+
+
+               
+                excelRows.Add(new IncomeTaxDeductionMonthDto
+                {
+                    EmployeeCode = empCode,
+                    EmployeeName = empName,
+                    Email = email,
+                    TaxDeductionAmount = parsedTaxAmount    
+                });
+            }
+
+            return excelRows;
         }
     }
 }

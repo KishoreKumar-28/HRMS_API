@@ -1563,5 +1563,63 @@ GetManagerEmployeeGoalDetailAsync(
 
         #endregion
 
+
+        #region HR dashboard to view all company Appraisal cycles
+        public async Task<(List<AppraisalCycleMaster> Cycles,
+                   List<QuarterMaster> Quarters,
+                   IEnumerable<QuarterlyGoal> Goals,
+                   IEnumerable<QuarterlyReview> Reviews,
+                   string CompanyName,
+                   Guid CompanyId)>
+            GetCompanyQuarterGoalsAndReviewsAsync(
+            Guid companyId,
+            CancellationToken ct = default)
+        {
+            var company = await _context.Companies
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.CompanyId == companyId, ct);
+
+            if (company == null)
+                return (new(), new(), Enumerable.Empty<QuarterlyGoal>(),
+                        Enumerable.Empty<QuarterlyReview>(), string.Empty, Guid.Empty);
+
+            var cycles = await _context.AppraisalCycleMasters
+                .AsNoTracking()
+                .Where(c => c.CompanyId == companyId && c.IsActive == true)
+                .ToListAsync(ct);
+
+            if (!cycles.Any())
+                return (new(), new(), Enumerable.Empty<QuarterlyGoal>(),
+                        Enumerable.Empty<QuarterlyReview>(), company.Name, companyId);
+
+            var cycleIds = cycles.Select(c => c.CycleId).ToList();
+
+            var quarters = await _context.QuarterMasters
+                .AsNoTracking()
+                .Where(q => q.IsActive == true && cycleIds.Contains(q.CycleId!.Value))
+                .OrderBy(q => q.CycleId)
+                .ThenBy(q => q.Qid)
+                .ToListAsync(ct);
+
+            var goals = await _context.QuarterlyGoals
+                .AsNoTracking()
+                .Include(g => g.QidNavigation)
+                .Where(g => g.IsActive == true &&
+                    cycleIds.Contains(g.QidNavigation.CycleId!.Value))
+                .ToListAsync(ct);
+
+            var reviews = await _context.QuarterlyReviews
+                .AsNoTracking()
+                .Include(r => r.QidNavigation)
+                .Include(r => r.AnnualReviews)
+                .Where(r => r.IsActive == true &&
+                    cycleIds.Contains(r.QidNavigation.CycleId!.Value))
+                .ToListAsync(ct);
+
+            return (cycles, quarters, goals, reviews, company.Name, companyId);
+        }
+
+        #endregion
+
     }
 }
