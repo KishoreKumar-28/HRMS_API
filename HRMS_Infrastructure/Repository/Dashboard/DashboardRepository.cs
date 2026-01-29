@@ -124,7 +124,27 @@ namespace HRMS_Infrastructure.Repository.Dashboard
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var usersQuery = _context.Users.Where(u => u.CompanyId == companyId && u.IsActive == true);
             if (year.HasValue)
-                usersQuery = usersQuery.Where(u => u.JoiningDate.HasValue && u.JoiningDate.Value.Year == year.Value);
+                usersQuery = usersQuery.Where(u => u.RelievedDate.HasValue && u.RelievedDate.Value.Year != year.Value);
+
+            // Get Role Ids for Super Admin, Company Admin, Temp User
+            var superAdminRoleId = await _context.Roles
+                .Where(r => r.RoleName == "Super Admin")
+                .Select(r => r.RoleId)
+                .FirstOrDefaultAsync(ct);
+            
+            var companyAdminRoleId = await _context.Roles
+                .Where(r => r.RoleName == "Company Admin")
+                .Select(r => r.RoleId)
+                .FirstOrDefaultAsync(ct);
+
+            var tempUserRoleId = await _context.Roles
+                .Where(r => r.RoleName == "Temp User")
+                .Select(r => r.RoleId)
+                .FirstOrDefaultAsync(ct);
+
+            // Exclude users with these roles
+            usersQuery = usersQuery.Where(u => u.RoleId != superAdminRoleId && u.RoleId != companyAdminRoleId && u.RoleId != tempUserRoleId);
+
             var totalEmployees = await usersQuery.CountAsync(ct);
 
             var leaveQuery = _context.LeaveTransactions.Where(l => l.Emp.CompanyId == companyId && l.IsActive && l.FromDate <= today && l.ToDate >= today && l.LeaveStatus == LeaveStatusConstants.Approved);
@@ -224,7 +244,7 @@ namespace HRMS_Infrastructure.Repository.Dashboard
 
             var currentHeadcountQuery = _context.Users.Where(e => e.CompanyId == companyId && (e.IsActive ?? false));
             if (year.HasValue)
-                currentHeadcountQuery = currentHeadcountQuery.Where(e => e.JoiningDate.HasValue && e.JoiningDate.Value.Year == year.Value);
+                currentHeadcountQuery = currentHeadcountQuery.Where(e => e.JoiningDate.HasValue && e.JoiningDate.Value.Year == year.Value && e.RelievedDate.HasValue && e.RelievedDate.Value.Year != year.Value);
             var currentHeadcount = await currentHeadcountQuery.CountAsync(ct);
 
             var avgHeadcount = (startingHeadcount + currentHeadcount) / 2m;

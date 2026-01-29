@@ -4,10 +4,12 @@
     {
         // State for Offboarding process
         public const string StateInitiated = "Initiated";
-        public const string StateWithdrawn = "Withdrawn";
-        public const string StateUnderApproval = "UnderApproval";
+        public const string StateRevoked = "Revoked";
+        public const string StateApprovalInProgress = "ApprovalInProgress";
         public const string StateApproved = "Approved";
-        public const string StateInProgress = "InProgress";
+        public const string StateClearancePending = "ClearancePending";
+        public const string StateClearanceDone = "ClearanceDone";
+        public const string StateExitInterviewPending = "ExitInterviewPending";
         public const string StateExitInterviewDone = "ExitInterviewDone";
         public const string StateCompleted = "Completed";
         public const string StateRejected = "Rejected";

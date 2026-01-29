@@ -1,7 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.DTOs.Attendance;
-using HRMS_Domain.Models.DTOs.UserManagement;
+using System;
+using System.Collections.Generic;
 using HRMS_Domain.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,6 +14,7 @@ public partial class HRMSDbContext : DbContext
     {
     }
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
+
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<AnnualAttributeMaster> AnnualAttributeMasters { get; set; }
@@ -129,6 +130,8 @@ public partial class HRMSDbContext : DbContext
     public virtual DbSet<EmployeeNoticePeriod> EmployeeNoticePeriods { get; set; }
 
     public virtual DbSet<EmployeeOffboard> EmployeeOffboards { get; set; }
+
+    public virtual DbSet<EmployeeOffboardStateHistory> EmployeeOffboardStateHistories { get; set; }
 
     public virtual DbSet<EmployeeOffboardingChecklist> EmployeeOffboardingChecklists { get; set; }
 
@@ -350,6 +353,16 @@ public partial class HRMSDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
+        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
+        {
+            entity.HasNoKey();
+        });
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -2211,6 +2224,25 @@ public partial class HRMSDbContext : DbContext
                 .HasConstraintName("fk_employeeoffboards_exittype");
         });
 
+        modelBuilder.Entity<EmployeeOffboardStateHistory>(entity =>
+        {
+            entity.HasKey(e => e.HistoryId).HasName("EmployeeOffboardStateHistory_pkey");
+
+            entity.ToTable("EmployeeOffboardStateHistory");
+
+            entity.Property(e => e.HistoryId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.ChangedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.ChangedBy).HasMaxLength(200);
+            entity.Property(e => e.Description).HasMaxLength(200);
+            entity.Property(e => e.FromStatus).HasMaxLength(50);
+            entity.Property(e => e.Title).HasMaxLength(150);
+            entity.Property(e => e.ToStatus).HasMaxLength(50);
+
+            entity.HasOne(d => d.Offboard).WithMany(p => p.EmployeeOffboardStateHistories)
+                .HasForeignKey(d => d.OffboardId)
+                .HasConstraintName("fk_offboard_history");
+        });
+
         modelBuilder.Entity<EmployeeOffboardingChecklist>(entity =>
         {
             entity.HasKey(e => e.ChecklistId).HasName("EmployeeOffboardingChecklist_pkey");
@@ -4032,9 +4064,11 @@ public partial class HRMSDbContext : DbContext
                 .HasColumnType("timestamp without time zone");
             entity.Property(e => e.Gross).HasPrecision(12, 2);
             entity.Property(e => e.Lopdays)
-                .HasDefaultValue(0)
+                .HasPrecision(12, 2)
                 .HasColumnName("LOPDays");
             entity.Property(e => e.NetPay).HasPrecision(12, 2);
+            entity.Property(e => e.PayDays).HasPrecision(12, 2);
+            entity.Property(e => e.TotalDays).HasPrecision(12, 2);
             entity.Property(e => e.TotalDeductions).HasPrecision(12, 2);
             entity.Property(e => e.TotalEarnings).HasPrecision(12, 2);
 
@@ -5488,18 +5522,6 @@ public partial class HRMSDbContext : DbContext
                 .HasForeignKey(d => d.StatusChangedBy)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_wfhtransactions_statuschangedby");
-        });
-
-        modelBuilder.Entity<PendingApprovalDto>().HasNoKey();
-
-        modelBuilder.Entity<AttendanceSummaryDto>(entity =>
-        {
-            entity.HasNoKey();
-        });
-
-        modelBuilder.Entity<LateEarlyReportRawDto>(entity =>
-        {
-            entity.HasNoKey();
         });
 
         modelBuilder.Entity<WorkforceSignOffComment>(entity =>

@@ -4,6 +4,7 @@ using HRMS_Domain.Models.DTOs.Payslip;
 using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.UserOnboarding;
 using HRMS_Infrastructure.Interfaces.Audit;
@@ -30,10 +31,16 @@ namespace HRMS_Application.Services.Payroll
 
         public async Task<bool> AddSalaryBreakUpAsync(CreateSalaryBreakUpIn salaryBreakUp, int loggedUserId, CancellationToken ct = default)
         {
+            AppLogger.Info($"Creating salary breakup details of user.User Id: {salaryBreakUp.UserId}, IsEsiApplicable: {salaryBreakUp.IsEsiApplicable}");
             ValidateSalaryBreakUpDto(salaryBreakUp);
+            AppLogger.Info("Validation of salary breakup input data successful.");
             var recordExists = await _repo.IsDuplicateSalaryBreakUpAsync(salaryBreakUp.UserId, salaryBreakUp.EffectiveFromMonth, salaryBreakUp.EffectiveFromYear, ct);
             if (recordExists)
+            {
+                AppLogger.Warn($"Salary breakup for the given user and effective date already exists.UserId : {salaryBreakUp.UserId}, EffectiveFromMonth:{salaryBreakUp.EffectiveFromMonth},EffectiveFromYear :{salaryBreakUp.EffectiveFromYear}");
                 throw new InvalidOperationException("Salary breakup for the given user and effective date already exists.");
+            }
+
 
             //Salary Breakup calculation logic can be added here before creating the entity
             CreateSalaryBreakUpDto dto = new CreateSalaryBreakUpDto();
@@ -86,7 +93,7 @@ namespace HRMS_Application.Services.Payroll
                 dto.EffectiveFromYear = salaryBreakUp.EffectiveFromYear;
             }
 
-
+            AppLogger.Info("Salary breakup calculation completed successfully.");
             var entity = new SalaryBreakUp
             {
                 UserId = salaryBreakUp.UserId,
@@ -116,8 +123,12 @@ namespace HRMS_Application.Services.Payroll
           
             var id = await _repo.AddAsync(entity, ct);
             if (id <= 0)
+            {
+                AppLogger.Info("Failed to create salary breakup details of user.");
                 throw new InvalidOperationException("Failed to create salary breakup details of user.");
-
+            }
+               
+            AppLogger.Info($"Successfully created salary breakup details of user. SalaryBreakUpId: {id}");
             var auditId = await _auditRepository.AddAsync(
                 nameof(DocumentTypeMaster),
                 id.ToString(),
@@ -140,6 +151,45 @@ namespace HRMS_Application.Services.Payroll
 
             if(dto.UserId <= 0)
                 throw new ArgumentException("UserId must be a positive integer.", nameof(dto.UserId));
+            if(dto.AnnualCtc <= 0)
+                throw new ArgumentException("AnnualCtc must be a positive decimal.", nameof(dto.AnnualCtc));
+            if(dto.pfMonthly < 0)
+                throw new ArgumentException("pfMonthly cannot be negative.", nameof(dto.pfMonthly));
+            if(dto.esiMonthly < 0)  
+                throw new ArgumentException("esiMonthly cannot be negative.", nameof(dto.esiMonthly));
+            if(dto.pfEmployeeMonthly < 0)
+                throw new ArgumentException("pfEmployeeMonthly cannot be negative.", nameof(dto.pfEmployeeMonthly));
+            if(dto.RetentionPay < 0)
+                throw new ArgumentException("RetentionPay cannot be negative.", nameof(dto.RetentionPay));
+            if(dto.PerformanceLinkedPay < 0)
+                throw new ArgumentException("PerformanceLinkedPay cannot be negative.", nameof(dto.PerformanceLinkedPay));
+            if(dto.HealthInsurance < 0)
+                throw new ArgumentException("HealthInsurance cannot be negative.", nameof(dto.HealthInsurance));
+            if(dto.IsEsiApplicable != true && dto.IsEsiApplicable != false)
+                throw new ArgumentException("IsEsiApplicable must be a boolean value.", nameof(dto.IsEsiApplicable));
+            if(dto.TempUserId.HasValue && dto.TempUserId <= 0)
+                throw new ArgumentException("TempUserId must be a positive integer if provided.", nameof(dto.TempUserId));
+            if(dto.EmployeeCode == null)
+                throw new ArgumentException("EmployeeCode cannot be null.", nameof(dto.EmployeeCode));
+            if(dto.HealthInsurance> dto.AnnualCtc)
+                throw new ArgumentException("HealthInsurance cannot be greater than AnnualCtc.", nameof(dto.HealthInsurance));
+            if(dto.PerformanceLinkedPay > dto.AnnualCtc)
+                throw new ArgumentException("PerformanceLinkedPay cannot be greater than AnnualCtc.", nameof(dto.PerformanceLinkedPay));
+            if(dto.RetentionPay > dto.AnnualCtc)
+                throw new ArgumentException("RetentionPay cannot be greater than AnnualCtc.", nameof(dto.RetentionPay));
+            if(dto.pfMonthly * 12 > dto.AnnualCtc)
+                throw new ArgumentException("Annual PF contribution cannot be greater than AnnualCtc.", nameof(dto.pfMonthly));
+            if(dto.esiMonthly * 12 > dto.AnnualCtc)
+                throw new ArgumentException("Annual ESI contribution cannot be greater than AnnualCtc.", nameof(dto.esiMonthly));
+            if(dto.pfEmployeeMonthly * 12 > dto.AnnualCtc)
+                throw new ArgumentException("Annual Employee PF contribution cannot be greater than AnnualCtc.", nameof(dto.pfEmployeeMonthly));
+            if(dto.esiEmployeeMonthly * 12 > dto.AnnualCtc)
+                throw new ArgumentException("Annual Employee ESI contribution cannot be greater than AnnualCtc.", nameof(dto.esiEmployeeMonthly));
+            if(dto.IsEsiApplicable== false && dto.esiMonthly > 0)
+                throw new ArgumentException("ESI Monthly contribution must be zero if ESI is not applicable.", nameof(dto.esiMonthly));
+            if(dto.IsEsiApplicable== false && dto.esiEmployeeMonthly > 0)
+                throw new ArgumentException("Employee ESI Monthly contribution must be zero if ESI is not applicable.", nameof(dto.esiEmployeeMonthly));
+
             if (string.IsNullOrWhiteSpace(dto.EmployeeCode))
                 throw new ArgumentException("EmployeeCode is required.", nameof(dto.EmployeeCode));
             if(dto.FinancialYearStartMonth < 1 || dto.FinancialYearStartMonth > 12)

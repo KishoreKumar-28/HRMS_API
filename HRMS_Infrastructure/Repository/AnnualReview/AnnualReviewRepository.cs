@@ -1,4 +1,5 @@
 using HRMS_Domain.Context;
+using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.AnnualReview;
 using Microsoft.EntityFrameworkCore;
@@ -30,12 +31,26 @@ namespace HRMS_Infrastructure.Repository.AnnualReview
             return await _context.AnnualReviews
                 .Include(a => a.Status)
                 .Include(a => a.Employee)
+                .Include(a => a.AnnualReviewNineBoxOutcomes)
                 .FirstOrDefaultAsync(
                 a => a.AnnualReviewId == annualReviewId
                 && a.EmployeeId == userId
                 && a.IsActive == true,
                 ct);
         }
+
+        public async Task<HRMS_Domain.Models.Entity.AnnualReview?> GetReviewForManagerAsync(int annualReviewId, CancellationToken ct)
+        {
+            return await _context.AnnualReviews
+                .Include(a => a.Status)
+                .Include(a => a.Employee)
+                .Include(a => a.AnnualReviewNineBoxOutcomes)
+                .FirstOrDefaultAsync(a =>
+                    a.AnnualReviewId == annualReviewId &&
+                    a.IsActive == true,
+                    ct);
+        }
+
 
         public async Task AddReviewAsync(HRMS_Domain.Models.Entity.AnnualReview review, CancellationToken ct)
         {
@@ -84,125 +99,168 @@ namespace HRMS_Infrastructure.Repository.AnnualReview
         {
             if (!responses.Any()) return;
 
-            var reviewId = responses.First().AnnualReviewId;
-            var questionIds = responses.Select(r => r.QuestionId).ToList();
-
-            // Fetch existing records for these specific questions
-            var existingRecords = await _context.AnnualAttributeResponses
-                .Where(r => r.AnnualReviewId == reviewId && questionIds.Contains(r.QuestionId))
-                .ToListAsync(ct);
-
-            foreach (var incoming in responses)
+            using var transaction = await _context.Database.BeginTransactionAsync(ct);
+            try
             {
-                var existing = existingRecords.FirstOrDefault(r => r.QuestionId == incoming.QuestionId);
+                var reviewId = responses.First().AnnualReviewId;
+                var questionIds = responses.Select(r => r.QuestionId).ToList();
 
-                if (existing != null)
+                // Fetch existing records for these specific questions
+                var existingRecords = await _context.AnnualAttributeResponses
+                    .Where(r => r.AnnualReviewId == reviewId && questionIds.Contains(r.QuestionId))
+                    .ToListAsync(ct);
+
+                foreach (var incoming in responses)
                 {
-                    // SAFE UPDATE: Only touch Employee fields, preserve Manager fields
-                    existing.EmployeeRatingId = incoming.EmployeeRatingId;
-                    existing.EmployeeComment = incoming.EmployeeComment;
-                    existing.EditedBy = incoming.CreatedBy;
-                    existing.EditedAt = DateTime.UtcNow;
+                    var existing = existingRecords.FirstOrDefault(r => r.QuestionId == incoming.QuestionId);
+
+                    if (existing != null)
+                    {
+                        // SAFE UPDATE: Only touch Employee fields, preserve Manager fields
+                        existing.EmployeeRatingId = incoming.EmployeeRatingId;
+                        existing.EmployeeComment = incoming.EmployeeComment;
+                        existing.EditedBy = incoming.CreatedBy;
+                        existing.EditedAt = DateTime.UtcNow;
+                    }
+                    else
+                    {
+                        // INSERT new row if it doesn't exist
+                        _context.AnnualAttributeResponses.Add(incoming);
+                    }
                 }
-                else
-                {
-                    // INSERT new row if it doesn't exist
-                    _context.AnnualAttributeResponses.Add(incoming);
-                }
+
+                await _context.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
             }
-
-            await _context.SaveChangesAsync(ct);
+            catch
+            {
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
 
         public async Task SaveReflectionAnswersBulkAsync(List<AnnualReflectionAnswer> answers, CancellationToken ct)
         {
             if (!answers.Any()) return;
 
-            var reviewId = answers.First().AnnualReviewId;
-            var questionIds = answers.Select(a => a.QuestionId).ToList();
+            using var transaction = await _context.Database.BeginTransactionAsync(ct);
 
-            var existingRecords = await _context.AnnualReflectionAnswers
-                .Where(r => r.AnnualReviewId == reviewId && questionIds.Contains(r.QuestionId))
-                .ToListAsync(ct);
-
-            foreach (var incoming in answers)
+            try
             {
-                var existing = existingRecords.FirstOrDefault(r => r.QuestionId == incoming.QuestionId);
-                if (existing != null)
-                {
-                    existing.AnswerText = incoming.AnswerText;
-                    existing.EditedBy = incoming.CreatedBy;
-                    existing.EditedAt = DateTime.UtcNow;
-                }
-                else
-                {
-                    _context.AnnualReflectionAnswers.Add(incoming);
-                }
-            }
+                var reviewId = answers.First().AnnualReviewId;
+                var questionIds = answers.Select(a => a.QuestionId).ToList();
 
-            await _context.SaveChangesAsync(ct);
+                var existingRecords = await _context.AnnualReflectionAnswers
+                    .Where(r => r.AnnualReviewId == reviewId && questionIds.Contains(r.QuestionId))
+                    .ToListAsync(ct);
+
+                foreach (var incoming in answers)
+                {
+                    var existing = existingRecords.FirstOrDefault(r => r.QuestionId == incoming.QuestionId);
+                    if (existing != null)
+                    {
+                        existing.AnswerText = incoming.AnswerText;
+                        existing.EditedBy = incoming.CreatedBy;
+                        existing.EditedAt = DateTime.UtcNow;
+                    }
+                    else
+                    {
+                        _context.AnnualReflectionAnswers.Add(incoming);
+                    }
+                }
+
+                await _context.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+            }
+            catch
+            {
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
 
         public async Task SaveManagerAttributeResponsesBulkAsync(List<AnnualAttributeResponse> responses, CancellationToken ct)
         {
             if (!responses.Any()) return;
 
-            var reviewId = responses.First().AnnualReviewId;
-            var questionIds = responses.Select(r => r.QuestionId).ToList();
+            using var transaction = await _context.Database.BeginTransactionAsync(ct);
 
-            var existingRecords = await _context.AnnualAttributeResponses
-                .Where(r => r.AnnualReviewId == reviewId && questionIds.Contains(r.QuestionId))
-                .ToListAsync(ct);
-
-            foreach (var incoming in responses)
+            try
             {
-                var existing = existingRecords.FirstOrDefault(r => r.QuestionId == incoming.QuestionId);
+                var reviewId = responses.First().AnnualReviewId;
+                var questionIds = responses.Select(r => r.QuestionId).ToList();
 
-                if (existing != null)
+                var existingRecords = await _context.AnnualAttributeResponses
+                    .Where(r => r.AnnualReviewId == reviewId && questionIds.Contains(r.QuestionId))
+                    .ToListAsync(ct);
+
+                foreach (var incoming in responses)
                 {
-                    existing.ManagerRatingId = incoming.ManagerRatingId;
-                    existing.ManagerComment = incoming.ManagerComment;
-                    existing.EditedBy = incoming.EditedBy;
-                    existing.EditedAt = DateTime.UtcNow;
+                    var existing = existingRecords.FirstOrDefault(r => r.QuestionId == incoming.QuestionId);
+
+                    if (existing != null)
+                    {
+                        existing.ManagerRatingId = incoming.ManagerRatingId;
+                        existing.ManagerComment = incoming.ManagerComment;
+                        existing.EditedBy = incoming.EditedBy;
+                        existing.EditedAt = DateTime.UtcNow;
+                    }
+                    else
+                    {
+                        // Should theoretically exist if employee started it, but if not, we can add it or handle it.
+                        // Assuming we can add it if missing.
+                        _context.AnnualAttributeResponses.Add(incoming);
+                    }
                 }
-                else
-                {
-                    // Should theoretically exist if employee started it, but if not, we can add it or handle it.
-                    // Assuming we can add it if missing.
-                    _context.AnnualAttributeResponses.Add(incoming);
-                }
+
+                await _context.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
             }
-
-            await _context.SaveChangesAsync(ct);
+            catch
+            {
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
 
         public async Task SaveTrainingNeedsBulkAsync(List<AnnualTrainingNeed> needs, CancellationToken ct)
         {
             if (!needs.Any()) return;
 
-            var reviewId = needs.First().AnnualReviewId;
-            var programIds = needs.Select(n => n.TrainingProgramId).ToList();
+            using var transaction = await _context.Database.BeginTransactionAsync(ct);
 
-            var existingRecords = await _context.AnnualTrainingNeeds
-                .Where(r => r.AnnualReviewId == reviewId && programIds.Contains(r.TrainingProgramId))
-                .ToListAsync(ct);
-
-            foreach (var incoming in needs)
+            try
             {
-                var existing = existingRecords.FirstOrDefault(r => r.TrainingProgramId == incoming.TrainingProgramId);
-                if (existing != null)
-                {
-                    existing.Comments = incoming.Comments;
-                    existing.EditedBy = incoming.CreatedBy;
-                    existing.EditedAt = DateTime.UtcNow;
-                }
-                else
-                {
-                    _context.AnnualTrainingNeeds.Add(incoming);
-                }
-            }
+                var reviewId = needs.First().AnnualReviewId;
+                var programIds = needs.Select(n => n.TrainingProgramId).ToList();
 
-            await _context.SaveChangesAsync(ct);
+                var existingRecords = await _context.AnnualTrainingNeeds
+                    .Where(r => r.AnnualReviewId == reviewId && programIds.Contains(r.TrainingProgramId))
+                    .ToListAsync(ct);
+
+                foreach (var incoming in needs)
+                {
+                    var existing = existingRecords.FirstOrDefault(r => r.TrainingProgramId == incoming.TrainingProgramId);
+                    if (existing != null)
+                    {
+                        existing.Comments = incoming.Comments;
+                        existing.EditedBy = incoming.CreatedBy;
+                        existing.EditedAt = DateTime.UtcNow;
+                    }
+                    else
+                    {
+                        _context.AnnualTrainingNeeds.Add(incoming);
+                    }
+                }
+
+                await _context.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+            }
+            catch
+            {
+                await transaction.RollbackAsync(ct);
+                throw;
+            }
         }
         public async Task<(List<User> Employees, int TotalCount)>
             GetManagerEmployeesForAnnualReviewAsync(
@@ -217,7 +275,7 @@ namespace HRMS_Infrastructure.Repository.AnnualReview
             var query = _context.Users
                 .Include(u => u.Department)
                 .Include(u => u.Designation)
-                .Include(u => u.AnnualReviewEmployees)
+                .Include(u => u.AnnualReviewEmployees).ThenInclude(ar => ar.Status)
                 .Where(u => u.ReportingTo == managerId && u.IsActive == true);
 
             if (userId.HasValue)

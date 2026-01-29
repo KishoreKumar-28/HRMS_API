@@ -430,8 +430,7 @@ namespace HRMS_Application.Services.MRF
 
             var config = configs.FirstOrDefault();
 
-            string notifTitle = config?.Title ;
-           
+            string notifTitle = config?.Title;
             string notifMessage = config?.Description;
             string notifAction = config?.Action ?? NotificationActions.MRF_APPROVAL;
 

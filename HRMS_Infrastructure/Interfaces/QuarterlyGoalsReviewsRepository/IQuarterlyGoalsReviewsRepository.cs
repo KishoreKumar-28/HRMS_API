@@ -34,7 +34,8 @@ namespace HRMS_Infrastructure.Interfaces.QuarterlyGoalsReviewsRepository
                    List<QuarterMaster> Quarters,
                    DateTime FiscalYearStart,
                    DateTime FiscalYearEnd,
-                   List<HRMS_Domain.Models.Entity.AnnualReview> AnnualReviews)>
+                   List<HRMS_Domain.Models.Entity.AnnualReview> AnnualReviews,
+                   DateOnly? JoiningDate)>
     GetCurrentYearGoalsAndReviewsAsync(int userId, CancellationToken cancellationToken = default);
 
         Task<(List<GoalKrareview> Reviews,
@@ -184,6 +185,7 @@ GetEmployeeReviewDetailAsync(
         Task<List<GoalKrareview>> GetLatestManagerReviewsAsync(
     int quarterlyReviewId,
     int managerId,
+    int employeeId,
     CancellationToken ct);
 
         Task<decimal?> GetScoreAsync(

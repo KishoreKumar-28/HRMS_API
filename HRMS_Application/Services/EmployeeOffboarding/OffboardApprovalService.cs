@@ -14,17 +14,20 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly IOffboardRepository _offboardingRepository;
         private readonly HRMSDbContext _context;
         private readonly IEmployeeOffboardingClearanceService _clearanceService;
+        private readonly IOffboardStateService _offboardStateService;
 
         public OffboardApprovalService(
             IOffboardApprovalRepository repository,
             IOffboardRepository offboardingRepository,
             HRMSDbContext context,
-            IEmployeeOffboardingClearanceService clearanceService)
+            IEmployeeOffboardingClearanceService clearanceService,
+            IOffboardStateService offboardStateService)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
             _offboardingRepository = offboardingRepository ?? throw new ArgumentNullException(nameof(offboardingRepository));
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _clearanceService = clearanceService ?? throw new ArgumentNullException(nameof(clearanceService));
+            _offboardStateService = offboardStateService ?? throw new ArgumentNullException(nameof(offboardStateService));
         }
 
         public async Task<bool> CreateApprovalWorkflowAsync(long offboardId, int reportingManagerId, int hrId, int createdBy)
@@ -59,7 +62,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 AppLogger.Info($"[CreateApprovalWorkflowAsync] Creating approval workflow - OffboardId: {offboardId}");
 
                 // Update offboarding status
-                offboarding.OffboardingStatus = OffboardConstants.StateUnderApproval;
+                offboarding.OffboardingStatus = OffboardConstants.StateApprovalInProgress;
 
                 // Use repository method to create workflow atomically
                 var success = await _repository.CreateApprovalWorkflowWithOffboardUpdateAsync(
@@ -72,6 +75,15 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 if (success)
                 {
                     AppLogger.Info($"[CreateApprovalWorkflowAsync] Successfully created approval workflow - OffboardId: {offboardId}");
+                    // record history for state change to ApprovalInProgress (non-blocking)
+                    try
+                    {
+                        _ = _offboardStateService.TryCreateHistoryAsync(offboardId, OffboardConstants.StateInitiated, OffboardConstants.StateApprovalInProgress, createdBy, "Approval Workflow Created", "Approval workflow started");
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"[CreateApprovalWorkflowAsync] Failed to create history for OffboardId={offboardId}", ex);
+                    }
                     // TODO: Notify the first approver (Reporting Manager)
                 }
 
@@ -115,9 +127,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     throw new ArgumentException("The offboarding request does not exist.");
                 }
 
-                if (offboarding.OffboardingStatus != OffboardConstants.StateUnderApproval)
+                if (offboarding.OffboardingStatus != OffboardConstants.StateApprovalInProgress)
                 {
-                    AppLogger.Warn($"[SubmitApprovalAsync] Invalid offboarding status - OffboardId: {offboardId}, CurrentStatus: {offboarding.OffboardingStatus}, ExpectedStatus: {OffboardConstants.StateUnderApproval}");
+                    AppLogger.Warn($"[SubmitApprovalAsync] Invalid offboarding status - OffboardId: {offboardId}, CurrentStatus: {offboarding.OffboardingStatus}, ExpectedStatus: {OffboardConstants.StateApprovalInProgress}");
                     throw new InvalidOperationException($"Cannot submit approval. The offboarding request is currently in '{offboarding.OffboardingStatus}' state and not awaiting approval.");
                 }
 
@@ -261,6 +273,19 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 {
                     AppLogger.Info($"[SubmitApprovalAsync] Step 11: Updating offboarding record - OffboardId: {offboardId}, NewStatus: {offboardingUpdateDto.OffboardingStatus}");
                     EmployeeOffboardDto? updatedOffboarding = await _offboardingRepository.UpdateEmployeeOffboardAsync(offboardingUpdateDto);
+
+                    // record history for status change (non-blocking)
+                    try
+                    {
+                        if (!string.Equals(offboarding.OffboardingStatus, offboardingUpdateDto.OffboardingStatus, StringComparison.OrdinalIgnoreCase))
+                        {
+                            _ = _offboardStateService.TryCreateHistoryAsync(offboardId, offboarding.OffboardingStatus, offboardingUpdateDto.OffboardingStatus, updatedBy, "Approval Decision", $"Status changed to {offboardingUpdateDto.OffboardingStatus}");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"[SubmitApprovalAsync] Failed to create state history for OffboardId={offboardId}", ex);
+                    }
 
                     // Try to trigger InitiateOffboardingClearanceAsync if status is Approved
                     if (updatedOffboarding?.OffboardingStatus == OffboardConstants.StateApproved)

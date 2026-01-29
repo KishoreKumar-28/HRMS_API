@@ -122,7 +122,7 @@ namespace HRMS_Domain.Models.DTOs.AnnualReview
         public List<AttributeGroupGetDto> Attributes { get; set; } = new();
         public ReflectionSectionDto Reflections { get; set; } = new();
         public TrainingSectionDto TrainingNeeds { get; set; } = new();
-        public NineBoxSummaryDto? AnnualNineBox { get; set; }
+        public AnnualNineBoxOutCome? AnnualNineBox { get; set; }
     }
 
     public class QuarterlyScoreGetDto
@@ -144,6 +144,14 @@ namespace HRMS_Domain.Models.DTOs.AnnualReview
     public class NineBoxSummaryDto
     {
         public decimal PerformanceScore { get; set; }
+        public short PerformanceLevel { get; set; }
+        public short PotentialLevel { get; set; }
+        public int NineBoxId { get; set; }
+        public string CategoryName { get; set; } = string.Empty;
+    }
+
+    public class AnnualNineBoxOutCome
+    {
         public short PerformanceLevel { get; set; }
         public short PotentialLevel { get; set; }
         public int NineBoxId { get; set; }
