@@ -290,7 +290,7 @@ namespace HRMS_Application.Services.Scheduler
         {
             public static PendingRegularizationRowDto? Evaluate(RawAttendanceBundle r)
             {
-                AppLogger.Info($"Evaluating regularization for UserId={r.User.UserId} | Date={r.Attendance?.AttendanceDate} | {r.Attendance?.AttendanceStatus}");
+                AppLogger.Info($"[RegularizationRulesEvaluator] Evaluating regularization for UserId={r.User.UserId} | Date={r.Attendance?.AttendanceDate} | AttendanceStatus={r.Attendance?.AttendanceStatusCode}");
                 // Skip non-working or already processed cases
                 if (r.Attendance == null ||
                     r.ExistingRegularization != null ||
@@ -299,6 +299,13 @@ namespace HRMS_Application.Services.Scheduler
                     r.Attendance.AttendanceStatus.IsLeave ||
                     r.Attendance.AttendanceStatus.IsWfh)
                 {
+                    AppLogger.Info($"[RegularizationRulesEvaluator] No regularization needed due to non-working day or existing regularization.");
+                    return null;
+                }
+
+                if( r.Attendance.IsFreezed)
+                {
+                    AppLogger.Info($"[RegularizationRulesEvaluator] Attendance status is Freezed. No regularization needed.");
                     return null;
                 }
 
@@ -306,18 +313,19 @@ namespace HRMS_Application.Services.Scheduler
                 bool firstHalfAbsent =
                     r.Attendance.FirstHalfStatus?.IsAbsent == true;
 
-                AppLogger.Info($"First Half Absent: {firstHalfAbsent}");
+                AppLogger.Info($"[RegularizationRulesEvaluator] First Half Absent: {firstHalfAbsent}");
 
                 bool secondHalfAbsent =
                     r.Attendance.SecondHalfStatus?.IsAbsent == true;
 
-                AppLogger.Info($"Second Half Absent: {secondHalfAbsent}");
+                AppLogger.Info($"[RegularizationRulesEvaluator] Second Half Absent: {secondHalfAbsent}");
 
                 // If neither half is absent → no regularization needed
                 if (!firstHalfAbsent && !secondHalfAbsent)
                     return null;
 
-                AppLogger.Info($"c {firstHalfAbsent}, {secondHalfAbsent} USERID: {r.User.UserId} USERNAME: {r.User.UserName} DATE: {r.Attendance?.AttendanceDate} STATUS: {r.Attendance?.AttendanceStatus}");
+                AppLogger.Info($"[RegularizationRulesEvaluator] Regularization needed FIRSTHALF:{firstHalfAbsent}, SECONDHALF: {secondHalfAbsent} USERID: {r.User.UserId} USERNAME: {r.User.UserName} DATE: {r.Attendance?.AttendanceDate} STATUS: {r.Attendance?.AttendanceStatus}");
+                
                 // Build reason
                 string reason =
                     firstHalfAbsent && secondHalfAbsent
@@ -326,6 +334,7 @@ namespace HRMS_Application.Services.Scheduler
                             ? "Absent for first half"
                             : "Absent for second half";
 
+                AppLogger.Info($"[RegularizationRulesEvaluator] Regularization needed. Reason: {reason}");
                 return Build(r, reason);
             }
 
