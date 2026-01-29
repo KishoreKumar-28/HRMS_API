@@ -231,6 +231,26 @@ namespace HRMS_Application.Services.Scheduler
                             continue;
                         }
 
+                        // BUILD CC LIST (Config CC + Manager Email)
+
+                        var ccEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                        // From email configuration
+                        if (!string.IsNullOrWhiteSpace(cfg.CcAddress))
+                        {
+                            foreach (var c in cfg.CcAddress
+                                .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                            {
+                                ccEmails.Add(c);
+                            }
+                        }
+
+                        // Add manager email
+                        if (!string.IsNullOrWhiteSpace(managerEmail))
+                        {
+                            ccEmails.Add(managerEmail);
+                        }
+
                         // SUBJECT (dynamic month and year)
 
                         string subject = cfg.Subject
@@ -258,7 +278,7 @@ namespace HRMS_Application.Services.Scheduler
                                 subject: subject,
                                 bodyHtml: html,
                                 toFromConfig: cfg.ToAddress,
-                                ccFromConfig: managerEmail,                  // ⭐ manager in CC
+                                ccFromConfig: string.Join(",", ccEmails),     // ⭐ manager in CC
                                 bccFromConfig: cfg.BccAddress,
                                 fromAddress: cfg.FromAddress,
                                 fromName: cfg.FromName,
