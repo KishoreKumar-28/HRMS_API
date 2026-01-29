@@ -301,7 +301,8 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             EmployeeOffboardDto employeeOffboardDto,
             int reportingManagerId,
             int hrId,
-            int createdBy)
+            int createdBy,
+            string approvalType = HRMS_Domain.Constants.OffboardConstants.ApprovalTypeOffboard)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -360,6 +361,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 {
                     OffboardId = employeeOffboard.OffboardId,
                     ApproverId = reportingManagerId,
+                    ApprovalType = approvalType,
                     ApproverRole = "Manager",
                     Decision = "Pending",
                     IsActive = true,
@@ -372,6 +374,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 {
                     OffboardId = employeeOffboard.OffboardId,
                     ApproverId = hrId,
+                    ApprovalType = approvalType,
                     ApproverRole = "HR",
                     Decision = "Pending",
                     IsActive = true,
@@ -385,7 +388,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     RecordId = managerApproval.ApprovalId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(ToAuditSnapshot(managerApproval), AuditSerializerOptions),
-                    AuditInfo = "Created Manager Offboard Approval",
+                    AuditInfo = $"Created Manager {approvalType} Approval",
                     EditBy = createdBy,
                     EditedAt = DateTime.UtcNow
                 };
@@ -396,7 +399,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     RecordId = hrApproval.ApprovalId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(ToAuditSnapshot(hrApproval), AuditSerializerOptions),
-                    AuditInfo = "Created HR Offboard Approval",
+                    AuditInfo = $"Created HR {approvalType} Approval",
                     EditBy = createdBy,
                     EditedAt = DateTime.UtcNow
                 };
@@ -469,6 +472,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             entity.ApprovalId,
             entity.OffboardId,
             entity.ApproverId,
+            entity.ApprovalType,
             entity.ApproverRole,
             entity.Decision,
             entity.Feedback,
