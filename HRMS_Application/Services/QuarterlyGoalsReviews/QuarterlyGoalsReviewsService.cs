@@ -177,12 +177,26 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                         .OrderByDescending(q => q.Qid)
                         .FirstOrDefault();
 
-                    showField = previousQuarter != null &&
-                                await IsPreviousQuarterReviewApprovedAsync(
-                                    previousQuarter.Qid,
+                    showField = false;
+
+                    if (previousQuarter != null)
+                    {
+                        var previousReview = reviews
+                            .FirstOrDefault(r => r.Qid == previousQuarter.Qid);
+
+                        if (previousReview != null)
+                        {
+                            var (reviewItems, _) =
+                                await _repo.GetReviewStatusForListAsync(
+                                    previousReview.ReviewId,
                                     userId,
-                                    reviews,
                                     cancellationToken);
+
+                            showField = reviewItems.Any(x =>
+                                x.Status?.StatusAction == TableConstants.PendingHrManager ||
+                                x.Status?.StatusAction == TableConstants.Completed);
+                        }
+                    }
                 }
 
                 goalDtos.Add(new QuarterlyGoalGetDto
@@ -222,6 +236,11 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 var annualReview =
                     annualReviews.FirstOrDefault(a => a.QuarterlyReviewId == r.ReviewId);
 
+                bool isAnnualReview =
+                    annualReview != null ||
+                    r.ReviewTitle.StartsWith("Annual", StringComparison.OrdinalIgnoreCase) ||
+                    r.AnnualReviews.Any(ar => ar.IsActive == true);
+
                 if (annualReview != null)
                 {
                     statusText = annualReview.Status?.StatusAction ?? "Draft";
@@ -238,13 +257,11 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 else if (signOff == null)
                     statusText = "In Progress";
                 else
-                    statusText = "Completed";
-
-                bool isAnnual = annualReview != null;
+                    statusText = "Completed";              
 
                 bool showField;
 
-                if (isAnnual)
+                if (isAnnualReview)
                 {
                     var lastEligibleQuarter = eligibleQuarters.Last();
                     showField = completedGoalQuarterMap.ContainsKey(lastEligibleQuarter.Title);
@@ -262,14 +279,15 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                     CreatedAt = r.CreatedAt,
                     IsActive = r.IsActive,
                     ShowField = showField,
-                    QuarterTitle = isAnnual ? "Annual" : r.QidNavigation.Title,
+                    QuarterTitle = annualReview != null ? "Annual" : r.QidNavigation.Title,
                     CompanyId = r.QidNavigation.CompanyId.ToString(),
                     CompanyName = companyName,
                     StatusText = statusText,
                     MethodChange = methodChange,
                     AnnualReviewId =
                         annualReview?.AnnualReviewId ??
-                        r.AnnualReviews.FirstOrDefault(ar => ar.IsActive == true)?.AnnualReviewId
+                        r.AnnualReviews.FirstOrDefault(ar => ar.IsActive == true)?.AnnualReviewId,
+                    IsAnnualReview = isAnnualReview
                 });
             }
 
@@ -296,30 +314,6 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
             var end = new DateTime(endYear, toMonth, DateTime.DaysInMonth(endYear, toMonth));
 
             return (start, end);
-        }
-
-        private async Task<bool> IsPreviousQuarterReviewApprovedAsync(
-            int currentQid,
-            int userId,
-            IEnumerable<QuarterlyReview> reviews,
-            CancellationToken ct)
-        {
-            var previousReview = reviews
-                .FirstOrDefault(r => r.Qid == currentQid - 1);
-
-            if (previousReview == null)
-                return false;
-
-            var (reviewItems, signOff)
-                = await _repo.GetReviewStatusForListAsync(
-                    previousReview.ReviewId, userId, ct);
-
-            if (!reviewItems.Any())
-                return false;
-
-            return reviewItems.Any(x =>
-                x.Status?.StatusAction == TableConstants.PendingHrManager ||
-                x.Status?.StatusAction == TableConstants.Completed);
         }
 
 
@@ -2333,5 +2327,71 @@ GetManagerEmployeeGoalDetailAsync(
 
         #endregion
 
+        #region HR dashboard to view all company Appraisal cycles
+        public async Task<List<ManagerCycleGoalsReviewsDto>>
+    GetHrQuarterGoalsAndReviewsAsync(
+        Guid companyId,
+        CancellationToken ct = default)
+        {
+            var (cycles, quarters, goals, reviews, companyName, _)
+                = await _repo.GetCompanyQuarterGoalsAndReviewsAsync(companyId, ct);
+
+            var result = new List<ManagerCycleGoalsReviewsDto>();
+
+            foreach (var cycle in cycles)
+            {
+                var cycleQuarterIds = quarters
+                    .Where(q => q.CycleId == cycle.CycleId)
+                    .Select(q => q.Qid)
+                    .ToList();
+
+                var cycleGoals = goals
+                    .Where(g => cycleQuarterIds.Contains(g.Qid))
+                    .OrderBy(g => g.Qid)
+                    .Select(g => new QuarterlyGoalGetDto
+                    {
+                        GoalId = g.GoalId,
+                        GoalTitle = g.GoalTitle,
+                        YearRange = g.YearRange,
+                        CreatedAt = g.CreatedAt,
+                        IsActive = g.IsActive,
+                        QuarterTitle = g.QidNavigation.Title,
+                        CompanyId = g.QidNavigation.CompanyId.ToString(),
+                        CompanyName = companyName
+                    })
+                    .ToList();
+
+                var cycleReviews = reviews
+                    .Where(r => cycleQuarterIds.Contains(r.Qid))
+                    .OrderBy(r => r.ReviewTitle.Contains("Annual") ? 99 : r.Qid)
+                    .Select(r => new QuarterlyReviewGetDto
+                    {
+                        ReviewId = r.ReviewId,
+                        ReviewTitle = r.ReviewTitle,
+                        YearRange = r.YearRange,
+                        CreatedAt = r.CreatedAt,
+                        IsActive = r.IsActive,
+                        QuarterTitle = r.ReviewTitle.Contains("Annual")
+                            ? "Annual"
+                            : r.QidNavigation.Title,
+                        CompanyId = r.QidNavigation.CompanyId.ToString(),
+                        CompanyName = companyName,
+                        AnnualReviewId =
+                            r.AnnualReviews.FirstOrDefault(ar => ar.IsActive == true)?.AnnualReviewId
+                    })
+                    .ToList();
+
+                result.Add(new ManagerCycleGoalsReviewsDto
+                {
+                    CycleId = cycle.CycleId,
+                    CycleName = cycle.CycleName,
+                    Goals = cycleGoals,
+                    Reviews = cycleReviews
+                });
+            }
+
+            return result;
+        }
+        #endregion
     }
 }

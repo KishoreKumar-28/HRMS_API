@@ -41,6 +41,16 @@ namespace HRMS_Application.Services.AppraisalCycle
                 throw new InvalidOperationException(
                     "Invalid appraisal cycle. Only full financial year cycles (12 months) are allowed.");
 
+            var exists = await _cycleRepo.CycleExistsAsync(
+                companyId,
+                dto.CycleName.Trim(),
+                dto.CycleStartDate,
+                dto.CycleEndDate,
+                ct);
+
+            if (exists)
+                throw new InvalidOperationException(
+                    "An appraisal cycle with the same name and date range already exists.");
 
             var cycle = new AppraisalCycleMaster
             {
