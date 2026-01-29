@@ -28,6 +28,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     ApprovalId = offboardApprovalDto.ApprovalId,
                     OffboardId = offboardApprovalDto.OffboardId,
                     ApproverId = (int)offboardApprovalDto.ApproverId,
+                    ApprovalType = offboardApprovalDto.ApprovalType,
                     ApproverRole = offboardApprovalDto.ApproverRole,
                     Decision = offboardApprovalDto.Decision,
                     Feedback = offboardApprovalDto.Feedback,
@@ -100,6 +101,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 						.Where(u => u.UserId == oa.ApproverId)
 						.Select(u => u.UserName)
 						.FirstOrDefault(),
+                    ApprovalType = oa.ApprovalType,
                     ApproverRole = oa.ApproverRole,
                     Decision = oa.Decision,
                     Feedback = oa.Feedback,
@@ -127,6 +129,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 							                .Where(u => u.UserId == oa.ApproverId)
 							                .Select(u => u.UserName)
 							                .FirstOrDefault(),
+                                     ApprovalType = oa.ApprovalType,
                                      ApproverRole = oa.ApproverRole,
                                      Decision = oa.Decision,
                                      Feedback = oa.Feedback,
@@ -167,6 +170,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 
                 offboardApproval.OffboardId = offboardApprovalDto.OffboardId;
                 offboardApproval.ApproverId = (int)offboardApprovalDto.ApproverId;
+                offboardApproval.ApprovalType = offboardApprovalDto.ApprovalType;
                 offboardApproval.ApproverRole = offboardApprovalDto.ApproverRole;
                 offboardApproval.Decision = offboardApprovalDto.Decision;
                 offboardApproval.Feedback = offboardApprovalDto.Feedback;
