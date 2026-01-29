@@ -77,5 +77,11 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         /// <param name="offboardId">Offboarding identifier.</param>
         /// <returns>Timeline response with all process steps and their current status.</returns>
         Task<OffboardingTimelineResponse?> GetProcessTimelineAsync(long offboardId);
+
+        /// <summary>
+        /// Gets full resignation/offboarding details including approvals, clearances and exit interview responses.
+        /// </summary>
+        /// <param name="offboardId">Offboarding identifier.</param>
+        Task<ResignationDetailsDto?> GetResignationDetailsAsync(long offboardId);
     }
 }

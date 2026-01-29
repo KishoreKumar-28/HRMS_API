@@ -25,6 +25,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly IUserManagementService _userManagementService;
         private readonly IEmployeeOffboardStateHistoryRepository _stateHistoryRepository;
         private readonly IOffboardStateService _offboardStateService;
+        private readonly IEmployeeOffboardingClearanceService _clearanceService;
+        private readonly IExitInterviewResponseService _exitInterviewResponseService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="OffboardService"/> class.
@@ -40,7 +42,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             IOffboardApprovalService offboardApprovalService,
             IUserManagementService userManagementService,
             IEmployeeOffboardStateHistoryRepository stateHistoryRepository,
-            IOffboardStateService offboardStateService)
+            IOffboardStateService offboardStateService,
+            IEmployeeOffboardingClearanceService clearanceService,
+            IExitInterviewResponseService exitInterviewResponseService)
         {
             _repository = repository;
             _noticePeriodService = noticePeriodService;
@@ -48,6 +52,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             _userManagementService = userManagementService;
             _stateHistoryRepository = stateHistoryRepository;
             _offboardStateService = offboardStateService;
+            _clearanceService = clearanceService;
+            _exitInterviewResponseService = exitInterviewResponseService;
         }
 
         /// <summary>
@@ -462,6 +468,32 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 OffboardId = offboardId,
                 CurrentState = offboard.OffboardingStatus ?? string.Empty,
                 Items = timelineItems
+            };
+        }
+
+        /// <summary>
+        /// Gets full resignation/offboarding details including approvals, clearances and exit interview responses.
+        /// </summary>
+        /// <param name="offboardId">Offboarding identifier.</param>
+        public async Task<ResignationDetailsDto?> GetResignationDetailsAsync(long offboardId)
+        {
+            if (offboardId <= 0)
+                return null;
+
+            var offboard = await _repository.GetByIdAsync(offboardId);
+            if (offboard == null || offboard.OffboardId == 0)
+                return null;
+
+            var approvals = (await _offboardApprovalService.GetApprovalsAsync(offboardId, new ApprovalsQuery()))?.ToList() ?? new List<OffboardApprovalDto>();
+            var clearances = (await _clearanceService.GetByEmpIdAndOffboardIdAsync(offboard.EmpId, offboardId))?.ToList() ?? new List<EmployeeOffboardingClearanceDto>();
+            var exitResponses = (await _exitInterviewResponseService.GetByOffboardIdAsync(offboardId))?.ToList() ?? new List<ExitInterviewResponseDto>();
+
+            return new ResignationDetailsDto
+            {
+                Offboard = offboard,
+                Approvals = approvals,
+                Clearances = clearances,
+                ExitInterviewResponses = exitResponses
             };
         }
 
