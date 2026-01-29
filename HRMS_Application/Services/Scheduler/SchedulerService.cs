@@ -254,7 +254,7 @@ namespace HRMS_Application.Services.Scheduler
                             AppLogger.Info($"[PeriodReminder] Preparing email → ManagerId={g.Key.ReportingTo} ManagerEmail={managerEmail} | EmployeesToEmail={string.Join(",", toEmails)} EmployeesCount={toEmails.Count} Subject='{subject}'");
 
                             await _mailer.SendEmail(
-                                primaryToEmail: string.Join(";", toEmails),   // ⭐ all employees
+                                primaryToEmail: string.Join(",", toEmails),   // ⭐ all employees
                                 subject: subject,
                                 bodyHtml: html,
                                 toFromConfig: cfg.ToAddress,

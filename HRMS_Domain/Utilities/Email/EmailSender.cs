@@ -71,7 +71,10 @@ namespace HRMS_Domain.Utilities.Email
             var toEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             if (!string.IsNullOrWhiteSpace(primaryToEmail))
-                toEmails.Add(primaryToEmail.Trim());
+            {
+                foreach (var t in primaryToEmail.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    toEmails.Add(t);
+            }
 
             if (!string.IsNullOrWhiteSpace(toFromConfig))
             {
