@@ -458,6 +458,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .OrderBy(a => a.AttendanceDate)
                 .ToListAsync(ct);
         }
+
         public async Task<List<RawAttendanceBundle>> LoadAttendanceInputsForRangeAsync(
     DateOnly from, DateOnly to, CancellationToken ct)
         {
@@ -469,6 +470,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
             var attendances = await _db.DailyAttendances
                 .AsNoTracking()
                 .Include(a => a.AttendanceStatus)
+                .Include(a => a.FirstHalfStatus)
+                .Include(a => a.SecondHalfStatus)
                 .Where(a => a.AttendanceDate >= from && a.AttendanceDate <= to && a.IsActive)
                 .ToListAsync(ct);
 
