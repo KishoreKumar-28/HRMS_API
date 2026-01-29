@@ -185,6 +185,7 @@ GetEmployeeReviewDetailAsync(
         Task<List<GoalKrareview>> GetLatestManagerReviewsAsync(
     int quarterlyReviewId,
     int managerId,
+    int employeeId,
     CancellationToken ct);
 
         Task<decimal?> GetScoreAsync(
