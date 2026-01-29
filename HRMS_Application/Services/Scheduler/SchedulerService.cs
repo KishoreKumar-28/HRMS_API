@@ -251,7 +251,7 @@ namespace HRMS_Application.Services.Scheduler
 
                         try
                         {
-                            AppLogger.Info($"[PeriodReminder] Preparing email → ManagerId={g.Key.ReportingTo} ManagerEmail={managerEmail} EmployeesCount={toEmails.Count} Subject='{subject}'");
+                            AppLogger.Info($"[PeriodReminder] Preparing email → ManagerId={g.Key.ReportingTo} ManagerEmail={managerEmail} | EmployeesToEmail={string.Join(",", toEmails)} EmployeesCount={toEmails.Count} Subject='{subject}'");
 
                             await _mailer.SendEmail(
                                 primaryToEmail: string.Join(",", toEmails),   // ⭐ all employees
@@ -266,7 +266,7 @@ namespace HRMS_Application.Services.Scheduler
                             );
 
                             AppLogger.Info(
-                                $"[PeriodReminder] Email sent → Manager CC={managerEmail} | Employees TO={toEmails.Count} | ManagerId={g.Key.ReportingTo}"
+                                $"[PeriodReminder] Email sent → Manager CC={managerEmail} | EmployeesToEmail={string.Join(",", toEmails)} | Employees To={toEmails.Count} | ManagerId={g.Key.ReportingTo}"
                             );
                         }
                         catch (Exception ex)
