@@ -24,9 +24,9 @@ namespace HRMS_Application.Services.Payroll
           return await _payrollProcessRepo.GetSalarySlipAsync(userId, month, year);
         }
 
-        public async Task RunPayroll(Guid companyId, short branchId, int month, int year, int currentUserId, short? departmentId, decimal? professionalTax, CancellationToken ct)
+        public async Task RunPayroll(Guid companyId, short branchId, int currentUserId, PayrollRunInDto dto, CancellationToken ct = default)
         {
-            await _payrollProcessRepo.RunPayroll(companyId, branchId, month, year, currentUserId, departmentId, professionalTax, ct);
+            await _payrollProcessRepo.RunPayroll(companyId, branchId, currentUserId, dto, ct);
         }
 
         public async Task<List<PayrollMonthDto>> GetPayrollMonthsAsync(int userId, int year, CancellationToken ct =default)

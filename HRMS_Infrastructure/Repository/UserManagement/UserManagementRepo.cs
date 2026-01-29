@@ -46,6 +46,25 @@ namespace HRMS_Infrastructure.Repository.UserManagement
             if (reportingToId.HasValue) query = query.Where(u => u.ReportingTo == reportingToId);
             if (isActive.HasValue) query = query.Where(u => u.IsActive == isActive);
 
+            // Get Role Ids for Super Admin, Company Admin, Temp User
+            var superAdminRoleId = await _hRMSDbContext.Roles
+                .Where(r => r.RoleName == "Super Admin")
+                .Select(r => r.RoleId)
+                .FirstOrDefaultAsync(ct);
+
+            var companyAdminRoleId = await _hRMSDbContext.Roles
+                .Where(r => r.RoleName == "Company Admin")
+                .Select(r => r.RoleId)
+                .FirstOrDefaultAsync(ct);
+
+            var tempUserRoleId = await _hRMSDbContext.Roles
+                .Where(r => r.RoleName == "Temp User")
+                .Select(r => r.RoleId)
+                .FirstOrDefaultAsync(ct);
+
+            // Exclude users with these roles
+            query = query.Where(u => u.RoleId != superAdminRoleId && u.RoleId != companyAdminRoleId && u.RoleId != tempUserRoleId);
+
             return await query
                 .Include(u => u.Company)
                 .Include(u => u.Role)
