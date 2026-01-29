@@ -75,16 +75,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 				throw new InvalidOperationException("Offboarding is not approved for clearance initiation.");
 			}
 
-            // Ensure offboarding status reflects that clearance has begun
-            try
-            {
-                _ = _offboardStateService.SetOffboardingStatusAsync(offboardId, OffboardConstants.StateClearancePending, createdBy, "Clearance Initiated", "Offboarding clearance initiated");
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Error($"[CLEARANCE] Failed to set offboard status to ClearancePending for OffboardId={offboardId}", ex);
-            }
-
 			var existing = (await _repo.GetAllAsync(offboardId)).ToList();
 
 			if (clearanceTypeId.HasValue)
@@ -117,7 +107,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 				{
 					AppLogger.Info($"Created clearance. offboardId={offboardId}, clearanceTypeId={clearanceTypeId.Value}, employeeClearanceId={created.EmployeeClearanceId}");
 					await EnsureChecklistFromTemplatesAsync(created.EmployeeClearanceId, clearanceTypeId.Value, created.CompanyId, createdBy);
-				}
+                }
 
 				return new[] { created };
 			}
@@ -187,7 +177,18 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 			}
 
 			AppLogger.Info($"Offboarding clearance initiation completed. offboardId={offboardId}, resultCount={results.Count}");
-			return results;
+
+            // Ensure offboarding status reflects that clearance has begun
+            try
+            {
+                await _offboardStateService.SetOffboardingStatusAsync(offboardId, OffboardConstants.StateClearancePending, createdBy, "Clearance Initiated", "Offboarding clearance initiated");
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[CLEARANCE] Failed to set offboard status to ClearancePending for OffboardId={offboardId}", ex);
+            }
+
+            return results;
         }
 
 		private static bool IsOffboardingApproved(string? status)

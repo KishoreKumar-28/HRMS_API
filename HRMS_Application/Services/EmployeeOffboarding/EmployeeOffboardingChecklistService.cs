@@ -203,7 +203,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             // Update offboard status to ClearanceDone and record history (non-blocking)
             try
             {
-                _ = _offboardStateService.SetOffboardingStatusAsync(clearance.OffboardId, OffboardConstants.StateClearanceDone, updatedBy, "Clearance Completed", "All clearances completed");
+                await _offboardStateService.SetOffboardingStatusAsync(clearance.OffboardId, OffboardConstants.StateClearanceDone, updatedBy, "Clearance Completed", "All clearances completed");
             }
             catch (Exception ex)
             {
@@ -228,7 +228,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             // Ensure offboard status is at least ClearancePending
             try
             {
-                _ = _offboardStateService.SetOffboardingStatusAsync(clearance.OffboardId, OffboardConstants.StateClearancePending, updatedBy, "Clearance Opened", "Clearance reopened");
+                await _offboardStateService.SetOffboardingStatusAsync(clearance.OffboardId, OffboardConstants.StateClearancePending, updatedBy, "Clearance Opened", "Clearance reopened");
             }
             catch (Exception ex)
             {

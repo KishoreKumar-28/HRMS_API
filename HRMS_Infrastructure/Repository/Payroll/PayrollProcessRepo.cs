@@ -5,6 +5,7 @@ using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.Payslip;
 using HRMS_Domain.Models.DTOs.StatutoryReport;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Payroll;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.Payroll;
@@ -43,7 +44,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
             _auditRepository = auditRepository;
         }
 
-        public async Task RunPayroll(Guid companyId,short branchId,int month, int year, int currentUserId, short? departmentId=null, CancellationToken ct = default)
+        public async Task RunPayroll(Guid companyId,short branchId,int month, int year, int currentUserId, short? departmentId=null, decimal? professionalTax=null, CancellationToken ct = default)
         {
             if (month < 1 || month > 12)
                 throw new ArgumentException("Invalid payroll month.");
@@ -66,12 +67,15 @@ namespace HRMS_Infrastructure.Repository.Payroll
 
             try
             {
-
+                AppLogger.Info($"Starting payroll process for CompanyId: {companyId}, BranchId: {branchId}, Month: {month}, Year: {year} by UserId: {currentUserId}");
                 List<int> userIds = new List<int>();
             var users = await GetUserListAsync(companyId, branchId, departmentId, null, ct);
                 userIds = users.Select(u => u.UserId).ToList();
             if (!userIds.Any())
-                throw new InvalidOperationException("No employees found for payroll run.");
+            {
+                    AppLogger.Info($"No active employees found for the specified company {companyId}, branch {branchId}, and department.");
+                    throw new InvalidOperationException("No employees found for payroll run.");
+            }     
 
             var payrollRun = new PayrollRun
             {
@@ -100,10 +104,10 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 payrollRun.ReasonId = auditLogId;
                 await _context.SaveChangesAsync(ct);
 
-
+                AppLogger.Info($"Payroll run record created with ID: {payrollRun.PayrollRunId}");
                 var salaryList = await _salaryRepo.GetSalaryBreakupListAsync(companyId,branchId,departmentId,userIds,1,6000,ct);
-
-            StatutoryRequestDto req = new StatutoryRequestDto
+               
+                StatutoryRequestDto req = new StatutoryRequestDto
             {
                 EmployeeIds = userIds,
                 FromDate = new DateOnly(year, month, 1),
@@ -125,8 +129,8 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 req.DepartmentId, req.DivisionId, req.DesignationId,
                 employeeIds, null, null,
                 null, req.SearchText, ct);
-
-            var statusMasters = await _statutoryReportRepo.GetAttendanceStatusMastersAsync(ct);
+            AppLogger.Info($"Fetched {captureData.Count} attendance records for payroll processing.");
+                var statusMasters = await _statutoryReportRepo.GetAttendanceStatusMastersAsync(ct);
             var statusById = statusMasters.ToDictionary(x => x.StatusId);
 
             var captureByUserDate = captureData
@@ -238,6 +242,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 if (!Records.Any() || !salaryList.Items.Any())
                 {
                     await tx.RollbackAsync(ct);
+                    AppLogger.Info($"No employee statutory records or salary data found for payroll processing.");
                     throw new InvalidOperationException("No employee statutory records found for payroll run.");
                    
                 }
@@ -248,7 +253,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 var stat = Records.FirstOrDefault(x => x.UserId == emp.UserId);
                 if (stat == null) continue;
 
-                var result = calc.Calculate(emp, stat);
+                var result = calc.Calculate(emp, stat, professionalTax);
 
                 var pe = new PayrollEmployee
                 {
@@ -291,6 +296,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 payrollRun.Status = PayrollStatus.Finalized;     
                 await _context.SaveChangesAsync();
                 await tx.CommitAsync(ct);
+                AppLogger.Info($"Payroll process finalized for PayrollRunId: {payrollRun.PayrollRunId}");
                 var auditFinalLogId = await _auditRepository.AddAsync(
                  nameof(PayrollRun),
                  payrollRun.PayrollRunId.ToString(),
@@ -303,9 +309,10 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 payrollRun.ReasonId = auditFinalLogId;
                 await _context.SaveChangesAsync();
             }
-            catch
+            catch(Exception ex )
             {
                 await tx.RollbackAsync(ct);
+                AppLogger.Error("Error occurred during payroll processing.", ex);
                 throw;
             }
         }
