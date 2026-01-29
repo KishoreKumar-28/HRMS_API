@@ -307,7 +307,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                // Step 1: Create the offboard record
+                // Step 1: Create the offboard record with StateInitiated
                 var employeeOffboard = new EmployeeOffboard
                 {
                     EmpId = employeeOffboardDto.EmpId,
@@ -324,7 +324,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     EmploymentEndDateChangedBy = employeeOffboardDto.EmploymentEndDateChangedBy,
                     IsNoticeWaived = employeeOffboardDto.IsNoticeWaived,
                     IsNoticeWaivedChangedBy = employeeOffboardDto.IsNoticeWaivedChangedBy,
-                    OffboardingStatus = HRMS_Domain.Constants.OffboardConstants.StateApprovalInProgress, // Directly set to ApprovalInProgress
+                    OffboardingStatus = HRMS_Domain.Constants.OffboardConstants.StateInitiated,
                     RelievingLetterUrl = employeeOffboardDto.RelievingLetterUrl,
                     RelievingLetterSentAt = employeeOffboardDto.RelievingLetterSentAt,
                     RelievingLetterSentBy = employeeOffboardDto.RelievingLetterSentBy,
@@ -339,7 +339,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     RecordId = employeeOffboard.OffboardId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(ToAuditSnapshot(employeeOffboard), AuditSerializerOptions),
-                    AuditInfo = "Created Employee Offboard with Approval Workflow",
+                    AuditInfo = "Created Employee Offboard",
                     EditBy = employeeOffboard.CreatedBy,
                     EditedAt = DateTime.UtcNow
                 };
@@ -356,7 +356,22 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 _context.EmployeeOffboards.Update(employeeOffboard);
                 _context.AuditLogs.Update(offboardAuditLog);
 
-                // Step 2: Create Manager approval
+                // Step 2: Create state history for StateInitiated
+                var initiatedStateHistory = new EmployeeOffboardStateHistory
+                {
+                    OffboardId = employeeOffboard.OffboardId,
+                    FromStatus = string.Empty,
+                    ToStatus = HRMS_Domain.Constants.OffboardConstants.StateInitiated,
+                    Title = "Offboard Created",
+                    Description = "Offboarding record created",
+                    ChangedBy = createdBy.ToString(),
+                    ChangedAt = DateTime.UtcNow
+                };
+
+                _context.EmployeeOffboardStateHistories.Add(initiatedStateHistory);
+                await _context.SaveChangesAsync();
+
+                // Step 3: Create Manager approval
                 var managerApproval = new OffboardApproval
                 {
                     OffboardId = employeeOffboard.OffboardId,
@@ -369,7 +384,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     CreatedAt = DateTime.UtcNow
                 };
 
-                // Step 3: Create HR approval
+                // Step 4: Create HR approval
                 var hrApproval = new OffboardApproval
                 {
                     OffboardId = employeeOffboard.OffboardId,
@@ -421,6 +436,40 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 _context.OffboardApprovals.Update(hrApproval);
                 _context.AuditLogs.Update(managerAuditLog);
                 _context.AuditLogs.Update(hrAuditLog);
+
+                // Step 5: Update offboard status to StateApprovalInProgress
+                var previousStatus = employeeOffboard.OffboardingStatus;
+                employeeOffboard.OffboardingStatus = HRMS_Domain.Constants.OffboardConstants.StateApprovalInProgress;
+                employeeOffboard.UpdatedAt = DateTime.UtcNow;
+                employeeOffboard.EditedBy = createdBy;
+
+                var statusUpdateAuditLog = new AuditLog
+                {
+                    TableName = _context.Model.FindEntityType(typeof(EmployeeOffboard))?.GetTableName(),
+                    RecordId = employeeOffboard.OffboardId.ToString(),
+                    OldValue = JsonSerializer.Serialize(new { OffboardingStatus = previousStatus }, AuditSerializerOptions),
+                    NewValue = JsonSerializer.Serialize(new { OffboardingStatus = employeeOffboard.OffboardingStatus }, AuditSerializerOptions),
+                    AuditInfo = "Updated Offboarding Status to ApprovalInProgress",
+                    EditBy = createdBy,
+                    EditedAt = DateTime.UtcNow
+                };
+
+                _context.EmployeeOffboards.Update(employeeOffboard);
+                _context.AuditLogs.Add(statusUpdateAuditLog);
+
+                // Step 6: Create state history for StateApprovalInProgress
+                var approvalInProgressStateHistory = new EmployeeOffboardStateHistory
+                {
+                    OffboardId = employeeOffboard.OffboardId,
+                    FromStatus = HRMS_Domain.Constants.OffboardConstants.StateInitiated,
+                    ToStatus = HRMS_Domain.Constants.OffboardConstants.StateApprovalInProgress,
+                    Title = "Approval Workflow Created",
+                    Description = $"{approvalType} approval workflow started",
+                    ChangedBy = createdBy.ToString(),
+                    ChangedAt = DateTime.UtcNow
+                };
+
+                _context.EmployeeOffboardStateHistories.Add(approvalInProgressStateHistory);
 
                 await _context.SaveChangesAsync();
 

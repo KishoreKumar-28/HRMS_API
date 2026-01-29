@@ -94,16 +94,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
                 // TODO: Send notification to reporting manager about pending approval
 
-                try
-                {
-                    // Try to record initial state history (non-blocking) via state service
-                    await _offboardStateService.TryCreateHistoryAsync(createdRecord?.OffboardId ?? 0, string.Empty, createdRecord?.OffboardingStatus, createdBy, "Offboard Created", "Offboarding record created");
-                }
-                catch (Exception ex)
-                {
-                    AppLogger.Error($"[InitiateResignationAsync] Failed to create history for OffboardId={createdRecord?.OffboardId}", ex);
-                }
-
                 return createdRecord;
             }
             catch (InvalidOperationException ex)
