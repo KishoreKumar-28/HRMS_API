@@ -24,8 +24,8 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         private readonly IOffboardExitTypeService _exitTypeService;
         private readonly IExitInterviewQuestionService _exitInterviewQuestionService;
         private readonly IExitInterviewResponseService _exitInterviewResponseService;
-		private readonly IOffboardingDocService _offboardingDocService;
-		private readonly IOffboardingEmailService _offboardingEmailService;
+        private readonly IOffboardingDocService _offboardingDocService;
+        private readonly IOffboardingEmailService _offboardingEmailService;
         private readonly CurrentUserAccessor _user;
 
         /// <summary>
@@ -41,8 +41,8 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             IOffboardExitTypeService exitTypeService,
             IExitInterviewQuestionService exitInterviewQuestionService,
             IExitInterviewResponseService exitInterviewResponseService,
-			IOffboardingDocService offboardingDocService,
-			IOffboardingEmailService offboardingEmailService,
+            IOffboardingDocService offboardingDocService,
+            IOffboardingEmailService offboardingEmailService,
             CurrentUserAccessor user)
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
@@ -50,8 +50,8 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             _exitTypeService = exitTypeService ?? throw new ArgumentNullException(nameof(exitTypeService));
             _exitInterviewQuestionService = exitInterviewQuestionService ?? throw new ArgumentNullException(nameof(exitInterviewQuestionService));
             _exitInterviewResponseService = exitInterviewResponseService ?? throw new ArgumentNullException(nameof(exitInterviewResponseService));
-			_offboardingDocService = offboardingDocService ?? throw new ArgumentNullException(nameof(offboardingDocService));
-			_offboardingEmailService = offboardingEmailService ?? throw new ArgumentNullException(nameof(offboardingEmailService));
+            _offboardingDocService = offboardingDocService ?? throw new ArgumentNullException(nameof(offboardingDocService));
+            _offboardingEmailService = offboardingEmailService ?? throw new ArgumentNullException(nameof(offboardingEmailService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
         }
 
@@ -477,6 +477,23 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         {
             var result = await _service.GetProcessTimelineAsync(offboardId);
             return result == null ? NotFound() : Ok(result);
+        }
+
+        /// <summary>
+        /// Retrieves full resignation details for the details page: offboard record, approvals, clearances and exit interview responses.
+        /// </summary>
+        /// <param name="offboardId">The offboarding record ID.</param>
+        [HttpGet("{offboardId}/details")]
+        [ProducesResponseType(typeof(ResignationDetailsDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GetResignationDetails(long offboardId)
+        {
+            if (offboardId <= 0)
+                return BadRequest("Invalid offboardId");
+
+            var details = await _service.GetResignationDetailsAsync(offboardId);
+            return details == null ? NotFound() : Ok(details);
         }
     }
 }
