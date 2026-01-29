@@ -118,5 +118,10 @@ GetManagerEmployeeGoalDetailAsync(
             int pageSize,
             CancellationToken ct = default);
 
+        Task<List<ManagerCycleGoalsReviewsDto>>
+    GetHrQuarterGoalsAndReviewsAsync(
+        Guid companyId,
+        CancellationToken ct = default);
+
     }
 }
