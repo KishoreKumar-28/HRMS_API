@@ -198,21 +198,21 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         }
 
         /// <summary>
-        /// Withdraws a resignation for a specific offboarding record and employee.
+        /// Revokes a resignation for a specific offboarding record and employee.
         /// </summary>
         /// <param name="offboardId">The offboarding record ID.</param>
-        /// <param name="request">Withdraw request containing employee ID.</param>
+        /// <param name="request">Revoke request containing employee ID.</param>
         /// <returns>Action result indicating success or failure.</returns>
-        [HttpPost("{offboardId}/withdraw")]
+        [HttpPost("{offboardId}/revoke")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> Withdraw(long offboardId, [FromBody] WithdrawResignationRequestDto request)
+        public async Task<IActionResult> Revoke(long offboardId, [FromBody] RevokeResignationRequestDto request)
         {
-            if (request == null || request.EmpId <= 0)
-                return BadRequest("Invalid withdraw request");
-            var success = await _service.WithdrawResignationAsync(offboardId, request.EmpId);
-            return success ? Ok() : BadRequest("Withdraw not allowed");
+            if (request == null || request.EmpId <= 0 || offboardId <= 0)
+                return BadRequest("Invalid revoke request");
+            var success = await _service.RevokeResignationAsync(offboardId, request.EmpId);
+            return success ? Ok("Revoke Initiated") : BadRequest("Revoke not allowed");
         }
 
 

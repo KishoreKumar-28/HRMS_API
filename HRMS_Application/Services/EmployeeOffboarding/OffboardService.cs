@@ -177,7 +177,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         /// or aligned with the second check.</para>
         /// <para>Upon successful withdrawal, the status is changed to 'Withdrawn' and audit fields are updated.</para>
         /// </remarks>
-        public async Task<bool> WithdrawResignationAsync(long offboardId, int empId)
+        public async Task<bool> RevokeResignationAsync(long offboardId, int empId)
         {
             var employeeOffboard = await _repository.GetByIdAsync(offboardId);
             if (employeeOffboard == null
