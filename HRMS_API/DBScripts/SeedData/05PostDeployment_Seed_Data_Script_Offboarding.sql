@@ -79,6 +79,8 @@ VALUES
 ('Additional Comments', 'Text', FALSE, 8, NULL, 1);
 
 
+ALTER TABLE "OffboardApprovals" ADD COLUMN "ApprovalType" VARCHAR(100) NOT NULL;
+
 --------------------------------------
 -- SET NEXT VALs for insert record
 --------------------------------------
