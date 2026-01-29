@@ -28,6 +28,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     ApprovalId = offboardApprovalDto.ApprovalId,
                     OffboardId = offboardApprovalDto.OffboardId,
                     ApproverId = (int)offboardApprovalDto.ApproverId,
+                    ApprovalType = offboardApprovalDto.ApprovalType,
                     ApproverRole = offboardApprovalDto.ApproverRole,
                     Decision = offboardApprovalDto.Decision,
                     Feedback = offboardApprovalDto.Feedback,
@@ -73,7 +74,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             }
         }
 
-        public async Task<IEnumerable<OffboardApprovalDto>> GetAllAsync(long? offboardId, int? approvalId = null, int? approverId = null, string? decision = null)
+        public async Task<IEnumerable<OffboardApprovalDto>> GetAllAsync(long? offboardId, int? approvalId = null, int? approverId = null, string? decision = null, string? approvalType = null)
         {
             var query = _context.OffboardApprovals.AsQueryable();
 
@@ -89,6 +90,9 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             if (!string.IsNullOrWhiteSpace(decision))
                 query = query.Where(o => o.Decision == decision);
 
+            if (!string.IsNullOrWhiteSpace(approvalType))
+                query = query.Where(o => o.ApprovalType == approvalType);
+
             return await query
                 .OrderByDescending(o => o.CreatedAt)
                 .Select(oa => new OffboardApprovalDto
@@ -100,6 +104,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 						.Where(u => u.UserId == oa.ApproverId)
 						.Select(u => u.UserName)
 						.FirstOrDefault(),
+                    ApprovalType = oa.ApprovalType,
                     ApproverRole = oa.ApproverRole,
                     Decision = oa.Decision,
                     Feedback = oa.Feedback,
@@ -127,6 +132,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 							                .Where(u => u.UserId == oa.ApproverId)
 							                .Select(u => u.UserName)
 							                .FirstOrDefault(),
+                                     ApprovalType = oa.ApprovalType,
                                      ApproverRole = oa.ApproverRole,
                                      Decision = oa.Decision,
                                      Feedback = oa.Feedback,
@@ -167,6 +173,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 
                 offboardApproval.OffboardId = offboardApprovalDto.OffboardId;
                 offboardApproval.ApproverId = (int)offboardApprovalDto.ApproverId;
+                offboardApproval.ApprovalType = offboardApprovalDto.ApprovalType;
                 offboardApproval.ApproverRole = offboardApprovalDto.ApproverRole;
                 offboardApproval.Decision = offboardApprovalDto.Decision;
                 offboardApproval.Feedback = offboardApprovalDto.Feedback;
@@ -202,7 +209,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             }
         }
 
-        public async Task<bool> CreateApprovalWorkflowWithOffboardUpdateAsync(long offboardId, int reportingManagerId, int hrId, int createdBy, EmployeeOffboardDto offboardingDto)
+        public async Task<bool> CreateApprovalWorkflowWithOffboardUpdateAsync(long offboardId, int reportingManagerId, int hrId, int createdBy, EmployeeOffboardDto offboardingDto, string approvalType)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -212,6 +219,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 {
                     OffboardId = offboardId,
                     ApproverId = reportingManagerId,
+                    ApprovalType = approvalType,
                     ApproverRole = "Manager",
                     Decision = "Pending",
                     IsActive = true,
@@ -224,6 +232,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 {
                     OffboardId = offboardId,
                     ApproverId = hrId,
+                    ApprovalType = approvalType,
                     ApproverRole = "HR",
                     Decision = "Pending",
                     IsActive = true,
@@ -238,7 +247,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     RecordId = offboardApprovalL1.ApprovalId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(offboardApprovalL1, AuditSerializerOptions),
-                    AuditInfo = "Created Manager Offboard Approval",
+                    AuditInfo = $"Created Manager {approvalType} Approval",
                     EditBy = createdBy,
                     EditedAt = DateTime.UtcNow
                 };
@@ -249,7 +258,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     RecordId = offboardApprovalL2.ApprovalId.ToString(),
                     OldValue = null,
                     NewValue = JsonSerializer.Serialize(offboardApprovalL2, AuditSerializerOptions),
-                    AuditInfo = "Created HR Offboard Approval",
+                    AuditInfo = $"Created HR {approvalType} Approval",
                     EditBy = createdBy,
                     EditedAt = DateTime.UtcNow
                 };

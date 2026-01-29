@@ -10,7 +10,7 @@ namespace HRMS_Infrastructure.Interfaces.EmployeeOffboarding
         Task<EmployeeOffboardDto> UpdateEmployeeOffboardAsync(EmployeeOffboardDto employeeOffboardDto);
         Task<int?> GetEmployeeReportingManagerIdAsync(int empId);
         Task<int?> GetEmployeeHrIdAsync(int empId);
-        Task<EmployeeOffboardDto> CreateOffboardWithApprovalsAtomicallyAsync(EmployeeOffboardDto employeeOffboardDto, int reportingManagerId, int hrId, int createdBy);
+        Task<EmployeeOffboardDto> CreateOffboardWithApprovalsAtomicallyAsync(EmployeeOffboardDto employeeOffboardDto, int reportingManagerId, int hrId, int createdBy, string approvalType = HRMS_Domain.Constants.OffboardConstants.ApprovalTypeOffboard);
     }
 }
 
