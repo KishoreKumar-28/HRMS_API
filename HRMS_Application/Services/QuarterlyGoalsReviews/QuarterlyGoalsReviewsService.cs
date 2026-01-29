@@ -1796,6 +1796,7 @@ GetManagerEmployeeGoalDetailAsync(
 
             var latestManagerReviews = await _repo.GetLatestManagerReviewsAsync(
                 dto.QuarterlyReviewId,
+                dto.EmployeeId,
                 managerId,
                 ct);
 
@@ -2195,16 +2196,22 @@ GetManagerEmployeeGoalDetailAsync(
                 int fromMonth = DateTime.ParseExact(
                     quarter.FromMonth, "MMM", CultureInfo.InvariantCulture).Month;
 
-                int year = fromMonth < cycleStartMonth ? endYear : startYear;
+                int toMonth = DateTime.ParseExact(
+                    quarter.EndMonth, "MMM", CultureInfo.InvariantCulture).Month;
 
-                string yearRange =
-                    $"{quarter.FromMonth} {year} - {quarter.EndMonth} {year}";
+                int fromYear = fromMonth < cycleStartMonth ? endYear : startYear;
+                int toYear = toMonth < fromMonth ? fromYear + 1 : fromYear;
+
+                string yearRange = $"{fromYear}-{toYear}";
+
+                string displayRange =
+                    $"{quarter.FromMonth} {fromYear} - {quarter.EndMonth} {toYear}";
 
                 // Add Goal
                 goals.Add(new QuarterlyGoal
                 {
-                    Qid = quarter.Qid,
-                    GoalTitle = $"{quarter.Title} Goal [{yearRange}]",
+                    Qid = quarter.Qid,  
+                    GoalTitle = $"{quarter.Title} Goal [{displayRange}]",
                     YearRange = yearRange,
                     IsActive = true,
                     CreatedBy = hrUserId,
@@ -2215,7 +2222,7 @@ GetManagerEmployeeGoalDetailAsync(
                 reviews.Add(new QuarterlyReview
                 {
                     Qid = quarter.Qid,
-                    ReviewTitle = $"{quarter.Title} Review [{yearRange}]",
+                    ReviewTitle = $"{quarter.Title} Review [{displayRange}]",
                     YearRange = yearRange,
                     IsActive = true,
                     CreatedBy = hrUserId,
@@ -2224,14 +2231,17 @@ GetManagerEmployeeGoalDetailAsync(
             }
 
             // 5. Add Annual Review (linked to Q4)
-            string annualRange =
+            string annualYearRange =
+                $"{cycle.CycleStartDate.Year}-{cycle.CycleEndDate.Year}";
+
+            string annualDisplayRange =
                 $"{cycle.CycleStartDate:MMM yyyy} - {cycle.CycleEndDate:MMM yyyy}";
 
             reviews.Add(new QuarterlyReview
             {
                 Qid = quarters.Last().Qid,  // Q4's Qid
-                ReviewTitle = $"Annual Review [{annualRange}]",
-                YearRange = annualRange,
+                ReviewTitle = $"Annual Review [{annualDisplayRange}]",
+                YearRange = annualYearRange,
                 IsActive = true,
                 CreatedBy = hrUserId,
                 CreatedAt = DateTime.UtcNow

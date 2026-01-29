@@ -1366,15 +1366,19 @@ GetManagerEmployeeGoalDetailAsync(
 
         public async Task<List<GoalKrareview>> GetLatestManagerReviewsAsync(
     int quarterlyReviewId,
+    int employeeId,
     int managerId,
     CancellationToken ct)
         {
             return await _context.GoalKrareviews
                 .Include(r => r.Status)
+                .Include(r => r.Kra)
                 .Where(r =>
                 r.QuarterlyReviewId == quarterlyReviewId &&
                 r.EvaluationType == TableConstants.ReportingManager &&
-                r.ReviewerId == managerId)
+                r.ReviewerId == managerId &&
+                r.Kra.UserId == employeeId &&
+                r.IsActive == true)
                 .GroupBy(r => r.Kraid)
                 .Select(g => g
                 .OrderByDescending(r => r.ReviewId)
