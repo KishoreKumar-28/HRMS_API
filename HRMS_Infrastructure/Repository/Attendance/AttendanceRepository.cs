@@ -171,6 +171,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return await _db.Users
                 .Include(u => u.Department)
                 .Include(u => u.Team)
+                .Include(u => u.PersonalDatumUsers)
                 .Include(u => u.EmployeeAttendancePolicies)
                 .ThenInclude(u => u.Policy)
                 .Where(u => u.UserId == userId)
