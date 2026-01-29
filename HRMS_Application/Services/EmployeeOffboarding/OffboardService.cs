@@ -186,8 +186,10 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
             // Trigger status change only if in allowed states
             if (employeeOffboard.OffboardingStatus is OffboardConstants.StateInitiated
-            or OffboardConstants.StateApprovalInProgress
-            or OffboardConstants.StateClearancePending)
+            or OffboardConstants.StateApproved
+            or OffboardConstants.StateClearanceDone
+            or OffboardConstants.StateClearancePending
+            or OffboardConstants.StateExitInterviewPending)
             {
                 // Get the reporting manager and HR for approval workflow
                 var (reportingManagerId, hrId) = await ValidateAndGetApproversAsync(empId);

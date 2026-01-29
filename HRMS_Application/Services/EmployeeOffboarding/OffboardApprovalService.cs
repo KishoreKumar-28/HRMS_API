@@ -137,12 +137,12 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             return approvalType switch
             {
                 OffboardConstants.ApprovalTypeOffboard => (currentStatus == OffboardConstants.StateInitiated, OffboardConstants.StateInitiated),
-                OffboardConstants.ApprovalTypeRevoke => (currentStatus == OffboardConstants.StateApproved || 
+                OffboardConstants.ApprovalTypeRevoke => (currentStatus == OffboardConstants.StateInitiated ||
+                                                         currentStatus == OffboardConstants.StateApproved || 
                                                          currentStatus == OffboardConstants.StateClearancePending ||
                                                          currentStatus == OffboardConstants.StateClearanceDone ||
-                                                         currentStatus == OffboardConstants.StateExitInterviewPending ||
-                                                         currentStatus == OffboardConstants.StateExitInterviewDone,
-                                                         $"{OffboardConstants.StateApproved}, {OffboardConstants.StateClearancePending}, {OffboardConstants.StateClearanceDone}, {OffboardConstants.StateExitInterviewPending}, or {OffboardConstants.StateExitInterviewDone}"),
+                                                         currentStatus == OffboardConstants.StateExitInterviewPending,
+                                                         $"{OffboardConstants.StateInitiated}, {OffboardConstants.StateApproved}, {OffboardConstants.StateClearancePending}, {OffboardConstants.StateClearanceDone}, or {OffboardConstants.StateExitInterviewPending}"),
                 _ => (false, "Unknown")
             };
         }
