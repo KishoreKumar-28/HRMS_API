@@ -353,6 +353,11 @@ namespace HRMS_Application.Services.Attendance
                     CompanyName = u.CompanyName,
                     EmpTypeName = u.EmpTypeName,
                     ReportingManager = u.ReportingManager,
+                    DateOfBirth = userDetails?.PersonalDatumUsers?.FirstOrDefault()?.Dob != null 
+                                  ? DateOnly.FromDateTime(userDetails.PersonalDatumUsers.First().Dob.Value) 
+                                  : null,
+                    DateOfJoining = joiningDate != DateOnly.MinValue ? joiningDate : null,
+                    DateOfRelieving = userDetails?.RelievedDate,
 
                     Present = (double)present,
                     Leave = (double)leave,
