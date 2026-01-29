@@ -39,15 +39,6 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         Task<bool> WithdrawResignationAsync(long offboardId, int empId);
 
         /// <summary>
-        /// Submits an exit interview and marks the offboarding as completed (depending on workflow state).
-        /// </summary>
-        /// <param name="offboardId">Offboarding identifier.</param>
-        /// <param name="remarks">Exit interview remarks.</param>
-        /// <param name="hrUserId">HR user identifier.</param>
-        /// <returns><c>true</c> if submitted successfully; otherwise <c>false</c>.</returns>
-        Task<bool> SubmitExitInterviewAsync(long offboardId, string remarks, int hrUserId);
-
-        /// <summary>
         /// Updates an existing offboarding record.
         /// </summary>
         /// <param name="request">Offboarding payload.</param>

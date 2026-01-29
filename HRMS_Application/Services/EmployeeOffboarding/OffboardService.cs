@@ -198,48 +198,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         }
 
         /// <summary>
-        /// Submits the exit interview completion and marks the offboarding as completed.
-        /// </summary>
-        /// <param name="offboardId">The unique identifier of the offboarding record.</param>
-        /// <param name="remarks">Exit interview remarks or notes (currently not persisted to the entity).</param>
-        /// <param name="hrUserId">The HR user ID conducting the exit interview.</param>
-        /// <returns>
-        /// <c>true</c> if the exit interview was submitted successfully; <c>false</c> if the offboard record was not found.
-        /// </returns>
-        /// <exception cref="InvalidOperationException">
-        /// Thrown when the offboarding status is not 'InProgress'.
-        /// </exception>
-        /// <remarks>
-        /// <para>This method should only be called when:</para>
-        /// <list type="number">
-        /// <item><description>The offboarding has been approved</description></item>
-        /// <item><description>The employee is in their final days/has completed their notice period</description></item>
-        /// <item><description>All exit formalities have been completed</description></item>
-        /// </list>
-        /// <para>Upon successful submission, the status changes from 'InProgress' to 'Completed'.</para>
-        /// <para>Note: The remarks parameter is currently not saved to the database. Consider adding an ExitInterviewRemarks
-        /// field to the EmployeeOffboard entity if these remarks need to be persisted.</para>
-        /// </remarks>
-        public async Task<bool> SubmitExitInterviewAsync(long offboardId, string remarks, int hrUserId)
-        {
-            var offboard = await _repository.GetByIdAsync(offboardId);
-            if (offboard == null) return false;
-
-            if (offboard.OffboardId != 0 && offboard.OffboardingStatus != OffboardConstants.StateClearancePending)
-            {
-                throw new InvalidOperationException($"Cannot submit exit interview for this offboarding because it is in {offboard.OffboardingStatus} state.");
-            }
-
-            if (offboard.OffboardingStatus == OffboardConstants.StateClearancePending)
-            {
-                var result = await _offboardStateService.SetOffboardingStatusAsync(offboardId, OffboardConstants.StateCompleted, hrUserId, "Exit Interview Submitted", remarks);
-                return result != null;
-            }
-
-            return false;
-        }
-
-        /// <summary>
         /// Updates an existing offboarding record with modified information.
         /// </summary>
         /// <param name="offboardDto">The offboarding DTO containing updated information.</param>

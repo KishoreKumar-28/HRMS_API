@@ -163,25 +163,6 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             return result == null ? NotFound() : Ok(result);
         }
 
-        [Obsolete("This endpoint is deprecated. Use the new exit interview endpoint instead.")]
-        /// <summary>
-        /// Submits exit interview remarks for an employee's offboarding.
-        /// </summary>
-        /// <param name="offboardId">The offboarding record ID.</param>
-        /// <param name="request">Exit interview request containing HR user ID and remarks.</param>
-        /// <returns>Action result indicating success or failure.</returns>
-        [HttpPost("{offboardId}/exit-interview")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> ExitInterview(long offboardId, [FromBody] ExitInterviewRequestDto request)
-        {
-            if (request == null || request.HrUserId <= 0 || string.IsNullOrWhiteSpace(request.Remarks))
-                return BadRequest("Invalid exit interview request");
-            var success = await _service.SubmitExitInterviewAsync(offboardId, request.Remarks, request.HrUserId);
-            return success ? Ok() : BadRequest("Exit interview failed");
-        }
-
         /// <summary>
         /// Updates the offboarding details for an employee.
         /// </summary>
