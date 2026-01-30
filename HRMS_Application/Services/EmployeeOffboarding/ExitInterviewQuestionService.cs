@@ -4,6 +4,9 @@ using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
+    /// <summary>
+    /// Provides operations for managing exit interview questions in employee offboarding.
+    /// </summary>
     public sealed class ExitInterviewQuestionService : IExitInterviewQuestionService
     {
         private readonly IExitInterviewQuestionRepository _repo;

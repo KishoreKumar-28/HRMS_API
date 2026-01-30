@@ -1,4 +1,6 @@
 ﻿using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace HRMS_Application.Interfaces.EmployeeOffboarding
 {
@@ -34,5 +36,13 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         /// <param name="updatedBy">User id performing the action.</param>
         /// <returns><c>true</c> if submitted successfully; otherwise <c>false</c>.</returns>
         Task<bool> SubmitApprovalAsync(long offboardId, ApprovalRequestDto approvalRequestDto, int updatedBy);
+
+        /// <summary>
+        /// Gets the list of pending approvals for a user.
+        /// </summary>
+        /// <param name="userId">User identifier.</param>
+        /// <param name="approvalType">Optional approval type filter.</param>
+        /// <returns>A collection of pending approval items.</returns>
+        Task<IEnumerable<ApprovalListItemDto>> GetPendingApprovalsForUserAsync(int userId, string? approvalType = null);
     }
 }

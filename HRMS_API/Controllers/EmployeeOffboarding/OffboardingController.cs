@@ -21,8 +21,6 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
     {
         private readonly IOffboardService _service;
         private readonly IOffboardExitTypeService _exitTypeService;
-        private readonly IExitInterviewQuestionService _exitInterviewQuestionService;
-        private readonly IExitInterviewResponseService _exitInterviewResponseService;
         private readonly IOffboardingDocService _offboardingDocService;
         private readonly IOffboardingEmailService _offboardingEmailService;
         private readonly CurrentUserAccessor _user;
@@ -31,22 +29,17 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Initializes a new instance of the <see cref="OffboardingController"/> class.
         /// </summary>
         /// <param name="service">Service for employee offboarding operations.</param>
-        /// <param name="approvalService">Service for offboarding approval operations.</param>
         /// <param name="exitTypeService">Service for offboard exit type operations.</param>
         /// <param name="user">Accessor for current user information.</param>
         public OffboardingController(
             IOffboardService service,
             IOffboardExitTypeService exitTypeService,
-            IExitInterviewQuestionService exitInterviewQuestionService,
-            IExitInterviewResponseService exitInterviewResponseService,
             IOffboardingDocService offboardingDocService,
             IOffboardingEmailService offboardingEmailService,
             CurrentUserAccessor user)
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _exitTypeService = exitTypeService ?? throw new ArgumentNullException(nameof(exitTypeService));
-            _exitInterviewQuestionService = exitInterviewQuestionService ?? throw new ArgumentNullException(nameof(exitInterviewQuestionService));
-            _exitInterviewResponseService = exitInterviewResponseService ?? throw new ArgumentNullException(nameof(exitInterviewResponseService));
             _offboardingDocService = offboardingDocService ?? throw new ArgumentNullException(nameof(offboardingDocService));
             _offboardingEmailService = offboardingEmailService ?? throw new ArgumentNullException(nameof(offboardingEmailService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
@@ -211,82 +204,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         {
             if (request == null || request.EmpId <= 0 || offboardId <= 0)
                 return BadRequest("Invalid revoke request");
-            var success = await _service.RevokeResignationAsync(offboardId, request.EmpId);
+            var success = await _service.RevokeResignationAsync(offboardId, request.EmpId, request.Reason);
             return success ? Ok("Revoke Initiated") : BadRequest("Revoke not allowed");
         }
-
-
-        /// <summary>
-        /// Retrieves exit interview questions (optionally filtered by companyId).
-        /// </summary>
-        /// <param name="companyId">Optional company ID to filter questions (includes global questions).</param>
-        /// <returns>List of exit interview questions.</returns>
-        [HttpGet("exit-interview/questions")]
-        [ProducesResponseType(typeof(IEnumerable<ExitInterviewQuestionDto>), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> GetExitInterviewQuestions([FromQuery] Guid? companyId = null)
-        {
-            var result = await _exitInterviewQuestionService.GetAllAsync(companyId);
-            return Ok(result);
-        }
-
-        /// <summary>
-        /// Retrieves exit interview responses for a specific offboarding record.
-        /// </summary>
-        /// <param name="offboardId">The offboarding record ID.</param>
-        /// <returns>List of exit interview responses.</returns>
-        [HttpGet("{offboardId}/exit-interview/responses")]
-        [ProducesResponseType(typeof(IEnumerable<ExitInterviewResponseDto>), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> GetExitInterviewResponses(long offboardId)
-        {
-            var result = (await _exitInterviewResponseService.GetByOffboardIdAsync(offboardId)).ToList();
-            return result.Count == 0 ? NotFound() : Ok(result);
-        }
-
-        /// <summary>
-        /// Retrieves exit interview responses for a specific employee.
-        /// </summary>
-        /// <param name="empId">Employee ID.</param>
-        /// <returns>List of exit interview responses.</returns>
-        [HttpGet("exit-interview/responses")]
-        [ProducesResponseType(typeof(IEnumerable<ExitInterviewResponseDto>), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> GetExitInterviewResponsesByEmp([FromQuery] int empId)
-        {
-            if(empId <= 0)
-            {
-                empId = _user.UserIdInt();
-                if(empId <= 0)
-                    return BadRequest("Invalid empId");
-            }
-            var result = (await _exitInterviewResponseService.GetByEmpIdAsync(empId)).ToList();
-            return result.Count == 0 ? NotFound() : Ok(result);
-        }
-
-		/// <summary>
-		/// Saves exit interview responses for an offboarding record.
-		/// </summary>
-		/// <param name="request">Payload containing offboardId, empId and responses.</param>
-		/// <returns>Action result indicating success or failure.</returns>
-		[HttpPost("exit-interview/responses/submit")]
-		[ProducesResponseType(StatusCodes.Status200OK)]
-		[ProducesResponseType(StatusCodes.Status400BadRequest)]
-		[ProducesResponseType(StatusCodes.Status401Unauthorized)]
-		public async Task<IActionResult> SaveExitInterviewResponses([FromBody] SaveExitInterviewResponsesRequestDto request)
-		{
-			if (request == null)
-				return BadRequest("Invalid request");
-
-			var createdBy = _user.UserIdInt();
-			var message = await _exitInterviewResponseService.SaveAsync(request, createdBy);
-			return Ok(new
-			{
-				message
-			});
-		}
 
 		/// <summary>
 		/// Generates relieving letter for an offboarding record once the exit interview is completed.
@@ -438,6 +358,25 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
 
             var details = await _service.GetResignationDetailsAsync(offboardId);
             return details == null ? NotFound() : Ok(details);
+        }
+
+        /// <summary>
+        /// Initiates a termination request for an employee (HR/Admin only).
+        /// </summary>
+        /// <param name="request">The termination request details.</param>
+        /// <returns>Action result indicating success or failure.</returns>
+        [HttpPost("terminate")]
+        [ProducesResponseType(typeof(EmployeeOffboardDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> InitiateTermination([FromBody] InitiateTerminationRequestDto request)
+        {
+            var userId = _user.UserIdInt();
+            var userRoles = _user.Roles;
+            if (!userRoles.Contains("HR") && !userRoles.Contains("Admin"))
+                return Unauthorized("Only HR/Admin can initiate termination.");
+            var result = await _service.InitiateTerminationAsync(request, userId);
+            return result == null ? BadRequest("Could not initiate termination") : Ok(result);
         }
     }
 }

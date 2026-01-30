@@ -65,5 +65,19 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             var success = await _approvalService.SubmitApprovalAsync(offboardId, request, userId);
             return success ? Ok() : BadRequest("Approval failed");
         }
+
+        /// <summary>
+        /// Lists all pending approvals assigned to the current user (manager/HR).
+        /// </summary>
+        /// <param name="approvalType">Optional approval type filter (e.g., Offboard, Revoke).</param>
+        /// <returns>A collection of approval listing items for the current user.</returns>
+        [HttpGet("my-approvals")]
+        [ProducesResponseType(typeof(IEnumerable<ApprovalListItemDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetMyApprovals([FromQuery] string? approvalType = null)
+        {
+            var userId = _user.UserIdInt();
+            var result = await _approvalService.GetPendingApprovalsForUserAsync(userId, approvalType);
+            return Ok(result);
+        }
     }
 }
