@@ -223,6 +223,12 @@ namespace HRMS_Application.Services.Attendance
 
                 for (var day = effectiveFrom; day <= to; day = day.AddDays(1))
                 {
+                    // Optimization: Stop if day exceeds RelievedDate
+                    if (userDetails?.RelievedDate != null && day > userDetails.RelievedDate)
+                    {
+                        continue;
+                    }
+
                     captureByUserDate.TryGetValue((userId, day), out var att);
 
                     /* ---------------- HALF-DAY COUNTING ---------------- */
