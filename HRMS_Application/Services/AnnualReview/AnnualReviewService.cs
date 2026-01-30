@@ -134,6 +134,8 @@ namespace HRMS_Application.Services.AnnualReview
             {
                 AnnualReviewId = review.AnnualReviewId,
                 Status = review.Status?.StatusAction ?? "Draft",
+                EmployeeName = review.Employee?.UserName,
+                ManagerName = review.Manager?.UserName,
                 EmployeeOverallComment = review.EmployeeOverallComment,
                 ManagerOverallComment = review.ManagerOverallComment,
                 KraReview = kraReviewScores,

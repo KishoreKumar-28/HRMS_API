@@ -2328,70 +2328,69 @@ GetManagerEmployeeGoalDetailAsync(
         #endregion
 
         #region HR dashboard to view all company Appraisal cycles
-        public async Task<List<ManagerCycleGoalsReviewsDto>>
-    GetHrQuarterGoalsAndReviewsAsync(
+        public async Task<PagedResult<ManagerCycleGoalsReviewsDto>>
+    GetHrDashboardAsync(
         Guid companyId,
+        string? fy,
+        int page,
+        int pageSize,
         CancellationToken ct = default)
         {
-            var (cycles, quarters, goals, reviews, companyName, _)
-                = await _repo.GetCompanyQuarterGoalsAndReviewsAsync(companyId, ct);
+            var (cycles, quarters, goals, reviews, companyName, totalCount)
+                = await _repo.GetHrDashboardAsync(companyId, fy, page, pageSize, ct);
 
-            var result = new List<ManagerCycleGoalsReviewsDto>();
+            var items = new List<ManagerCycleGoalsReviewsDto>();
 
             foreach (var cycle in cycles)
             {
-                var cycleQuarterIds = quarters
+                var quarterIds = quarters
                     .Where(q => q.CycleId == cycle.CycleId)
                     .Select(q => q.Qid)
                     .ToList();
 
-                var cycleGoals = goals
-                    .Where(g => cycleQuarterIds.Contains(g.Qid))
-                    .OrderBy(g => g.Qid)
-                    .Select(g => new QuarterlyGoalGetDto
-                    {
-                        GoalId = g.GoalId,
-                        GoalTitle = g.GoalTitle,
-                        YearRange = g.YearRange,
-                        CreatedAt = g.CreatedAt,
-                        IsActive = g.IsActive,
-                        QuarterTitle = g.QidNavigation.Title,
-                        CompanyId = g.QidNavigation.CompanyId.ToString(),
-                        CompanyName = companyName
-                    })
-                    .ToList();
-
-                var cycleReviews = reviews
-                    .Where(r => cycleQuarterIds.Contains(r.Qid))
-                    .OrderBy(r => r.ReviewTitle.Contains("Annual") ? 99 : r.Qid)
-                    .Select(r => new QuarterlyReviewGetDto
-                    {
-                        ReviewId = r.ReviewId,
-                        ReviewTitle = r.ReviewTitle,
-                        YearRange = r.YearRange,
-                        CreatedAt = r.CreatedAt,
-                        IsActive = r.IsActive,
-                        QuarterTitle = r.ReviewTitle.Contains("Annual")
-                            ? "Annual"
-                            : r.QidNavigation.Title,
-                        CompanyId = r.QidNavigation.CompanyId.ToString(),
-                        CompanyName = companyName,
-                        AnnualReviewId =
-                            r.AnnualReviews.FirstOrDefault(ar => ar.IsActive == true)?.AnnualReviewId
-                    })
-                    .ToList();
-
-                result.Add(new ManagerCycleGoalsReviewsDto
+                items.Add(new ManagerCycleGoalsReviewsDto
                 {
                     CycleId = cycle.CycleId,
                     CycleName = cycle.CycleName,
-                    Goals = cycleGoals,
-                    Reviews = cycleReviews
+                    Goals = goals
+                        .Where(g => quarterIds.Contains(g.Qid))
+                        .Select(g => new QuarterlyGoalGetDto
+                        {
+                            GoalId = g.GoalId,
+                            GoalTitle = g.GoalTitle,
+                            QuarterTitle = g.QidNavigation.Title,
+                            CompanyName = companyName,
+                            YearRange = g.YearRange,
+                            CreatedAt = g.CreatedAt,
+                            CompanyId = companyId.ToString(),
+                        }).ToList(),
+
+                    Reviews = reviews
+                        .Where(r => quarterIds.Contains(r.Qid))
+                        .Select(r => new QuarterlyReviewGetDto
+                        {
+                            ReviewId = r.ReviewId,
+                            ReviewTitle = r.ReviewTitle,
+                            QuarterTitle = r.ReviewTitle.Contains("Annual")
+                                ? "Annual"
+                                : r.QidNavigation.Title,
+                            YearRange = r.YearRange,
+                            CreatedAt = r.CreatedAt,
+                            CompanyName = companyName,
+                            CompanyId = companyId.ToString(),
+                        }).ToList()
                 });
             }
 
-            return result;
+            return new PagedResult<ManagerCycleGoalsReviewsDto>
+            {
+                PageNo = page,
+                PageSize = pageSize,
+                TotalCount = totalCount,
+                Items = items
+            };
         }
+
         #endregion
     }
 }

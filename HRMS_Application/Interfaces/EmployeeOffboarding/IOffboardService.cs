@@ -35,8 +35,9 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         /// </summary>
         /// <param name="offboardId">Offboarding identifier.</param>
         /// <param name="empId">Employee identifier for self-withdraw validation.</param>
+        /// <param name="reason">Reason for revoking the resignation.</param>
         /// <returns><c>true</c> if the resignation was withdrawn; otherwise <c>false</c>.</returns>
-        Task<bool> RevokeResignationAsync(long offboardId, int empId);
+        Task<bool> RevokeResignationAsync(long offboardId, int empId, string? reason);
 
         /// <summary>
         /// Updates an existing offboarding record.
@@ -74,5 +75,13 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         /// </summary>
         /// <param name="offboardId">Offboarding identifier.</param>
         Task<ResignationDetailsDto?> GetResignationDetailsAsync(long offboardId);
+
+        /// <summary>
+        /// Initiates a termination request for an employee (HR/Admin only).
+        /// </summary>
+        /// <param name="request">Termination request payload.</param>
+        /// <param name="createdBy">User id initiating the request.</param>
+        /// <returns>The created offboarding record.</returns>
+        Task<EmployeeOffboardDto?> InitiateTerminationAsync(InitiateTerminationRequestDto request, int createdBy);
     }
 }

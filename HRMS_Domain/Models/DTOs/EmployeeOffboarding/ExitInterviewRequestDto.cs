@@ -15,15 +15,4 @@ namespace HRMS_Domain.Models.DTOs.EmployeeOffboarding
         /// </summary>
         public string Remarks { get; set; } = string.Empty;
     }
-
-    /// <summary>
-    /// Data transfer object for withdrawing a resignation request.
-    /// </summary>
-    public class RevokeResignationRequestDto
-    {
-        /// <summary>
-        /// Gets or sets the employee identifier who is withdrawing the resignation.
-        /// </summary>
-        public int EmpId { get; set; }
-    }
 }

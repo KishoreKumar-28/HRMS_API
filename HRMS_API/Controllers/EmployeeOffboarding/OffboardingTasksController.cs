@@ -15,6 +15,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
     /// This controller allows clients to create, retrieve, update, and delete offboarding tasks. It also supports
     /// filtering tasks by employee id, offboarding id, or task status.
     /// </remarks>
+    [Obsolete("This controller is deprecated and will be removed in future releases. Please use the NewOffboardingTasksController instead.")]
     [Authorize]
     [Route("api/[controller]")]
     [ApiController]
