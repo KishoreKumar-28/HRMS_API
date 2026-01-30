@@ -74,5 +74,13 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         /// </summary>
         /// <param name="offboardId">Offboarding identifier.</param>
         Task<ResignationDetailsDto?> GetResignationDetailsAsync(long offboardId);
+
+        /// <summary>
+        /// Initiates a termination request for an employee (HR/Admin only).
+        /// </summary>
+        /// <param name="request">Termination request payload.</param>
+        /// <param name="createdBy">User id initiating the request.</param>
+        /// <returns>The created offboarding record.</returns>
+        Task<EmployeeOffboardDto?> InitiateTerminationAsync(InitiateTerminationRequestDto request, int createdBy);
     }
 }

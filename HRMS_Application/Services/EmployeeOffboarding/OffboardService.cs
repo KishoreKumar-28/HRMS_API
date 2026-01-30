@@ -17,9 +17,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
     /// This service follows SOLID principles and provides atomic operations for offboarding workflows.
     /// All data modifications are performed through repository abstractions to maintain separation of concerns.
     /// </remarks>
-    /// <summary>
-    /// Provides core business logic for employee offboarding, including resignation, withdrawal, status management, and details retrieval.
-    /// </summary>
     public class OffboardService : IOffboardService
     {
         private readonly IOffboardRepository _repository;
@@ -30,6 +27,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly IOffboardStateService _offboardStateService;
         private readonly IEmployeeOffboardingClearanceService _clearanceService;
         private readonly IExitInterviewResponseService _exitInterviewResponseService;
+        private readonly IOffboardExitTypeService _exitTypeService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="OffboardService"/> class.
@@ -47,7 +45,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             IEmployeeOffboardStateHistoryRepository stateHistoryRepository,
             IOffboardStateService offboardStateService,
             IEmployeeOffboardingClearanceService clearanceService,
-            IExitInterviewResponseService exitInterviewResponseService)
+            IExitInterviewResponseService exitInterviewResponseService,
+            IOffboardExitTypeService exitTypeService)
         {
             _repository = repository;
             _noticePeriodService = noticePeriodService;
@@ -57,6 +56,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             _offboardStateService = offboardStateService;
             _clearanceService = clearanceService;
             _exitInterviewResponseService = exitInterviewResponseService;
+            _exitTypeService = exitTypeService;
         }
 
         /// <summary>
@@ -105,7 +105,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
                 return createdRecord;
             }
-            catch (InvalidOperationException ex)
+            catch (InvalidOperationException ex)                                                                                                                                                
             {
                 AppLogger.Error($"[InitiateResignationAsync] Business validation failed - EmpId: {request.EmpId}, Error: {ex.Message}", ex);
                 throw; // Re-throw business validation exceptions as-is
@@ -243,7 +243,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 var newStatus = updatedOffboarding?.OffboardingStatus;
                 if (!string.Equals(oldStatus, newStatus, StringComparison.OrdinalIgnoreCase))
                 {
-                    _ = _offboardStateService.TryCreateHistoryAsync(offboardDto.OffboardId, oldStatus, newStatus, updatedBy, "Offboard Updated", $"Status changed from '{oldStatus}' to '{newStatus}'");
+                    await _offboardStateService.TryCreateHistoryAsync(offboardDto.OffboardId, oldStatus, newStatus, updatedBy, "Offboard Updated", $"Status changed from '{oldStatus}' to '{newStatus}'");
                 }
             }
             catch (Exception ex)
@@ -456,7 +456,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
             var approvals = (await _offboardApprovalService.GetApprovalsAsync(offboardId, new ApprovalsQuery()))?.ToList() ?? new List<OffboardApprovalDto>();
             var clearances = (await _clearanceService.GetByEmpIdAndOffboardIdAsync(offboard.EmpId, offboardId))?.ToList() ?? new List<EmployeeOffboardingClearanceDto>();
-            var exitResponses = (await _exitInterviewResponseService.GetByOffboardIdAsync(offboardId))?.ToList() ?? new List<ExitInterviewResponseDto>();
+            var exitResponses = (await _exitInterviewResponseService.GetResponsesAsync(offboardId, null))?.ToList() ?? new List<ExitInterviewResponseDto>();
 
             return new ResignationDetailsDto
             {
@@ -465,6 +465,90 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 Clearances = clearances,
                 ExitInterviewResponses = exitResponses
             };
+        }
+
+        /// <summary>
+        /// Initiates a termination request for an employee (HR/Admin only).
+        /// </summary>
+        /// <param name="request">The termination initiation request containing employee and exit details.</param>
+        /// <param name="createdBy">The user ID of the person initiating the termination (HR/Admin).</param>
+        /// <returns>
+        /// The created offboarding record with status 'Initiated', including populated navigation properties.
+        /// Returns null if creation fails.
+        /// </returns>
+        public async Task<EmployeeOffboardDto?> InitiateTerminationAsync(InitiateTerminationRequestDto request, int createdBy)
+        {
+            try
+            {
+                AppLogger.Info($"[InitiateTerminationAsync] Started - EmpId: {request.EmpId}, CreatedBy: {createdBy}");
+
+                // Validate business rules
+                await ValidateNoActiveOffboardingExistsAsync(request.EmpId);
+
+                // Validate ExitType is Termination
+                var exitType = await _exitTypeService.GetOffboardExitTypeAsync(request.ExitTypeId);
+                if (exitType == null || !exitType.ExitTypeName.Equals("Termination", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Selected Exit Type is not Termination.");
+
+                // TODO: Validate Permission to Initiate Termination
+
+                // Build offboard DTO
+                var offboard = new EmployeeOffboardDto
+                {
+                    EmpId = request.EmpId,
+                    CompanyId = exitType.CompanyId,
+                    ResignationDate = request.EffectiveDate,
+                    ExitTypeId = request.ExitTypeId,
+                    ExitReasonId = request.ExitReasonId,
+                    EmployeeRemarks = request.Remarks,
+                    NoticeDays = 0,
+                    EmploymentEndDate = request.EffectiveDate,
+                    OffboardingStatus = OffboardConstants.StateInitiated,
+                    IsActive = true,
+                    CreatedBy = createdBy,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                AppLogger.Info($"[InitiateTerminationAsync] Creating offboard record for termination - EmpId: {request.EmpId}");
+
+                // Create offboard record (no approval workflow for termination unless business requires)
+                var createdRecord = await _repository.CreateEmployeeOffboardAsync(offboard);
+
+                AppLogger.Info($"[InitiateTerminationAsync] Successfully created termination - EmpId: {request.EmpId}, OffboardId: {createdRecord.OffboardId}, Status: {createdRecord.OffboardingStatus}");
+
+                // Audit log and state history
+                try
+                {
+                    await _offboardStateService.TryCreateHistoryAsync(createdRecord?.OffboardId ?? 0, string.Empty, createdRecord?.OffboardingStatus, createdBy, "Termination Initiated", "Termination offboarding record created");
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"[InitiateTerminationAsync] Failed to create history for OffboardId={createdRecord?.OffboardId}", ex);
+                }
+
+                // TODO: Send notification to employee and HR/Admin about termination
+
+                return createdRecord;
+            }
+            catch (InvalidOperationException ex)
+            {
+                AppLogger.Error($"[InitiateTerminationAsync] Business validation failed - EmpId: {request.EmpId}, Error: {ex.Message}", ex);
+                throw;
+            }
+            catch (DbUpdateException ex)
+            {
+                AppLogger.Error($"[InitiateTerminationAsync] Database update failed - EmpId: {request.EmpId}, InnerException: {ex.InnerException?.Message}", ex);
+                throw new InvalidOperationException(
+                    "Failed to create termination request due to a database error. Please verify the data and try again. If the issue persists, contact support.",
+                    ex);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[InitiateTerminationAsync] Unexpected error - EmpId: {request.EmpId}, ErrorType: {ex.GetType().Name}", ex);
+                throw new InvalidOperationException(
+                    "An unexpected error occurred while initiating termination. Please try again later. If the problem continues, contact support.",
+                    ex);
+            }
         }
 
         /// <summary>
