@@ -13,7 +13,10 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 	/// <summary>
 	/// Provides document generation capabilities for employee offboarding.
 	/// </summary>
-	public sealed class OffboardingDocService : IOffboardingDocService
+    /// <summary>
+    /// Provides document generation and upload capabilities for employee offboarding.
+    /// </summary>
+    public sealed class OffboardingDocService : IOffboardingDocService
 	{
 		private const string ContainerName = "offboarding";
 

@@ -8,6 +8,9 @@ using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
     /// <inheritdoc />
+    /// <summary>
+    /// Provides operations for managing offboard exit types.
+    /// </summary>
     public class OffboardExitTypeService : IOffboardExitTypeService
     {
         private readonly IOffboardExitTypeRepository _repository;

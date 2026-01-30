@@ -157,7 +157,7 @@ namespace HRMS_Application.Services.Attendance
             {
                 try
                 {
-                    bioPunches =  await _biometricRepository.GetLogsBetween(
+                    bioPunches = await _biometricRepository.GetLogsBetween(
                                         emp.CompanyId,
                                         emp.BranchId,
                                         empCode,
@@ -1110,7 +1110,7 @@ namespace HRMS_Application.Services.Attendance
             {
                 try
                 {
-                    var hasBio = await _biometricRepository.HasCheckInAsync(
+                    hasBioIn = await _biometricRepository.HasCheckInAsync(
                         emp.CompanyId,
                         emp.BranchId,
                         empCode,

@@ -5,6 +5,9 @@ using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
+    /// <summary>
+    /// Provides operations for managing offboarding status and state history.
+    /// </summary>
     public sealed class OffboardStateService : IOffboardStateService
     {
         private readonly IOffboardRepository _offboardRepository;

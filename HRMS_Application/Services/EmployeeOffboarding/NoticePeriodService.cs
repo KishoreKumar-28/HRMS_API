@@ -7,6 +7,9 @@ using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
     /// <inheritdoc />
+    /// <summary>
+    /// Provides operations for managing employee notice periods in offboarding.
+    /// </summary>
     public sealed class NoticePeriodService : INoticePeriodService
     {
         private readonly INoticePeriodRepository _repository;

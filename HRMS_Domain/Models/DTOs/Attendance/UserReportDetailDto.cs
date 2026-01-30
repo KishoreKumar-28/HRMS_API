@@ -7,6 +7,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         string EmployeeCode,
         string UserName,
         DateOnly? DateOfBirth,
+        DateOnly? DateOfJoining,
         string Grade,
         string BranchName,
         string SubFunction,

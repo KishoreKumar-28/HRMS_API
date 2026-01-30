@@ -67,7 +67,7 @@ namespace HRMS_API.Controllers.Payroll
             int branchId = _me.BranchId();
             if(req==null)
                 return BadRequest("Request body is missing.");
-            if (companyId == null)
+            if (companyId == Guid.Empty)
                 return BadRequest("Company ID is missing in the token.");
             if (branchId<=0)
                 return BadRequest("Branch ID is missing in the token.");
@@ -80,6 +80,12 @@ namespace HRMS_API.Controllers.Payroll
             var result = await _svc.GetSalaryBreakupListAsync(companyId,branchId,req.DepartmentId,req.UserId,req.Page,req.PageSize, ct);
             return Ok(result);
         }
+        /// <summary>
+        /// Uploads a salary breakup Excel file for bulk processing.
+        /// </summary>
+        /// <param name="dto">The bulk salary breakup upload request containing the Excel file and related parameters.</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Result of the bulk upload operation.</returns>
 
         [HttpPost("upload-excel")]
         public async Task<IActionResult> UploadSalaryBreakupExcel(CreateSalaryBreakBulkInDto dto, CancellationToken ct)
