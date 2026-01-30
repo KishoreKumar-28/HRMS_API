@@ -238,7 +238,7 @@ namespace HRMS_Application.Services.UserOnboarding
             var base64Pdf = Convert.ToBase64String(wordEditResult.UpdatedPdf);
             var fileName = $"offer_{tempUser.EmployeeCode}_{DateTime.UtcNow:yyyyMMddHHmmss}.docx";
             string companyName = _currentUser?.CompanyName ?? tempUser.CompanyId.ToString();
-            string branchName = tempUser.Branch.BranchName.ToString();
+            string branchName = tempUser.Branch?.BranchName.ToString()??"";
             string empCode = tempUser.EmployeeCode.ToString();
             string folderName = "offers";
             string url = $"{_resetOpt.BaseUrl}";
