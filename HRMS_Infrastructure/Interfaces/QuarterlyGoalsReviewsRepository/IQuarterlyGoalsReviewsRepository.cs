@@ -247,6 +247,22 @@ GetEmployeeReviewDetailAsync(
                 CancellationToken ct = default);
         #endregion
 
+        Task<(QuarterlyGoal Goal,
+                   List<User> Employees,
+                   List<GoalKra> Kras,
+                   string CompanyName,
+                   Guid CompanyId,
+                   int TotalCount)>
+GetHrEmployeesForGoalAsync(
+    Guid companyId,
+    int goalId,
+    int? departmentId,
+    int? userId,
+    string? search,
+    int pageNumber,
+    int pageSize,
+    CancellationToken ct = default);
+
         Task<(QuarterlyReview Review,
                    List<User> Employees,
                    List<GoalKrareview> Reviews,
