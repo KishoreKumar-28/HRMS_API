@@ -372,9 +372,6 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         public async Task<IActionResult> InitiateTermination([FromBody] InitiateTerminationRequestDto request)
         {
             var userId = _user.UserIdInt();
-            var userRoles = _user.Roles;
-            if (!userRoles.Contains("HR") && !userRoles.Contains("Admin"))
-                return Unauthorized("Only HR/Admin can initiate termination.");
             var result = await _service.InitiateTerminationAsync(request, userId);
             return result == null ? BadRequest("Could not initiate termination") : Ok(result);
         }
