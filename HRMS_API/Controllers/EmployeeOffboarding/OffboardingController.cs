@@ -359,5 +359,24 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             var details = await _service.GetResignationDetailsAsync(offboardId);
             return details == null ? NotFound() : Ok(details);
         }
+
+        /// <summary>
+        /// Initiates a termination request for an employee (HR/Admin only).
+        /// </summary>
+        /// <param name="request">The termination request details.</param>
+        /// <returns>Action result indicating success or failure.</returns>
+        [HttpPost("terminate")]
+        [ProducesResponseType(typeof(EmployeeOffboardDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> InitiateTermination([FromBody] InitiateTerminationRequestDto request)
+        {
+            var userId = _user.UserIdInt();
+            var userRoles = _user.Roles;
+            if (!userRoles.Contains("HR") && !userRoles.Contains("Admin"))
+                return Unauthorized("Only HR/Admin can initiate termination.");
+            var result = await _service.InitiateTerminationAsync(request, userId);
+            return result == null ? BadRequest("Could not initiate termination") : Ok(result);
+        }
     }
 }
