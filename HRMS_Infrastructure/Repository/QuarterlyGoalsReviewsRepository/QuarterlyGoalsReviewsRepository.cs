@@ -1642,6 +1642,193 @@ GetManagerEmployeeGoalDetailAsync(
         }
         #endregion
 
+        public async Task<(QuarterlyGoal Goal,
+                   List<User> Employees,
+                   List<GoalKra> Kras,
+                   string CompanyName,
+                   Guid CompanyId,
+                   int TotalCount)>
+GetHrEmployeesForGoalAsync(
+    Guid companyId,
+    int goalId,
+    int? departmentId,
+    int? userId,
+    string? search,
+    int pageNumber,
+    int pageSize,
+    CancellationToken ct = default)
+        {
+            var goal = await _context.QuarterlyGoals
+                .AsNoTracking()
+                .Include(g => g.QidNavigation)
+                .FirstOrDefaultAsync(g =>
+                    g.GoalId == goalId &&
+                    g.IsActive == true,
+                    ct);
+
+            if (goal == null || goal.QidNavigation?.CycleId == null)
+                return (null!, new(), new(), string.Empty, Guid.Empty, 0);
+
+            var cycleId = goal.QidNavigation.CycleId.Value;
+
+            var employeesQuery =
+                from u in _context.Users
+                    .AsNoTracking()
+                    .Include(u => u.Department)
+                    .Include(u => u.Designation)
+                join uc in _context.UserAppraisalCycles.AsNoTracking()
+                    on u.UserId equals uc.UserId
+                where
+                    u.CompanyId == companyId &&
+                    u.IsActive == true &&
+                    uc.IsActive == true &&
+                    uc.CycleId == cycleId
+                select u;
+
+            // Department filter
+            if (departmentId.HasValue && departmentId > 0)
+                employeesQuery = employeesQuery
+                    .Where(u => u.DepartmentId == departmentId);
+
+            // Search (case-insensitive)
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var s = search.Trim().ToLower();
+                employeesQuery = employeesQuery.Where(u =>
+                    u.UserName.ToLower().Contains(s) ||
+                    (u.Email != null && u.Email.ToLower().Contains(s)) ||
+                    (u.EmployeeCode != null && u.EmployeeCode.ToLower().Contains(s)) ||
+                    (u.Department != null &&
+                        u.Department.DepartmentName.ToLower().Contains(s)));
+            }
+
+            var totalCount = await employeesQuery.CountAsync(ct);
+
+            var employees = userId.HasValue && userId > 0
+                ? await employeesQuery.Where(u => u.UserId == userId).ToListAsync(ct)
+                : await employeesQuery
+                    .OrderBy(u => u.UserName)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync(ct);
+
+            var employeeIds = employees.Select(e => e.UserId).ToList();
+
+            var kras = await _context.GoalKras
+                .AsNoTracking()
+                .Include(k => k.Status)
+                .Where(k =>
+                    k.GoalId == goalId &&
+                    k.IsActive == true &&
+                    employeeIds.Contains(k.UserId))
+                .ToListAsync(ct);
+
+            var company = await _context.Companies
+                .Where(c => c.CompanyId == companyId)
+                .Select(c => new { c.CompanyId, c.Name })
+                .FirstAsync(ct);
+
+            return (goal, employees, kras, company.Name, company.CompanyId, totalCount);
+        }
+
+
+        public async Task<(QuarterlyReview Review,
+                   List<User> Employees,
+                   List<GoalKrareview> Reviews,
+                   List<QuarterlyReviewOutcome> Outcomes,
+                   string CompanyName,
+                   int TotalCount)>
+            GetHrEmployeesForReviewAsync(
+            Guid companyId,
+            int quarterlyReviewId,
+            int? departmentId,
+            string? search,
+            int pageNumber,
+            int pageSize,
+            CancellationToken ct = default)
+        {
+            var review = await _context.QuarterlyReviews
+                .AsNoTracking()
+                .Include(r => r.QidNavigation)
+                .FirstOrDefaultAsync(r =>
+                    r.ReviewId == quarterlyReviewId &&
+                    r.IsActive == true, ct);
+
+            if (review == null)
+                return (null!, new(), new(), new(), string.Empty, 0);
+
+            var cycleId = review.QidNavigation.CycleId;
+
+            var employeesQuery =
+                from u in _context.Users.AsNoTracking()
+                join uc in _context.UserAppraisalCycles.AsNoTracking()
+                    on u.UserId equals uc.UserId
+                where
+                    u.CompanyId == companyId &&
+                    u.IsActive == true &&
+                    uc.IsActive == true &&
+                    uc.CycleId == cycleId
+                select u;
+
+            employeesQuery = employeesQuery
+                .Include(u => u.Department)
+                .Include(u => u.Designation);
+
+            //  Department filter
+            if (departmentId.HasValue && departmentId > 0)
+            {
+                employeesQuery = employeesQuery
+                    .Where(u => u.DepartmentId == departmentId);
+            }
+
+            //  Search filter
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var s = search.Trim().ToLower();
+                employeesQuery = employeesQuery.Where(u =>
+                    u.UserName.ToLower().Contains(s) ||
+                    (u.Email != null && u.Email.ToLower().Contains(s)) ||
+                    (u.EmployeeCode != null && u.EmployeeCode.ToLower().Contains(s)) ||
+                    (u.Department != null && u.Department.DepartmentName.ToLower().Contains(s)));
+            }
+
+            var totalCount = await employeesQuery.CountAsync(ct);
+
+            var employees = await employeesQuery
+                .OrderBy(u => u.UserName)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            var employeeIds = employees.Select(e => e.UserId).ToList();
+
+            var reviews = await _context.GoalKrareviews
+                .AsNoTracking()
+                .Include(r => r.Status)
+                .Include(r => r.Kra)
+                .Where(r =>
+                    r.QuarterlyReviewId == quarterlyReviewId &&
+                    employeeIds.Contains(r.Kra.UserId) &&
+                    r.IsActive == true)
+                .ToListAsync(ct);
+
+            var outcomes = await _context.QuarterlyReviewOutcomes
+                .AsNoTracking()
+                .Where(o =>
+                    o.QuarterlyReviewId == quarterlyReviewId &&
+                    employeeIds.Contains(o.UserId) &&
+                    o.IsActive == true)
+                .ToListAsync(ct);
+
+            var companyName = await _context.Companies
+                .Where(c => c.CompanyId == companyId)
+                .Select(c => c.Name)
+                .FirstAsync(ct);
+
+            return (review, employees, reviews, outcomes, companyName, totalCount);
+        }
+
+
 
     }
 }

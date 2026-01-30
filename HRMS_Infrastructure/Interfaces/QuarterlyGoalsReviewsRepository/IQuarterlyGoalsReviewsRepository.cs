@@ -246,5 +246,36 @@ GetEmployeeReviewDetailAsync(
                 int pageSize,
                 CancellationToken ct = default);
         #endregion
+
+        Task<(QuarterlyGoal Goal,
+                   List<User> Employees,
+                   List<GoalKra> Kras,
+                   string CompanyName,
+                   Guid CompanyId,
+                   int TotalCount)>
+GetHrEmployeesForGoalAsync(
+    Guid companyId,
+    int goalId,
+    int? departmentId,
+    int? userId,
+    string? search,
+    int pageNumber,
+    int pageSize,
+    CancellationToken ct = default);
+
+        Task<(QuarterlyReview Review,
+                   List<User> Employees,
+                   List<GoalKrareview> Reviews,
+                   List<QuarterlyReviewOutcome> Outcomes,
+                   string CompanyName,
+                   int TotalCount)>
+            GetHrEmployeesForReviewAsync(
+            Guid companyId,
+            int quarterlyReviewId,
+            int? departmentId,
+            string? search,
+            int pageNumber,
+            int pageSize,
+            CancellationToken ct = default);
     }
 }

@@ -925,15 +925,15 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetHrDashboardAsync(
-            [FromQuery] Guid companyId,
             [FromQuery] string? fy,
             [FromQuery] int pageNo = 1,
             [FromQuery] int pageSize = 10,
             CancellationToken ct = default)
         {
 
+            Guid companyId = _user.CompanyId();
             if (companyId == Guid.Empty)
-                return BadRequest("CompanyId is required.");
+                return Unauthorized("Invalid company information in token.");
 
             if (pageNo <= 0 || pageSize <= 0)
                 return BadRequest("PageNo and PageSize must be greater than zero.");
@@ -947,6 +947,62 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
 
             return Ok(result);
         }
+
+        [HttpGet("hr/employees-for-goal")]
+        [ProducesResponseType(typeof(PagedResult<HrGoalEmployeeGetDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetHrEmployeesForGoalAsync(
+    [FromQuery] int goalId,
+    [FromQuery] int? departmentId,
+    [FromQuery] int? userId,
+    [FromQuery] string? search,
+    [FromQuery] int pageNo = 1,
+    [FromQuery] int pageSize = 10,
+    CancellationToken ct = default)
+        {
+            Guid companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+                return Unauthorized("Invalid company information in token.");
+
+            var result = await _service.GetHrEmployeesForGoalAsync(
+                companyId,
+                goalId,
+                departmentId,
+                userId,
+                search,
+                pageNo,
+                pageSize,
+                ct);
+
+            return Ok(result);
+        }
+
+
+        [HttpGet("hr/employees-for-review")]
+        [ProducesResponseType(typeof(PagedResult<HrEmployeeReviewListDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetHrEmployeesForReviewAsync(
+    [FromQuery] int quarterlyReviewId,
+    [FromQuery] int? departmentId,
+    [FromQuery] string? search,
+    [FromQuery] int pageNo = 1,
+    [FromQuery] int pageSize = 10,
+    CancellationToken ct = default)
+        {
+            Guid companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+                return Unauthorized("Invalid company information in token.");
+
+            var result = await _service.GetHrEmployeesForReviewAsync(
+                companyId,
+                quarterlyReviewId,
+                departmentId,
+                search,
+                pageNo,
+                pageSize,
+                ct);
+
+            return Ok(result);
+        }
+
 
     }
 }
