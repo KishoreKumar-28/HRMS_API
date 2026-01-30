@@ -126,5 +126,15 @@ GetManagerEmployeeGoalDetailAsync(
         int pageSize,
         CancellationToken ct = default);
 
+        Task<PagedResult<HrEmployeeReviewListDto>>
+            GetHrEmployeesForReviewAsync(
+            Guid companyId,
+            int quarterlyReviewId,
+            int? departmentId,
+            string? search,
+            int pageNumber,
+            int pageSize,
+            CancellationToken ct);
+
     }
 }

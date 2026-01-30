@@ -2392,5 +2392,78 @@ GetManagerEmployeeGoalDetailAsync(
         }
 
         #endregion
+
+        public async Task<PagedResult<HrEmployeeReviewListDto>>
+            GetHrEmployeesForReviewAsync(
+            Guid companyId,
+            int quarterlyReviewId,
+            int? departmentId,
+            string? search,
+            int pageNumber,
+            int pageSize,
+            CancellationToken ct)
+        {
+            var (review, employees, reviews, outcomes, companyName, totalCount)
+                = await _repo.GetHrEmployeesForReviewAsync(
+                    companyId,
+                    quarterlyReviewId,
+                    departmentId,
+                    search,
+                    pageNumber,
+                    pageSize,
+                    ct);
+
+            if (review == null)
+            {
+                return new PagedResult<HrEmployeeReviewListDto>
+                {
+                    Items = Enumerable.Empty<HrEmployeeReviewListDto>(),
+                    TotalCount = 0,
+                    PageNo = pageNumber,
+                    PageSize = pageSize
+                };
+            }
+
+            var items = employees.Select(emp =>
+            {
+                var empReviews = reviews
+                    .Where(r => r.Kra.UserId == emp.UserId)
+                    .ToList();
+
+                string status;
+
+                if (!empReviews.Any())
+                    status = "Not Started";
+                else if (empReviews.All(r => r.Status?.StatusAction == "Completed"))
+                    status = "Completed";
+                else
+                    status = "In Progress";
+
+                return new HrEmployeeReviewListDto
+                {
+                    EmployeeId = emp.UserId,
+                    EmployeeName = emp.UserName,
+                    Department = emp.Department?.DepartmentName,
+                    Designation = emp.Designation?.DesignationName,
+                    Email = emp.Email,
+                    EmployeeCode = emp.EmployeeCode,
+                    CompanyId = companyId,
+                    CompanyName = companyName,
+                    QuarterlyReviewId = review.ReviewId,
+                    ReviewTitle = review.ReviewTitle,
+                    YearRange = review.YearRange,
+                    Status = status
+                };
+            }).ToList();
+
+            return new PagedResult<HrEmployeeReviewListDto>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNo = pageNumber,
+                PageSize = pageSize
+            };
+        }
+
     }
 }
