@@ -80,5 +80,32 @@ namespace HRMS_API.Controllers.Payroll
             var result = await _svc.GetSalaryBreakupListAsync(companyId,branchId,req.DepartmentId,req.UserId,req.Page,req.PageSize, ct);
             return Ok(result);
         }
+
+        [HttpPost("upload-excel")]
+        public async Task<IActionResult> UploadSalaryBreakupExcel(CreateSalaryBreakBulkInDto dto, CancellationToken ct)
+        {
+            var uid = _me.UserIdInt();
+            var companyId = _me.CompanyId();
+            var branchId = _me.BranchId();
+            if (dto.file == null || dto.file.Length == 0)
+            {
+                return BadRequest("No file uploaded.");
+            }
+            if(dto.EffectiveFromMonth < 1 || dto.EffectiveFromMonth > 12)
+            {
+                return BadRequest("EffectiveFromMonth must be between 1 and 12.");
+            }
+            if(dto.FinancialYearStartMonth < 1 || dto.FinancialYearStartMonth > 12)
+            {
+                return BadRequest("FinancialYearStartMonth must be between 1 and 12.");
+            }
+            if(dto.EffectiveFromYear < 2000 || dto.EffectiveFromYear > DateTime.Now.Year + 10)
+            {
+                return BadRequest("EffectiveFromYear is out of valid range.");
+            }
+            var result = await _svc.SalaryBreakupBulkExcelUploadAsync(dto, uid, companyId,(short)branchId, ct);
+            return Ok(result);
+        }
+
     }
 }

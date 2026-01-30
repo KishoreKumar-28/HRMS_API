@@ -171,6 +171,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return await _db.Users
                 .Include(u => u.Department)
                 .Include(u => u.Team)
+                .Include(u => u.PersonalDatumUsers)
                 .Include(u => u.EmployeeAttendancePolicies)
                 .ThenInclude(u => u.Policy)
                 .Where(u => u.UserId == userId)
@@ -250,9 +251,19 @@ namespace HRMS_Infrastructure.Repository.Attendance
                   string? searchText,
                   CancellationToken ct)
         {
+            var superAdminRoleId = await _db.Roles.Where(r => r.RoleName == "Super Admin").Select(r => r.RoleId).FirstOrDefaultAsync(ct);
+            var companyAdminRoleId = await _db.Roles.Where(r => r.RoleName == "Company Admin").Select(r => r.RoleId).FirstOrDefaultAsync(ct);
+            var tempUserRoleId = await _db.Roles.Where(r => r.RoleName == "Temp User").Select(r => r.RoleId).FirstOrDefaultAsync(ct);
+            var dummyUserRoleId = await _db.Roles.Where(r => r.RoleName == "Dummy User").Select(r => r.RoleId).FirstOrDefaultAsync(ct);
+
             var qry = _db.Set<VwCaptureAttendance>()
                 .AsNoTracking()
                 .Where(a => a.AttendanceDate >= from && a.AttendanceDate <= to && a.CompanyId == companyId && a.BranchId == branchId);
+
+            if (superAdminRoleId > 0) qry = qry.Where(a => a.RoleId != superAdminRoleId);
+            if (companyAdminRoleId > 0) qry = qry.Where(a => a.RoleId != companyAdminRoleId);
+            if (tempUserRoleId > 0) qry = qry.Where(a => a.RoleId != tempUserRoleId);
+            if (dummyUserRoleId > 0) qry = qry.Where(a => a.RoleId != dummyUserRoleId);
 
             if (departmentId.HasValue) qry = qry.Where(a => a.DepartmentId == departmentId.Value);
             if (divisionId.HasValue) qry = qry.Where(a => a.DivisionId == divisionId.Value);
@@ -367,12 +378,34 @@ namespace HRMS_Infrastructure.Repository.Attendance
              Guid companyId,
              short branchId,
              CancellationToken ct,
+             DateOnly? from = null,
+             DateOnly? to = null,
              int? departmentId = null,
              int? divisionId = null,
              int? designationId = null,
              List<int>? employeeIds = null,
              string? searchText = null)
         {
+            var superAdminRoleId = await _db.Roles
+                .Where(r => r.RoleName == "Super Admin")
+                .Select(r => r.RoleId)
+                .FirstOrDefaultAsync(ct);
+
+            var companyAdminRoleId = await _db.Roles
+                .Where(r => r.RoleName == "Company Admin")
+                .Select(r => r.RoleId)
+                .FirstOrDefaultAsync(ct);
+
+            var tempUserRoleId = await _db.Roles
+                .Where(r => r.RoleName == "Temp User")
+                .Select(r => r.RoleId)
+                .FirstOrDefaultAsync(ct);
+
+            var dummyUserRoleId = await _db.Roles
+                .Where(r => r.RoleName == "Dummy User")
+                .Select(r => r.RoleId)
+                .FirstOrDefaultAsync(ct);
+
             var qry = _db.Users
                  .Include(u => u.PersonalDatumUsers)
                  .Include(u => u.Grade)
@@ -381,7 +414,22 @@ namespace HRMS_Infrastructure.Repository.Attendance
                  .Include(u => u.Designation)
                  .Include(u => u.Department)
                  .AsNoTracking()
-                 .Where(u => u.CompanyId == companyId && u.BranchId == branchId && u.IsActive == true);
+                 .Where(u => u.CompanyId == companyId && u.BranchId == branchId);
+
+            // Exclude users with these roles
+            if (superAdminRoleId > 0) qry = qry.Where(u => u.RoleId != superAdminRoleId);
+            if (companyAdminRoleId > 0) qry = qry.Where(u => u.RoleId != companyAdminRoleId);
+            if (tempUserRoleId > 0) qry = qry.Where(u => u.RoleId != tempUserRoleId);
+            if (dummyUserRoleId > 0) qry = qry.Where(u => u.RoleId != dummyUserRoleId);
+
+            if (from.HasValue)
+            {
+                qry = qry.Where(u => u.IsActive == true || (u.RelievedDate != null && u.RelievedDate >= from.Value));
+            }
+            else
+            {
+                 qry = qry.Where(u => u.IsActive == true);
+            }
 
             if (departmentId.HasValue) qry = qry.Where(u => u.DepartmentId == departmentId.Value);
             if (divisionId.HasValue) qry = qry.Where(u => u.TeamId == divisionId.Value);

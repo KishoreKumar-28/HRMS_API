@@ -93,14 +93,12 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     offboard,
                     reportingManagerId,
                     hrId,
-                    createdBy);
+                    createdBy,
+                    OffboardConstants.ApprovalTypeOffboard);
 
                 AppLogger.Info($"[InitiateResignationAsync] Successfully created resignation - EmpId: {request.EmpId}, OffboardId: {createdRecord.OffboardId}, Status: {createdRecord.OffboardingStatus}");
 
                 // TODO: Send notification to reporting manager about pending approval
-
-                // Try to record initial state history (non-blocking) via state service
-                _ = _offboardStateService.TryCreateHistoryAsync(createdRecord?.OffboardId ?? 0, string.Empty, createdRecord?.OffboardingStatus, createdBy, "Offboard Created", "Offboarding record created");
 
                 return createdRecord;
             }
@@ -183,63 +181,32 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         /// or aligned with the second check.</para>
         /// <para>Upon successful withdrawal, the status is changed to 'Withdrawn' and audit fields are updated.</para>
         /// </remarks>
-        public async Task<bool> WithdrawResignationAsync(long offboardId, int empId)
+        public async Task<bool> RevokeResignationAsync(long offboardId, int empId)
         {
             var employeeOffboard = await _repository.GetByIdAsync(offboardId);
             if (employeeOffboard == null
-                || employeeOffboard.EmpId != empId
-                || employeeOffboard.OffboardingStatus != OffboardConstants.StateInitiated)
+                || employeeOffboard.EmpId != empId)
                 return false;
 
+            // Trigger status change only if in allowed states
             if (employeeOffboard.OffboardingStatus is OffboardConstants.StateInitiated
-            or OffboardConstants.StateApprovalInProgress
-            or OffboardConstants.StateClearancePending)
+            or OffboardConstants.StateApproved
+            or OffboardConstants.StateClearanceDone
+            or OffboardConstants.StateClearancePending
+            or OffboardConstants.StateExitInterviewPending)
             {
-                // delegate status update and history creation to state service
-                var result = await _offboardStateService.SetOffboardingStatusAsync(offboardId, OffboardConstants.StateRevoked, empId, "Resignation Revoked", "Resignation revoked by employee");
-                return result != null;
-            }
+                // Get the reporting manager and HR for approval workflow
+                var (reportingManagerId, hrId) = await ValidateAndGetApproversAsync(empId);
 
-            return false;
-        }
+                // Create approval workflow with ApprovalType = Revoke
+                await _offboardApprovalService.CreateApprovalWorkflowAsync(
+                    offboardId, 
+                    reportingManagerId, 
+                    hrId, 
+                    empId, 
+                    OffboardConstants.ApprovalTypeRevoke);
 
-        /// <summary>
-        /// Submits the exit interview completion and marks the offboarding as completed.
-        /// </summary>
-        /// <param name="offboardId">The unique identifier of the offboarding record.</param>
-        /// <param name="remarks">Exit interview remarks or notes (currently not persisted to the entity).</param>
-        /// <param name="hrUserId">The HR user ID conducting the exit interview.</param>
-        /// <returns>
-        /// <c>true</c> if the exit interview was submitted successfully; <c>false</c> if the offboard record was not found.
-        /// </returns>
-        /// <exception cref="InvalidOperationException">
-        /// Thrown when the offboarding status is not 'InProgress'.
-        /// </exception>
-        /// <remarks>
-        /// <para>This method should only be called when:</para>
-        /// <list type="number">
-        /// <item><description>The offboarding has been approved</description></item>
-        /// <item><description>The employee is in their final days/has completed their notice period</description></item>
-        /// <item><description>All exit formalities have been completed</description></item>
-        /// </list>
-        /// <para>Upon successful submission, the status changes from 'InProgress' to 'Completed'.</para>
-        /// <para>Note: The remarks parameter is currently not saved to the database. Consider adding an ExitInterviewRemarks
-        /// field to the EmployeeOffboard entity if these remarks need to be persisted.</para>
-        /// </remarks>
-        public async Task<bool> SubmitExitInterviewAsync(long offboardId, string remarks, int hrUserId)
-        {
-            var offboard = await _repository.GetByIdAsync(offboardId);
-            if (offboard == null) return false;
-
-            if (offboard.OffboardId != 0 && offboard.OffboardingStatus != OffboardConstants.StateClearancePending)
-            {
-                throw new InvalidOperationException($"Cannot submit exit interview for this offboarding because it is in {offboard.OffboardingStatus} state.");
-            }
-
-            if (offboard.OffboardingStatus == OffboardConstants.StateClearancePending)
-            {
-                var result = await _offboardStateService.SetOffboardingStatusAsync(offboardId, OffboardConstants.StateCompleted, hrUserId, "Exit Interview Submitted", remarks);
-                return result != null;
+                return true;
             }
 
             return false;

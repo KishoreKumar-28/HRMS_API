@@ -36,16 +36,7 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         /// <param name="offboardId">Offboarding identifier.</param>
         /// <param name="empId">Employee identifier for self-withdraw validation.</param>
         /// <returns><c>true</c> if the resignation was withdrawn; otherwise <c>false</c>.</returns>
-        Task<bool> WithdrawResignationAsync(long offboardId, int empId);
-
-        /// <summary>
-        /// Submits an exit interview and marks the offboarding as completed (depending on workflow state).
-        /// </summary>
-        /// <param name="offboardId">Offboarding identifier.</param>
-        /// <param name="remarks">Exit interview remarks.</param>
-        /// <param name="hrUserId">HR user identifier.</param>
-        /// <returns><c>true</c> if submitted successfully; otherwise <c>false</c>.</returns>
-        Task<bool> SubmitExitInterviewAsync(long offboardId, string remarks, int hrUserId);
+        Task<bool> RevokeResignationAsync(long offboardId, int empId);
 
         /// <summary>
         /// Updates an existing offboarding record.

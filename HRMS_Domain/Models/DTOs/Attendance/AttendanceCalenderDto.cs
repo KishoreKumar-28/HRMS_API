@@ -160,6 +160,10 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public string EmpTypeName { get; set; } = string.Empty;
         public string ReportingManager { get; set; } = string.Empty;
 
+        public DateOnly? DateOfBirth { get; set; }
+        public DateOnly? DateOfJoining { get; set; }
+        public DateOnly? DateOfRelieving { get; set; }
+
         // 🟩 Summary columns
         public double Present { get; set; }
         public double Leave { get; set; }
