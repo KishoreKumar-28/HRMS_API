@@ -50,5 +50,12 @@ namespace HRMS_Application.Interfaces.Attendance
             bool canViewTeam,
             bool canViewOwn);
 
+        Task<PagedResult<LeaveBalanceReportDto>> GetLeaveBalanceReportAsync(
+            AttendanceSummaryRequestDto req,
+            CancellationToken ct,
+            bool canViewAll,
+            bool canViewTeam,
+            bool canViewOwn);
+
     }
 }

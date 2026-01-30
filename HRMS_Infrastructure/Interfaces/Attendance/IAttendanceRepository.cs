@@ -96,6 +96,29 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
              int? designationId = null,
              List<int>? employeeIds = null,
              string? searchText = null);
+
+        Task<List<LeaveEntitlement>> GetLeaveEntitlementsForReportAsync(
+             Guid companyId,
+             short branchId,
+             int year,
+             CancellationToken ct,
+             int? departmentId = null,
+             int? divisionId = null,
+             int? designationId = null,
+             List<int>? employeeIds = null,
+             string? searchText = null);
+
+        Task<List<LeaveTransaction>> GetLeaveTransactionsForReportAsync(
+             Guid companyId,
+             short branchId,
+             DateOnly from,
+             DateOnly to,
+             CancellationToken ct,
+             int? departmentId = null,
+             int? divisionId = null,
+             int? designationId = null,
+             List<int>? employeeIds = null,
+             string? searchText = null);
     }
 
 }

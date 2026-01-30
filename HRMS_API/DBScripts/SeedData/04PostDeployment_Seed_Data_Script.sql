@@ -82,7 +82,8 @@ INSERT INTO "PermissionModules"
 ("ModuleId","ModuleName","Description","IsActive","CreatedBy","CreatedAt")
 VALUES
 (19,'Company','Company-level configuration and settings management',TRUE,1,NOW()),
-(20,'AttendanceReport','Attendance reporting permissions',TRUE,1,NOW())
+(20,'AttendanceReport','Attendance reporting permissions',TRUE,1,NOW()),
+(21, 'Manual Attendance', 'Permission to update attendance records by admin and HR Manager', true, 1, NOW());
 ON CONFLICT ("ModuleId") DO NOTHING;
 
 ------------------------------------------------------------
@@ -180,21 +181,21 @@ VALUES
 -- HR Manual Attendance Override
 ('attendance.manual.override',
 'Manually override employee attendance',
-TRUE, 1, NOW(), 1),
+TRUE, 1, NOW(), 21),
  
 -- Attendance Freeze / Unfreeze
 ('attendance.freeze',
 'Freeze attendance for employees',
-TRUE, 1, NOW(), 1),
+TRUE, 1, NOW(), 21),
  
 ('attendance.unfreeze',
 'Unfreeze attendance for employees',
-TRUE, 1, NOW(), 1),
+TRUE, 1, NOW(), 21),
  
 -- View Freeze / Unfreeze Status
 ('attendance.freeze.view',
 'View frozen or unfrozen attendance records',
-TRUE, 1, NOW(), 1)
+TRUE, 1, NOW(), 21)
 ON CONFLICT DO NOTHING;
 
 ------------------------------------------------------------
