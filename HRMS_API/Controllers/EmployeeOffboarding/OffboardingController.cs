@@ -21,8 +21,6 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
     {
         private readonly IOffboardService _service;
         private readonly IOffboardExitTypeService _exitTypeService;
-        private readonly IExitInterviewQuestionService _exitInterviewQuestionService;
-        private readonly IExitInterviewResponseService _exitInterviewResponseService;
         private readonly IOffboardingDocService _offboardingDocService;
         private readonly IOffboardingEmailService _offboardingEmailService;
         private readonly CurrentUserAccessor _user;
@@ -36,16 +34,12 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         public OffboardingController(
             IOffboardService service,
             IOffboardExitTypeService exitTypeService,
-            IExitInterviewQuestionService exitInterviewQuestionService,
-            IExitInterviewResponseService exitInterviewResponseService,
             IOffboardingDocService offboardingDocService,
             IOffboardingEmailService offboardingEmailService,
             CurrentUserAccessor user)
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _exitTypeService = exitTypeService ?? throw new ArgumentNullException(nameof(exitTypeService));
-            _exitInterviewQuestionService = exitInterviewQuestionService ?? throw new ArgumentNullException(nameof(exitInterviewQuestionService));
-            _exitInterviewResponseService = exitInterviewResponseService ?? throw new ArgumentNullException(nameof(exitInterviewResponseService));
             _offboardingDocService = offboardingDocService ?? throw new ArgumentNullException(nameof(offboardingDocService));
             _offboardingEmailService = offboardingEmailService ?? throw new ArgumentNullException(nameof(offboardingEmailService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
