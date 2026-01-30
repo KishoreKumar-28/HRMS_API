@@ -204,7 +204,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         {
             if (request == null || request.EmpId <= 0 || offboardId <= 0)
                 return BadRequest("Invalid revoke request");
-            var success = await _service.RevokeResignationAsync(offboardId, request.EmpId);
+            var success = await _service.RevokeResignationAsync(offboardId, request.EmpId, request.Reason);
             return success ? Ok("Revoke Initiated") : BadRequest("Revoke not allowed");
         }
 

@@ -35,8 +35,9 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         /// </summary>
         /// <param name="offboardId">Offboarding identifier.</param>
         /// <param name="empId">Employee identifier for self-withdraw validation.</param>
+        /// <param name="reason">Reason for revoking the resignation.</param>
         /// <returns><c>true</c> if the resignation was withdrawn; otherwise <c>false</c>.</returns>
-        Task<bool> RevokeResignationAsync(long offboardId, int empId);
+        Task<bool> RevokeResignationAsync(long offboardId, int empId, string? reason);
 
         /// <summary>
         /// Updates an existing offboarding record.

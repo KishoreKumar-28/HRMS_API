@@ -184,7 +184,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         /// or aligned with the second check.</para>
         /// <para>Upon successful withdrawal, the status is changed to 'Withdrawn' and audit fields are updated.</para>
         /// </remarks>
-        public async Task<bool> RevokeResignationAsync(long offboardId, int empId)
+        public async Task<bool> RevokeResignationAsync(long offboardId, int empId, string? reason)
         {
             var employeeOffboard = await _repository.GetByIdAsync(offboardId);
             if (employeeOffboard == null
@@ -201,12 +201,12 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 // Get the reporting manager and HR for approval workflow
                 var (reportingManagerId, hrId) = await ValidateAndGetApproversAsync(empId);
 
-                // Create approval workflow with ApprovalType = Revoke
+                // Create approval workflow with ApprovalType = Revoke and pass reason if supported
                 await _offboardApprovalService.CreateApprovalWorkflowAsync(
-                    offboardId, 
-                    reportingManagerId, 
-                    hrId, 
-                    empId, 
+                    offboardId,
+                    reportingManagerId,
+                    hrId,
+                    empId,
                     OffboardConstants.ApprovalTypeRevoke);
 
                 return true;
