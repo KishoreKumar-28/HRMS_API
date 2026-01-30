@@ -8,6 +8,7 @@ using HRMS_Domain.Models.DTOs.QuarterlyGoalsReviews;
 using HRMS_Domain.Models.DTOs.QuarterMaster;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -912,6 +913,40 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         }
 
         #endregion
+
+
+        /// <summary>
+        /// HR Dashboard – List appraisal cycles with quarters, goals and reviews.
+        /// Default shows current FY. Past FY can be filtered.
+        /// </summary>
+        [HttpGet("dashboard")]
+        [ProducesResponseType(typeof(PagedResult<ManagerCycleGoalsReviewsDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetHrDashboardAsync(
+            [FromQuery] Guid companyId,
+            [FromQuery] string? fy,
+            [FromQuery] int pageNo = 1,
+            [FromQuery] int pageSize = 10,
+            CancellationToken ct = default)
+        {
+
+            if (companyId == Guid.Empty)
+                return BadRequest("CompanyId is required.");
+
+            if (pageNo <= 0 || pageSize <= 0)
+                return BadRequest("PageNo and PageSize must be greater than zero.");
+
+            var result = await _service.GetHrDashboardAsync(
+                companyId,
+                fy,
+                pageNo,
+                pageSize,
+                ct);
+
+            return Ok(result);
+        }
 
     }
 }
