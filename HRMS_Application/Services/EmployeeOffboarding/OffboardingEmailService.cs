@@ -10,7 +10,10 @@ using Microsoft.Extensions.Configuration;
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
 	/// <inheritdoc />
-	public sealed class OffboardingEmailService : IOffboardingEmailService
+    /// <summary>
+    /// Provides email notification and document sending for employee offboarding.
+    /// </summary>
+    public sealed class OffboardingEmailService : IOffboardingEmailService
 	{
 		private readonly IEmailSender _emailSender;
 		private readonly IEmailConfigurationService _emailConfigurationService;

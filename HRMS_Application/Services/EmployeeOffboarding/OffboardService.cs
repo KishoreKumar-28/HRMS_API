@@ -17,6 +17,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
     /// This service follows SOLID principles and provides atomic operations for offboarding workflows.
     /// All data modifications are performed through repository abstractions to maintain separation of concerns.
     /// </remarks>
+    /// <summary>
+    /// Provides core business logic for employee offboarding, including resignation, withdrawal, status management, and details retrieval.
+    /// </summary>
     public class OffboardService : IOffboardService
     {
         private readonly IOffboardRepository _repository;

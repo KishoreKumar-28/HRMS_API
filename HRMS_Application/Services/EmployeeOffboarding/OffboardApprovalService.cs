@@ -8,6 +8,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
+    /// <summary>
+    /// Provides operations for managing approval workflows in employee offboarding.
+    /// </summary>
     public class OffboardApprovalService : IOffboardApprovalService
     {
         private readonly IOffboardApprovalRepository _repository;
