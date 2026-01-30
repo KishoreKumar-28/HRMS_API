@@ -3880,6 +3880,7 @@ public partial class HRMSDbContext : DbContext
             entity.HasKey(e => e.ApprovalId).HasName("OffboardApprovals_pkey");
 
             entity.Property(e => e.ApprovalId).UseIdentityAlwaysColumn();
+            entity.Property(e => e.ApprovalType).HasMaxLength(100);
             entity.Property(e => e.ApproverRole).HasMaxLength(50);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.Decision)

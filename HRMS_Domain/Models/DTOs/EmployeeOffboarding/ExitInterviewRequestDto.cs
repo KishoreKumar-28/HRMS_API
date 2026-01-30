@@ -19,7 +19,7 @@ namespace HRMS_Domain.Models.DTOs.EmployeeOffboarding
     /// <summary>
     /// Data transfer object for withdrawing a resignation request.
     /// </summary>
-    public class WithdrawResignationRequestDto
+    public class RevokeResignationRequestDto
     {
         /// <summary>
         /// Gets or sets the employee identifier who is withdrawing the resignation.

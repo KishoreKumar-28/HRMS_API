@@ -40,5 +40,9 @@
         // Clearance Status
         public const string ClearanceStatusOpen = "Open";
         public const string ClearanceStatusCompleted = "Completed";
+
+        // ApprovalTypes
+        public const string ApprovalTypeOffboard = "Offboard";
+        public const string ApprovalTypeRevoke = "Revoke";
     }
 }
