@@ -346,5 +346,32 @@ namespace HRMS_API.Controllers.Attendance
             var result = await _svc.GetRegularizationReportAsync(req, ct, canViewAll, canViewTeam, canViewOwn);
             return Ok(result);
         }
+
+        /// <summary>
+        /// Retrieves the Leave Balance Report (Monthly).
+        /// </summary>
+        [HttpPost("leave-balance-report")]
+        [ProducesResponseType(typeof(PagedResult<LeaveBalanceReportDto>), StatusCodes.Status200OK)]
+        public async Task<ActionResult<PagedResult<LeaveBalanceReportDto>>> GetLeaveBalanceReport(
+            [FromBody] AttendanceSummaryRequestDto req,
+            CancellationToken ct)
+        {
+            var uid = _me.UserIdInt();
+
+            var canViewAll = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.SummaryViewAll, ct);
+
+            var canViewTeam = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.SummaryViewTeam, ct);
+
+            var canViewOwn = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.SummaryViewOwn, ct);
+
+            if (!canViewAll && !canViewTeam && !canViewOwn)
+                throw new SecurityException("You do not have permission to view this report.");
+
+            var result = await _svc.GetLeaveBalanceReportAsync(req, ct, canViewAll, canViewTeam, canViewOwn);
+            return Ok(result);
+        }
     }
 }
