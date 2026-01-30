@@ -1057,10 +1057,11 @@ namespace HRMS_Application.Services.Attendance
             // reusing GetUsersForReportAsync from Repo
             var users = await _repo.GetUsersForReportAsync(
                 companyId, branchId, ct,
+                from, to, // Pass date range
                 req.DepartmentId,
                 req.DivisionId,
                 req.DesignationId,
-                null, // we filter later if needed, or pass employeeIds here if it contains single list of all relevant IDs
+                null, 
                 req.SearchText);
             
             // Filter by Resolved Employee IDs if any

@@ -89,6 +89,8 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
              Guid companyId,
              short branchId,
              CancellationToken ct,
+             DateOnly? from = null,
+             DateOnly? to = null,
              int? departmentId = null,
              int? divisionId = null,
              int? designationId = null,
