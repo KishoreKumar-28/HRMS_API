@@ -103,15 +103,15 @@ namespace HRMS_Infrastructure.Repository.Payroll
 
             var totalRecords = grouped.Count();
 
-            var page = pageNo <= 0 ? 1 : pageNo;
-            var size = pageSize <= 0 ? 20 : pageSize;
+            var page = pageNo.GetValueOrDefault(1) <= 0 ? 1 : pageNo.GetValueOrDefault(1);
+var size = pageSize.GetValueOrDefault(20) <= 0 ? 20 : pageSize.GetValueOrDefault(20);
 
             var latestByUser = grouped
                 .OrderByDescending(x => x.CreatedAt)
                 .ThenByDescending(x => x.EffectiveFromYear)
                 .ThenByDescending(x => x.EffectiveFromMonth)
-                .Skip((int)((page - 1) * size))
-                .Take((int)size)
+                .Skip((page - 1) * size)
+                .Take(size)
                 .ToList();
 
             return new PagedResult<SalaryBreakupDto>()
@@ -436,177 +436,6 @@ namespace HRMS_Infrastructure.Repository.Payroll
             return excelRows;
         }
 
-
-        //    public async Task<BulkUploadResultDto> SalaryBreakupBulkExcelUploadAsync(
-        //CreateSalaryBreakBulkInDto dtos,
-        //int loggedUserId,
-        //Guid companyId,
-        //short branchId,
-        //CancellationToken ct = default)
-        //    {
-        //        if (dtos.file == null || dtos.file.Length == 0)
-        //            throw new ArgumentException("File is required for bulk upload.");
-
-        //        var result = new BulkUploadResultDto();
-
-        //        var excelData = await ParseExcelFileAsync(dtos.file, ct);
-        //        result.TotalRows = excelData.Count;
-
-        //        var users = await GetUserListAsync(companyId, branchId, null, null, ct);
-
-        //        var userByCode = users
-        //            .Where(u => !string.IsNullOrWhiteSpace(u.EmployeeCode))
-        //            .ToDictionary(u => u.EmployeeCode!, u => u);
-
-        //        var userByEmail = users
-        //            .Where(u => !string.IsNullOrWhiteSpace(u.Email))
-        //            .ToDictionary(u => u.Email!, u => u);
-
-        //        var entitiesToInsert = new List<SalaryBreakUp>();
-
-        //        await using var tx = await _context.Database.BeginTransactionAsync(ct);
-
-        //        try
-        //        {
-        //            int rowNumber = 1;
-
-        //            foreach (var row in excelData)
-        //            {
-        //                rowNumber++;
-
-        //                try
-        //                {
-        //                    User? user = null;
-
-        //                    if (!string.IsNullOrWhiteSpace(row.EmployeeCode) && userByCode.TryGetValue(row.EmployeeCode, out var u1))
-        //                        user = u1;
-        //                    else if (!string.IsNullOrWhiteSpace(row.Email) && userByEmail.TryGetValue(row.Email, out var u2))
-        //                        user = u2;
-
-        //                    if (user == null)
-        //                        throw new Exception("Employee not found");
-
-        //                    decimal TryParse(string? val) =>
-        //                        decimal.TryParse(val, out var d) ? d : 0m;
-
-        //                    var annualCtc = TryParse(row.AnnualCTC);
-        //                    if (annualCtc <= 0)
-        //                        throw new Exception("Annual CTC must be greater than zero");
-
-        //                    bool exists = await _context.SalaryBreakUps.AnyAsync(x =>
-        //                        x.UserId == user.UserId &&
-        //                        x.EffectiveFromMonth == dtos.EffectiveFromMonth &&
-        //                        x.EffectiveFromYear == dtos.EffectiveFromYear &&
-        //                        x.IsActive==true, ct);
-
-        //                    if (exists)
-        //                        throw new Exception("Salary structure already exists for this period");
-        //                    CreateSalaryBreakUpDto dto = new CreateSalaryBreakUpDto();
-        //                    SalaryCalculation salaryCalculation = new SalaryCalculation();
-        //                    if (row.IsEsiApplicable)
-        //                    {
-        //                        ESISalaryBreakupResult eSISalaryBreakupResult = new ESISalaryBreakupResult();
-        //                        eSISalaryBreakupResult = salaryCalculation.CalculateESISalaryMonthlyBreakup(Convert.ToDecimal(row.AnnualCTC), Convert.ToDecimal(row.PFMonthly), Convert.ToDecimal(row.PerformanceLinkedPay), Convert.ToDecimal(row.RetentionPay), Convert.ToDecimal(row.HealthInsurance));
-        //                        dto.AnnualCtc = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.AnnualCTC);
-        //                        dto.Basic = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.Basic);
-        //                        dto.Hra = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.HRA);
-        //                        dto.Conveyance = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.Conveyance);
-        //                        dto.MedicalAllowance = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.MedicalAllowance);
-        //                        dto.SpecialAllowance = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.SpecialAllowance);
-        //                        dto.ProvidentFund = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.PFEmployerAnnual);
-        //                        dto.Esi = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.EmployerESI * 12);
-        //                        dto.ProvidentFundEmployee = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.PFEmployerAnnual);
-        //                        dto.EsiEmployee = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.EmployerESI * 12);
-        //                        dto.Gratuity = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.Gratuity);
-        //                        dto.PerformanceLinkedPay = SalaryCryptoHelper.Encrypt(Convert.ToDecimal(row.PerformanceLinkedPay));
-        //                        dto.RetentionPay = SalaryCryptoHelper.Encrypt(Convert.ToDecimal(row.RetentionPay));
-        //                        dto.HealthInsurance = SalaryCryptoHelper.Encrypt(Convert.ToDecimal(row.HealthInsurance));
-        //                        dto.GrossSalary = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.CTCForSalary);
-        //                        dto.FinancialYearStartMonth = dtos.FinancialYearStartMonth;
-        //                        dto.EffectiveFromMonth = dtos.EffectiveFromMonth;
-        //                        dto.EffectiveFromYear = dtos.EffectiveFromYear;
-
-        //                    }
-        //                    else
-        //                    {
-        //                        SalaryBreakupResult salaryBreakupResult = new SalaryBreakupResult();
-        //                        salaryBreakupResult = salaryCalculation.CalculateSalaryBreakup(Convert.ToDecimal(row.AnnualCTC), Convert.ToDecimal(row.PFMonthly), Convert.ToDecimal(row.PerformanceLinkedPay), Convert.ToDecimal(row.RetentionPay), Convert.ToDecimal(row.HealthInsurance));
-        //                        dto.AnnualCtc = SalaryCryptoHelper.Encrypt(salaryBreakupResult.AnnualCTC);
-        //                        dto.Basic = SalaryCryptoHelper.Encrypt(salaryBreakupResult.Basic);
-        //                        dto.Hra = SalaryCryptoHelper.Encrypt(salaryBreakupResult.HRA);
-        //                        dto.Conveyance = SalaryCryptoHelper.Encrypt(salaryBreakupResult.Conveyance);
-        //                        dto.MedicalAllowance = SalaryCryptoHelper.Encrypt(salaryBreakupResult.MedicalAllowance);
-        //                        dto.SpecialAllowance = SalaryCryptoHelper.Encrypt(salaryBreakupResult.SpecialAllowance);
-        //                        dto.ProvidentFund = SalaryCryptoHelper.Encrypt(salaryBreakupResult.PFEmployerAnnual);
-        //                        dto.Esi = SalaryCryptoHelper.Encrypt(0);
-        //                        dto.ProvidentFundEmployee = SalaryCryptoHelper.Encrypt(salaryBreakupResult.PFEmployerAnnual);
-        //                        dto.EsiEmployee = SalaryCryptoHelper.Encrypt(0);
-        //                        dto.Gratuity = SalaryCryptoHelper.Encrypt(salaryBreakupResult.Gratuity);
-        //                        dto.PerformanceLinkedPay = SalaryCryptoHelper.Encrypt(Convert.ToDecimal(row.PerformanceLinkedPay));
-        //                        dto.RetentionPay = SalaryCryptoHelper.Encrypt(Convert.ToDecimal(row.RetentionPay));
-        //                        dto.HealthInsurance = SalaryCryptoHelper.Encrypt(Convert.ToDecimal(row.HealthInsurance));
-        //                        dto.GrossSalary = SalaryCryptoHelper.Encrypt(salaryBreakupResult.CTCForSalary);
-        //                        dto.FinancialYearStartMonth = dtos.FinancialYearStartMonth;
-        //                        dto.EffectiveFromMonth = dtos.EffectiveFromMonth;
-        //                        dto.EffectiveFromYear = dtos.EffectiveFromYear;
-        //                    }
-
-
-        //                    var entity = new SalaryBreakUp
-        //                    {
-        //                        UserId = user.UserId,
-        //                        EmployeeCode = user.EmployeeCode,
-        //                        AnnualCtc = dto.AnnualCtc,
-        //                        Basic = dto.Basic,
-        //                        Hra = dto.Hra,
-        //                        Conveyance = dto.Conveyance,
-        //                        MedicalAllowance = dto.MedicalAllowance,
-        //                        SpecialAllowance = dto.SpecialAllowance,
-        //                        ProvidentFund = dto.ProvidentFund,
-        //                        Esi = dto.Esi,
-        //                        ProvidentFundEmployee = dto.ProvidentFundEmployee,
-        //                        Esiemployee = dto.EsiEmployee,
-        //                        Gratuity = dto.Gratuity,
-        //                        PerformanceLinkedPay = dto.PerformanceLinkedPay,
-        //                        RetentionPay = dto.RetentionPay,
-        //                        HealthInsurance = dto.HealthInsurance,
-        //                        GrossSalary = dto.GrossSalary,
-        //                        FinancialYearStartMonth = dtos.FinancialYearStartMonth,
-        //                        EffectiveFromMonth = dtos.EffectiveFromMonth,
-        //                        EffectiveFromYear = dtos.EffectiveFromYear,
-        //                        IsActive = true,
-        //                        CreatedBy = loggedUserId,
-        //                        CreatedAt = DateTime.UtcNow
-        //                    };
-
-        //                    entitiesToInsert.Add(entity);
-        //                    result.SuccessCount++;
-        //                }
-        //                catch (Exception ex)
-        //                {
-        //                    result.FailedCount++;
-        //                    result.Errors.Add($"Row {rowNumber}: {ex.Message}");
-        //                }
-        //            }
-
-        //            if (entitiesToInsert.Any())
-        //            {
-        //                _context.SalaryBreakUps.AddRange(entitiesToInsert);
-        //                await _context.SaveChangesAsync(ct);
-        //            }
-
-        //            await tx.CommitAsync(ct);
-        //        }
-        //        catch
-        //        {
-        //            await tx.RollbackAsync(ct);
-        //            throw;
-        //        }
-
-        //        return result;
-        //    }
-
-
         public async Task<BulkUploadResultDto> SalaryBreakupBulkExcelUploadAsync(
     CreateSalaryBreakBulkInDto dtos,
     int loggedUserId,
@@ -739,7 +568,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
                         entitiesBag.Add(new SalaryBreakUp
                         {
                             UserId = user.UserId,
-                            EmployeeCode = user.EmployeeCode,
+                            EmployeeCode = user.EmployeeCode??"",
                             AnnualCtc = dto.AnnualCtc,
                             Basic = dto.Basic,
                             Hra = dto.Hra,

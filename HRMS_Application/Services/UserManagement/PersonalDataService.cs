@@ -2,6 +2,7 @@
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Domain.Utilities.Validation;
 using HRMS_Infrastructure.Interfaces.Audit;
@@ -147,7 +148,7 @@ namespace HRMS_Application.Services.UserManagement
             };
 
             var personalId = await _personalDataRepo.AddAsync(entity, ct);
-
+            
             var auditId = await _auditRepository.AddAsync(
                 nameof(PersonalDatum),
                 personalId.ToString(),
@@ -159,7 +160,7 @@ namespace HRMS_Application.Services.UserManagement
 
             entity.ReasonId = auditId;
             await _personalDataRepo.UpdateAsync(entity, ct);
-
+            AppLogger.Info($"Personal data created with ID: {personalId} by User ID: {loggedUserId}");
             return true;
         }
 
@@ -229,7 +230,7 @@ namespace HRMS_Application.Services.UserManagement
 
             entity.ReasonId = auditId;
             await _personalDataRepo.UpdateAsync(entity, ct);
-
+            AppLogger.Info($"Personal data created with ID: {personalId} by User ID: {createdBy}");
             return true;
         }
         public static bool IsValidAge(DateTime dob)
@@ -306,7 +307,7 @@ namespace HRMS_Application.Services.UserManagement
 
             entity.ReasonId = auditId;
             await _personalDataRepo.UpdateAsync(entity, ct);
-
+            AppLogger.Info($"Personal data with ID: {entity.PersonalId} updated by User ID: {loggedUserId}");
             return true;
         }
         public PersonalDataDto ToAuditObject(PersonalDatum entity)
@@ -376,7 +377,7 @@ namespace HRMS_Application.Services.UserManagement
 
             entity.ReasonId = auditId;
             await _personalDataRepo.UpdateAsync(entity, ct);
-
+            AppLogger.Info($"Personal data with ID: {entity.PersonalId} soft deleted by User ID: {deletedBy}");
             return true;
         }
 
