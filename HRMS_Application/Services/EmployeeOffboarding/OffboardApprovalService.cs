@@ -1,10 +1,15 @@
 ﻿using HRMS_Application.Interfaces.EmployeeOffboarding;
+using HRMS_Application.Interfaces.UserManagement;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
+using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 using Microsoft.EntityFrameworkCore;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
@@ -18,19 +23,22 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly HRMSDbContext _context;
         private readonly IEmployeeOffboardingClearanceService _clearanceService;
         private readonly IOffboardStateService _offboardStateService;
+        private readonly IUserManagementService _userManagementService;
 
         public OffboardApprovalService(
             IOffboardApprovalRepository repository,
             IOffboardRepository offboardingRepository,
             HRMSDbContext context,
             IEmployeeOffboardingClearanceService clearanceService,
-            IOffboardStateService offboardStateService)
+            IOffboardStateService offboardStateService,
+            IUserManagementService userManagementService)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
             _offboardingRepository = offboardingRepository ?? throw new ArgumentNullException(nameof(offboardingRepository));
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _clearanceService = clearanceService ?? throw new ArgumentNullException(nameof(clearanceService));
             _offboardStateService = offboardStateService ?? throw new ArgumentNullException(nameof(offboardStateService));
+            _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
         }
 
         /// <inheritdoc />
@@ -387,5 +395,35 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 throw new Exception("An unexpected error occurred while processing your approval. Please contact support if the issue persists.", ex);
             }
         }
+
+        public async Task<IEnumerable<ApprovalListItemDto>> GetPendingApprovalsForUserAsync(int userId, string? approvalType = null)
+        {
+            var approvals = (await _repository.GetAllAsync(null, null, userId, OffboardConstants.DecisionPending, approvalType)).ToList();
+            var result = new List<ApprovalListItemDto>();
+
+            foreach (var approval in approvals)
+            {
+                var offboard = await _offboardingRepository.GetByIdAsync(approval.OffboardId);
+                if (offboard == null) continue;
+
+                // Fetch employee details
+                UserDto? employee = (await _userManagementService.GetUserListAsync(userId: offboard.EmpId)).FirstOrDefault();
+
+                result.Add(new ApprovalListItemDto
+                {
+                    OffboardId = offboard.OffboardId,
+                    EmpCode = employee?.EmployeeCode ?? string.Empty,
+                    EmployeeName = employee?.UserName ?? offboard.EmpName ?? string.Empty,
+                    Department = employee?.DepartmentName ?? string.Empty,
+                    Role = employee?.Designation ?? string.Empty,
+                    ResignationDate = offboard.ResignationDate.ToDateTime(TimeOnly.MinValue),
+                    LastWorkingDay = offboard.EmploymentEndDate.ToDateTime(TimeOnly.MinValue),
+                    Reason = offboard.ExitReasonName ?? string.Empty,
+                    Feedback = approval.Feedback,
+                    Status = approval.Decision ?? string.Empty
+                });
+            }
+            return result;
+        }
     }
-}
+}}
