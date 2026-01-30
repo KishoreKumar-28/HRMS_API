@@ -493,7 +493,8 @@ namespace HRMS_Application.Services.UserManagement
             var userId = await _userManagement.AddAsync(user, ct);
             if(userId <= 0)
                 throw new InvalidOperationException("Failed to create user.");
-           if(dto.EmpTypeId!=null)
+            AppLogger.Info($"Created new user with UserId={userId}, EmployeeCode={normalizedEmployeeCode}, CompanyId={dto.CompanyId}.Done by {loogedUserId}");
+            if (dto.EmpTypeId!=null)
               await _employeePrefixRepo.UpdateSequenceAsync(dto.CompanyId,(int)dto.EmpTypeId, nextNumber, _currentUser.UserIdInt(), ct);
             
             //var emailBody = EmailTemplates.BuildUserCreationEmail(
@@ -532,7 +533,7 @@ namespace HRMS_Application.Services.UserManagement
                     emailConfig.FromAddress,
                     emailConfig.FromName,
                     ct);
-
+            AppLogger.Info($"Sent user creation email to {user.PersonalEmail} for UserId={userId}");
             // Credit Leave Entitlement for the created User
             AppLogger.Info($"Attempting to credit leave entitlement for newly created UserId={userId}");
             try
@@ -632,6 +633,7 @@ namespace HRMS_Application.Services.UserManagement
             ToDto(oldUserSnapshot), ToDto(user), dto.ReasonToEdit ?? "Updated user", loogedUserId, ct);
             user.ReasonId = auditId;
             await _userManagement.UpdateAsync(user, ct);
+            AppLogger.Info($"Updated user with UserId={user.UserId}, EmployeeCode={user.EmployeeCode}, CompanyId={dto.CompanyId}. Done by {loogedUserId}");
             return true;
         }
 

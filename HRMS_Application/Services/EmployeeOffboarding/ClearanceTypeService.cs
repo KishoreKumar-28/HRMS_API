@@ -5,6 +5,9 @@ using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
     /// <inheritdoc />
+    /// <summary>
+    /// Provides operations for managing clearance types in employee offboarding.
+    /// </summary>
     public sealed class ClearanceTypeService : IClearanceTypeService
     {
         private readonly IClearanceTypeRepository _repo;

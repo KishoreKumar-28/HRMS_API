@@ -34,9 +34,7 @@ namespace HRMS_API.Controllers.Payroll
         /// <summary>
         /// Runs the payroll process for the specified month, year, and optional department.
         /// </summary>
-        /// <param name="month">The month for which to run payroll (1-12).</param>
-        /// <param name="year">The year for which to run payroll (>= 2000).</param>
-        /// <param name="departmentId">Optional department ID to filter payroll run.</param>
+        /// <param name="dto">The payroll run input data transfer object.</param>
         /// <param name="ct">Cancellation token for the operation.</param>
         /// <returns>An <see cref="IActionResult"/> indicating the result of the payroll run.</returns>
         [HttpPost("payroll-run")]

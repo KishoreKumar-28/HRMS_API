@@ -9,6 +9,9 @@ using Microsoft.EntityFrameworkCore;
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
     /// <inheritdoc />
+    /// <summary>
+    /// Provides operations for managing employee offboarding clearance and checklist.
+    /// </summary>
     public class EmployeeOffboardingClearanceService : IEmployeeOffboardingClearanceService
     {
         private readonly IEmployeeOffboardingClearanceRepository _repo;

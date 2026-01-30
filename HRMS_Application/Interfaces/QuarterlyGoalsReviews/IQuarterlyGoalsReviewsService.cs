@@ -118,9 +118,12 @@ GetManagerEmployeeGoalDetailAsync(
             int pageSize,
             CancellationToken ct = default);
 
-        Task<List<ManagerCycleGoalsReviewsDto>>
-    GetHrQuarterGoalsAndReviewsAsync(
+        Task<PagedResult<ManagerCycleGoalsReviewsDto>>
+    GetHrDashboardAsync(
         Guid companyId,
+        string? fy,
+        int page,
+        int pageSize,
         CancellationToken ct = default);
 
     }

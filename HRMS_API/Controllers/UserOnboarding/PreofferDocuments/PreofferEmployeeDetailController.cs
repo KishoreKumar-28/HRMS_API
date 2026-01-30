@@ -129,6 +129,22 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
             }
             throw new ForbiddenException("You do not have permission to calculate salary breakup");
         }
+        /// <summary>
+        /// Creates a new pre-offer employee detail record during the onboarding process.
+        /// </summary>
+        /// <param name="dto">
+        /// The data transfer object containing pre-offer employee details such as personal,
+        /// employment, and document-related information required before formal onboarding.
+        /// </param>
+        /// <param name="ct">Cancellation token to handle request cancellation.</param>
+        /// <returns>
+        /// Returns an <see cref="IActionResult"/> containing the created pre-offer employee details
+        /// when the operation is successful.
+        /// </returns>
+        /// <response code="200">Pre-offer employee detail created successfully.</response>
+        /// <response code="400">Invalid company information found in the authentication token.</response>
+        /// <response code="401">Invalid or missing user information in the authentication token.</response>
+        /// <response code="403">User does not have permission to manage onboarding documents.</response>
 
         [HttpPost("create-preoffer-employee-detail")]
         public async Task<IActionResult> CreatePreofferEmployeeDetailAsync([FromBody] PreofferEmployeeDetailCreateDto dto, CancellationToken ct)
@@ -268,6 +284,10 @@ namespace HRMS_API.Controllers.UserOnboarding.PreofferDocuments
         /// Only records where offer date ≥ today and both pre-offer and post-offer statuses
         /// are marked as Accepted will be included.
         /// </remarks>
+        /// <param name="pageNo">Page number for pagination (default is 1).</param>
+        /// <param name="pageSize">Number of records per page (default is 10).</param>
+        /// <param name="searchText"></param>
+        /// <param name="sortOrder">Sort order: "asc" or "desc" (default is "asc").</param>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>
         /// 200 OK – List of candidates with candidate name, gender, position, MRF number, DOJ, and offer release date.<br/>

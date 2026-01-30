@@ -31,6 +31,7 @@ namespace HRMS_Infrastructure.Repository.AnnualReview
             return await _context.AnnualReviews
                 .Include(a => a.Status)
                 .Include(a => a.Employee)
+                .Include(a => a.Manager)
                 .Include(a => a.AnnualReviewNineBoxOutcomes)
                 .FirstOrDefaultAsync(
                 a => a.AnnualReviewId == annualReviewId

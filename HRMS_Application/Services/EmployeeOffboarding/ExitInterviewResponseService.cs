@@ -6,6 +6,9 @@ using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
+    /// <summary>
+    /// Provides operations for managing exit interview responses in employee offboarding.
+    /// </summary>
     public sealed class ExitInterviewResponseService : IExitInterviewResponseService
     {
         private readonly IExitInterviewResponseRepository _repo;
@@ -19,26 +22,19 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             _offboardStateService = offboardStateService ?? throw new ArgumentNullException(nameof(offboardStateService));
         }
 
-        public async Task<IEnumerable<ExitInterviewResponseDto>> GetByOffboardIdAsync(long offboardId)
+
+        public async Task<IEnumerable<ExitInterviewResponseDto>> GetResponsesAsync(long? offboardId, int? empId)
         {
-            if (offboardId <= 0)
+            if (offboardId.HasValue && offboardId.Value > 0)
             {
-                AppLogger.Warn($"Invalid offboardId for exit interview responses. offboardId={offboardId}");
-                throw new ArgumentException("Invalid request.", nameof(offboardId));
+                return await _repo.GetByOffboardIdAsync(offboardId.Value);
             }
-
-            return await _repo.GetByOffboardIdAsync(offboardId);
-        }
-
-        public async Task<IEnumerable<ExitInterviewResponseDto>> GetByEmpIdAsync(int empId)
-        {
-            if (empId <= 0)
+            if (empId.HasValue && empId.Value > 0)
             {
-                AppLogger.Warn($"Invalid empId for exit interview responses. empId={empId}");
-                throw new ArgumentException("Invalid request.", nameof(empId));
+                return await _repo.GetByEmpIdAsync(empId.Value);
             }
-
-            return await _repo.GetByEmpIdAsync(empId);
+            AppLogger.Warn("Invalid parameters for exit interview responses query.");
+            return [];
         }
 
         public async Task<string> SaveAsync(SaveExitInterviewResponsesRequestDto request, int createdBy)
