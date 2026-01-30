@@ -62,8 +62,13 @@ namespace HRMS_Infrastructure.Repository.UserManagement
                 .Select(r => r.RoleId)
                 .FirstOrDefaultAsync(ct);
 
+            var dummyUserRoleId = await _hRMSDbContext.Roles
+                .Where(r => r.RoleName == "Dummy User")
+                .Select(r => r.RoleId)
+                .FirstOrDefaultAsync(ct);
+
             // Exclude users with these roles
-            query = query.Where(u => u.RoleId != superAdminRoleId && u.RoleId != companyAdminRoleId && u.RoleId != tempUserRoleId);
+            query = query.Where(u => u.RoleId != superAdminRoleId && u.RoleId != companyAdminRoleId && u.RoleId != tempUserRoleId && u.RoleId != dummyUserRoleId);
 
             return await query
                 .Include(u => u.Company)
