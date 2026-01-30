@@ -1564,16 +1564,19 @@ GetManagerEmployeeGoalDetailAsync(
         #endregion
 
 
-        #region HR dashboard to view all company Appraisal cycles
+        #region HR dashboard with FY filter + pagination
         public async Task<(List<AppraisalCycleMaster> Cycles,
-                   List<QuarterMaster> Quarters,
-                   IEnumerable<QuarterlyGoal> Goals,
-                   IEnumerable<QuarterlyReview> Reviews,
-                   string CompanyName,
-                   Guid CompanyId)>
-            GetCompanyQuarterGoalsAndReviewsAsync(
-            Guid companyId,
-            CancellationToken ct = default)
+                           List<QuarterMaster> Quarters,
+                           IEnumerable<QuarterlyGoal> Goals,
+                           IEnumerable<QuarterlyReview> Reviews,
+                           string CompanyName,
+                           int TotalCount)>
+            GetHrDashboardAsync(
+                Guid companyId,
+                string? fy,
+                int page,
+                int pageSize,
+                CancellationToken ct = default)
         {
             var company = await _context.Companies
                 .AsNoTracking()
@@ -1581,24 +1584,43 @@ GetManagerEmployeeGoalDetailAsync(
 
             if (company == null)
                 return (new(), new(), Enumerable.Empty<QuarterlyGoal>(),
-                        Enumerable.Empty<QuarterlyReview>(), string.Empty, Guid.Empty);
+                        Enumerable.Empty<QuarterlyReview>(), string.Empty, 0);
 
-            var cycles = await _context.AppraisalCycleMasters
+            var query = _context.AppraisalCycleMasters
                 .AsNoTracking()
-                .Where(c => c.CompanyId == companyId && c.IsActive == true)
+                .Where(c => c.CompanyId == companyId && c.IsActive == true);
+
+            // FY filter
+            if (!string.IsNullOrWhiteSpace(fy))
+            {
+                query = query.Where(c => c.CycleName.Contains(fy));
+            }
+            else
+            {
+                //  Default: current FY
+                var today = DateOnly.FromDateTime(DateTime.UtcNow);
+                query = query.Where(c =>
+                    c.CycleStartDate <= today &&
+                    c.CycleEndDate >= today);
+            }
+
+            var totalCount = await query.CountAsync(ct);
+
+            var cycles = await query
+                .OrderByDescending(c => c.CycleStartDate)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync(ct);
 
             if (!cycles.Any())
                 return (new(), new(), Enumerable.Empty<QuarterlyGoal>(),
-                        Enumerable.Empty<QuarterlyReview>(), company.Name, companyId);
+                        Enumerable.Empty<QuarterlyReview>(), company.Name, totalCount);
 
             var cycleIds = cycles.Select(c => c.CycleId).ToList();
 
             var quarters = await _context.QuarterMasters
                 .AsNoTracking()
                 .Where(q => q.IsActive == true && cycleIds.Contains(q.CycleId!.Value))
-                .OrderBy(q => q.CycleId)
-                .ThenBy(q => q.Qid)
                 .ToListAsync(ct);
 
             var goals = await _context.QuarterlyGoals
@@ -1616,10 +1638,10 @@ GetManagerEmployeeGoalDetailAsync(
                     cycleIds.Contains(r.QidNavigation.CycleId!.Value))
                 .ToListAsync(ct);
 
-            return (cycles, quarters, goals, reviews, company.Name, companyId);
+            return (cycles, quarters, goals, reviews, company.Name, totalCount);
         }
-
         #endregion
+
 
     }
 }

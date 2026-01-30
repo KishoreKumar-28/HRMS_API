@@ -234,14 +234,17 @@ GetEmployeeReviewDetailAsync(
 
         #region HR dashboard to view all company Appraisal cycles
         Task<(List<AppraisalCycleMaster> Cycles,
-                   List<QuarterMaster> Quarters,
-                   IEnumerable<QuarterlyGoal> Goals,
-                   IEnumerable<QuarterlyReview> Reviews,
-                   string CompanyName,
-                   Guid CompanyId)>
-            GetCompanyQuarterGoalsAndReviewsAsync(
-            Guid companyId,
-            CancellationToken ct = default);
+                           List<QuarterMaster> Quarters,
+                           IEnumerable<QuarterlyGoal> Goals,
+                           IEnumerable<QuarterlyReview> Reviews,
+                           string CompanyName,
+                           int TotalCount)>
+            GetHrDashboardAsync(
+                Guid companyId,
+                string? fy,
+                int page,
+                int pageSize,
+                CancellationToken ct = default);
         #endregion
     }
 }
