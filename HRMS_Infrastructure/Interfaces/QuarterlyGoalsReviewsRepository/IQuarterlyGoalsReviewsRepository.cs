@@ -267,6 +267,7 @@ GetHrEmployeesForGoalAsync(
                    List<User> Employees,
                    List<GoalKrareview> Reviews,
                    List<QuarterlyReviewOutcome> Outcomes,
+                   List<HRMS_Domain.Models.Entity.AnnualReview> AnnualReviews,
                    string CompanyName,
                    int TotalCount)>
             GetHrEmployeesForReviewAsync(
@@ -277,5 +278,32 @@ GetHrEmployeesForGoalAsync(
             int pageNumber,
             int pageSize,
             CancellationToken ct = default);
+
+        Task<(QuarterlyGoal Goal,
+                   User Employee,
+                   List<GoalKra> Kras,
+                   string CompanyName,
+                   Guid CompanyId)>
+GetHrEmployeeGoalDetailAsync(
+    Guid companyId,
+    int goalId,
+    int userId,
+    CancellationToken ct);
+
+
+        Task<(QuarterlyReview Review,
+                   User Employee,
+                   List<GoalKrareview> Reviews,
+                   List<GoalKraoverallComment> OverallComments,
+                   WorkforceSignOffComment? SignOff,
+                   QuarterlyReviewOutcome? Outcome,
+                   string CompanyName,
+                   Guid CompanyId)>
+GetHrEmployeeQuarterlyReviewDetailAsync(
+    Guid companyId,
+    int quarterlyReviewId,
+    int userId,
+    CancellationToken ct);
+
     }
 }

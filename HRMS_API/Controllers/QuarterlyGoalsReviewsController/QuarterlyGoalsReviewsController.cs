@@ -1003,6 +1003,38 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             return Ok(result);
         }
 
+        [HttpGet("hr/goal-employee-detail")]
+        [ProducesResponseType(typeof(HrGoalEmployeeDetailDto), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetHrEmployeeGoalDetailAsync(
+    [FromQuery] int goalId,
+    [FromQuery] int userId,
+    CancellationToken ct = default)
+        {
+            Guid companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+                return Unauthorized("Invalid company information in token.");
+
+            var result = await _service.GetHrEmployeeGoalDetailAsync(
+                companyId, goalId, userId, ct);
+
+            return Ok(result);
+        }
+
+
+        [HttpGet("hr/quarterly-review-detail")]
+        public async Task<IActionResult> GetHrQuarterlyReviewDetail(
+    int quarterlyReviewId,
+    int userId,
+    CancellationToken ct)
+        {
+            Guid companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+                return Unauthorized("Invalid company information in token.");
+
+            return Ok(await _service.GetHrEmployeeQuarterlyReviewDetailAsync(
+                companyId, quarterlyReviewId, userId, ct));
+        }
+
 
     }
 }
