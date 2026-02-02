@@ -28,6 +28,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly IEmployeeOffboardingClearanceService _clearanceService;
         private readonly IExitInterviewResponseService _exitInterviewResponseService;
         private readonly IOffboardExitTypeService _exitTypeService;
+        private readonly IPersonalDataService _personalDataService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="OffboardService"/> class.
@@ -46,7 +47,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             IOffboardStateService offboardStateService,
             IEmployeeOffboardingClearanceService clearanceService,
             IExitInterviewResponseService exitInterviewResponseService,
-            IOffboardExitTypeService exitTypeService)
+            IOffboardExitTypeService exitTypeService,
+            IPersonalDataService personalDataService)
         {
             _repository = repository;
             _noticePeriodService = noticePeriodService;
@@ -57,6 +59,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             _clearanceService = clearanceService;
             _exitInterviewResponseService = exitInterviewResponseService;
             _exitTypeService = exitTypeService;
+            _personalDataService = personalDataService;
         }
 
         /// <summary>
@@ -509,7 +512,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     OffboardingStatus = OffboardConstants.StateInitiated,
                     IsActive = true,
                     CreatedBy = createdBy,
-                    CreatedAt = DateTime.UtcNow
+                    CreatedAt = DateTime.UtcNow,
+                    PersonalEmail = request.PersonalEmail,
+                    PersonalNumber = request.PersonalNumber
                 };
 
                 AppLogger.Info($"[InitiateTerminationAsync] Creating offboard record for termination - EmpId: {request.EmpId}");
