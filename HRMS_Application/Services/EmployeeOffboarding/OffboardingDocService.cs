@@ -109,7 +109,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             {
                 AppLogger.Info($"Fetching relieving letter template for companyId={offboard.CompanyId}");
                 // Fetch the template
-                var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Trainee, ct);
+                var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Relieving, default);
 
                 var pagedTemplates = await _templateService.PagedListAsync(
                     templateTypeId: templateType.TemplateTypeId,
