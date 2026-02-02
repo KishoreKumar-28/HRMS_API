@@ -396,7 +396,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             }
         }
 
-        public async Task<IEnumerable<ApprovalListItemDto>> GetPendingApprovalsForUserAsync(int userId, string? approvalType = null, string? status = null)
+        public async Task<IEnumerable<ApprovalListItemDto>> GetPendingApprovalsForUserAsync(int userId, string? approvalType = null, string? status = null, string? searchTerm = null)
         {
             // If status is provided, use it; otherwise, default to pending
             string? decisionFilter = string.IsNullOrWhiteSpace(status) ? OffboardConstants.DecisionPending : status;
@@ -431,6 +431,19 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     Status = approval.Decision ?? string.Empty
                 });
             }
+
+            // Filter by searchTerm if provided
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                var term = searchTerm.Trim().ToLowerInvariant();
+                result = result.Where(x =>
+                    (!string.IsNullOrEmpty(x.EmployeeName) && x.EmployeeName.ToLowerInvariant().Contains(term)) ||
+                    (!string.IsNullOrEmpty(x.EmpCode) && x.EmpCode.ToLowerInvariant().Contains(term)) ||
+                    (!string.IsNullOrEmpty(x.Department) && x.Department.ToLowerInvariant().Contains(term)) ||
+                    (!string.IsNullOrEmpty(x.Role) && x.Role.ToLowerInvariant().Contains(term))
+                ).ToList();
+            }
+
             return result;
         }
     }
