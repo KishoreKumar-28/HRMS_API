@@ -121,5 +121,33 @@ namespace HRMS_API.Controllers.AnnualReview
             // Result is void, so just return success message
             return Ok(new { message = "Annual Review signed-off and submitted to HR Manager successfully." });
         }
+
+        [HttpGet("hr/annual-review-detail")]
+        [ProducesResponseType(typeof(AnnualReviewDetailsDto), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetHrEmployeeAnnualReviewDetailAsync(
+    [FromQuery] int annualReviewId,
+    [FromQuery] int userId,
+    CancellationToken ct)
+        {
+            if (annualReviewId <= 0 || userId <= 0)
+                return BadRequest("Invalid annualReviewId or userId.");
+
+            var hrUserId = _user.UserIdInt();
+            var companyId = _user.CompanyId();
+
+            if (hrUserId <= 0 || companyId == Guid.Empty)
+                return Unauthorized("Invalid HR context.");
+
+            var result =
+                await _service.GetEmployeeAnnualReviewDetailForHrAsync(
+                    annualReviewId,
+                    userId,
+                    hrUserId,
+                    companyId,
+                    ct);
+
+            return Ok(result);
+        }
+
     }
 }

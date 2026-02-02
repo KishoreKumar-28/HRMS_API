@@ -387,5 +387,26 @@ namespace HRMS_Infrastructure.Repository.AnnualReview
 
             return totalRequired > 0 && totalAnswered >= totalRequired;
         }
+
+        public async Task<HRMS_Domain.Models.Entity.AnnualReview?>
+GetAnnualReviewForHrAsync(
+    int annualReviewId,
+    int userId,
+    Guid companyId,
+    CancellationToken ct)
+        {
+            return await _context.AnnualReviews
+                .Include(a => a.Status)
+                .Include(a => a.Employee)
+                .Include(a => a.Manager)
+                .Include(a => a.AnnualReviewNineBoxOutcomes)
+                .FirstOrDefaultAsync(a =>
+                    a.AnnualReviewId == annualReviewId &&
+                    a.EmployeeId == userId &&
+                    a.IsActive == true &&
+                    a.Employee!.CompanyId == companyId, 
+                    ct);
+        }
+
     }
 }

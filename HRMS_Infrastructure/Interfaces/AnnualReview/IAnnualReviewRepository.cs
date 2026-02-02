@@ -40,5 +40,12 @@ namespace HRMS_Infrastructure.Interfaces.AnnualReview
         // Validation methods
         Task<bool> IsAllAttributesRatedAsync(int annualReviewId, int userId, CancellationToken ct);
         Task<bool> IsAllReflectionsAnsweredAsync(int annualReviewId, int userId, CancellationToken ct);
+
+        Task<HRMS_Domain.Models.Entity.AnnualReview?>
+GetAnnualReviewForHrAsync(
+    int annualReviewId,
+    int userId,
+    Guid companyId,
+    CancellationToken ct);
     }
 }

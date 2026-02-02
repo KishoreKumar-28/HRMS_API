@@ -11,6 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using HRMS_Domain.Utilities.Pagination;
 using static HRMS_Domain.Models.DTOs.AnnualReview.TrainingNeedDto;
+using HRMS_Infrastructure.Interfaces.UserManagement;
 
 namespace HRMS_Application.Services.AnnualReview
 {
@@ -18,11 +19,13 @@ namespace HRMS_Application.Services.AnnualReview
     {
         private readonly IAnnualReviewRepository _repo;
         private readonly IQuarterlyGoalsReviewsRepository _quarterlyRepo;
+        private readonly IUserManagement _userRepo;
 
-        public AnnualReviewService(IAnnualReviewRepository repo, IQuarterlyGoalsReviewsRepository quarterlyRepo)
+        public AnnualReviewService(IAnnualReviewRepository repo, IQuarterlyGoalsReviewsRepository quarterlyRepo, IUserManagement userRepo)
         {
             _repo = repo;
             _quarterlyRepo = quarterlyRepo;
+            _userRepo = userRepo;
         }
 
         public async Task<AnnualReviewInitiateResponseDto> InitiateReviewAsync(AnnualReviewInitiateDto dto, int userId, CancellationToken ct)
@@ -455,5 +458,29 @@ namespace HRMS_Application.Services.AnnualReview
 
             await _repo.UpdateReviewAsync(review, ct);
         }
+
+        public async Task<AnnualReviewDetailsDto>
+GetEmployeeAnnualReviewDetailForHrAsync(
+    int annualReviewId,
+    int userId,
+    int hrUserId,
+    Guid companyId,
+    CancellationToken ct)
+        {
+            var hrId = await _userRepo.GetByIdAsync(hrUserId, ct);
+
+            if (hrId == null)
+                throw new UnauthorizedAccessException("Invalid HR user.");
+
+            var review = await _repo.GetAnnualReviewForHrAsync(
+                annualReviewId, userId, companyId, ct)
+                ?? throw new KeyNotFoundException("Annual Review not found.");
+
+            return await GetReviewDetailsAsync(
+                review.AnnualReviewId,
+                userId,
+                ct);
+        }
+
     }
 }

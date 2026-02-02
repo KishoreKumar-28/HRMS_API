@@ -1003,6 +1003,72 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
             return Ok(result);
         }
 
+        [HttpGet("hr/goal-employee-detail")]
+        [ProducesResponseType(typeof(HrGoalEmployeeDetailDto), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetHrEmployeeGoalDetailAsync(
+    [FromQuery] int goalId,
+    [FromQuery] int userId,
+    CancellationToken ct = default)
+        {
+            Guid companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+                return Unauthorized("Invalid company information in token.");
+
+            var result = await _service.GetHrEmployeeGoalDetailAsync(
+                companyId, goalId, userId, ct);
+
+            return Ok(result);
+        }
+
+
+        [HttpGet("hr/quarterly-review-detail")]
+        public async Task<IActionResult> GetHrQuarterlyReviewDetail(
+    int quarterlyReviewId,
+    int userId,
+    CancellationToken ct)
+        {
+            Guid companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+                return Unauthorized("Invalid company information in token.");
+
+            return Ok(await _service.GetHrEmployeeQuarterlyReviewDetailAsync(
+                companyId, quarterlyReviewId, userId, ct));
+        }
+
+
+        [HttpPost("annual-review/{annualReviewId:int}/review")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> ReviewAnnualReviewByHr(
+    int annualReviewId,
+    [FromQuery] int userId,
+    [FromQuery] string action,
+    CancellationToken ct)
+        {
+            var hrUserId = _user.UserIdInt();
+            if (hrUserId <= 0)
+                return Unauthorized("Invalid HR user.");
+
+            var companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+                return Unauthorized("Invalid company context.");
+
+            await _service.ReviewAnnualReviewByHrAsync(
+                annualReviewId,
+                userId,
+                hrUserId,
+                companyId,
+                action,
+                ct);
+
+            return Ok(new
+            {
+                Message = $"Annual Review {action} successfully."
+            });
+        }
+
 
     }
 }
