@@ -126,7 +126,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                         Enumerable.Empty<QuarterlyReviewGetDto>());
 
             var firstEligibleQuarter = eligibleQuarters.First();
-            
+
             var today = DateTime.UtcNow;
             var activeQuarter = eligibleQuarters.FirstOrDefault(q =>
             {
@@ -214,10 +214,27 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 });
             }
 
-            var completedGoalQuarterMap = goalDtos
-                .Where(g => g.StatusText == TableConstants.Completed)
-                .ToDictionary(g => g.QuarterTitle!, g => true);
-            
+            var lastEligibleQuarter = eligibleQuarters.Last();
+
+            var q4Review = reviews.FirstOrDefault(r =>
+                r.Qid == lastEligibleQuarter.Qid);
+
+            bool isQ4ReviewApprovedOrPendingHr = false;
+
+            if (q4Review != null)
+            {
+                var (q4ReviewItems, _) =
+                    await _repo.GetReviewStatusForListAsync(
+                        q4Review.ReviewId,
+                        userId,
+                        cancellationToken);
+
+                isQ4ReviewApprovedOrPendingHr =
+                    q4ReviewItems.Any(x =>
+                        x.Status?.StatusAction == TableConstants.PendingHrManager ||
+                        x.Status?.StatusAction == TableConstants.Completed);
+            }
+
             var reviewDtos = new List<QuarterlyReviewGetDto>();
 
             foreach (var r in reviews
@@ -249,26 +266,27 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                         : "GET";
                 }
                 else if (!reviewItems.Any())
-                    statusText = "Pending with Me";
+                    statusText = TableConstants.PendingWithMe;
                 else if (reviewItems.Any(x => x.Status?.StatusAction == TableConstants.PendingHrManager))
-                    statusText = "Pending HR Manager";
+                    statusText = TableConstants.PendingHrManager;
                 else if (reviewItems.Any(x => x.Status?.StatusAction == TableConstants.PendingWithManager))
-                    statusText = "Pending with Manager";
+                    statusText = TableConstants.PendingWithManager;
                 else if (signOff == null)
                     statusText = "In Progress";
                 else
-                    statusText = "Completed";              
+                    statusText = TableConstants.Completed;
 
                 bool showField;
 
                 if (isAnnualReview)
                 {
-                    var lastEligibleQuarter = eligibleQuarters.Last();
-                    showField = completedGoalQuarterMap.ContainsKey(lastEligibleQuarter.Title);
+                    showField = isQ4ReviewApprovedOrPendingHr;
                 }
                 else
                 {
-                    showField = completedGoalQuarterMap.ContainsKey(r.QidNavigation.Title);
+                    showField = goalDtos.Any(g =>
+                        g.QuarterTitle == r.QidNavigation.Title &&
+                        g.StatusText == TableConstants.Completed);
                 }
 
                 reviewDtos.Add(new QuarterlyReviewGetDto
@@ -293,7 +311,6 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             return (goalDtos, reviewDtos);
         }
-
 
 
 
