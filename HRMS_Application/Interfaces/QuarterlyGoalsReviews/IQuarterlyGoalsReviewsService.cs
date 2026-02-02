@@ -147,5 +147,27 @@ GetHrEmployeesForGoalAsync(
             int pageSize,
             CancellationToken ct);
 
+        Task<HrGoalEmployeeDetailDto>
+            GetHrEmployeeGoalDetailAsync(
+            Guid companyId,
+            int goalId,
+            int userId,
+            CancellationToken ct);
+
+        Task<HrQuarterlyReviewDetailDto>
+GetHrEmployeeQuarterlyReviewDetailAsync(
+    Guid companyId,
+    int quarterlyReviewId,
+    int userId,
+    CancellationToken ct);
+
+        Task ReviewAnnualReviewByHrAsync(
+    int annualReviewId,
+    int userId,
+    int hrUserId,
+    Guid companyId,
+    string action,
+    CancellationToken ct);
+
     }
 }

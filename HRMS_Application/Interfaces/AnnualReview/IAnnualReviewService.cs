@@ -31,5 +31,13 @@ namespace HRMS_Application.Interfaces.AnnualReview
         
         Task SaveManagerAttributeReviewAsync(ManagerAttributeSaveDto dto, int managerId, CancellationToken ct);
         Task SubmitManagerReviewFinalAsync(ManagerFinalSubmitDto dto, int managerId, CancellationToken ct);
+
+        Task<AnnualReviewDetailsDto>
+GetEmployeeAnnualReviewDetailForHrAsync(
+    int annualReviewId,
+    int userId,
+    int hrUserId,
+    Guid companyId,
+    CancellationToken ct);
     }
 }
