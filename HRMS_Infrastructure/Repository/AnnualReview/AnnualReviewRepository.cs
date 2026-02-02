@@ -273,17 +273,49 @@ namespace HRMS_Infrastructure.Repository.AnnualReview
             int pageSize,
             CancellationToken ct)
         {
-            var query = _context.Users
-                .Include(u => u.Department)
-                .Include(u => u.Designation)
-                .Include(u => u.AnnualReviewEmployees).ThenInclude(ar => ar.Status)
-                .Where(u => u.ReportingTo == managerId && u.IsActive == true);
+            var review = await _context.QuarterlyReviews
+                .AsNoTracking()
+                .Include(r => r.QidNavigation)
+                .FirstOrDefaultAsync(r =>
+                r.ReviewId == quarterlyReviewId &&
+                r.IsActive == true, ct);
 
-            if (userId.HasValue)
+            if (review == null)
+                return (new List<User>(), 0);
+
+            var cycleId = review.QidNavigation.CycleId;
+
+
+            var query = from u in _context.Users
+                        .Include(u => u.Department)
+                        .Include(u => u.Designation)
+                        .Include(u => u.AnnualReviewEmployees)
+                        .ThenInclude(ar => ar.Status)
+                        join uc in _context.UserAppraisalCycles
+                        on u.UserId equals uc.UserId
+                        where
+                        u.ReportingTo == managerId &&
+                        u.IsActive == true &&
+                        uc.IsActive == true &&
+                        uc.CycleId == cycleId
+                        select u;
+
+            if (userId.HasValue && userId.Value > 0)
                 query = query.Where(u => u.UserId == userId.Value);
 
+
             if (!string.IsNullOrWhiteSpace(search))
-                query = query.Where(u => u.UserName.Contains(search));
+            {
+                var s = search.Trim().ToLower();
+
+                query = query.Where(u =>
+                    u.UserName.ToLower().Contains(s) ||
+                    (u.Email != null && u.Email.ToLower().Contains(s)) ||
+                    (u.EmployeeCode != null && u.EmployeeCode.ToLower().Contains(s)) ||
+                    (u.Department != null &&
+                        u.Department.DepartmentName.ToLower().Contains(s))
+                );
+            }
 
             var totalCount = await query.CountAsync(ct);
 

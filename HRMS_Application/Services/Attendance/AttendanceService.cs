@@ -223,6 +223,12 @@ namespace HRMS_Application.Services.Attendance
 
                 for (var day = effectiveFrom; day <= to; day = day.AddDays(1))
                 {
+                    // Optimization: Stop if day exceeds RelievedDate
+                    if (userDetails?.RelievedDate != null && day > userDetails.RelievedDate)
+                    {
+                        continue;
+                    }
+
                     captureByUserDate.TryGetValue((userId, day), out var att);
 
                     /* ---------------- HALF-DAY COUNTING ---------------- */
@@ -1173,5 +1179,138 @@ namespace HRMS_Application.Services.Attendance
 
             return new PagedResult<RegularizationReportDto>(page, pageSize, final.Count, pagedItems);
         }
+
+        #region Leave Balance Report
+        public async Task<PagedResult<LeaveBalanceReportDto>> GetLeaveBalanceReportAsync(
+            AttendanceSummaryRequestDto req,
+            CancellationToken ct,
+            bool canViewAll,
+            bool canViewTeam,
+            bool canViewOwn)
+        {
+            var companyId = _me.CompanyId();
+            var branchId = (short)_me.BranchId();
+            var currentUserId = _me.UserIdInt();
+
+            // 1. Resolve Dates
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var from = req.FromDate ?? new DateOnly(today.Year, today.Month, 1);
+            var to = req.ToDate ?? new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
+            var year = from.Year;
+
+            // 2. Fetch Users (Apply Filters)
+            // Determining permission scope for fetching users
+            List<int>? permittedIds = null;
+            if (canViewAll) { permittedIds = req.EmployeeIds; }
+            else if (canViewTeam)
+            {
+                var teamIds = await _me.GetReportingTeamUserIdsAsync(currentUserId, ct);
+                permittedIds = req.EmployeeIds?.Intersect(teamIds).ToList() ?? teamIds;
+                if (!permittedIds.Any()) return EmptyPaged<LeaveBalanceReportDto>(req.Page, req.PageSize);
+            }
+            else if (canViewOwn)
+            {
+                permittedIds = new List<int> { currentUserId };
+            }
+
+            var allUsers = await _repo.GetUsersForReportAsync(
+                companyId, branchId, ct,
+                from, to, // Use period to filter relieved users correctly
+                req.DepartmentId, req.DivisionId, req.DesignationId,
+                permittedIds, req.SearchText);
+
+            // 3. Paginate Users
+            var page = req.Page <= 0 ? 1 : req.Page;
+            var size = req.PageSize <= 0 ? 25 : req.PageSize;
+            var totalUsers = allUsers.Count;
+            var pagedUsers = allUsers.Skip((page - 1) * size).Take(size).ToList();
+            
+            if (!pagedUsers.Any()) 
+                return new PagedResult<LeaveBalanceReportDto>(page, size, totalUsers, new List<LeaveBalanceReportDto>());
+
+            var userIds = pagedUsers.Select(u => u.UserId).ToList();
+
+            // 4. Fetch Data
+            var entitlements = await _repo.GetLeaveEntitlementsForReportAsync(
+                companyId, branchId, year, ct, employeeIds: userIds);
+            
+            var yearStart = new DateOnly(year, 1, 1);
+            // Fetch transactions from start of year to 'to' date for accurate Opening Balance calculation
+            var transactions = await _repo.GetLeaveTransactionsForReportAsync(
+                companyId, branchId, yearStart, to, ct, employeeIds: userIds);
+
+            // 5. Build Report
+            var result = new List<LeaveBalanceReportDto>();
+
+            foreach (var u in pagedUsers)
+            {
+                var empEntitlements = entitlements.Where(e => e.EmpId == u.UserId).ToList();
+                var empTrans = transactions.Where(t => t.EmpId == u.UserId).ToList();
+
+                // If no entitlements, show nothing or just user? Requirement implies Leave Balance rows.
+                // Assuming we show rows for existing entitlements.
+                
+                foreach (var ent in empEntitlements)
+                {
+                    // Calculate Used Days
+                    decimal usedBefore = 0;
+                    decimal usedDuring = 0;
+
+                    var transForType = empTrans
+                        .Where(t => t.LeaveTypeId == ent.LeaveTypeId && t.LeaveStatus == LeaveStatusConstants.Approved)
+                        .ToList();
+
+                    foreach (var t in transForType)
+                    {
+                        // Calculate days for this transaction
+                        for (var d = t.FromDate; d <= t.ToDate; d = d.AddDays(1))
+                        {
+                            decimal value = 1;
+                            if (d == t.FromDate && t.FromLeaveDayPart == LeaveDayPartConstants.SecondHalf) value = 0.5m;
+                            else if (d == t.ToDate && t.ToLeaveDayPart == LeaveDayPartConstants.FirstHalf) value = 0.5m;
+                            
+                            // Check bucket
+                            if (d < from) usedBefore += value;
+                            else if (d >= from && d <= to) usedDuring += value;
+                        }
+                    }
+
+                    // Calculation Logic:
+                    decimal opening = 0;
+                    
+                    if (ent.MonthAllocation > 0)
+                    {
+                         // Accrual Logic: Accrued = CarryForward + (MonthAllocation * (MonthIndex - 1))
+                         decimal accruedSoFar = (ent.CarryForward ?? 0) + (ent.MonthAllocation.Value * (from.Month - 1));
+                         opening = accruedSoFar - usedBefore;
+                    }
+                    else
+                    {
+                        // Yearly / Flat Allocation
+                         opening = ent.TotalAllocated - usedBefore;
+                    }
+
+                    decimal closing = opening - usedDuring;
+                    
+                    result.Add(new LeaveBalanceReportDto(
+                        u.UserId,
+                        u.EmployeeCode,
+                        u.UserName,
+                        u.DateOfJoining,
+                        u.BranchName,
+                        u.Grade,
+                        u.SubFunction,
+                        u.DesignationName,
+                        ent.LeaveType.LeaveTypeName,
+                        Math.Max(0, opening),
+                        usedDuring,
+                        Math.Max(0, closing)
+                    ));
+                }
+            }
+
+            return new PagedResult<LeaveBalanceReportDto>(page, size, totalUsers, result);
+        }
+        #endregion
     }
 }
