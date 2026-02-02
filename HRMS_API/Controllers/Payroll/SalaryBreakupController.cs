@@ -65,19 +65,19 @@ namespace HRMS_API.Controllers.Payroll
             var uid = _me.UserIdInt();
             var companyId = _me.CompanyId();
             int branchId = _me.BranchId();
-            if(req==null)
+            if (req == null)
                 return BadRequest("Request body is missing.");
             if (companyId == Guid.Empty)
                 return BadRequest("Company ID is missing in the token.");
-            if (branchId<=0)
+            if (branchId <= 0)
                 return BadRequest("Branch ID is missing in the token.");
-            if(req.Page <= 0 || req.PageSize <= 0)
+            if (req.Page <= 0 || req.PageSize <= 0)
                 return BadRequest("Page and PageSize must be greater than zero.");
-            if(req.DepartmentId.HasValue && req.DepartmentId <= 0)
+            if (req.DepartmentId.HasValue && req.DepartmentId <= 0)
                 return BadRequest("DepartmentId must be a positive integer if provided.");
-            if(req.UserId != null && req.UserId.Any(id => id <= 0))
+            if (req.UserId != null && req.UserId.Any(id => id <= 0))
                 return BadRequest("All UserIds must be positive integers.");
-            var result = await _svc.GetSalaryBreakupListAsync(companyId,branchId,req.DepartmentId,req.UserId,req.Page,req.PageSize, ct);
+            var result = await _svc.GetSalaryBreakupListAsync(companyId, branchId, req.DepartmentId, req.UserId, req.Page, req.PageSize, ct);
             return Ok(result);
         }
         /// <summary>
@@ -97,19 +97,19 @@ namespace HRMS_API.Controllers.Payroll
             {
                 return BadRequest("No file uploaded.");
             }
-            if(dto.EffectiveFromMonth < 1 || dto.EffectiveFromMonth > 12)
+            if (dto.EffectiveFromMonth < 1 || dto.EffectiveFromMonth > 12)
             {
                 return BadRequest("EffectiveFromMonth must be between 1 and 12.");
             }
-            if(dto.FinancialYearStartMonth < 1 || dto.FinancialYearStartMonth > 12)
+            if (dto.FinancialYearStartMonth < 1 || dto.FinancialYearStartMonth > 12)
             {
                 return BadRequest("FinancialYearStartMonth must be between 1 and 12.");
             }
-            if(dto.EffectiveFromYear < 2000 || dto.EffectiveFromYear > DateTime.Now.Year + 10)
+            if (dto.EffectiveFromYear < 2000 || dto.EffectiveFromYear > DateTime.Now.Year + 10)
             {
                 return BadRequest("EffectiveFromYear is out of valid range.");
             }
-            var result = await _svc.SalaryBreakupBulkExcelUploadAsync(dto, uid, companyId,(short)branchId, ct);
+            var result = await _svc.SalaryBreakupBulkExcelUploadAsync(dto, uid, companyId, (short)branchId, ct);
             return Ok(result);
         }
 

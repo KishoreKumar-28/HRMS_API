@@ -11,17 +11,17 @@ using System.Threading.Tasks;
 
 namespace HRMS_Application.Services.Payroll
 {
-    public class PayrollProcessService:IPayrollProcessService
+    public class PayrollProcessService : IPayrollProcessService
     {
         private readonly IPayrollProcessRepo _payrollProcessRepo;
-        public PayrollProcessService(IPayrollProcessRepo payrollProcessRepo) 
+        public PayrollProcessService(IPayrollProcessRepo payrollProcessRepo)
         {
-            _payrollProcessRepo=payrollProcessRepo;
+            _payrollProcessRepo = payrollProcessRepo;
         }
 
         public async Task<SalarySlipDto> GetSalarySlipAsync(int userId, int month, int year)
         {
-          return await _payrollProcessRepo.GetSalarySlipAsync(userId, month, year);
+            return await _payrollProcessRepo.GetSalarySlipAsync(userId, month, year);
         }
 
         public async Task RunPayroll(Guid companyId, short branchId, int currentUserId, PayrollRunInDto dto, CancellationToken ct = default)
@@ -29,11 +29,11 @@ namespace HRMS_Application.Services.Payroll
             await _payrollProcessRepo.RunPayroll(companyId, branchId, currentUserId, dto, ct);
         }
 
-        public async Task<List<PayrollMonthDto>> GetPayrollMonthsAsync(int userId, int year, CancellationToken ct =default)
+        public async Task<List<PayrollMonthDto>> GetPayrollMonthsAsync(int userId, int year, CancellationToken ct = default)
         {
             List<PayrollMonthDto> payrollMonths = new List<PayrollMonthDto>();
-            var result= await _payrollProcessRepo.GetPayrollMonthList(userId, year,ct);
-            foreach(var item in result)
+            var result = await _payrollProcessRepo.GetPayrollMonthList(userId, year, ct);
+            foreach (var item in result)
             {
                 payrollMonths.Add(new PayrollMonthDto
                 {

@@ -18,11 +18,11 @@ namespace HRMS_Application.Services.StatutoryReport
     public class StatutoryReportService : IStatutoryReportService
     {
         private readonly CurrentUserAccessor _user;
-        private readonly IStatutoryReportRepo _attendance;
-        public StatutoryReportService(CurrentUserAccessor user, IStatutoryReportRepo attendance)
+        private readonly IStatutoryReportRepo _repo;
+        public StatutoryReportService(CurrentUserAccessor user, IStatutoryReportRepo repo)
         {
             _user = user;
-            _attendance = attendance;
+            _repo = repo;
         }
 
         public async Task<StatutoryReportDto> GetStatutoryReportAsync(StatutoryRequestDto req, CancellationToken ct)
@@ -31,7 +31,7 @@ namespace HRMS_Application.Services.StatutoryReport
             var branchId = (short)_user.BranchId();
             var currentUserId = _user.UserIdInt();
 
-            var loguserDetails = await _attendance.GetUserDetailsAsync((int)currentUserId, ct);
+            var loguserDetails = await _repo.GetUserDetailsAsync((int)currentUserId, ct);
             if (loguserDetails == null)
             {
                 throw new InvalidOperationException($"User details not found for userId: {currentUserId}");
@@ -44,17 +44,17 @@ namespace HRMS_Application.Services.StatutoryReport
 
             List<int>? employeeIds = null;
             employeeIds = req.EmployeeIds?.ToList();
-            var captureData = await _attendance.GetCaptureAttendanceAsync(
+            var captureData = await _repo.GetCaptureAttendanceAsync(
                 companyId, branchId, from, to,
                 req.DepartmentId, req.DivisionId, req.DesignationId,
                 employeeIds, null, null,
                 null, req.SearchText, ct);
-            if(captureData==null)
+            if (captureData == null)
             {
                 throw new InvalidOperationException("No attendance data found for the specified criteria.");
             }
 
-            var statusMasters = await _attendance.GetAttendanceStatusMastersAsync(ct);
+            var statusMasters = await _repo.GetAttendanceStatusMastersAsync(ct);
             var statusById = statusMasters.ToDictionary(x => x.StatusId);
 
             var captureByUserDate = captureData
@@ -84,14 +84,14 @@ namespace HRMS_Application.Services.StatutoryReport
                 var joiningDate = u.JoiningDate ?? DateOnly.MinValue;
                 var effectiveFrom = from < joiningDate ? joiningDate : from;
 
-                decimal present = 0, leave = 0, lop = 0, holiday = 0, weekoff = 0, absent = 0, daysToPaid=0;
-                decimal casualLeave= 0, sickLeave=0,maternityLeave=0,paternityLeave=0,marriageLeave=0, compensatoryLeave = 0;
+                decimal present = 0, leave = 0, lop = 0, holiday = 0, weekoff = 0, absent = 0, daysToPaid = 0;
+                decimal casualLeave = 0, sickLeave = 0, maternityLeave = 0, paternityLeave = 0, marriageLeave = 0, compensatoryLeave = 0;
 
                 if (userId == null)
                 {
                     throw new InvalidOperationException("UserId is null in attendance data.");
                 }
-                var userDetails = await _attendance.GetUserDetailsAsync((int)userId, ct)
+                var userDetails = await _repo.GetUserDetailsAsync((int)userId, ct)
                     ?? throw new InvalidOperationException($"User details not found for userId: {userId}");
                 var items = new List<DaywiseAttendance>();
                 int Totaldays = 0;
@@ -100,7 +100,7 @@ namespace HRMS_Application.Services.StatutoryReport
                     captureByUserDate.TryGetValue((userId, day), out var att);
 
                     /* ---------------- HALF-DAY COUNTING ---------------- */
-                   
+
                     void CountHalf(int? statusId)
                     {
                         if (!statusId.HasValue) return;
@@ -115,7 +115,7 @@ namespace HRMS_Application.Services.StatutoryReport
                         else if (s.StatusCode == AttendanceConstants.CasualLeave) casualLeave += 0.5m;
                         else if (s.StatusCode == AttendanceConstants.SickLeave) sickLeave += 0.5m;
                         else if (s.StatusCode == AttendanceConstants.MarriageLeave) marriageLeave += 0.5m;
-                        else if (s.StatusCode == AttendanceConstants.MaternityLeave) maternityLeave+= 0.5m;
+                        else if (s.StatusCode == AttendanceConstants.MaternityLeave) maternityLeave += 0.5m;
                         else if (s.StatusCode == AttendanceConstants.PaternityLeave) paternityLeave += 0.5m;
                         else if (s.StatusCode == AttendanceConstants.CompOff) compensatoryLeave += 0.5m;
                     }
@@ -137,32 +137,32 @@ namespace HRMS_Application.Services.StatutoryReport
                     });
                     Totaldays++;
                 }
-                leave= casualLeave+ sickLeave+ marriageLeave+ maternityLeave+ paternityLeave+ compensatoryLeave;
-                daysToPaid= present + leave + holiday + weekoff;
+                leave = casualLeave + sickLeave + marriageLeave + maternityLeave + paternityLeave + compensatoryLeave;
+                daysToPaid = present + leave + holiday + weekoff;
                 Records.Add(new EmployeeStatutoryDetail()
                 {
                     UserId = userDetails.UserId,
                     Name = userDetails.UserName,
-                    EmployeeCode = userDetails.EmployeeCode??"",
-                    DepartmentId = userDetails.DepartmentId??0,
-                    DepartmentName = userDetails.Department?.DepartmentName??"",
-                    DesignationId = userDetails.DesignationId??0,
+                    EmployeeCode = userDetails.EmployeeCode ?? "",
+                    DepartmentId = userDetails.DepartmentId ?? 0,
+                    DepartmentName = userDetails.Department?.DepartmentName ?? "",
+                    DesignationId = userDetails.DesignationId ?? 0,
                     DesignationName = userDetails.Designation?.DesignationName ?? "",
                     TotalDays = Totaldays,
                     TotalAbsent = absent,
                     TotalPresent = present,
                     TotalCL = casualLeave,
                     TotalCOMP = compensatoryLeave,
-                    TotalLOP =lop,
-                    TotalMAL=marriageLeave,
-                    TotalML=maternityLeave,
-                    TotalPL=paternityLeave,
-                    TotalSL=sickLeave,
-                    TotalLeave=leave,
+                    TotalLOP = lop,
+                    TotalMAL = marriageLeave,
+                    TotalML = maternityLeave,
+                    TotalPL = paternityLeave,
+                    TotalSL = sickLeave,
+                    TotalLeave = leave,
                     TotalHoliday = holiday,
                     TotalWeekOff = weekoff,
                     NightShiftPresent = 0,
-                    NumberOfDaysToPaid= daysToPaid,
+                    NumberOfDaysToPaid = daysToPaid,
                     OvertimeBonus = 0,
                     Attendances = items
 
@@ -173,7 +173,7 @@ namespace HRMS_Application.Services.StatutoryReport
 
             var totalRecords = Records.Count;
             var pagedRecords = Records
-    .OrderBy(x => x.EmployeeCode)  
+    .OrderBy(x => x.EmployeeCode)
     .Skip((page - 1) * size)
     .Take(size)
     .ToList();
@@ -185,16 +185,16 @@ namespace HRMS_Application.Services.StatutoryReport
                 pagedRecords
             );
 
-            return new StatutoryReportDto() 
-            { 
-                EmployeeCode = loguserDetails.EmployeeCode ?? "", 
-                UserId = loguserDetails.UserId, 
-                Name = loguserDetails.UserName, 
+            return new StatutoryReportDto()
+            {
+                EmployeeCode = loguserDetails.EmployeeCode ?? "",
+                UserId = loguserDetails.UserId,
+                Name = loguserDetails.UserName,
                 FromDate = from,
-                ToDate = to, 
-                Records = result 
+                ToDate = to,
+                Records = result
             };
         }
-        
+
     }
 }
