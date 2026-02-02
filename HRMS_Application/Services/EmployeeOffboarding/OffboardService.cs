@@ -589,6 +589,15 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             if (filter.CompanyId.HasValue)
                 filtered = filtered.Where(x => x.CompanyId == filter.CompanyId);
 
+            // SearchTerm filter
+            if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
+            {
+                var term = filter.SearchTerm.Trim().ToLowerInvariant();
+                filtered = filtered.Where(x =>
+                    (!string.IsNullOrEmpty(x.EmpName) && x.EmpName.ToLowerInvariant().Contains(term))
+                );
+            }
+
             var totalCount = filtered.Count();
             var pageNo = filter.PageNo > 0 ? filter.PageNo : 1;
             var pageSize = filter.PageSize > 0 ? filter.PageSize : 20;
