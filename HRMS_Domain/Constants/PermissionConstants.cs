@@ -290,5 +290,47 @@ namespace HRMS_Domain.Constants
             public const string PayslipViewSelf = "payslip.view.self";
             public const string PayslipView = "payslip.view";
         }
+
+        /// <summary>
+        /// Permission keys related to offboarding management actions and visibility.
+        /// </summary>
+        public static class OffboardingManagement
+        {
+            /// <summary>Grants access to view the requesting user's own offboarding records.</summary>
+            public const string OffboardingViewSelf = "offboarding.view.self";
+
+            /// <summary>Grants access to view offboarding records for the user's reporting team.</summary>
+            public const string OffboardingViewTeam = "offboarding.view.team";
+
+            /// <summary>Grants access to view offboarding records across the company.</summary>
+            public const string OffboardingViewCompany = "offboarding.view.company";
+
+            /// <summary>Grants access to create/initiate offboarding (resignation/termination).</summary>
+            public const string OffboardingCreate = "offboarding.create";
+
+            /// <summary>Grants access to update offboarding records.</summary>
+            public const string OffboardingUpdate = "offboarding.update";
+
+            /// <summary>Grants access for approvers/managers to approve/reject offboarding requests.</summary>
+            public const string OffboardingActionApprover = "offboarding.action.approver";
+
+            /// <summary>Grants access for employees to initiate/revoke their own offboarding requests.</summary>
+            public const string OffboardingActionSelf = "offboarding.action.self";
+
+            /// <summary>Grants access to revoke offboarding requests.</summary>
+            public const string OffboardingRevoke = "offboarding.revoke";
+
+            /// <summary>Grants access to terminate employees via offboarding.</summary>
+            public const string OffboardingTerminate = "offboarding.terminate";
+
+            /// <summary>Grants access to view offboarding history.</summary>
+            public const string OffboardingHistoryView = "offboarding.history.view";
+
+            /// <summary>Grants access to send relieving/offboarding letters.</summary>
+            public const string OffboardingSendLetter = "offboarding.send.letter";
+
+            /// <summary>Grants access to upload custom relieving/offboarding letters.</summary>
+            public const string OffboardingUploadLetter = "offboarding.upload.letter";
+        }
     }
 }
