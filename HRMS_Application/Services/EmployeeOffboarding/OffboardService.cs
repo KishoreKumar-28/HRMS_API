@@ -4,6 +4,7 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 using Microsoft.EntityFrameworkCore;
 
@@ -190,32 +191,32 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         public async Task<bool> RevokeResignationAsync(long offboardId, int empId, string? reason)
         {
             var employeeOffboard = await _repository.GetByIdAsync(offboardId);
-            if (employeeOffboard == null
-                || employeeOffboard.EmpId != empId)
+            if (employeeOffboard == null || employeeOffboard.EmpId != empId)
                 return false;
 
-            // Trigger status change only if in allowed states
+            // Only allow revoke in specific states
             if (employeeOffboard.OffboardingStatus is OffboardConstants.StateInitiated
-            or OffboardConstants.StateApproved
-            or OffboardConstants.StateClearanceDone
-            or OffboardConstants.StateClearancePending
-            or OffboardConstants.StateExitInterviewPending)
+                or OffboardConstants.StateApproved
+                or OffboardConstants.StateClearanceDone
+                or OffboardConstants.StateClearancePending)
             {
-                // Get the reporting manager and HR for approval workflow
                 var (reportingManagerId, hrId) = await ValidateAndGetApproversAsync(empId);
-
-                // Create approval workflow with ApprovalType = Revoke and pass reason if supported
                 await _offboardApprovalService.CreateApprovalWorkflowAsync(
                     offboardId,
                     reportingManagerId,
                     hrId,
                     empId,
                     OffboardConstants.ApprovalTypeRevoke);
-
                 return true;
             }
-
-            return false;
+            else if (employeeOffboard.OffboardingStatus == OffboardConstants.StateExitInterviewPending)
+            {
+                throw new InvalidOperationException("Resignation cannot be revoked when Exit Interview is pending.");
+            }
+            else
+            {
+                throw new InvalidOperationException($"Resignation cannot be revoked in the current state: {employeeOffboard.OffboardingStatus}.");
+            }
         }
 
         /// <summary>
@@ -560,6 +561,36 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         }
 
         /// <summary>
+        /// Gets paginated offboarding history with advanced filters.
+        /// </summary>
+        public async Task<PagedResult<EmployeeOffboardDto>> GetOffboardingsHistoryAsync(EmployeeOffboardHistoryFilterDto filter)
+        {
+            var all = await _repository.GetAllAsync(filter.EmpId, filter.OffboardingStatus);
+            var filtered = all.AsQueryable();
+            if (filter.ExitTypeId.HasValue)
+                filtered = filtered.Where(x => x.ExitTypeId == filter.ExitTypeId.Value);
+            if (filter.CompanyId.HasValue)
+                filtered = filtered.Where(x => x.CompanyId == filter.CompanyId);
+            if (filter.TeamId.HasValue)
+                filtered = filtered.Where(x => x.TeamId == filter.TeamId.Value);
+            if (filter.ReportingManagerId.HasValue)
+                filtered = filtered.Where(x => x.ReportingManagerId == filter.ReportingManagerId.Value);
+
+            var totalCount = filtered.Count();
+            var pageNo = filter.PageNo > 0 ? filter.PageNo : 1;
+            var pageSize = filter.PageSize > 0 ? filter.PageSize : 20;
+            var items = filtered.Skip((pageNo - 1) * pageSize).Take(pageSize).ToList();
+
+            return new PagedResult<EmployeeOffboardDto>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
+        }
+
+        /// <summary>
         /// Determines the number of completed progress steps based on offboarding status.
         /// </summary>
         /// <param name="status">The current offboarding status.</param>
@@ -604,7 +635,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             var hasActiveOffboarding = existingOffboards.Any(o =>
                 o.OffboardingStatus != OffboardConstants.StateRevoked &&
                 o.OffboardingStatus != OffboardConstants.StateRejected &&
-                o.OffboardingStatus != OffboardConstants.StateCompleted);
+                o.OffboardingStatus != OffboardConstants.StateCompleted &&
+                o.OffboardingStatus != OffboardConstants.StateTerminated);
 
             if (hasActiveOffboarding)
             {
