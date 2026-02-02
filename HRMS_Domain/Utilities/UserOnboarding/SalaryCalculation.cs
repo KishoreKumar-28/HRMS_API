@@ -18,12 +18,13 @@ namespace HRMS_Domain.Utilities.UserOnboarding
     decimal pfMonthly,
     decimal performancePay,
     decimal retentionPay,
-    decimal medicalInsurance)
+    decimal medicalInsurance,decimal pfEmployeeMonthly=0)
         {
             var pfAnnual = pfMonthly * 12;
+            var pfEmployeeAnnual = pfEmployeeMonthly * 12;
 
             // Reduce deductible items
-            var salaryPool = annualCTC - (pfAnnual + performancePay + retentionPay + medicalInsurance);
+            var salaryPool = annualCTC - (pfAnnual + performancePay + retentionPay + medicalInsurance+ pfEmployeeAnnual);
 
             // Breakup distribution logic (example ratios based on standard HR method)
             var basic = salaryPool * 0.40m;            // 40%
@@ -52,7 +53,8 @@ namespace HRMS_Domain.Utilities.UserOnboarding
                 Conveyance = conveyance,
                 MedicalAllowance = medicalAllowance,
                 SpecialAllowance = Math.Round(specialAllowance),
-                Gratuity = gratuity
+                Gratuity = gratuity,
+                PFEmployeeAnnual= pfEmployeeAnnual
             };
         }
 
@@ -61,14 +63,14 @@ namespace HRMS_Domain.Utilities.UserOnboarding
        decimal pfMonthly,
        decimal performancePay,
        decimal retentionPay,
-       decimal medicalInsurance)
+       decimal medicalInsurance, decimal pfEmployeeMonthly = 0)
         {
             // Annual deduction components
             decimal annualPF = pfMonthly * 12;
             decimal annualInsurance = medicalInsurance;
-
+            var pfEmployeeAnnual = pfEmployeeMonthly * 12;
             // Calculative CTC
-            decimal calculativeCTC = annualCTC - (annualPF + performancePay + retentionPay + annualInsurance);
+            decimal calculativeCTC = annualCTC - (annualPF + performancePay + retentionPay + annualInsurance + pfEmployeeAnnual);
 
             // Fixed components
             decimal conveyanceMonthly = 1600m;
@@ -127,7 +129,7 @@ namespace HRMS_Domain.Utilities.UserOnboarding
                 EmployerPF = pfMonthly,
                 EmployerESI = employerESI,
                 Gratuity = gratuity,
-                
+                PFEmployeeAnnual= pfEmployeeAnnual
             };
         }
 
