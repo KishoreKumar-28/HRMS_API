@@ -375,5 +375,16 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             var result = await _service.InitiateTerminationAsync(request, userId);
             return result == null ? BadRequest("Could not initiate termination") : Ok(result);
         }
+
+        /// <summary>
+        /// Retrieves the termination history (all offboarding records with ExitTypeId = 2).
+        /// </summary>
+        [HttpGet("termination-history")]
+        [ProducesResponseType(typeof(IEnumerable<EmployeeOffboardDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> ViewTerminationHistory()
+        {
+            var result = await _service.GetTerminationHistoryAsync();
+            return Ok(result);
+        }
     }
 }

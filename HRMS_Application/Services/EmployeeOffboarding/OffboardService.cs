@@ -445,27 +445,27 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         /// Gets full resignation/offboarding details including approvals, clearances and exit interview responses.
         /// </summary>
         /// <param name="offboardId">Offboarding identifier.</param>
-        public async Task<ResignationDetailsDto?> GetResignationDetailsAsync(long offboardId)
-        {
-            if (offboardId <= 0)
-                return null;
-
-            var offboard = await _repository.GetByIdAsync(offboardId);
-            if (offboard == null || offboard.OffboardId == 0)
-                return null;
-
-            var approvals = (await _offboardApprovalService.GetApprovalsAsync(offboardId, new ApprovalsQuery()))?.ToList() ?? new List<OffboardApprovalDto>();
-            var clearances = (await _clearanceService.GetByEmpIdAndOffboardIdAsync(offboard.EmpId, offboardId))?.ToList() ?? new List<EmployeeOffboardingClearanceDto>();
-            var exitResponses = (await _exitInterviewResponseService.GetResponsesAsync(offboardId, null))?.ToList() ?? new List<ExitInterviewResponseDto>();
-
-            return new ResignationDetailsDto
-            {
-                Offboard = offboard,
-                Approvals = approvals,
-                Clearances = clearances,
-                ExitInterviewResponses = exitResponses
-            };
-        }
+        /// public async Task<ResignationDetailsDto?> GetResignationDetailsAsync(long offboardId)
+        /// {
+        /// if (offboardId <= 0)
+        /// return null;
+        ///
+        /// var offboard = await _repository.GetByIdAsync(offboardId);
+        /// if (offboard == null || offboard.OffboardId == 0)
+        /// return null;
+        ///
+        /// var approvals = (await _offboardApprovalService.GetApprovalsAsync(offboardId, new ApprovalsQuery()))?.ToList() ?? new List<OffboardApprovalDto>();
+        /// var clearances = (await _clearanceService.GetByEmpIdAndOffboardIdAsync(offboard.EmpId, offboardId))?.ToList() ?? new List<EmployeeOffboardingClearanceDto>();
+        /// var exitResponses = (await _exitInterviewResponseService.GetResponsesAsync(offboardId, null))?.ToList() ?? new List<ExitInterviewResponseDto>();
+        ///
+        /// return new ResignationDetailsDto
+        /// {
+        /// Offboard = offboard,
+        /// Approvals = approvals,
+        /// Clearances = clearances,
+        /// ExitInterviewResponses = exitResponses
+        /// };
+        /// }
 
         /// <summary>
         /// Initiates a termination request for an employee (HR/Admin only).
@@ -750,6 +750,13 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 OffboardConstants.StateCompleted => 7,
                 _ => -1
             };
+        }
+
+        public async Task<IEnumerable<EmployeeOffboardDto>> GetTerminationHistoryAsync()
+        {
+            // ExitTypeId = 2 means Termination
+            var result = await _repository.GetAllAsync(null, null);
+            return result.Where(x => x.ExitTypeId == 2);
         }
     }
 }
