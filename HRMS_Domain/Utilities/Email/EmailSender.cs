@@ -1,4 +1,5 @@
-﻿using HRMS_Domain.Utilities.Logging;
+﻿using HRMS_Domain.Utilities.CustomException;
+using HRMS_Domain.Utilities.Logging;
 using SendGrid;
 using SendGrid.Helpers.Mail;
 using System;
@@ -44,7 +45,7 @@ namespace HRMS_Domain.Utilities.Email
             if (!response.IsSuccessStatusCode)
             {
                 var respBody = await response.Body.ReadAsStringAsync(ct);
-                throw new InvalidOperationException($"Email sending failed: {response.StatusCode} | {respBody}");
+                throw new EmailSendFailedException($"Email sending failed: {response.StatusCode}", (int)response.StatusCode, respBody);
             }
         }
         public async Task SendEmail(
@@ -142,11 +143,12 @@ namespace HRMS_Domain.Utilities.Email
             if (!response.IsSuccessStatusCode)
             {
                 var respBody = await response.Body.ReadAsStringAsync(ct);
-                throw new InvalidOperationException($"Email sending failed: {response.StatusCode} | {respBody}");
+                AppLogger.Error($"[EmailSender] Email sending failed | From={senderAddress} ({senderName}) | To={string.Join(",", toEmails)} | StatusCode={response.StatusCode} | ResponseBody={respBody}");
+                throw new EmailSendFailedException($"Email sending failed: {response.StatusCode}", (int)response.StatusCode, respBody);
             }
 
             AppLogger.Info($"[EmailSender] Email sent | From={senderAddress} ({senderName}) | To={string.Join(",", toEmails)}");
         }
 
-    }
+    }  
 }
