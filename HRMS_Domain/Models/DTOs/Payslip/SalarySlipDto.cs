@@ -51,6 +51,7 @@ namespace HRMS_Domain.Models.DTOs.Payslip
         public string BankName { get; set; }
         public string PFNo { get; set; }
         public string ESINo { get; set; }
+        public string UAN { get; set; }
         public List<PayrollComponent> CTCMonth { get; set; }
         public List<PayrollComponent> Earnings { get; set; }
         public List<PayrollComponent> Deductions { get; set; }

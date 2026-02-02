@@ -421,6 +421,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 BankName = bankInfo?.AccountName ?? "",
                 PFNo = userIdentificationDetails?.Pfno ?? "",
                 ESINo = userIdentificationDetails?.Esino ?? "",
+                UAN = userIdentificationDetails?.Uan ?? "",
                 Earnings = earnings.Select(x => new PayrollComponent
                 {
                     Code = x.ComponentCode,
