@@ -47,6 +47,7 @@
         public const string ApprovalTypeRevoke = "Revoke";
 
         // ExitTypeIds
+        public const int ExitTypeIdResignation = 1;
         public const int ExitTypeIdTermination = 2;
     }
 }

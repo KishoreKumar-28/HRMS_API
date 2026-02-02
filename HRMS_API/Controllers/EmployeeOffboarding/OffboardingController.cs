@@ -87,7 +87,8 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
                     ExitInterviewPending = HRMS_Domain.Constants.OffboardConstants.StateExitInterviewPending,
                     ExitInterviewDone = HRMS_Domain.Constants.OffboardConstants.StateExitInterviewDone,
                     Completed = HRMS_Domain.Constants.OffboardConstants.StateCompleted,
-                    Rejected = HRMS_Domain.Constants.OffboardConstants.StateRejected
+                    Rejected = HRMS_Domain.Constants.OffboardConstants.StateRejected,
+                    Terminated = HRMS_Domain.Constants.OffboardConstants.StateTerminated
                 },
                 Roles = new
                 {
