@@ -563,6 +563,10 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 filtered = filtered.Where(x => x.ExitTypeId == filter.ExitTypeId.Value);
             if (filter.CompanyId.HasValue)
                 filtered = filtered.Where(x => x.CompanyId == filter.CompanyId);
+            if (filter.TeamId.HasValue)
+                filtered = filtered.Where(x => x.TeamId == filter.TeamId.Value);
+            if (filter.ReportingManagerId.HasValue)
+                filtered = filtered.Where(x => x.ReportingManagerId == filter.ReportingManagerId.Value);
 
             var totalCount = filtered.Count();
             var pageNo = filter.PageNo > 0 ? filter.PageNo : 1;
