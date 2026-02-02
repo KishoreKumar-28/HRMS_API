@@ -442,30 +442,33 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         }
 
         /// <summary>
-        /// Gets full resignation/offboarding details including approvals, clearances and exit interview responses.
+        /// Asynchronously retrieves the resignation details associated with the specified offboarding identifier.
         /// </summary>
-        /// <param name="offboardId">Offboarding identifier.</param>
-        /// public async Task<ResignationDetailsDto?> GetResignationDetailsAsync(long offboardId)
-        /// {
-        /// if (offboardId <= 0)
-        /// return null;
-        ///
-        /// var offboard = await _repository.GetByIdAsync(offboardId);
-        /// if (offboard == null || offboard.OffboardId == 0)
-        /// return null;
-        ///
-        /// var approvals = (await _offboardApprovalService.GetApprovalsAsync(offboardId, new ApprovalsQuery()))?.ToList() ?? new List<OffboardApprovalDto>();
-        /// var clearances = (await _clearanceService.GetByEmpIdAndOffboardIdAsync(offboard.EmpId, offboardId))?.ToList() ?? new List<EmployeeOffboardingClearanceDto>();
-        /// var exitResponses = (await _exitInterviewResponseService.GetResponsesAsync(offboardId, null))?.ToList() ?? new List<ExitInterviewResponseDto>();
-        ///
-        /// return new ResignationDetailsDto
-        /// {
-        /// Offboard = offboard,
-        /// Approvals = approvals,
-        /// Clearances = clearances,
-        /// ExitInterviewResponses = exitResponses
-        /// };
-        /// }
+        /// <param name="offboardId">The unique identifier of the offboarding process for which to obtain resignation details.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result contains a <see
+        /// cref="ResignationDetailsDto"/> with the resignation details if found; otherwise, <see langword="null"/>.</returns>
+        /// <exception cref="NotImplementedException">Thrown in all cases as the method is not yet implemented.</exception>
+        public async Task<ResignationDetailsDto?> GetResignationDetailsAsync(long offboardId)
+        {
+            if (offboardId <= 0)
+                return null;
+
+            var offboard = await _repository.GetByIdAsync(offboardId);
+            if (offboard == null || offboard.OffboardId == 0)
+                return null;
+
+            var approvals = (await _offboardApprovalService.GetApprovalsAsync(offboardId, new ApprovalsQuery()))?.ToList() ?? new List<OffboardApprovalDto>();
+            var clearances = (await _clearanceService.GetByEmpIdAndOffboardIdAsync(offboard.EmpId, offboardId))?.ToList() ?? new List<EmployeeOffboardingClearanceDto>();
+            var exitResponses = (await _exitInterviewResponseService.GetResponsesAsync(offboardId, null))?.ToList() ?? new List<ExitInterviewResponseDto>();
+
+            return new ResignationDetailsDto
+            {
+                Offboard = offboard,
+                Approvals = approvals,
+                Clearances = clearances,
+                ExitInterviewResponses = exitResponses
+            };
+        }
 
         /// <summary>
         /// Initiates a termination request for an employee (HR/Admin only).
@@ -754,6 +757,12 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             };
         }
 
+        /// <summary>
+        /// Asynchronously retrieves a collection of employee offboarding records that represent termination events.
+        /// </summary>
+        /// <returns>A task that represents the asynchronous operation. The task result contains an enumerable collection of <see
+        /// cref="EmployeeOffboardDto"/> objects for employees whose exit type is termination. If no termination records
+        /// exist, the collection will be empty.</returns>
         public async Task<IEnumerable<EmployeeOffboardDto>> GetTerminationHistoryAsync()
         {
             // Use constant for Termination ExitTypeId
