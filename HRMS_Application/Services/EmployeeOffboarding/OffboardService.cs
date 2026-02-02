@@ -729,7 +729,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 (OffboardConstants.StateClearanceDone, "Clearance Completed", "All clearances have been completed."),
                 (OffboardConstants.StateExitInterviewPending, "Exit Interview Pending", "Exit interview is pending."),
                 (OffboardConstants.StateExitInterviewDone, "Exit Interview Completed", "Exit interview has been completed."),
-                (OffboardConstants.StateCompleted, "Offboarding Completed", "The offboarding process has been completed.")
+                (OffboardConstants.StateCompleted, "Offboarding Completed", "The offboarding process has been completed."),
+                (OffboardConstants.StateRevoked, "Resignation Revoked", "The resignation request has been revoked."),
+                (OffboardConstants.StateTerminated, "Terminated", "The employee has been terminated.")
             ];
         }
 
@@ -754,9 +756,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
         public async Task<IEnumerable<EmployeeOffboardDto>> GetTerminationHistoryAsync()
         {
-            // ExitTypeId = 2 means Termination
+            // Use constant for Termination ExitTypeId
             var result = await _repository.GetAllAsync(null, null);
-            return result.Where(x => x.ExitTypeId == 2);
+            return result.Where(x => x.ExitTypeId == OffboardConstants.ExitTypeIdTermination);
         }
     }
 }
