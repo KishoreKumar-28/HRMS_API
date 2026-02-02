@@ -1,4 +1,5 @@
 using HRMS_Application.Interfaces.EmployeeOffboarding;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
@@ -58,6 +59,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <summary>
         /// Retrieves exit interview responses by offboarding record or employee.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>OffboardingManagement.ViewExitInterviewResponses</c> or <c>OffboardingManagement.OffboardingViewSelf</c>
+        /// </remarks>
         /// <param name="offboardId">Optional offboarding record ID.</param>
         /// <param name="empId">Optional employee ID.</param>
         /// <returns>List of exit interview responses matching the criteria.</returns>
@@ -65,15 +69,28 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         [ProducesResponseType(typeof(IEnumerable<ExitInterviewResponseDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> GetExitInterviewResponses([FromQuery] long? offboardId = null, [FromQuery] int? empId = null)
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> GetExitInterviewResponses([FromQuery] long? offboardId = null, [FromQuery] int? empId = null, CancellationToken ct = default)
         {
+            var userId = _user.UserIdInt();
+
+            var canViewResponses = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.ViewExitInterviewResponses, ct);
+            var canViewSelf = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.OffboardingViewSelf, ct);
+
+            if (!canViewResponses && !canViewSelf)
+                return Forbid();
+
             if (offboardId == null && (empId == null || empId <= 0))
             {
-                var userId = _user.UserIdInt();
                 if (userId <= 0)
                     return BadRequest("Invalid empId or offboardId");
                 empId = userId;
             }
+
+            // If user only has ViewSelf permission, restrict to their own data
+            if (!canViewResponses && canViewSelf && empId != userId)
+                return Forbid();
+
             var result = (await _exitInterviewResponseService.GetResponsesAsync(offboardId, empId)).ToList();
             return result.Count == 0 ? NotFound() : Ok(result);
         }
@@ -81,18 +98,27 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <summary>
         /// Saves exit interview responses for an offboarding record.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>OffboardingManagement.OffboardingActionSelf</c>
+        /// </remarks>
         /// <param name="request">Payload containing offboardId, empId and responses.</param>
         /// <returns>Action result indicating success or failure.</returns>
         [HttpPost("responses/submit")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> SaveExitInterviewResponses([FromBody] SaveExitInterviewResponsesRequestDto request)
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> SaveExitInterviewResponses([FromBody] SaveExitInterviewResponsesRequestDto request, CancellationToken ct = default)
         {
             if (request == null)
                 return BadRequest("Invalid request");
 
             var createdBy = _user.UserIdInt();
+
+            var canActionSelf = await _user.HasPermissionAsync(createdBy, PermissionConstants.OffboardingManagement.OffboardingActionSelf, ct);
+            if (!canActionSelf)
+                return Forbid();
+
             var message = await _exitInterviewResponseService.SaveAsync(request, createdBy);
             return Ok(new { message });
         }

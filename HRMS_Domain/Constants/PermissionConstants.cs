@@ -346,10 +346,12 @@ namespace HRMS_Domain.Constants
 
             /// <summary>Grants access to manage exit interview question configurations.</summary>
             public const string ManageExitInterviewQuestions = "offboarding.exitinterviewquestions.manage";
+           
             /// <summary>
             /// Represents the permission required to view exit interview responses during the offboarding process.
             /// </summary>
             public const string ViewExitInterviewResponses = "offboarding.exitinterviewresponses.view";
+            
             /// <summary>Grants access to manage exit interview reminder configurations.</summary>
             public const string ManageExitInterviewReminders = "offboarding.exitinterviewreminders.manage";
         }
