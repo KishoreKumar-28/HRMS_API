@@ -1,4 +1,5 @@
 ﻿using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
+using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Interfaces.EmployeeOffboarding
 {
@@ -16,12 +17,16 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         Task<EmployeeOffboardDto?> InitiateResignationAsync(InitiateResignationRequestDto request, int createdBy);
 
         /// <summary>
-        /// Gets offboarding records with optional filtering.
+        /// Gets offboarding records with optional filtering (legacy, non-paginated).
         /// </summary>
-        /// <param name="empId">Optional employee id filter.</param>
-        /// <param name="state">Optional offboarding state filter.</param>
-        /// <returns>A collection of offboarding records.</returns>
         Task<IEnumerable<EmployeeOffboardDto>> GetOffboardingsAsync(int? empId, string? state);
+
+        /// <summary>
+        /// Gets paginated offboarding history with advanced filters.
+        /// </summary>
+        /// <param name="filter">Filter and pagination parameters.</param>
+        /// <returns>Paged result of offboarding records.</returns>
+        Task<PagedResult<EmployeeOffboardDto>> GetOffboardingsHistoryAsync(EmployeeOffboardHistoryFilterDto filter);
 
         /// <summary>
         /// Gets an offboarding record by its identifier.
