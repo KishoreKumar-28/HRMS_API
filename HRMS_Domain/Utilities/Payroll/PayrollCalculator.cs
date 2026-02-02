@@ -34,8 +34,8 @@ namespace HRMS_Domain.Utilities.Payroll
             decimal earnedBasic = Round((basicMonthly / totalDays) * payDays);
 
             // ---------------- Deductions ----------------
-            decimal pf = Round(earnedBasic * 0.12m);
-
+            //decimal pf = Round(earnedBasic * 0.12m);
+            decimal pf= Round(ToDecimal(salary.ProvidentFund) / 12);
             decimal esi = earnedGross <= 21000
                 ? Round(earnedGross * 0.0075m)
                 : 0;
