@@ -78,7 +78,10 @@
         public const string QuarterlyReview = "QuarterlyReview";
         public const string ManagerApproval = "ManagerApproval";
 
-        
+        public const string AnnualReview = "AnnualReview";
+        public const string AnnualReviewHrApproval = "AnnualReviewHrApproval";
+
+
         public const string RequestAssignShift = "RequestShift";
         public const string RequestShiftManagement = "RequestShiftManagement";
 

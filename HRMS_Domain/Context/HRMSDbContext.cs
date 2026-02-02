@@ -14,7 +14,6 @@ public partial class HRMSDbContext : DbContext
     {
     }
     public DbSet<PendingApprovalDto> PendingApprovals { get; set; }
-
     public virtual DbSet<AchievementType> AchievementTypes { get; set; }
 
     public virtual DbSet<AnnualAttributeMaster> AnnualAttributeMasters { get; set; }
@@ -363,6 +362,7 @@ public partial class HRMSDbContext : DbContext
         {
             entity.HasNoKey();
         });
+
         modelBuilder
             .HasPostgresExtension("pgcrypto")
             .HasPostgresExtension("uuid-ossp");
@@ -2352,6 +2352,10 @@ public partial class HRMSDbContext : DbContext
             entity.Property(e => e.IsAutoTriggered).HasDefaultValue(false);
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("now()");
 
+            entity.HasOne(d => d.ConfirmationStatus).WithMany(p => p.EmployeeProbationConfirmationStatuses)
+                .HasForeignKey(d => d.ConfirmationStatusId)
+                .HasConstraintName("FK_EmployeeProbation_ConfirmationStatus");
+
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EmployeeProbationCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -2945,6 +2949,9 @@ public partial class HRMSDbContext : DbContext
                 .HasMaxLength(50)
                 .HasColumnName("PFNo");
             entity.Property(e => e.RationCardNo).HasMaxLength(50);
+            entity.Property(e => e.Uan)
+                .HasMaxLength(50)
+                .HasColumnName("UAN");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.IdentificationDetailCreatedByNavigations)
                 .HasForeignKey(d => d.CreatedBy)

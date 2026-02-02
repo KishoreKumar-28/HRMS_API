@@ -31,8 +31,8 @@ namespace HRMS_API.Controllers.StatutoryReport
 
         public StatutoryReportController(IStatutoryReportService svc, CurrentUserAccessor me)
         {
-            _svc=svc;
-            _me=me;
+            _svc = svc;
+            _me = me;
         }
         /// <summary>
         /// Gets the statutory report list based on the specified request.

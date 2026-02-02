@@ -26,6 +26,7 @@ namespace HRMS_Domain.Models.DTOs.IdentificationDetail
         public string? RationCardNo { get; set; }
         public string? NationalPopulationRegister { get; set; }
         public bool? IsAdharVerified { get; set; }
+        public string? UAN { get; set; }
 
 
     }
@@ -47,6 +48,7 @@ namespace HRMS_Domain.Models.DTOs.IdentificationDetail
         public string? RationCardNo { get; set; }
         public string? NationalPopulationRegister { get; set; }
         public bool? IsAdharVerified { get; set; }
+        public string? UAN { get; set; }
         public string? ReasonToEdit { get; set; }
     }
 
@@ -73,7 +75,7 @@ namespace HRMS_Domain.Models.DTOs.IdentificationDetail
         public DateTime CreatedAt { get; set; }
         public DateTime? EditedAt { get; set; }
         public bool IsActive { get; set; }
-
+        public string? UAN { get; set; }
         public string? CreatedByName { get; set; }
         public string? EditedByName { get; set; }
         public string? UserName { get; set; }

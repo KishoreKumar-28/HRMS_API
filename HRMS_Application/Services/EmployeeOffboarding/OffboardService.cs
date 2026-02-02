@@ -4,6 +4,7 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Domain.Utilities.Logging;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboarding;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,6 +29,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly IEmployeeOffboardingClearanceService _clearanceService;
         private readonly IExitInterviewResponseService _exitInterviewResponseService;
         private readonly IOffboardExitTypeService _exitTypeService;
+        private readonly IPersonalDataService _personalDataService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="OffboardService"/> class.
@@ -46,7 +48,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             IOffboardStateService offboardStateService,
             IEmployeeOffboardingClearanceService clearanceService,
             IExitInterviewResponseService exitInterviewResponseService,
-            IOffboardExitTypeService exitTypeService)
+            IOffboardExitTypeService exitTypeService,
+            IPersonalDataService personalDataService)
         {
             _repository = repository;
             _noticePeriodService = noticePeriodService;
@@ -57,6 +60,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             _clearanceService = clearanceService;
             _exitInterviewResponseService = exitInterviewResponseService;
             _exitTypeService = exitTypeService;
+            _personalDataService = personalDataService;
         }
 
         /// <summary>
@@ -187,32 +191,32 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         public async Task<bool> RevokeResignationAsync(long offboardId, int empId, string? reason)
         {
             var employeeOffboard = await _repository.GetByIdAsync(offboardId);
-            if (employeeOffboard == null
-                || employeeOffboard.EmpId != empId)
+            if (employeeOffboard == null || employeeOffboard.EmpId != empId)
                 return false;
 
-            // Trigger status change only if in allowed states
+            // Only allow revoke in specific states
             if (employeeOffboard.OffboardingStatus is OffboardConstants.StateInitiated
-            or OffboardConstants.StateApproved
-            or OffboardConstants.StateClearanceDone
-            or OffboardConstants.StateClearancePending
-            or OffboardConstants.StateExitInterviewPending)
+                or OffboardConstants.StateApproved
+                or OffboardConstants.StateClearanceDone
+                or OffboardConstants.StateClearancePending)
             {
-                // Get the reporting manager and HR for approval workflow
                 var (reportingManagerId, hrId) = await ValidateAndGetApproversAsync(empId);
-
-                // Create approval workflow with ApprovalType = Revoke and pass reason if supported
                 await _offboardApprovalService.CreateApprovalWorkflowAsync(
                     offboardId,
                     reportingManagerId,
                     hrId,
                     empId,
                     OffboardConstants.ApprovalTypeRevoke);
-
                 return true;
             }
-
-            return false;
+            else if (employeeOffboard.OffboardingStatus == OffboardConstants.StateExitInterviewPending)
+            {
+                throw new InvalidOperationException("Resignation cannot be revoked when Exit Interview is pending.");
+            }
+            else
+            {
+                throw new InvalidOperationException($"Resignation cannot be revoked in the current state: {employeeOffboard.OffboardingStatus}.");
+            }
         }
 
         /// <summary>
@@ -442,9 +446,12 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         }
 
         /// <summary>
-        /// Gets full resignation/offboarding details including approvals, clearances and exit interview responses.
+        /// Asynchronously retrieves the resignation details associated with the specified offboarding identifier.
         /// </summary>
-        /// <param name="offboardId">Offboarding identifier.</param>
+        /// <param name="offboardId">The unique identifier of the offboarding process for which to obtain resignation details.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result contains a <see
+        /// cref="ResignationDetailsDto"/> with the resignation details if found; otherwise, <see langword="null"/>.</returns>
+        /// <exception cref="NotImplementedException">Thrown in all cases as the method is not yet implemented.</exception>
         public async Task<ResignationDetailsDto?> GetResignationDetailsAsync(long offboardId)
         {
             if (offboardId <= 0)
@@ -506,7 +513,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     OffboardingStatus = OffboardConstants.StateInitiated,
                     IsActive = true,
                     CreatedBy = createdBy,
-                    CreatedAt = DateTime.UtcNow
+                    CreatedAt = DateTime.UtcNow,
+                    PersonalEmail = request.PersonalEmail,
+                    PersonalNumber = request.PersonalNumber
                 };
 
                 AppLogger.Info($"[InitiateTerminationAsync] Creating offboard record for termination - EmpId: {request.EmpId}");
@@ -549,6 +558,49 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     "An unexpected error occurred while initiating termination. Please try again later. If the problem continues, contact support.",
                     ex);
             }
+        }
+
+        /// <summary>
+        /// Gets paginated offboarding history with advanced filters.
+        /// </summary>
+        public async Task<PagedResult<EmployeeOffboardDto>> GetOffboardingsHistoryAsync(EmployeeOffboardHistoryFilterDto filter)
+        {
+            var all = await _repository.GetAllAsync(filter.EmpId, filter.OffboardingStatus);
+            var filtered = all.AsQueryable();
+
+            // TeamId filter: get all employees in the team
+            if (filter.TeamId.HasValue)
+            {
+                var teamUsers = await _userManagementService.GetUserListAsync(teamId: filter.TeamId);
+                var teamUserIds = teamUsers.Select(u => u.UserId).ToHashSet();
+                filtered = filtered.Where(x => teamUserIds.Contains(x.EmpId));
+            }
+
+            // ReportingManagerId filter: get all employees reporting to the manager
+            if (filter.ReportingManagerId.HasValue)
+            {
+                var managerUsers = await _userManagementService.GetUserListAsync(reportingToId: filter.ReportingManagerId);
+                var managerUserIds = managerUsers.Select(u => u.UserId).ToHashSet();
+                filtered = filtered.Where(x => managerUserIds.Contains(x.EmpId));
+            }
+
+            if (filter.ExitTypeId.HasValue)
+                filtered = filtered.Where(x => x.ExitTypeId == filter.ExitTypeId.Value);
+            if (filter.CompanyId.HasValue)
+                filtered = filtered.Where(x => x.CompanyId == filter.CompanyId);
+
+            var totalCount = filtered.Count();
+            var pageNo = filter.PageNo > 0 ? filter.PageNo : 1;
+            var pageSize = filter.PageSize > 0 ? filter.PageSize : 20;
+            var items = filtered.Skip((pageNo - 1) * pageSize).Take(pageSize).ToList();
+
+            return new PagedResult<EmployeeOffboardDto>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
         }
 
         /// <summary>
@@ -596,7 +648,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             var hasActiveOffboarding = existingOffboards.Any(o =>
                 o.OffboardingStatus != OffboardConstants.StateRevoked &&
                 o.OffboardingStatus != OffboardConstants.StateRejected &&
-                o.OffboardingStatus != OffboardConstants.StateCompleted);
+                o.OffboardingStatus != OffboardConstants.StateCompleted &&
+                o.OffboardingStatus != OffboardConstants.StateTerminated);
 
             if (hasActiveOffboarding)
             {
@@ -729,7 +782,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 (OffboardConstants.StateClearanceDone, "Clearance Completed", "All clearances have been completed."),
                 (OffboardConstants.StateExitInterviewPending, "Exit Interview Pending", "Exit interview is pending."),
                 (OffboardConstants.StateExitInterviewDone, "Exit Interview Completed", "Exit interview has been completed."),
-                (OffboardConstants.StateCompleted, "Offboarding Completed", "The offboarding process has been completed.")
+                (OffboardConstants.StateCompleted, "Offboarding Completed", "The offboarding process has been completed."),
+                (OffboardConstants.StateRevoked, "Resignation Revoked", "The resignation request has been revoked."),
+                (OffboardConstants.StateTerminated, "Terminated", "The employee has been terminated.")
             ];
         }
 
@@ -750,6 +805,19 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 OffboardConstants.StateCompleted => 7,
                 _ => -1
             };
+        }
+
+        /// <summary>
+        /// Asynchronously retrieves a collection of employee offboarding records that represent termination events.
+        /// </summary>
+        /// <returns>A task that represents the asynchronous operation. The task result contains an enumerable collection of <see
+        /// cref="EmployeeOffboardDto"/> objects for employees whose exit type is termination. If no termination records
+        /// exist, the collection will be empty.</returns>
+        public async Task<IEnumerable<EmployeeOffboardDto>> GetTerminationHistoryAsync()
+        {
+            // Use constant for Termination ExitTypeId
+            var result = await _repository.GetAllAsync(null, null);
+            return result.Where(x => x.ExitTypeId == OffboardConstants.ExitTypeIdTermination);
         }
     }
 }

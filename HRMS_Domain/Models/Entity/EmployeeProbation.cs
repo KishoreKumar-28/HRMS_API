@@ -45,6 +45,12 @@ public partial class EmployeeProbation
 
     public int? UpdatedBy { get; set; }
 
+    public int? ConfirmationStatusId { get; set; }
+
+    public string? HrRemarks { get; set; }
+
+    public virtual Status? ConfirmationStatus { get; set; }
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual Status HrStatus { get; set; } = null!;

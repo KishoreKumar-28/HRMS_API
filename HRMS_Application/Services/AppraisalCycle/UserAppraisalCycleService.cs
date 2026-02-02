@@ -47,12 +47,18 @@ namespace HRMS_Application.Services.AppraisalCycle
             if (dto.UserIds == null || !dto.UserIds.Any())
                 throw new InvalidOperationException("No employees selected for assignment.");
 
-            // 1. Verify the cycle exists and is active
+            // Verify the cycle exists and is active
             var cycle = await _cycleRepo.GetCycleByIdAsync(dto.CycleId, ct);
             if (cycle == null)
                 throw new KeyNotFoundException($"Appraisal cycle with ID {dto.CycleId} not found or inactive.");
 
-            // 2. Handle Transitions: Find any currently active mappings for these users and deactivate them
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+            if (cycle.CycleEndDate < today)
+                throw new InvalidOperationException(
+                    "Cannot assign employees to a past appraisal cycle.");
+
+            // Handle Transitions: Find any currently active mappings for these users and deactivate them
             var existingActiveMappings = await _repo.GetActiveMappingsForUsersAsync(dto.UserIds, ct);
             if (existingActiveMappings.Any())
             {
@@ -63,7 +69,7 @@ namespace HRMS_Application.Services.AppraisalCycle
                 await _repo.UpdateUserAppraisalCyclesBulkAsync(existingActiveMappings, ct);
             }
 
-            // 3. Create new mappings
+            // Create new mappings
             var newMappings = dto.UserIds.Select(userId => new UserAppraisalCycle
             {
                 UserId = userId,

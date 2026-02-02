@@ -3,6 +3,7 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.Auth;
 using HRMS_Domain.Models.DTOs.JWT;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.CustomException;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Logging;
@@ -90,7 +91,7 @@ namespace HRMS_Application.Services.Auth
 
                 var tokenEntity = new AuthToken
                 {
-                    TempUserId = tempUser.TempUserId, 
+                    TempUserId = tempUser.TempUserId,
                     UserId = null,
                     TokenHash = _repo.HashRawToken(refresh),
                     IssuedAt = DateTime.UtcNow,
@@ -140,9 +141,9 @@ namespace HRMS_Application.Services.Auth
                     BranchId = user.BranchId ?? 0,
                     BranchName = user.Branch?.BranchName ?? string.Empty,
                     Roles = roleName is null ? Array.Empty<string>() : new[] { roleName },
-                    ReportingToId=user.ReportingTo,
-                    EmployeeType=user.EmpType?.EmpTypeName,
-                    EmpTypeId=user.EmpTypeId
+                    ReportingToId = user.ReportingTo,
+                    EmployeeType = user.EmpType?.EmpTypeName,
+                    EmpTypeId = user.EmpTypeId
                 };
 
                 var (access, accessExp) = _jwt.CreateAccessToken(identity);
@@ -327,71 +328,81 @@ namespace HRMS_Application.Services.Auth
 
         public async Task ForgotPasswordAsync(string userOrEmail, CancellationToken ct = default)
         {
-            var user = await _repo.FindByUserOrEmailAsync(userOrEmail, ct)
-                       ?? throw new ArgumentException("User not found");
-
-            var last = await _repo.GetLatestResetRequestAsync(user.UserId, ct);
-            var attemptsLastHour = await _repo.GetResetRequestCountLastHourAsync(user.UserId, ct);
-
-            // enforce max per hour
-            if (attemptsLastHour >= _rateLimitOpt.MaxAttemptsPerHour)
-                throw new TooManyRequestsException("Too many reset attempts. Try again later.");
-
-            // handle cooldown logic
-            if (last != null)
+            try
             {
-                int index = Math.Min(last.AttemptCount - 1, _rateLimitOpt.CooldownsInSeconds.Length - 1);
-                int requiredCooldown = _rateLimitOpt.CooldownsInSeconds[index];
 
-                var timeSinceLast = DateTime.UtcNow - (last.LastRequestedAt ?? last.CreatedAt);
 
-                if (timeSinceLast.TotalSeconds < requiredCooldown)
+                var user = await _repo.FindByUserOrEmailAsync(userOrEmail, ct)
+                           ?? throw new ArgumentException("User not found");
+
+                var last = await _repo.GetLatestResetRequestAsync(user.UserId, ct);
+                var attemptsLastHour = await _repo.GetResetRequestCountLastHourAsync(user.UserId, ct);
+
+                // enforce max per hour
+                if (attemptsLastHour >= _rateLimitOpt.MaxAttemptsPerHour)
+                    throw new TooManyRequestsException("Too many reset attempts. Try again later.");
+
+                // handle cooldown logic
+                if (last != null)
                 {
-                    int wait = requiredCooldown - (int)timeSinceLast.TotalSeconds;
-                    throw new InvalidOperationException($"A reset link was already sent. Please wait {wait} seconds.");
+                    int index = Math.Min(last.AttemptCount - 1, _rateLimitOpt.CooldownsInSeconds.Length - 1);
+                    int requiredCooldown = _rateLimitOpt.CooldownsInSeconds[index];
+
+                    var timeSinceLast = DateTime.UtcNow - (last.LastRequestedAt ?? last.CreatedAt);
+
+                    if (timeSinceLast.TotalSeconds < requiredCooldown)
+                    {
+                        int wait = requiredCooldown - (int)timeSinceLast.TotalSeconds;
+                        throw new InvalidOperationException($"A reset link was already sent. Please wait {wait} seconds.");
+                    }
                 }
+
+                // generate token
+                string token = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
+                DateTime expiresAt = DateTime.UtcNow.AddHours(_resetOpt.ExpiryHours);
+
+                int attemptCount = (last?.AttemptCount ?? 0) + 1;
+
+                var resetEntity = await _repo.CreatePasswordResetRequestAsync(
+                    user.UserId,
+                    user.CompanyId,
+                    user.BranchId,
+                    token,
+                    expiresAt,
+                    attemptCount,
+                    ct);
+
+                string resetUrl =
+                    $"{_resetOpt.BaseUrl.TrimEnd('/')}{_resetOpt.ResetPath}?token={token}&companyId={user.CompanyId}&branchId={user.BranchId}";
+
+                var emailConfig = await _me.GetEmailConfigurationAsync(
+                    user.CompanyId, user.BranchId,
+                    ModuleConstants.Authentication, ModuleConstants.ForgotPassword,
+                    ct);
+
+                string htmlBody = emailConfig.Body
+                    .Replace("{{UserName}}", user.UserName ?? string.Empty)
+                    .Replace("{{UserEmail}}", user.Email ?? string.Empty)
+                    .Replace("{{ResetUrl}}", resetUrl)
+                    .Replace("{{ExpiryHours}}", _resetOpt.ExpiryHours.ToString())
+                    .Replace("{{CurrentYear}}", DateTime.UtcNow.Year.ToString());
+
+                await _emailSender.SendEmail(
+                    user.Email,
+                    emailConfig.Subject,
+                    htmlBody,
+                    emailConfig.ToAddress,
+                    emailConfig.CcAddress,
+                    emailConfig.BccAddress,
+                    emailConfig.FromAddress,
+                    emailConfig.FromName,
+                    ct, null);
             }
-
-            // generate token
-            string token = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
-            DateTime expiresAt = DateTime.UtcNow.AddHours(_resetOpt.ExpiryHours);
-
-            int attemptCount = (last?.AttemptCount ?? 0) + 1;
-
-            var resetEntity = await _repo.CreatePasswordResetRequestAsync(
-                user.UserId,
-                user.CompanyId,
-                user.BranchId,
-                token,
-                expiresAt,
-                attemptCount,
-                ct);
-
-            string resetUrl =
-                $"{_resetOpt.BaseUrl.TrimEnd('/')}{_resetOpt.ResetPath}?token={token}&companyId={user.CompanyId}&branchId={user.BranchId}";
-
-            var emailConfig = await _me.GetEmailConfigurationAsync(
-                user.CompanyId, user.BranchId,
-                ModuleConstants.Authentication, ModuleConstants.ForgotPassword,
-                ct);
-
-            string htmlBody = emailConfig.Body
-                .Replace("{{UserName}}", user.UserName ?? string.Empty)
-                .Replace("{{UserEmail}}", user.Email ?? string.Empty)
-                .Replace("{{ResetUrl}}", resetUrl)
-                .Replace("{{ExpiryHours}}", _resetOpt.ExpiryHours.ToString())
-                .Replace("{{CurrentYear}}", DateTime.UtcNow.Year.ToString());
-
-            await _emailSender.SendEmail(
-                user.Email,
-                emailConfig.Subject,
-                htmlBody,
-                emailConfig.ToAddress,
-                emailConfig.CcAddress,
-                emailConfig.BccAddress,
-                emailConfig.FromAddress,
-                emailConfig.FromName,
-                ct,null);
+            catch (EmailSendFailedException ex)
+            {
+                AppLogger.Error("Email sending failed in ForgotPasswordAsync", ex);
+                throw new Exception("Unable to send reset link at the moment. Please try again later or contact support.");
+            }
         }
         public async Task ResetPasswordAsync(string token, string newPassword, CancellationToken ct = default)
         {

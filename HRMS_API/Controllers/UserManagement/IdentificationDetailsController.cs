@@ -42,17 +42,16 @@ namespace HRMS_API.Controllers.IdentificationDetailsController
             var userId = _user.UserIdInt();
             if (userId <= 0 || dto.UserId <= 0)
                 return Unauthorized("Invalid user information in token.");
-
-            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreateSelf))
+            
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreate))
+            {
+                await _service.AddIdentificationDetail(dto, userId, cancellationToken);
+            }
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreateSelf))
             {
                 if (dto.UserId == userId)
                     await _service.AddIdentificationDetail(dto, userId, cancellationToken);
             }
-            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileCreate))
-            {
-                await _service.AddIdentificationDetail(dto, userId, cancellationToken);
-            }
-
             return StatusCode(StatusCodes.Status201Created);
         }
 
@@ -67,14 +66,14 @@ namespace HRMS_API.Controllers.IdentificationDetailsController
             var userId = _user.UserIdInt();
             if (userId <= 0) return Unauthorized("Invalid user info in token.");
 
-            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdateSelf))
+            if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate))
+            {         
+                await _service.UpdateIdentificationDetailAsync(dto, userId, cancellationToken);
+            }
+            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdateSelf))
             {
                 if (dto.UserId == userId)
                     await _service.UpdateIdentificationDetailAsync(dto, userId, cancellationToken);
-            }
-            else if (await _user.HasPermissionAsync(userId, PermissionConstants.UserManagement.UserProfileUpdate))
-            {
-                await _service.UpdateIdentificationDetailAsync(dto, userId, cancellationToken);
             }
 
             return Ok();

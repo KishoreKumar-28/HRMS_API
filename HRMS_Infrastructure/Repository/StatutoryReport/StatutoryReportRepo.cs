@@ -10,12 +10,12 @@ using System.Threading.Tasks;
 
 namespace HRMS_Infrastructure.Repository.StatutoryReport
 {
-    public class StatutoryReportRepo:IStatutoryReportRepo
+    public class StatutoryReportRepo : IStatutoryReportRepo
     {
         private readonly HRMSDbContext _db;
-        public StatutoryReportRepo(HRMSDbContext db) 
+        public StatutoryReportRepo(HRMSDbContext db)
         {
-            _db=db;
+            _db = db;
         }
         public async Task<User?> GetUserDetailsAsync(int userId, CancellationToken ct)
         {
@@ -23,7 +23,7 @@ namespace HRMS_Infrastructure.Repository.StatutoryReport
                 .Include(u => u.Department)
                 .Include(u => u.Team)
                 .Include(u => u.Designation)
-                .Include(u=>u.Grade)
+                .Include(u => u.Grade)
                 .Include(u => u.EmployeeAttendancePolicies)
                 .ThenInclude(u => u.Policy)
                 .Where(u => u.UserId == userId)

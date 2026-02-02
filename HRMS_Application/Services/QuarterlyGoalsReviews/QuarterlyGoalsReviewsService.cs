@@ -126,7 +126,7 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                         Enumerable.Empty<QuarterlyReviewGetDto>());
 
             var firstEligibleQuarter = eligibleQuarters.First();
-            
+
             var today = DateTime.UtcNow;
             var activeQuarter = eligibleQuarters.FirstOrDefault(q =>
             {
@@ -214,10 +214,27 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                 });
             }
 
-            var completedGoalQuarterMap = goalDtos
-                .Where(g => g.StatusText == TableConstants.Completed)
-                .ToDictionary(g => g.QuarterTitle!, g => true);
-            
+            var lastEligibleQuarter = eligibleQuarters.Last();
+
+            var q4Review = reviews.FirstOrDefault(r =>
+                r.Qid == lastEligibleQuarter.Qid);
+
+            bool isQ4ReviewApprovedOrPendingHr = false;
+
+            if (q4Review != null)
+            {
+                var (q4ReviewItems, _) =
+                    await _repo.GetReviewStatusForListAsync(
+                        q4Review.ReviewId,
+                        userId,
+                        cancellationToken);
+
+                isQ4ReviewApprovedOrPendingHr =
+                    q4ReviewItems.Any(x =>
+                        x.Status?.StatusAction == TableConstants.PendingHrManager ||
+                        x.Status?.StatusAction == TableConstants.Completed);
+            }
+
             var reviewDtos = new List<QuarterlyReviewGetDto>();
 
             foreach (var r in reviews
@@ -249,26 +266,27 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
                         : "GET";
                 }
                 else if (!reviewItems.Any())
-                    statusText = "Pending with Me";
+                    statusText = TableConstants.PendingWithMe;
                 else if (reviewItems.Any(x => x.Status?.StatusAction == TableConstants.PendingHrManager))
-                    statusText = "Pending HR Manager";
+                    statusText = TableConstants.PendingHrManager;
                 else if (reviewItems.Any(x => x.Status?.StatusAction == TableConstants.PendingWithManager))
-                    statusText = "Pending with Manager";
+                    statusText = TableConstants.PendingWithManager;
                 else if (signOff == null)
                     statusText = "In Progress";
                 else
-                    statusText = "Completed";              
+                    statusText = TableConstants.Completed;
 
                 bool showField;
 
                 if (isAnnualReview)
                 {
-                    var lastEligibleQuarter = eligibleQuarters.Last();
-                    showField = completedGoalQuarterMap.ContainsKey(lastEligibleQuarter.Title);
+                    showField = isQ4ReviewApprovedOrPendingHr;
                 }
                 else
                 {
-                    showField = completedGoalQuarterMap.ContainsKey(r.QidNavigation.Title);
+                    showField = goalDtos.Any(g =>
+                        g.QuarterTitle == r.QidNavigation.Title &&
+                        g.StatusText == TableConstants.Completed);
                 }
 
                 reviewDtos.Add(new QuarterlyReviewGetDto
@@ -293,7 +311,6 @@ namespace HRMS_Application.Services.QuarterlyGoalsReview
 
             return (goalDtos, reviewDtos);
         }
-
 
 
 
@@ -2392,5 +2409,514 @@ GetManagerEmployeeGoalDetailAsync(
         }
 
         #endregion
+
+        public async Task<PagedResult<HrGoalEmployeeGetDto>>
+GetHrEmployeesForGoalAsync(
+    Guid companyId,
+    int goalId,
+    int? departmentId,
+    int? userId,
+    string? search,
+    int pageNumber,
+    int pageSize,
+    CancellationToken ct)
+        {
+            var (goal, employees, kras, companyName, companyIdResult, totalCount)
+                = await _repo.GetHrEmployeesForGoalAsync(
+                    companyId,
+                    goalId,
+                    departmentId,
+                    userId,
+                    search,
+                    pageNumber,
+                    pageSize,
+                    ct);
+
+            if (goal == null)
+            {
+                return new PagedResult<HrGoalEmployeeGetDto>
+                {
+                    Items = Enumerable.Empty<HrGoalEmployeeGetDto>(),
+                    TotalCount = 0,
+                    PageNo = pageNumber,
+                    PageSize = pageSize
+                };
+            }
+
+            var items = employees.Select(emp =>
+            {
+                var empKras = kras.Where(k => k.UserId == emp.UserId).ToList();
+
+                string userStatus =
+                    empKras.Any() ? "Submitted" : "Pending with User";
+
+                string approveStatus;
+                if (!empKras.Any())
+                    approveStatus = "Not yet submitted";
+                else if (empKras.All(k => k.Status?.StatusAction == "Completed"))
+                    approveStatus = "Approved";
+                else if (empKras.Any(k => k.Status?.StatusAction == "Rejected by Manager"))
+                    approveStatus = "Rejected";
+                else if (empKras.Any(k => k.Status?.StatusAction == "Pending with Manager"))
+                    approveStatus = "Pending with Manager";
+                else
+                    approveStatus = "In Progress";
+
+                return new HrGoalEmployeeGetDto
+                {
+                    EmployeeId = emp.UserId,
+                    EmployeeName = emp.UserName,
+                    Department = emp.Department?.DepartmentName,
+                    Designation = emp.Designation?.DesignationName,
+
+                    CompanyId = companyIdResult,
+                    CompanyName = companyName,
+
+                    GoalId = goal.GoalId,
+                    GoalTitle = goal.GoalTitle,
+                    QuarterTitle = goal.QidNavigation?.Title,
+                    YearRange = goal.YearRange,
+
+                    UserStatus = userStatus,
+                    ApproveStatus = approveStatus,
+                    Kras = new()
+                };
+            }).ToList();
+
+            return new PagedResult<HrGoalEmployeeGetDto>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNo = pageNumber,
+                PageSize = pageSize
+            };
+        }
+
+
+        public async Task<PagedResult<HrEmployeeReviewListDto>>
+        GetHrEmployeesForReviewAsync(
+            Guid companyId,
+            int quarterlyReviewId,
+            int? departmentId,
+            string? search,
+            int pageNumber,
+            int pageSize,
+            CancellationToken ct)
+        {
+            var (review, employees, reviews, outcomes, annualReviews, companyName, totalCount)
+                = await _repo.GetHrEmployeesForReviewAsync(
+                    companyId,
+                    quarterlyReviewId,
+                    departmentId,
+                    search,
+                    pageNumber,
+                    pageSize,
+                    ct);
+
+            if (review == null)
+            {
+                return new PagedResult<HrEmployeeReviewListDto>
+                {
+                    Items = Enumerable.Empty<HrEmployeeReviewListDto>(),
+                    TotalCount = 0,
+                    PageNo = pageNumber,
+                    PageSize = pageSize
+                };
+            }
+
+            var items = employees.Select(emp =>
+            {
+                var empReviews = reviews
+                    .Where(r => r.Kra.UserId == emp.UserId)
+                    .ToList();
+
+                var annualReviewId = annualReviews
+                    .FirstOrDefault(ar => ar.EmployeeId == emp.UserId)
+                    ?.AnnualReviewId;
+
+                string status;
+
+                if (!empReviews.Any())
+                    status = TableConstants.PendingWithMe;
+                else if (empReviews.All(r => r.Status?.StatusAction == TableConstants.PendingWithManager))
+                    status = TableConstants.PendingWithManager;
+                else if (empReviews.All(r => r.Status?.StatusAction == TableConstants.PendingHrManager))
+                    status = TableConstants.PendingHrManager;
+                else if (empReviews.All(r => r.Status?.StatusAction == TableConstants.RejectedByManager))
+                    status = TableConstants.RejectedByManager;
+                else if (empReviews.All(r => r.Status?.StatusAction == TableConstants.DisputedByEmployee))
+                    status = TableConstants.DisputedByEmployee;
+                else if (empReviews.All(r => r.Status?.StatusAction == "Completed"))
+                    status = "Completed";
+                else
+                    status = "In Progress";
+
+                return new HrEmployeeReviewListDto
+                {
+                    EmployeeId = emp.UserId,
+                    EmployeeName = emp.UserName,
+                    Department = emp.Department?.DepartmentName,
+                    Designation = emp.Designation?.DesignationName,
+                    Email = emp.Email,
+                    EmployeeCode = emp.EmployeeCode,
+
+                    CompanyId = companyId,
+                    CompanyName = companyName,
+
+                    QuarterlyReviewId = review.ReviewId,
+                    AnnualReviewId = annualReviewId,
+
+                    ReviewTitle = review.ReviewTitle,
+                    YearRange = review.YearRange,
+                    Status = status
+                };
+            }).ToList();
+
+            return new PagedResult<HrEmployeeReviewListDto>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNo = pageNumber,
+                PageSize = pageSize
+            };
+        }
+
+
+
+        public async Task<HrGoalEmployeeDetailDto>
+            GetHrEmployeeGoalDetailAsync(
+            Guid companyId,
+            int goalId,
+            int userId,
+            CancellationToken ct)
+        {
+            var (goal, emp, kras, companyName, companyIdResult) =
+                await _repo.GetHrEmployeeGoalDetailAsync(
+                    companyId, goalId, userId, ct);
+
+            string approveStatus;
+            if (!kras.Any())
+                approveStatus = "Not yet submitted";
+            else if (kras.All(k => k.Status?.StatusAction == "Completed"))
+                approveStatus = "Approved";
+            else if (kras.Any(k => k.Status?.StatusAction == "Rejected by Manager"))
+                approveStatus = "Rejected";
+            else if (kras.Any(k => k.Status?.StatusAction == "Pending with Manager"))
+                approveStatus = "Pending with Manager";
+            else
+                approveStatus = "In Progress";
+
+            return new HrGoalEmployeeDetailDto
+            {
+                EmployeeId = emp.UserId,
+                EmployeeName = emp.UserName,
+                Department = emp.Department?.DepartmentName,
+                Designation = emp.Designation?.DesignationName,
+
+                CompanyId = companyIdResult,
+                CompanyName = companyName,
+
+                GoalId = goal.GoalId,
+                GoalTitle = goal.GoalTitle,
+                QuarterTitle = goal.QidNavigation?.Title,
+                YearRange = goal.YearRange,
+
+                UserStatus = kras.Any() ? "Submitted" : "Pending with User",
+                ApproveStatus = approveStatus,
+
+                Kras = kras.Select(k => new GoalKraGetDto
+                {
+                    Kraid = k.Kraid,
+                    GoalId = k.GoalId,
+                    UserId = k.UserId,
+                    KraTitle = k.KraTitle,
+                    WeightagePercent = k.WeightagePercent,
+                    KpiDescription = k.KpiDescription,
+                    MeasurementCriteria = k.MeasurementCriteria,
+                    Remarks = k.Remarks,
+                    StatusId = k.StatusId,
+                    StatusName = k.Status?.StatusAction ?? "",
+                    StartDate = k.StartDate,
+                    EndDate = k.EndDate,
+                    CreatedAt = k.CreatedAt,
+                    EditedAt = k.EditedAt,
+                    CreatedByUserName = k.CreatedByNavigation?.UserName,
+                    EditedByUserName = k.EditedByNavigation?.UserName
+                }).ToList()
+            };
+        }
+
+        public async Task<HrQuarterlyReviewDetailDto>
+GetHrEmployeeQuarterlyReviewDetailAsync(
+    Guid companyId,
+    int quarterlyReviewId,
+    int userId,
+    CancellationToken ct)
+        {
+            var (review, emp, reviews, overallComments, signOff, outcome, companyName, companyIdResult)
+                = await _repo.GetHrEmployeeQuarterlyReviewDetailAsync(
+                    companyId, quarterlyReviewId, userId, ct);
+
+            string approveStatus;
+
+            if (!reviews.Any())
+                approveStatus = "Not yet submitted";
+            else if (
+                reviews
+                    .Where(r => r.Status?.StatusAction != TableConstants.DisputedByEmployee)
+                    .All(r => r.Status?.StatusAction == TableConstants.PendingHrManager))
+                approveStatus = TableConstants.PendingHrManager;
+            else if (reviews.All(r => r.Status?.StatusAction == TableConstants.Completed))
+                approveStatus = "Approved";
+            else if (reviews.Any(r => r.Status?.StatusAction == TableConstants.RejectedByManager))
+                approveStatus = TableConstants.RejectedByManager;
+            else if (reviews.Any(r => r.Status?.StatusAction == TableConstants.PendingWithManager))
+                approveStatus = TableConstants.PendingWithManager;
+            else
+                approveStatus = "In Progress";
+
+            var kraWiseReviews = reviews
+                .GroupBy(r => r.Kraid)
+                .Select(group =>
+                {
+                    var kra = group.First().Kra!;
+
+                    var employeeReview = group
+                        .FirstOrDefault(r => r.EvaluationType == TableConstants.Workforce);
+
+                    var managerReviews = group
+                        .Where(r => r.EvaluationType == TableConstants.ReportingManager)
+                        .OrderBy(r => r.CreatedAt)
+                        .Select(r => new GoalKraReviewDetailDto
+                        {
+                            ReviewId = r.ReviewId,
+                            StartDate = r.Kra.StartDate,
+                            EndDate = r.Kra.EndDate,
+                            RatingName = r.Rating?.RatingName ?? "",
+                            StatusName = r.Status?.StatusAction ?? "N/A",
+                            ReviewerType = "Manager",
+                            MeasurementCriteria = r.Kra.MeasurementCriteria,
+                            Remarks = r.Kra.Remarks,
+                            Comments = r.GoalKrareviewComments
+                                .OrderBy(c => c.CreatedAt)
+                                .Select(c => new GoalKraReviewCommentGetDto
+                                {
+                                    CommentId = c.CommentId,
+                                    CommentText = c.CommentText,
+                                    CommentedBy = c.User?.UserName ?? "N/A",
+                                    CreatedAt = c.CreatedAt
+                                }).ToList()
+                        }).ToList();
+
+                    return new KraWiseReviewGetDto
+                    {
+                        KraId = kra.Kraid,
+                        KraTitle = kra.KraTitle,
+                        WeightagePercent = kra.WeightagePercent,
+                        KpiDescription = kra.KpiDescription,
+
+                        EmployeeReview = employeeReview == null ? null : new GoalKraReviewDetailDto
+                        {
+                            ReviewId = employeeReview.ReviewId,
+                            StartDate = employeeReview.Kra.StartDate,
+                            EndDate = employeeReview.Kra.EndDate,
+                            RatingName = employeeReview.Rating?.RatingName ?? "",
+                            StatusName = employeeReview.Status?.StatusAction ?? "N/A",
+                            ReviewerType = "Employee",
+                            MeasurementCriteria = employeeReview.Kra.MeasurementCriteria,
+                            Remarks = employeeReview.Kra.Remarks,
+                            Comments = employeeReview.GoalKrareviewComments
+                                .OrderBy(c => c.CreatedAt)
+                                .Select(c => new GoalKraReviewCommentGetDto
+                                {
+                                    CommentId = c.CommentId,
+                                    CommentText = c.CommentText,
+                                    CommentedBy = c.User?.UserName ?? "N/A",
+                                    CreatedAt = c.CreatedAt
+                                }).ToList()
+                        },
+
+                        ManagerReviews = managerReviews
+                    };
+                })
+                .OrderBy(k => k.KraId)
+                .ToList();
+
+            var employeeOverallComment = overallComments
+                .Where(c => c.UserId == userId)
+                .OrderBy(c => c.CreatedAt)
+                .Select(c => new GoalKraOverallCommentGetDto
+                {
+                    OverallCommentId = c.OverallCommentId,
+                    CommentText = c.CommentText,
+                    CommentedBy = c.User?.UserName ?? "N/A",
+                    StatusName = c.Status?.StatusAction ?? "N/A",
+                    CreatedAt = c.CreatedAt
+                })
+                .FirstOrDefault();
+
+            var managerOverallComments = overallComments
+                .Where(c => c.UserId != userId)
+                .OrderBy(c => c.CreatedAt)
+                .Select(c => new GoalKraOverallCommentGetDto
+                {
+                    OverallCommentId = c.OverallCommentId,
+                    CommentText = c.CommentText,
+                    CommentedBy = c.User?.UserName ?? "N/A",
+                    StatusName = c.Status?.StatusAction ?? "N/A",
+                    CreatedAt = c.CreatedAt
+                })
+                .ToList();
+            return new HrQuarterlyReviewDetailDto
+            {
+                EmployeeId = emp.UserId,
+                EmployeeName = emp.UserName,
+                Department = emp.Department?.DepartmentName,
+                Designation = emp.Designation?.DesignationName,
+
+                CompanyId = companyIdResult,
+                CompanyName = companyName,
+
+                QuarterlyReviewId = review.ReviewId,
+                ReviewTitle = review.ReviewTitle,
+                YearRange = review.YearRange,
+
+                ApproveStatus = approveStatus,
+                EmployeeSignOff = signOff != null,
+
+                Reviews = kraWiseReviews,
+
+                SignOffComment = signOff == null ? null : new WorkforceSignOffGetDto
+                {
+                    SignOffId = signOff.SignOffId,
+                    CommentText = signOff.CommentText,
+                    CreatedBy = signOff.CreatedBy,
+                    CreatedAt = signOff.CreatedAt
+                },
+
+                EmployeeOverallComment = employeeOverallComment,
+                ManagerOverallComments = managerOverallComments,
+
+                NineBoxOutcome = outcome == null ? null : new QuarterlyReviewOutcomeGetDto
+                {
+                    PerformanceScore = outcome.PerformanceScore,
+                    PerformanceLevel = outcome.PerformanceLevel,
+                    PotentialLevel = outcome.PotentialLevel,
+                    NineBoxId = outcome.NineBoxId,
+                    CategoryName = outcome.CategoryName
+                }
+            };
+        }
+
+
+        public async Task ReviewAnnualReviewByHrAsync(
+    int annualReviewId,
+    int userId,
+    int hrUserId,
+    Guid companyId,
+    string action,
+    CancellationToken ct)
+        {
+            // Fetch review
+            var review = await _repo.GetAnnualReviewForHrAsync(
+                annualReviewId, userId, companyId, ct)
+                ?? throw new KeyNotFoundException("Annual Review not found.");
+
+            // Validate current state
+            if (review.Status?.StatusAction != TableConstants.PendingHrManager)
+                throw new InvalidOperationException(
+                    "Only reviews pending with HR can be reviewed.");
+
+            // Load statuses
+            var completedStatus =
+                await _repo.GetStatusByActionAsync("Completed", ct);
+
+            var rejectedStatus =
+                await _repo.GetStatusByActionAsync("Rejected by HR", ct);
+
+            Status newStatus;
+            string decisionText;
+
+            if (action.Equals("Approve", StringComparison.OrdinalIgnoreCase))
+            {
+                newStatus = completedStatus;
+                decisionText = "approved";
+            }
+            else if (action.Equals("Reject", StringComparison.OrdinalIgnoreCase))
+            {
+                newStatus = rejectedStatus;
+                decisionText = "rejected";
+            }
+            else
+            {
+                throw new ArgumentException("Action must be Approve or Reject.");
+            }
+
+            // Update Annual Review
+            review.StatusId = newStatus.StatusId;
+            review.EditedBy = hrUserId;
+            review.EditedAt = DateTime.UtcNow;
+
+            await _repo.UpdateAnnualReviewAsync(review, ct);
+
+            // Audit
+            await _audit.AddAsync(
+                TableConstants.AnnualReview,
+                $"AnnualReviewId={annualReviewId}-UserId={userId}",
+                null,
+                new
+                {
+                    AnnualReviewId = annualReviewId,
+                    Status = newStatus.StatusAction
+                },
+                $"Annual Review {decisionText} by HR",
+                hrUserId,
+                ct
+            );
+
+            // Email (NON-BLOCKING)
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(review.Employee?.Email))
+                {
+                    var emailConfig = await _user.GetEmailConfigurationAsync(
+                        companyId,
+                        null,
+                        ModuleConstants.AnnualReview,
+                        ModuleConstants.AnnualReviewHrApproval,
+                        ct);
+
+                    if (emailConfig != null)
+                    {
+                        string body = emailConfig.Body
+                            .Replace("{{EmployeeName}}", review.Employee.UserName ?? "")
+                            .Replace("{{Action}}", decisionText.ToUpper())
+                            .Replace("{{ActionDate}}",
+                                DateTime.UtcNow.ToString("dd-MMM-yyyy hh:mm tt"));
+
+                        string subject = emailConfig.Subject
+                            .Replace("{{Action}}", decisionText.ToUpper());
+
+                        await _emailSender.SendEmail(
+                            review.Employee.Email,
+                            subject,
+                            body,
+                            emailConfig.ToAddress,
+                            emailConfig.CcAddress,
+                            emailConfig.BccAddress,
+                            emailConfig.FromAddress,
+                            emailConfig.FromName,
+                            ct);
+                    }
+                }
+            }
+            catch
+            {
+                // EMAIL FAILURE SHOULD NOT BLOCK APPROVAL
+            }
+        }
+
+
+
     }
 }
