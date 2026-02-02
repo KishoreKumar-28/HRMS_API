@@ -1,10 +1,9 @@
 ﻿using HRMS_Application.Interfaces.EmployeeOffboarding;
-using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.EmployeeOffboarding
 {
@@ -25,19 +24,16 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
     {
         private readonly INoticePeriodService _service;
         private readonly CurrentUserAccessor _user;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the NoticePeriodController class.
         /// </summary>
         /// <param name="service">Service for employee notice period business logic.</param>
         /// <param name="user">Current user accessor.</param>
-        /// <param name="options">Permission settings.</param>
-        public NoticePeriodController(INoticePeriodService service, CurrentUserAccessor user, IOptions<PermissionSettings> options)
+        public NoticePeriodController(INoticePeriodService service, CurrentUserAccessor user)
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _user = user ?? throw new ArgumentNullException(nameof(user));
-            _permissions = options?.Value ?? throw new ArgumentNullException(nameof(options));
         }
 
         /// <summary>
@@ -90,9 +86,11 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <summary>
         /// Creates a new notice period configuration.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>OffboardingManagement.ManageNoticePeriod</c>
+        /// </remarks>
         /// <param name="noticePeriodDto">Notice period data.</param>
         /// <returns>HTTP 201 with created NoticePeriodDto, or HTTP 400/403/500 on error.</returns>
-        /// <permission>Requires permission to manage notice period configurations.</permission>
         /// <response code="201">Returns the newly created notice period</response>
         /// <response code="400">If the notice period data is null or invalid</response>
         /// <response code="401">If user is not authenticated</response>
@@ -104,10 +102,10 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Create([FromBody] EmployeeNoticePeriodDto noticePeriodDto)
+        public async Task<IActionResult> Create([FromBody] EmployeeNoticePeriodDto noticePeriodDto, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.Offboarding.ManageNoticePeriod, default);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.ManageNoticePeriod, ct);
 
             if (!canPerformAction)
             {
@@ -130,9 +128,11 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <summary>
         /// Updates an existing notice period configuration.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>OffboardingManagement.ManageNoticePeriod</c>
+        /// </remarks>
         /// <param name="noticePeriodDto">Updated notice period data.</param>
         /// <returns>HTTP 200 on success with updated entity, HTTP 400/403/404/500 on error.</returns>
-        /// <permission>Requires permission to manage notice period configurations.</permission>
         /// <response code="200">Returns the updated notice period</response>
         /// <response code="400">If the notice period data is null or invalid</response>
         /// <response code="401">If user is not authenticated</response>
@@ -146,10 +146,10 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Update([FromBody] EmployeeNoticePeriodDto noticePeriodDto)
+        public async Task<IActionResult> Update([FromBody] EmployeeNoticePeriodDto noticePeriodDto, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.Offboarding.ManageNoticePeriod, default);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.ManageNoticePeriod, ct);
 
             if (!canPerformAction)
             {
@@ -173,9 +173,11 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <summary>
         /// Deletes a notice period configuration by ID.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>OffboardingManagement.ManageNoticePeriod</c>
+        /// </remarks>
         /// <param name="id">Notice period ID.</param>
         /// <returns>HTTP 204 on success, HTTP 403/404/500 on error.</returns>
-        /// <permission>Requires permission to manage notice period configurations.</permission>
         /// <response code="204">If notice period was successfully deleted</response>
         /// <response code="401">If user is not authenticated</response>
         /// <response code="403">If user does not have permission</response>
@@ -187,10 +189,10 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(int id, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.Offboarding.ManageNoticePeriod, default);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.ManageNoticePeriod, ct);
 
             if (!canPerformAction)
             {

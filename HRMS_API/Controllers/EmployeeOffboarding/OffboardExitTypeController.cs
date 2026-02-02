@@ -1,10 +1,9 @@
 using HRMS_Application.Interfaces.EmployeeOffboarding;
-using HRMS_Domain.Configuration;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 
 namespace HRMS_API.Controllers.EmployeeOffboarding
 {
@@ -19,19 +18,16 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
     {
         private readonly IOffboardExitTypeService _exitTypeService;
         private readonly CurrentUserAccessor _user;
-        private readonly PermissionSettings _permissions;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="OffboardExitTypeController"/> class.
         /// </summary>
         /// <param name="exitTypeService">Service for exit type operations.</param>
         /// <param name="user">Accessor for current user information.</param>
-        /// <param name="options">Permission settings.</param>
-        public OffboardExitTypeController(IOffboardExitTypeService exitTypeService, CurrentUserAccessor user, IOptions<PermissionSettings> options)
+        public OffboardExitTypeController(IOffboardExitTypeService exitTypeService, CurrentUserAccessor user)
         {
             _exitTypeService = exitTypeService ?? throw new ArgumentNullException(nameof(exitTypeService));
             _user = user ?? throw new ArgumentNullException(nameof(user));
-            _permissions = options?.Value ?? throw new ArgumentNullException(nameof(options));
         }
 
         /// <summary>
@@ -78,9 +74,11 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <summary>
         /// Creates a new offboard exit type.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>OffboardingManagement.ManageExitType</c>
+        /// </remarks>
         /// <param name="exitTypeDto">The exit type data to create.</param>
         /// <returns>The created exit type.</returns>
-        /// <permission>Requires permission to manage offboard exit types.</permission>
         /// <response code="201">Returns the newly created exit type</response>
         /// <response code="400">If the exit type data is null or invalid</response>
         /// <response code="401">If user is not authenticated</response>
@@ -92,10 +90,10 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Create([FromBody] OffboardExitTypeDto exitTypeDto)
+        public async Task<IActionResult> Create([FromBody] OffboardExitTypeDto exitTypeDto, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.Offboarding.ManageExitType, default);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.ManageExitType, ct);
 
             if (!canPerformAction)
             {
@@ -118,10 +116,12 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <summary>
         /// Updates an existing offboard exit type.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>OffboardingManagement.ManageExitType</c>
+        /// </remarks>
         /// <param name="id">The ID of the exit type to update.</param>
         /// <param name="exitTypeDto">The updated exit type data.</param>
         /// <returns>The updated exit type if successful.</returns>
-        /// <permission>Requires permission to manage offboard exit types.</permission>
         /// <response code="200">Returns the updated exit type</response>
         /// <response code="400">If the exit type data is null or invalid, or if IDs don't match</response>
         /// <response code="401">If user is not authenticated</response>
@@ -135,10 +135,10 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Update(int id, [FromBody] OffboardExitTypeDto exitTypeDto)
+        public async Task<IActionResult> Update(int id, [FromBody] OffboardExitTypeDto exitTypeDto, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.Offboarding.ManageExitType, default);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.ManageExitType, ct);
 
             if (!canPerformAction)
             {
@@ -165,9 +165,11 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <summary>
         /// Deletes an offboard exit type by its ID.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>OffboardingManagement.ManageExitType</c>
+        /// </remarks>
         /// <param name="id">The ID of the exit type to delete.</param>
         /// <returns>No content if deletion is successful.</returns>
-        /// <permission>Requires permission to manage offboard exit types.</permission>
         /// <response code="204">If exit type was successfully deleted</response>
         /// <response code="401">If user is not authenticated</response>
         /// <response code="403">If user does not have permission</response>
@@ -179,10 +181,10 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(int id, CancellationToken ct)
         {
             int userId = _user.UserIdInt();
-            var canPerformAction = await _user.HasPermissionAsync(userId, _permissions.Offboarding.ManageExitType, default);
+            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.ManageExitType, ct);
 
             if (!canPerformAction)
             {
