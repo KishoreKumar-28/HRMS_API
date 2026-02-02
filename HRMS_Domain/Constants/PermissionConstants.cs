@@ -305,12 +305,6 @@ namespace HRMS_Domain.Constants
             /// <summary>Grants access to view offboarding records across the company.</summary>
             public const string OffboardingViewCompany = "offboarding.view.company";
 
-            /// <summary>Grants access to create/initiate offboarding (resignation/termination).</summary>
-            public const string OffboardingCreate = "offboarding.create";
-
-            /// <summary>Grants access to update offboarding records.</summary>
-            public const string OffboardingUpdate = "offboarding.update";
-
             /// <summary>Grants access for approvers/managers to approve/reject offboarding requests.</summary>
             public const string OffboardingActionApprover = "offboarding.action.approver";
 
@@ -331,6 +325,15 @@ namespace HRMS_Domain.Constants
 
             /// <summary>Grants access to upload custom relieving/offboarding letters.</summary>
             public const string OffboardingUploadLetter = "offboarding.upload.letter";
+
+            /// <summary>Grants access to manage notice period configurations.</summary>
+            public const string ManageNoticePeriod = "offboarding.noticeperiod.manage";
+
+            /// <summary>Grants access to manage exit type configurations.</summary>
+            public const string ManageExitType = "offboarding.exittype.manage";
+
+            /// <summary>Grants access to manage exit reason configurations.</summary>
+            public const string ManageExitReason = "offboarding.exitreason.manage";
         }
     }
 }
