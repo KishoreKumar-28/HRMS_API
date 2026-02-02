@@ -36,6 +36,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
         private readonly IPersonalData _personalData;
         private readonly IEmployeeBankInfoRepository _employeeBankInfoRepository;
         private readonly IAuditRepository _auditRepository;
+   
         public PayrollProcessRepo(HRMSDbContext context, ISalaryBreakUpRepo salaryRepo, IStatutoryReportRepo statutoryReportRepo, IPersonalData personalData, IEmployeeBankInfoRepository employeeBankInfoRepository, IAuditRepository auditRepository)
         {
             _context = context;
@@ -337,6 +338,9 @@ namespace HRMS_Infrastructure.Repository.Payroll
             if (userDetails == null)
                 throw new InvalidOperationException("User not found.");
             var userPersonals = await _personalData.GetByUserIdAsync(userId, default);
+            var userIdentificationDetails = await _context.IdentificationDetails
+                .Where(x => x.UserId == userId && x.IsActive)
+                .FirstOrDefaultAsync();
 
             var userPersonal = userPersonals.FirstOrDefault();
             var userBankInfos = await _employeeBankInfoRepository.GetEmployeeBankByUserAsync(userId, default);
@@ -412,6 +416,11 @@ namespace HRMS_Infrastructure.Repository.Payroll
                 MonthlyConveyance = Math.Round(annualConveyance / 12, 2, MidpointRounding.AwayFromZero),
                 MonthlyMedicalAllowance = Math.Round(annualMedical / 12, 2, MidpointRounding.AwayFromZero),
                 MonthlySpecialAllowance = Math.Round(annualSpecialAllowance / 12, 2, MidpointRounding.AwayFromZero),
+                BankAccountNo = bankInfo?.BankAccountNo ?? "",
+                IFSCCode = bankInfo?.Ifsccode ?? "",
+                BankName = bankInfo?.AccountName ?? "",
+                PFNo = userIdentificationDetails?.Pfno ?? "",
+                ESINo = userIdentificationDetails?.Esino ?? "",
                 Earnings = earnings.Select(x => new PayrollComponent
                 {
                     Code = x.ComponentCode,
@@ -577,5 +586,8 @@ namespace HRMS_Infrastructure.Repository.Payroll
 
             return excelRows;
         }
+
+       
+
+        }
     }
-}
