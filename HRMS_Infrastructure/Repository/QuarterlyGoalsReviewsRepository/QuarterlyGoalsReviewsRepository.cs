@@ -1977,6 +1977,33 @@ GetHrEmployeeQuarterlyReviewDetailAsync(
         }
 
 
+        public async Task<HRMS_Domain.Models.Entity.AnnualReview?>
+            GetAnnualReviewForHrAsync(
+            int annualReviewId,
+            int userId,
+            Guid companyId,
+            CancellationToken ct)
+        {
+            return await _context.AnnualReviews
+                .Include(a => a.Employee)
+                .Include(a => a.Manager)
+                .Include(a => a.Status)
+                .FirstOrDefaultAsync(a =>
+                    a.AnnualReviewId == annualReviewId &&
+                    a.EmployeeId == userId &&
+                    a.Employee.CompanyId == companyId &&
+                    a.IsActive == true,
+                    ct);
+        }
+
+
+        public async Task UpdateAnnualReviewAsync(HRMS_Domain.Models.Entity.AnnualReview review, CancellationToken ct)
+        {
+            _context.AnnualReviews.Update(review);
+            await _context.SaveChangesAsync(ct);
+        }
+
+
 
     }
 }

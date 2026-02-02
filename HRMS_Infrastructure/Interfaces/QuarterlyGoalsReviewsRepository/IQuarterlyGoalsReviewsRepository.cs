@@ -305,5 +305,14 @@ GetHrEmployeeQuarterlyReviewDetailAsync(
     int userId,
     CancellationToken ct);
 
+        Task<HRMS_Domain.Models.Entity.AnnualReview?>
+            GetAnnualReviewForHrAsync(
+            int annualReviewId,
+            int userId,
+            Guid companyId,
+            CancellationToken ct);
+
+        Task UpdateAnnualReviewAsync(HRMS_Domain.Models.Entity.AnnualReview review, CancellationToken ct);
+
     }
 }

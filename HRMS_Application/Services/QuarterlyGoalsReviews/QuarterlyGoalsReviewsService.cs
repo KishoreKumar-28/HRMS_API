@@ -2792,5 +2792,114 @@ GetHrEmployeeQuarterlyReviewDetailAsync(
         }
 
 
+        public async Task ReviewAnnualReviewByHrAsync(
+    int annualReviewId,
+    int userId,
+    int hrUserId,
+    Guid companyId,
+    string action,
+    CancellationToken ct)
+        {
+            // Fetch review
+            var review = await _repo.GetAnnualReviewForHrAsync(
+                annualReviewId, userId, companyId, ct)
+                ?? throw new KeyNotFoundException("Annual Review not found.");
+
+            // Validate current state
+            if (review.Status?.StatusAction != TableConstants.PendingHrManager)
+                throw new InvalidOperationException(
+                    "Only reviews pending with HR can be reviewed.");
+
+            // Load statuses
+            var completedStatus =
+                await _repo.GetStatusByActionAsync("Completed", ct);
+
+            var rejectedStatus =
+                await _repo.GetStatusByActionAsync("Rejected by HR", ct);
+
+            Status newStatus;
+            string decisionText;
+
+            if (action.Equals("Approve", StringComparison.OrdinalIgnoreCase))
+            {
+                newStatus = completedStatus;
+                decisionText = "approved";
+            }
+            else if (action.Equals("Reject", StringComparison.OrdinalIgnoreCase))
+            {
+                newStatus = rejectedStatus;
+                decisionText = "rejected";
+            }
+            else
+            {
+                throw new ArgumentException("Action must be Approve or Reject.");
+            }
+
+            // Update Annual Review
+            review.StatusId = newStatus.StatusId;
+            review.EditedBy = hrUserId;
+            review.EditedAt = DateTime.UtcNow;
+
+            await _repo.UpdateAnnualReviewAsync(review, ct);
+
+            // Audit
+            await _audit.AddAsync(
+                TableConstants.AnnualReview,
+                $"AnnualReviewId={annualReviewId}-UserId={userId}",
+                null,
+                new
+                {
+                    AnnualReviewId = annualReviewId,
+                    Status = newStatus.StatusAction
+                },
+                $"Annual Review {decisionText} by HR",
+                hrUserId,
+                ct
+            );
+
+            // Email (NON-BLOCKING)
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(review.Employee?.Email))
+                {
+                    var emailConfig = await _user.GetEmailConfigurationAsync(
+                        companyId,
+                        null,
+                        ModuleConstants.AnnualReview,
+                        ModuleConstants.AnnualReviewHrApproval,
+                        ct);
+
+                    if (emailConfig != null)
+                    {
+                        string body = emailConfig.Body
+                            .Replace("{{EmployeeName}}", review.Employee.UserName ?? "")
+                            .Replace("{{Action}}", decisionText.ToUpper())
+                            .Replace("{{ActionDate}}",
+                                DateTime.UtcNow.ToString("dd-MMM-yyyy hh:mm tt"));
+
+                        string subject = emailConfig.Subject
+                            .Replace("{{Action}}", decisionText.ToUpper());
+
+                        await _emailSender.SendEmail(
+                            review.Employee.Email,
+                            subject,
+                            body,
+                            emailConfig.ToAddress,
+                            emailConfig.CcAddress,
+                            emailConfig.BccAddress,
+                            emailConfig.FromAddress,
+                            emailConfig.FromName,
+                            ct);
+                    }
+                }
+            }
+            catch
+            {
+                // EMAIL FAILURE SHOULD NOT BLOCK APPROVAL
+            }
+        }
+
+
+
     }
 }
