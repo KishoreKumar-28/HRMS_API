@@ -67,16 +67,23 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         }
 
         /// <summary>
-        /// Lists all pending approvals assigned to the current user (manager/HR).
+        /// Lists approvals assigned to the current user (manager/HR).
         /// </summary>
-        /// <param name="approvalType">Optional approval type filter (e.g., Offboard, Revoke).</param>
-        /// <returns>A collection of approval listing items for the current user.</returns>
+        /// <param name="approvalType">
+        /// Optional approval type filter (e.g., <c>Offboard</c>, <c>Revoke</c>). If not specified, returns all types.
+        /// </param>
+        /// <param name="status">
+        /// Optional status filter (e.g., <c>Pending</c>, <c>Approved</c>, <c>Rejected</c>). If not specified, returns pending approvals by default.
+        /// </param>
+        /// <returns>
+        /// A collection of approval listing items for the current user, filtered by type and status if provided.
+        /// </returns>
         [HttpGet("my-approvals")]
         [ProducesResponseType(typeof(IEnumerable<ApprovalListItemDto>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetMyApprovals([FromQuery] string? approvalType = null)
+        public async Task<IActionResult> GetMyApprovals([FromQuery] string? approvalType = null, [FromQuery] string? status = null)
         {
             var userId = _user.UserIdInt();
-            var result = await _approvalService.GetPendingApprovalsForUserAsync(userId, approvalType);
+            var result = await _approvalService.GetPendingApprovalsForUserAsync(userId, approvalType, status);
             return Ok(result);
         }
     }

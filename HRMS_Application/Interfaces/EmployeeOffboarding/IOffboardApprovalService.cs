@@ -38,11 +38,12 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         Task<bool> SubmitApprovalAsync(long offboardId, ApprovalRequestDto approvalRequestDto, int updatedBy);
 
         /// <summary>
-        /// Gets the list of pending approvals for a user.
+        /// Gets the list of approvals for a user, optionally filtered by approval type and status.
         /// </summary>
         /// <param name="userId">User identifier.</param>
         /// <param name="approvalType">Optional approval type filter.</param>
-        /// <returns>A collection of pending approval items.</returns>
-        Task<IEnumerable<ApprovalListItemDto>> GetPendingApprovalsForUserAsync(int userId, string? approvalType = null);
+        /// <param name="status">Optional status filter (e.g., Pending, Approved, Rejected).</param>
+        /// <returns>A collection of approval items.</returns>
+        Task<IEnumerable<ApprovalListItemDto>> GetPendingApprovalsForUserAsync(int userId, string? approvalType = null, string? status = null);
     }
 }
