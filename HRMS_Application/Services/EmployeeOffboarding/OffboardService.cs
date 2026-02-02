@@ -567,14 +567,27 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         {
             var all = await _repository.GetAllAsync(filter.EmpId, filter.OffboardingStatus);
             var filtered = all.AsQueryable();
+
+            // TeamId filter: get all employees in the team
+            if (filter.TeamId.HasValue)
+            {
+                var teamUsers = await _userManagementService.GetUserListAsync(teamId: filter.TeamId);
+                var teamUserIds = teamUsers.Select(u => u.UserId).ToHashSet();
+                filtered = filtered.Where(x => teamUserIds.Contains(x.EmpId));
+            }
+
+            // ReportingManagerId filter: get all employees reporting to the manager
+            if (filter.ReportingManagerId.HasValue)
+            {
+                var managerUsers = await _userManagementService.GetUserListAsync(reportingToId: filter.ReportingManagerId);
+                var managerUserIds = managerUsers.Select(u => u.UserId).ToHashSet();
+                filtered = filtered.Where(x => managerUserIds.Contains(x.EmpId));
+            }
+
             if (filter.ExitTypeId.HasValue)
                 filtered = filtered.Where(x => x.ExitTypeId == filter.ExitTypeId.Value);
             if (filter.CompanyId.HasValue)
                 filtered = filtered.Where(x => x.CompanyId == filter.CompanyId);
-            if (filter.TeamId.HasValue)
-                filtered = filtered.Where(x => x.TeamId == filter.TeamId.Value);
-            if (filter.ReportingManagerId.HasValue)
-                filtered = filtered.Where(x => x.ReportingManagerId == filter.ReportingManagerId.Value);
 
             var totalCount = filtered.Count();
             var pageNo = filter.PageNo > 0 ? filter.PageNo : 1;
