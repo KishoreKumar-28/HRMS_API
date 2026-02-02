@@ -15,5 +15,10 @@ namespace HRMS_Domain.Models.DTOs.EmployeeOffboarding
         public int? ReportingManagerId { get; set; }
         public int PageNo { get; set; } = 1;
         public int PageSize { get; set; } = 20;
+
+        /// <summary>
+        /// Optional search term to filter history by employee name, code, department, etc.
+        /// </summary>
+        public string? SearchTerm { get; set; }
     }
 }
