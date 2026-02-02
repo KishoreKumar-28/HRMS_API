@@ -13,6 +13,7 @@
         public const string StateExitInterviewDone = "ExitInterviewDone";
         public const string StateCompleted = "Completed";
         public const string StateRejected = "Rejected";
+        public const string StateTerminated = "Terminated";
 
         // Roles for Approval process
         public const string RoleManager = "Manager";
@@ -44,5 +45,9 @@
         // ApprovalTypes
         public const string ApprovalTypeOffboard = "Offboard";
         public const string ApprovalTypeRevoke = "Revoke";
+
+        // ExitTypeIds
+        public const int ExitTypeIdResignation = 1;
+        public const int ExitTypeIdTermination = 2;
     }
 }

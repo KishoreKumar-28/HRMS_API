@@ -17,10 +17,11 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using EFCore.BulkExtensions;
+using HRMS_Domain.Utilities.Logging;
 
 namespace HRMS_Infrastructure.Repository.Payroll
 {
-    public class SalaryBreakUpRepo:ISalaryBreakUpRepo
+    public class SalaryBreakUpRepo : ISalaryBreakUpRepo
     {
         private readonly HRMSDbContext _context;
         public SalaryBreakUpRepo(HRMSDbContext context)
@@ -104,7 +105,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
             var totalRecords = grouped.Count();
 
             var page = pageNo.GetValueOrDefault(1) <= 0 ? 1 : pageNo.GetValueOrDefault(1);
-var size = pageSize.GetValueOrDefault(20) <= 0 ? 20 : pageSize.GetValueOrDefault(20);
+            var size = pageSize.GetValueOrDefault(20) <= 0 ? 20 : pageSize.GetValueOrDefault(20);
 
             var latestByUser = grouped
                 .OrderByDescending(x => x.CreatedAt)
@@ -115,33 +116,34 @@ var size = pageSize.GetValueOrDefault(20) <= 0 ? 20 : pageSize.GetValueOrDefault
                 .ToList();
 
             return new PagedResult<SalaryBreakupDto>()
-            { Items = latestByUser.Select(x => new SalaryBreakupDto
             {
-                SalaryBreakUpId = x.SalaryBreakUpId,
-                UserId = x.UserId,
-                UserName = x.UserName,
-                EmployeeCode = x.EmployeeCode,
+                Items = latestByUser.Select(x => new SalaryBreakupDto
+                {
+                    SalaryBreakUpId = x.SalaryBreakUpId,
+                    UserId = x.UserId,
+                    UserName = x.UserName,
+                    EmployeeCode = x.EmployeeCode,
 
-                CompanyName = x.CompanyName,
-                BranchName = x.BranchName,
-                BranchId = x.BranchId,
-                DepartmentName = x.DepartmentName,
-                DepartmentId = x.DepartmentId,
+                    CompanyName = x.CompanyName,
+                    BranchName = x.BranchName,
+                    BranchId = x.BranchId,
+                    DepartmentName = x.DepartmentName,
+                    DepartmentId = x.DepartmentId,
 
-                AnnualCtc = DecryptSafe(x.AnnualCtc),
-                Basic = DecryptSafe(x.Basic),
-                Hra = DecryptSafe(x.Hra),
-                Conveyance = DecryptSafe(x.Conveyance),
-                MedicalAllowance = DecryptSafe(x.MedicalAllowance),
-                SpecialAllowance = DecryptSafe(x.SpecialAllowance),
-                ProvidentFund = DecryptSafe(x.ProvidentFund),
-                Esi = DecryptSafe(x.Esi),
-                Gratuity = DecryptSafe(x.Gratuity),
-                GrossSalary = DecryptSafe(x.GrossSalary),
+                    AnnualCtc = DecryptSafe(x.AnnualCtc),
+                    Basic = DecryptSafe(x.Basic),
+                    Hra = DecryptSafe(x.Hra),
+                    Conveyance = DecryptSafe(x.Conveyance),
+                    MedicalAllowance = DecryptSafe(x.MedicalAllowance),
+                    SpecialAllowance = DecryptSafe(x.SpecialAllowance),
+                    ProvidentFund = DecryptSafe(x.ProvidentFund),
+                    Esi = DecryptSafe(x.Esi),
+                    Gratuity = DecryptSafe(x.Gratuity),
+                    GrossSalary = DecryptSafe(x.GrossSalary),
 
-                EffectiveFromMonth = x.EffectiveFromMonth,
-                EffectiveFromYear = x.EffectiveFromYear
-            }).ToList(),
+                    EffectiveFromMonth = x.EffectiveFromMonth,
+                    EffectiveFromYear = x.EffectiveFromYear
+                }).ToList(),
                 TotalCount = totalRecords,
                 PageNo = page,
                 PageSize = size
@@ -164,7 +166,7 @@ var size = pageSize.GetValueOrDefault(20) <= 0 ? 20 : pageSize.GetValueOrDefault
     join u in _context.Users on sb.UserId equals u.UserId
     where u.CompanyId == companyId
           && u.BranchId == branchId
-          && sb.IsActive==true
+          && sb.IsActive == true
           && ((sb.EffectiveFromYear < salaryYear) ||
              (sb.EffectiveFromYear == salaryYear && sb.EffectiveFromMonth <= salaryMonth))
           && (departmentId == null || u.DepartmentId == departmentId)
@@ -206,7 +208,7 @@ var size = pageSize.GetValueOrDefault(20) <= 0 ? 20 : pageSize.GetValueOrDefault
     join c in _context.Companies on u.CompanyId equals c.CompanyId
     join b in _context.Branches on u.BranchId equals b.BranchId
     join d in _context.Departments on u.DepartmentId equals d.DepartmentId
-    where sb.IsActive==true
+    where sb.IsActive == true
     select new
     {
         sb.SalaryBreakUpId,
@@ -308,7 +310,7 @@ var size = pageSize.GetValueOrDefault(20) <= 0 ? 20 : pageSize.GetValueOrDefault
                 .AsNoTracking()
                 .AnyAsync(sb =>
                     sb.UserId == userId &&
-                    sb.IsActive==true &&
+                    sb.IsActive == true &&
                     sb.EffectiveFromMonth == effectiveFromMonth &&
                     sb.EffectiveFromYear == effectiveFromYear,
                     ct);
@@ -418,9 +420,9 @@ var size = pageSize.GetValueOrDefault(20) <= 0 ? 20 : pageSize.GetValueOrDefault
 
                 excelRows.Add(new SalaryBreakUpBulkExcelUploadDto
                 {
-                    EmployeeCode = empCode??"",
-                    EmployeeName = empName??"",
-                    Email = email??"",
+                    EmployeeCode = empCode ?? "",
+                    EmployeeName = empName ?? "",
+                    Email = email ?? "",
                     AnnualCTC = annualCTC.ToString(),
                     PFMonthly = pfMonthly.ToString(),
                     EmployeePFMonthly = empPFMonthly.ToString(),
@@ -464,10 +466,28 @@ var size = pageSize.GetValueOrDefault(20) <= 0 ? 20 : pageSize.GetValueOrDefault
             var fileUserIds = new HashSet<int>();
             foreach (var row in excelData)
             {
+                int currentUserId = 0;
                 if (!string.IsNullOrWhiteSpace(row.EmployeeCode) && userByCode.TryGetValue(row.EmployeeCode, out var u1))
+                {
                     fileUserIds.Add(u1.UserId);
+                    currentUserId = u1.UserId;
+                }
                 else if (!string.IsNullOrWhiteSpace(row.Email) && userByEmail.TryGetValue(row.Email, out var u2))
+                {
                     fileUserIds.Add(u2.UserId);
+                    currentUserId= u2.UserId;
+                }
+
+                if (currentUserId > 0)
+                {
+                    var checkAnyConflicts = await HasConflictingActiveSalaryBreakupAsync(currentUserId, dtos.EffectiveFromMonth, dtos.EffectiveFromYear, ct);
+                    if (checkAnyConflicts)
+                    {
+                        AppLogger.Warn($"Conflicting active salary breakup exists for the user.UserId : {currentUserId}, EffectiveFromMonth:{dtos.EffectiveFromMonth},EffectiveFromYear :{dtos.EffectiveFromYear}");
+                        throw new InvalidOperationException("Conflicting active salary breakup exists for the user.");
+                    }
+                }
+               
             }
 
             // Step 2 — Fetch existing salary structures ONCE
@@ -475,7 +495,7 @@ var size = pageSize.GetValueOrDefault(20) <= 0 ? 20 : pageSize.GetValueOrDefault
                 .Where(x => fileUserIds.Contains(x.UserId)
                          && x.EffectiveFromMonth == dtos.EffectiveFromMonth
                          && x.EffectiveFromYear == dtos.EffectiveFromYear
-                         && x.IsActive==true)
+                         && x.IsActive == true)
                 .Select(x => x.UserId)
                 .ToListAsync(ct)).ToHashSet();
 
@@ -568,7 +588,7 @@ var size = pageSize.GetValueOrDefault(20) <= 0 ? 20 : pageSize.GetValueOrDefault
                         entitiesBag.Add(new SalaryBreakUp
                         {
                             UserId = user.UserId,
-                            EmployeeCode = user.EmployeeCode??"",
+                            EmployeeCode = user.EmployeeCode ?? "",
                             AnnualCtc = dto.AnnualCtc,
                             Basic = dto.Basic,
                             Hra = dto.Hra,
@@ -625,6 +645,40 @@ var size = pageSize.GetValueOrDefault(20) <= 0 ? 20 : pageSize.GetValueOrDefault
 
             return result;
         }
+
+        public async Task<bool> HasConflictingActiveSalaryBreakupAsync(
+          int userId,
+          int newMonth,
+          int newYear,
+          CancellationToken ct = default)
+        {
+            var now = DateTime.UtcNow;
+            var currentPeriod = now.Year * 100 + now.Month;
+            var newPeriod = newYear * 100 + newMonth;
+
+            return await _context.SalaryBreakUps
+                .AsNoTracking()
+                .Where(sb => sb.UserId == userId && sb.IsActive == true)
+                .AnyAsync(sb =>
+                    (
+                        newPeriod < currentPeriod &&
+                        (sb.EffectiveFromYear * 100 + sb.EffectiveFromMonth) < currentPeriod
+                    )
+                    ||
+                    (
+                        newPeriod == currentPeriod &&
+                        (sb.EffectiveFromYear * 100 + sb.EffectiveFromMonth) == currentPeriod
+                    )
+                    ||
+                    (
+                        newPeriod > currentPeriod &&
+                        (sb.EffectiveFromYear * 100 + sb.EffectiveFromMonth) > currentPeriod
+                    ),
+                    ct);
+        }
+
+
+
 
 
     }

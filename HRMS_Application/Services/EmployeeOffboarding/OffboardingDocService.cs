@@ -44,8 +44,10 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 			if (offboard == null)
 				throw new KeyNotFoundException("Offboarding record not found.");
 
-			if (!string.Equals(offboard.OffboardingStatus, OffboardConstants.StateExitInterviewDone, StringComparison.OrdinalIgnoreCase))
-				throw new InvalidOperationException("Offboarding letter can only be uploaded after exit interview is completed.");
+            // Only allow uploading relieving letter after exit interview is done or it is a termination
+            if (!string.Equals(offboard.OffboardingStatus, OffboardConstants.StateExitInterviewDone, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(offboard.OffboardingStatus, OffboardConstants.StateTerminated, StringComparison.OrdinalIgnoreCase))
+				throw new InvalidOperationException("Offboarding letter can only be uploaded after exit interview is completed or if it is a termination.");
 
 			var pdfBytes = DecodeAndValidatePdfBase64(fileBase64);
 			var safeName = ToSafeFileName(offboard.Emp?.UserName ?? offboard.EmpId.ToString());
@@ -88,8 +90,10 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 			if (offboard == null)
 				throw new KeyNotFoundException("Offboarding record not found.");
 
-			if (!string.Equals(offboard.OffboardingStatus, OffboardConstants.StateExitInterviewDone, StringComparison.OrdinalIgnoreCase))
-				throw new InvalidOperationException("Relieving letter can only be generated after exit interview is completed.");
+            // Only allow generating relieving letter after exit interview is done or it is a termination
+            if (!string.Equals(offboard.OffboardingStatus, OffboardConstants.StateExitInterviewDone, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(offboard.OffboardingStatus, OffboardConstants.StateTerminated, StringComparison.OrdinalIgnoreCase))
+				throw new InvalidOperationException("Relieving letter can only be generated after exit interview is completed or if it is a termination.");
 
 			if (!forceRegenerate && !string.IsNullOrWhiteSpace(offboard.RelievingLetterUrl))
 				return offboard.RelievingLetterUrl;
