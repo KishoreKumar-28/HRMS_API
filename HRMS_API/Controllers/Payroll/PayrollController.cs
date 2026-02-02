@@ -88,7 +88,7 @@ namespace HRMS_API.Controllers.Payroll
         /// <returns>An <see cref="IActionResult"/> containing the payroll months data.</returns>
 
         [HttpGet("payroll-months")]
-        public async Task<IActionResult> GetPayrollMonths(int year,CancellationToken ct = default)
+        public async Task<IActionResult> GetPayrollMonths(int year, CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
             var result = await _svc.GetPayrollMonthsAsync(uid, year, ct);
@@ -104,12 +104,12 @@ namespace HRMS_API.Controllers.Payroll
         /// <returns>An <see cref="IActionResult"/> containing the finalized payroll months data.</returns>
 
         [HttpGet("payroll-finalized-months")]
-        public async Task<IActionResult> GetPayrollFinalizedMonths(int userId,int year, CancellationToken ct = default)
+        public async Task<IActionResult> GetPayrollFinalizedMonths(int userId, int year, CancellationToken ct = default)
         {
             var uid = _me.UserIdInt();
             if (uid != userId && !await _me.HasPermissionAsync(uid, PermissionConstants.Payroll.PayslipView))
                 throw new ForbiddenException("You do not have permission to view others' payslips.");
-            var result = await _svc.GetPayrollFinalizedMonthsAsync(uid,year, ct);
+            var result = await _svc.GetPayrollFinalizedMonthsAsync(uid, year, ct);
             return Ok(result);
         }
     }
