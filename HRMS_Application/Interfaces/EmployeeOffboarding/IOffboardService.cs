@@ -88,5 +88,11 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         /// <param name="createdBy">User id initiating the request.</param>
         /// <returns>The created offboarding record.</returns>
         Task<EmployeeOffboardDto?> InitiateTerminationAsync(InitiateTerminationRequestDto request, int createdBy);
+
+        /// <summary>
+        /// Gets the termination history for an employee.
+        /// </summary>
+        /// <returns>A collection of terminated employee records.</returns>
+        Task<IEnumerable<EmployeeOffboardDto>> GetTerminationHistoryAsync();
     }
 }

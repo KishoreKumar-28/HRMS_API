@@ -29,6 +29,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly IEmployeeOffboardingClearanceService _clearanceService;
         private readonly IExitInterviewResponseService _exitInterviewResponseService;
         private readonly IOffboardExitTypeService _exitTypeService;
+        private readonly IPersonalDataService _personalDataService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="OffboardService"/> class.
@@ -47,7 +48,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             IOffboardStateService offboardStateService,
             IEmployeeOffboardingClearanceService clearanceService,
             IExitInterviewResponseService exitInterviewResponseService,
-            IOffboardExitTypeService exitTypeService)
+            IOffboardExitTypeService exitTypeService,
+            IPersonalDataService personalDataService)
         {
             _repository = repository;
             _noticePeriodService = noticePeriodService;
@@ -58,6 +60,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             _clearanceService = clearanceService;
             _exitInterviewResponseService = exitInterviewResponseService;
             _exitTypeService = exitTypeService;
+            _personalDataService = personalDataService;
         }
 
         /// <summary>
@@ -443,9 +446,12 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         }
 
         /// <summary>
-        /// Gets full resignation/offboarding details including approvals, clearances and exit interview responses.
+        /// Asynchronously retrieves the resignation details associated with the specified offboarding identifier.
         /// </summary>
-        /// <param name="offboardId">Offboarding identifier.</param>
+        /// <param name="offboardId">The unique identifier of the offboarding process for which to obtain resignation details.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result contains a <see
+        /// cref="ResignationDetailsDto"/> with the resignation details if found; otherwise, <see langword="null"/>.</returns>
+        /// <exception cref="NotImplementedException">Thrown in all cases as the method is not yet implemented.</exception>
         public async Task<ResignationDetailsDto?> GetResignationDetailsAsync(long offboardId)
         {
             if (offboardId <= 0)
@@ -507,7 +513,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     OffboardingStatus = OffboardConstants.StateInitiated,
                     IsActive = true,
                     CreatedBy = createdBy,
-                    CreatedAt = DateTime.UtcNow
+                    CreatedAt = DateTime.UtcNow,
+                    PersonalEmail = request.PersonalEmail,
+                    PersonalNumber = request.PersonalNumber
                 };
 
                 AppLogger.Info($"[InitiateTerminationAsync] Creating offboard record for termination - EmpId: {request.EmpId}");
@@ -761,7 +769,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 (OffboardConstants.StateClearanceDone, "Clearance Completed", "All clearances have been completed."),
                 (OffboardConstants.StateExitInterviewPending, "Exit Interview Pending", "Exit interview is pending."),
                 (OffboardConstants.StateExitInterviewDone, "Exit Interview Completed", "Exit interview has been completed."),
-                (OffboardConstants.StateCompleted, "Offboarding Completed", "The offboarding process has been completed.")
+                (OffboardConstants.StateCompleted, "Offboarding Completed", "The offboarding process has been completed."),
+                (OffboardConstants.StateRevoked, "Resignation Revoked", "The resignation request has been revoked."),
+                (OffboardConstants.StateTerminated, "Terminated", "The employee has been terminated.")
             ];
         }
 
@@ -782,6 +792,19 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 OffboardConstants.StateCompleted => 7,
                 _ => -1
             };
+        }
+
+        /// <summary>
+        /// Asynchronously retrieves a collection of employee offboarding records that represent termination events.
+        /// </summary>
+        /// <returns>A task that represents the asynchronous operation. The task result contains an enumerable collection of <see
+        /// cref="EmployeeOffboardDto"/> objects for employees whose exit type is termination. If no termination records
+        /// exist, the collection will be empty.</returns>
+        public async Task<IEnumerable<EmployeeOffboardDto>> GetTerminationHistoryAsync()
+        {
+            // Use constant for Termination ExitTypeId
+            var result = await _repository.GetAllAsync(null, null);
+            return result.Where(x => x.ExitTypeId == OffboardConstants.ExitTypeIdTermination);
         }
     }
 }

@@ -378,6 +378,17 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         }
 
         /// <summary>
+        /// Retrieves the termination history (all offboarding records with ExitTypeId = 2).
+        /// </summary>
+        [HttpGet("termination-history")]
+        [ProducesResponseType(typeof(IEnumerable<EmployeeOffboardDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> ViewTerminationHistory()
+        {
+            var result = await _service.GetTerminationHistoryAsync();
+            return Ok(result);
+        }
+
+        /// <summary>
         /// Retrieves all offboarding records, optionally filtered by employee ID, offboarding status, exit type, company, and paginated.
         /// </summary>
         /// <param name="filter">Filter and pagination parameters in the request body.</param>
