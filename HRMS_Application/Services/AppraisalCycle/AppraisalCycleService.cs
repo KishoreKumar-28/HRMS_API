@@ -1,6 +1,7 @@
 using HRMS_Application.Interfaces.AppraisalCycle;
 using HRMS_Domain.Models.DTOs.AppraisalCycle;
 using HRMS_Domain.Models.Entity;
+using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.AppraisalCycle;
 using HRMS_Infrastructure.Interfaces.QuarterMasterRepository;
 using System;
@@ -137,46 +138,30 @@ namespace HRMS_Application.Services.AppraisalCycle
             return quarters;
         }
 
-        public async Task<List<AppraisalCycleGetDto>> GetCyclesAsync(
-            int? cycleId,
-            int userId,
-            Guid companyId,
-            CancellationToken ct)
+        public async Task<PagedResult<AppraisalCycleGetDto>> GetCyclesAsync(
+    int? cycleId,
+    string? search,
+    int? year,
+    int pageNo,
+    int pageSize,
+    Guid companyId,
+    CancellationToken ct)
         {
-            // If cycleId is provided, get specific cycle
-            if (cycleId.HasValue)
-            {
-                var cycle = await _cycleRepo.GetCycleByIdWithQuartersAsync(cycleId.Value, companyId, ct);
-                
-                if (cycle == null)
-                    return new List<AppraisalCycleGetDto>(); // Return empty list if not found
+            if (pageNo <= 0 || pageSize <= 0)
+                throw new InvalidOperationException(
+                    "PageNo and PageSize must be greater than zero.");
 
-                return new List<AppraisalCycleGetDto>
-                {
-                    new AppraisalCycleGetDto
-                    {
-                        CycleId = cycle.CycleId,
-                        CycleName = cycle.CycleName,
-                        CycleStartDate = cycle.CycleStartDate,
-                        CycleEndDate = cycle.CycleEndDate,
-                        Quarters = cycle.QuarterMasters
-                            .OrderBy(q => q.Qid)
-                            .Select(q => new QuarterGetDto
-                            {
-                                Qid = q.Qid,
-                                Title = q.Title,
-                                FromMonth = q.FromMonth,
-                                EndMonth = q.EndMonth
-                            }).ToList()
-                    }
-                };
-            }
+            var (cycles, totalCount) =
+                await _cycleRepo.GetCyclesAsync(
+                    companyId,
+                    cycleId,
+                    search,
+                    year,
+                    pageNo,
+                    pageSize,
+                    ct);
 
-            // Get all cycles for the company
-            // TODO: In future, add userId-based filtering for admin permissions
-            var cycles = await _cycleRepo.GetCyclesWithQuartersAsync(companyId, ct);
-
-            return cycles.Select(c => new AppraisalCycleGetDto
+            var items = cycles.Select(c => new AppraisalCycleGetDto
             {
                 CycleId = c.CycleId,
                 CycleName = c.CycleName,
@@ -192,7 +177,17 @@ namespace HRMS_Application.Services.AppraisalCycle
                         EndMonth = q.EndMonth
                     }).ToList()
             }).ToList();
+
+            return new PagedResult<AppraisalCycleGetDto>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNo = pageNo,
+                PageSize = pageSize
+            };
         }
+
+
 
         public async Task UpdateCycleNameAsync(
             AppraisalCycleUpdateDto dto,
@@ -219,6 +214,11 @@ namespace HRMS_Application.Services.AppraisalCycle
             // Validate that start date is before end date if both are set
             if (cycle.CycleStartDate >= cycle.CycleEndDate)
                 throw new InvalidOperationException("Cycle start date must be before end date.");
+
+            ValidateCycleNameWithDates(
+                cycle.CycleName,
+                cycle.CycleStartDate,
+                cycle.CycleEndDate);
 
             cycle.EditedBy = adminUserId;
             cycle.EditedAt = DateTime.UtcNow;

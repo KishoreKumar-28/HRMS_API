@@ -1,4 +1,5 @@
 using HRMS_Domain.Models.DTOs.AppraisalCycle;
+using HRMS_Domain.Utilities.Pagination;
 
 namespace HRMS_Application.Interfaces.AppraisalCycle
 {
@@ -9,9 +10,12 @@ namespace HRMS_Application.Interfaces.AppraisalCycle
             int adminUserId,
             Guid companyId,
             CancellationToken ct = default);
-        Task<List<AppraisalCycleGetDto>> GetCyclesAsync(
+        Task<PagedResult<AppraisalCycleGetDto>> GetCyclesAsync(
             int? cycleId,
-            int userId,
+            string? search,
+            int? year,
+            int pageNo,
+            int pageSize,
             Guid companyId,
             CancellationToken ct);
         Task UpdateCycleNameAsync(AppraisalCycleUpdateDto dto, int adminUserId, CancellationToken ct);
