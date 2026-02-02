@@ -623,7 +623,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             var hasActiveOffboarding = existingOffboards.Any(o =>
                 o.OffboardingStatus != OffboardConstants.StateRevoked &&
                 o.OffboardingStatus != OffboardConstants.StateRejected &&
-                o.OffboardingStatus != OffboardConstants.StateCompleted);
+                o.OffboardingStatus != OffboardConstants.StateCompleted &&
+                o.OffboardingStatus != OffboardConstants.StateTerminated);
 
             if (hasActiveOffboarding)
             {

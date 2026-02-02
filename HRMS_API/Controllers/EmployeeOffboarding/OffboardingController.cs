@@ -1,6 +1,7 @@
 ﻿using HRMS_Application.Interfaces.EmployeeOffboarding;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -374,6 +375,20 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
             var userId = _user.UserIdInt();
             var result = await _service.InitiateTerminationAsync(request, userId);
             return result == null ? BadRequest("Could not initiate termination") : Ok(result);
+        }
+
+        /// <summary>
+        /// Retrieves all offboarding records, optionally filtered by employee ID, offboarding status, exit type, company, and paginated.
+        /// </summary>
+        /// <param name="filter">Filter and pagination parameters in the request body.</param>
+        /// <returns>Paged list of offboarding records.</returns>
+        [HttpPost("history")]
+        [ProducesResponseType(typeof(PagedResult<EmployeeOffboardDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GetOffboardingHistory([FromBody] EmployeeOffboardHistoryFilterDto filter)
+        {
+            var result = await _service.GetOffboardingsHistoryAsync(filter);
+            return Ok(result);
         }
     }
 }
