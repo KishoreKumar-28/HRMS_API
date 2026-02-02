@@ -70,22 +70,19 @@ namespace HRMS_Infrastructure.Repository.AppraisalCycle
             await _context.SaveChangesAsync(ct);
         }
 
-        public async Task<bool> CycleExistsAsync(
+        public async Task<bool> CycleNameExistsAsync(
             Guid companyId,
             string cycleName,
-            DateOnly startDate,
-            DateOnly endDate,
             CancellationToken ct)
         {
             return await _context.AppraisalCycleMasters
                 .AnyAsync(c =>
                     c.CompanyId == companyId &&
                     c.IsActive == true &&
-                    c.CycleName == cycleName &&
-                    c.CycleStartDate == startDate &&
-                    c.CycleEndDate == endDate,
+                    c.CycleName.ToLower() == cycleName.ToLower(),
                     ct);
         }
+
 
     }
 }

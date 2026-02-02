@@ -32,6 +32,11 @@ namespace HRMS_Application.Services.AppraisalCycle
             if (dto.CycleStartDate >= dto.CycleEndDate)
                 throw new InvalidOperationException("Cycle start date must be before end date.");
 
+            ValidateCycleNameWithDates(
+                dto.CycleName,
+                dto.CycleStartDate,
+                dto.CycleEndDate);
+
             var totalMonths =
                 ((dto.CycleEndDate.Year - dto.CycleStartDate.Year) * 12)
                 + dto.CycleEndDate.Month
@@ -41,16 +46,14 @@ namespace HRMS_Application.Services.AppraisalCycle
                 throw new InvalidOperationException(
                     "Invalid appraisal cycle. Only full financial year cycles (12 months) are allowed.");
 
-            var exists = await _cycleRepo.CycleExistsAsync(
+            var nameExists = await _cycleRepo.CycleNameExistsAsync(
                 companyId,
                 dto.CycleName.Trim(),
-                dto.CycleStartDate,
-                dto.CycleEndDate,
                 ct);
 
-            if (exists)
+            if (nameExists)
                 throw new InvalidOperationException(
-                    "An appraisal cycle with the same name and date range already exists.");
+                    "Cycle name already exists. Please enter a unique cycle name.");            
 
             var cycle = new AppraisalCycleMaster
             {
@@ -72,6 +75,33 @@ namespace HRMS_Application.Services.AppraisalCycle
             // 3. Save Quarters
             await _quarterRepo.AddQuartersAsync(quarters, ct);
         }
+
+        private static void ValidateCycleNameWithDates(
+            string cycleName,
+            DateOnly startDate,
+            DateOnly endDate)
+        {
+            // Extract years from cycle name 
+            var match = System.Text.RegularExpressions.Regex.Match(
+                cycleName,
+                @"(\d{4})\s*-\s*(\d{4})");
+
+            if (!match.Success)
+                throw new InvalidOperationException(
+                    "Cycle name must contain a valid year range (e.g., AY 2025-2026).");
+
+            int nameStartYear = int.Parse(match.Groups[1].Value);
+            int nameEndYear = int.Parse(match.Groups[2].Value);
+
+            if (startDate.Year != nameStartYear || endDate.Year != nameEndYear)
+            {
+                throw new InvalidOperationException(
+                    $"Cycle name year range ({nameStartYear}-{nameEndYear}) " +
+                    $"does not match the selected date range " +
+                    $"({startDate.Year}-{endDate.Year}).");
+            }
+        }
+
 
         private List<QuarterMaster> BuildQuartersForCycle(
             AppraisalCycleMaster cycle,

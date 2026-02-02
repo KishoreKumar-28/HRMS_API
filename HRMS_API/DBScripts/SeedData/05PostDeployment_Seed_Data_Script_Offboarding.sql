@@ -17,6 +17,22 @@ BEGIN;
 ----------------------------------------------------------
 
 -- ================================
+-- OffboardExitType
+-- ================================
+INSERT INTO public."OffboardExitType" OVERRIDING SYSTEM VALUE VALUES (1, 'Resignation', 'R', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL);
+INSERT INTO public."OffboardExitType" OVERRIDING SYSTEM VALUE VALUES (2, 'Termination', 'TERM', 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL);
+
+-- ================================
+-- OffboardExitReason 
+-- ================================
+INSERT INTO public."OffboardExitReason" OVERRIDING SYSTEM VALUE VALUES (1, 'Better Opportunity', 1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL);
+INSERT INTO public."OffboardExitReason" OVERRIDING SYSTEM VALUE VALUES (3, 'Career Change', 1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL);
+INSERT INTO public."OffboardExitReason" OVERRIDING SYSTEM VALUE VALUES (4, 'Relocation', 1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL);
+INSERT INTO public."OffboardExitReason" OVERRIDING SYSTEM VALUE VALUES (5, 'Company Reasons', 2, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL);
+INSERT INTO public."OffboardExitReason" OVERRIDING SYSTEM VALUE VALUES (2, 'Medical Reason', 1, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL);
+INSERT INTO public."OffboardExitReason" OVERRIDING SYSTEM VALUE VALUES (6, 'Relocation', 4, 'b875bb95-e2c6-4415-bdd0-da6d8b659123', true, 1, NULL, CURRENT_TIMESTAMP, NULL, NULL);
+
+-- ================================
 -- ClearanceType 
 -- ================================
 INSERT INTO "ClearanceType"
@@ -79,7 +95,6 @@ VALUES
 ('Additional Comments', 'Text', FALSE, 8, NULL, 1);
 
 
-ALTER TABLE "OffboardApprovals" ADD COLUMN "ApprovalType" VARCHAR(100) NOT NULL;
 
 --------------------------------------
 -- SET NEXT VALs for insert record
