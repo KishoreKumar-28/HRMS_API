@@ -423,7 +423,8 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
         public async Task<TempUser?> getTempUser(int candidateId)
         {
             return await _dbContext.TempUsers
-                .FirstOrDefaultAsync(x => x.CandidateId == candidateId);
+                .Where(x => x.CandidateId == candidateId && x.IsActive==true)
+                .OrderByDescending(x=>x.CreatedAt).FirstOrDefaultAsync();
         }
        
         public async Task<string> IsPreofferReleased(int userId, CancellationToken ct = default)
