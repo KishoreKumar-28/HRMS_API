@@ -523,6 +523,8 @@ namespace HRMS_Application.Services.UserManagement
                    .Replace("{loginUrl}", _resetOpt.BaseUrl ?? string.Empty)
                    .Replace("{DateTime.UtcNow.Year}", DateTime.UtcNow.Year.ToString());
             string subject = emailConfig.Subject;
+
+            try { 
             await _emailSender.SendEmail(
                     user.PersonalEmail,
                     subject,
@@ -534,6 +536,11 @@ namespace HRMS_Application.Services.UserManagement
                     emailConfig.FromName,
                     ct);
             AppLogger.Info($"Sent user creation email to {user.PersonalEmail} for UserId={userId}");
+            }catch(Exception ex)
+            {
+                AppLogger.Error($"Failed to send user creation email to {user.PersonalEmail} for UserId={userId}: {ex.Message}", ex);
+            }
+
             // Credit Leave Entitlement for the created User
             AppLogger.Info($"Attempting to credit leave entitlement for newly created UserId={userId}");
             try
