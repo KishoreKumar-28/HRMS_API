@@ -1468,6 +1468,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                     emailConfig.FromAddress,
                     emailConfig.FromName,
                     ct);
+                AppLogger.Info($"Temp user creation email sent to {candidate.EmailId}");
             }
             catch (Exception ex)
             {
