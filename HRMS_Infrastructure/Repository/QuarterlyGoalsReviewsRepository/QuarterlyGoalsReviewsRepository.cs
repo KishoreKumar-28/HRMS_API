@@ -1821,7 +1821,7 @@ GetHrEmployeesForGoalAsync(
                     o.IsActive == true)
                 .ToListAsync(ct);
 
-            var annualReviews = await _context.AnnualReviews.AsNoTracking()
+            var annualReviews = await _context.AnnualReviews.AsNoTracking().Include(ar => ar.Status)
                 .Where(ar =>
                 ar.QuarterlyReviewId == quarterlyReviewId &&
                 employeeIds.Contains(ar.EmployeeId) &&

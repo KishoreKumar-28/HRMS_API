@@ -33,12 +33,14 @@ namespace HRMS_Domain.Constants
         public const string AnnualReview = "Annual Review";
         public const string Manager = "Manager";
         public const string PendingWithMe = "Pending with me";
+        public const string PendingWithUser = "Pending with user";
         public const string PendingWithManager = "Pending with Manager";
         public const string Completed = "Completed";
         public const string GoalKraoverallComment = "GoalKraoverallComment";
         public const string Workforce = "Workforce";
         public const string ReportingManager = "Reporting Manager";
         public const string RejectedByManager = "Rejected by Manager";
+        public const string RejectedByHR = "Rejected by HR";
         public const string PendingHrManager = "Pending HR Manager";
         public const string WorkforceSignOffComment = "WorkforceSignOffComment";
         public const string CostCenter = "CostCenter";
