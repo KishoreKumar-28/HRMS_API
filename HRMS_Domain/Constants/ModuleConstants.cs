@@ -101,5 +101,6 @@
         public const string EmployeeOffboardingSubModule_ResignationSubmitted = "EOMResignationSubmitted";
         public const string EmployeeOffboardingSubModule_RelievingLetter = "EOMRelievingLetter";
         public const string EmployeeOffboardingSubModule_ApprovalRequest = "EOMApprovalRequest";
+        public const string EmployeeOffboardingSubModule_ExitInterviewInvitation = "EOMExitInterviewInvitation";
     }
 }

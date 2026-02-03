@@ -30,5 +30,12 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
 		/// <param name="approvalType">Approval type (e.g., Offboard/Revoke).</param>
 		/// <param name="initiatedBy">User id who initiated the approval request.</param>
 		Task<bool> SendApprovalRequestAsync(long offboardId, string approvalType, int initiatedBy);
+
+		/// <summary>
+		/// Sends an exit interview invitation email to the employee for the specified offboarding.
+		/// </summary>
+		/// <param name="offboardId">Offboarding record identifier.</param>
+		/// <param name="invitedBy">User id who initiated the invitation (typically HR/manager).</param>
+		Task<bool> SendExitInterviewInvitationAsync(long offboardId, int invitedBy);
 	}
 }
