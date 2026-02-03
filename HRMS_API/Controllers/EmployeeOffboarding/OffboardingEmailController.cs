@@ -5,6 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HRMS_API.Controllers.EmployeeOffboarding
 {
+    /// <summary>
+    /// Provides API endpoints for sending offboarding-related emails, such as exit interview reminders, to employees.
+    /// </summary>
+    /// <remarks>This controller requires authentication. All actions are accessible only to authorized users.
+    /// Use this controller to trigger email notifications as part of the employee offboarding process.</remarks>
     [Authorize]
     [Route("api/[controller]")]
     [ApiController]
@@ -13,6 +18,13 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         private readonly IOffboardingEmailService _emailService;
         private readonly CurrentUserAccessor _user;
 
+        /// <summary>
+        /// Initializes a new instance of the OffboardingEmailController class with the specified email service and
+        /// current user accessor.  
+        /// </summary>
+        /// <param name="emailService">The service used to manage offboarding email operations. Cannot be null.</param>
+        /// <param name="user">An accessor that provides information about the current user. Cannot be null.</param>
+        /// <exception cref="ArgumentNullException">Thrown if emailService or user is null.</exception>
         public OffboardingEmailController(IOffboardingEmailService emailService, CurrentUserAccessor user)
         {
             _emailService = emailService ?? throw new ArgumentNullException(nameof(emailService));

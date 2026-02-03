@@ -44,5 +44,12 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
 		/// <param name="offboardId">Offboarding record identifier.</param>
 		/// <param name="reminderBy">User id who initiated the reminder (could be system user).</param>
 		Task<bool> SendExitInterviewReminderAsync(long offboardId, int reminderBy);
+
+		/// <summary>
+		/// Sends notification when a revoke (withdraw) request is submitted by employee.
+		/// </summary>
+		/// <param name="offboardId">Offboarding record identifier.</param>
+		/// <param name="submittedBy">User id who submitted the revoke request.</param>
+		Task<bool> SendRevokeSubmittedAsync(long offboardId, int submittedBy);
 	}
 }

@@ -410,6 +410,82 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             }
         }
 
+
+        public async Task<bool> SendRevokeSubmittedAsync(long offboardId, int submittedBy)
+        {
+            if (offboardId <= 0) throw new ArgumentException("Invalid offboardId.", nameof(offboardId));
+            if (submittedBy <= 0) throw new ArgumentException("Invalid submittedBy.", nameof(submittedBy));
+
+            var offboard = await _context.EmployeeOffboards
+                .AsNoTracking()
+                .Include(o => o.Emp)
+                .FirstOrDefaultAsync(o => o.OffboardId == offboardId && o.IsActive);
+
+            if (offboard == null)
+            {
+                AppLogger.Warn($"[OFFBOARD][Email][RevokeSubmitted] Offboarding not found. offboardId={offboardId}");
+                return false;
+            }
+
+            var employee = offboard.Emp;
+            var employeeName = employee?.UserName ?? offboard.EmpId.ToString();
+
+            // load template
+            var companyId = offboard.CompanyId ?? employee?.CompanyId ?? Guid.Empty;
+            var branchId = employee?.BranchId;
+
+            var emailConfigs = await _emailConfigurationService.GetAsync(id: 0, companyId: companyId, branchId: branchId, ct: CancellationToken.None);
+            if (emailConfigs == null)
+            {
+                AppLogger.Warn($"[OFFBOARD][Email][RevokeSubmitted] Email configuration not found. offboardId={offboardId}");
+                return false;
+            }
+
+            var template = emailConfigs.FirstOrDefault(ec => ec.ModuleName == ModuleConstants.EmployeeOffboardingModule && ec.SubModuleName == "RevokeSubmitted");
+            if (template == null)
+            {
+                AppLogger.Warn($"[OFFBOARD][Email][RevokeSubmitted] Template not found. offboardId={offboardId}");
+                return false;
+            }
+
+            var subject = template.Subject.Replace("{{EmployeeName}}", employeeName);
+            var body = template.Body
+                .Replace("{{EmployeeName}}", employeeName)
+                .Replace("{{ResignationDate}}", offboard.ResignationDate.ToString("yyyy-MM-dd"))
+                .Replace("{{PortalUrl}}", _portalBaseUrl);
+
+            // send to manager and HR similar to resignation submitted
+            var reportingManagerEmail = string.Empty;
+            if (employee?.ReportingTo != null)
+            {
+                var manager = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == employee.ReportingTo.Value);
+                reportingManagerEmail = manager?.Email ?? string.Empty;
+            }
+
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(reportingManagerEmail))
+                {
+                    await _emailSender.SendEmail(reportingManagerEmail, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
+                    AppLogger.Info($"[OFFBOARD][Email][RevokeSubmitted] Sent to manager - offboardId={offboardId}, To={reportingManagerEmail}");
+                }
+
+                if (!string.IsNullOrWhiteSpace(template.ToAddress))
+                {
+                    await _emailSender.SendEmail(template.ToAddress, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
+                    AppLogger.Info($"[OFFBOARD][Email][RevokeSubmitted] Sent to HR - offboardId={offboardId}, To={template.ToAddress}");
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[OFFBOARD][Email][RevokeSubmitted] Failed - offboardId={offboardId}, Error={ex.Message}", ex);
+                return false;
+            }
+        }
+
+
         private static string GetShortRemarks(string? remarks)
         {
             if (string.IsNullOrWhiteSpace(remarks))
