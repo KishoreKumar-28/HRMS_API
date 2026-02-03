@@ -348,7 +348,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             }
         }
 
-
         public async Task<bool> SendExitInterviewReminderAsync(long offboardId, int reminderBy)
         {
             if (offboardId <= 0) throw new ArgumentException("Invalid offboardId.", nameof(offboardId));
@@ -392,12 +391,10 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
             var employeeName = employee?.UserName ?? offboard.EmpId.ToString();
             var subject = template.Subject
-                .Replace("{{EmployeeName}}", employeeName)
-                .Replace("{{OffboardId}}", offboardId.ToString());
+                .Replace("{{EmployeeName}}", employeeName);
 
             var body = template.Body
                 .Replace("{{EmployeeName}}", employeeName)
-                .Replace("{{EmploymentEndDate}}", offboard.EmploymentEndDate.ToString("yyyy-MM-dd"))
                 .Replace("{{PortalUrl}}", _portalBaseUrl);
 
             try
