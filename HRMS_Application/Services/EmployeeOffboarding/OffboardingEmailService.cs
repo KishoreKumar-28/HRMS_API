@@ -348,6 +348,71 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             }
         }
 
+
+        public async Task<bool> SendExitInterviewReminderAsync(long offboardId, int reminderBy)
+        {
+            if (offboardId <= 0) throw new ArgumentException("Invalid offboardId.", nameof(offboardId));
+            if (reminderBy <= 0) throw new ArgumentException("Invalid reminderBy.", nameof(reminderBy));
+
+            var offboard = await _context.EmployeeOffboards
+                .AsNoTracking()
+                .Include(o => o.Emp)
+                .FirstOrDefaultAsync(o => o.OffboardId == offboardId && o.IsActive);
+
+            if (offboard == null)
+            {
+                AppLogger.Warn($"[OFFBOARD][Email][ExitInterviewReminder] Offboarding not found. offboardId={offboardId}");
+                return false;
+            }
+
+            var employee = offboard.Emp;
+            var toEmail = employee?.PersonalEmail ?? offboard.PersonalEmail;
+            if (string.IsNullOrWhiteSpace(toEmail))
+            {
+                AppLogger.Warn($"[OFFBOARD][Email][ExitInterviewReminder] Recipient email missing. offboardId={offboardId}");
+                return false;
+            }
+
+            var companyId = offboard.CompanyId ?? employee?.CompanyId ?? Guid.Empty;
+            var branchId = employee?.BranchId;
+
+            var emailConfigs = await _emailConfigurationService.GetAsync(id: 0, companyId: companyId, branchId: branchId, ct: CancellationToken.None);
+            if (emailConfigs == null)
+            {
+                AppLogger.Warn($"[OFFBOARD][Email][ExitInterviewReminder] Email configuration not found. offboardId={offboardId}");
+                return false;
+            }
+
+            var template = emailConfigs.FirstOrDefault(ec => ec.ModuleName == ModuleConstants.EmployeeOffboardingModule && ec.SubModuleName == ModuleConstants.EmployeeOffboardingSubModule_ExitInterviewReminder);
+            if (template == null)
+            {
+                AppLogger.Warn($"[OFFBOARD][Email][ExitInterviewReminder] Template not found. offboardId={offboardId}");
+                return false;
+            }
+
+            var employeeName = employee?.UserName ?? offboard.EmpId.ToString();
+            var subject = template.Subject
+                .Replace("{{EmployeeName}}", employeeName)
+                .Replace("{{OffboardId}}", offboardId.ToString());
+
+            var body = template.Body
+                .Replace("{{EmployeeName}}", employeeName)
+                .Replace("{{EmploymentEndDate}}", offboard.EmploymentEndDate.ToString("yyyy-MM-dd"))
+                .Replace("{{PortalUrl}}", _portalBaseUrl);
+
+            try
+            {
+                await _emailSender.SendEmail(toEmail, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
+                AppLogger.Info($"[OFFBOARD][Email][ExitInterviewReminder] Sent - offboardId={offboardId}, To={toEmail}");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[OFFBOARD][Email][ExitInterviewReminder] Failed - offboardId={offboardId}, To={toEmail}, Error={ex.Message}", ex);
+                return false;
+            }
+        }
+
         private static string GetShortRemarks(string? remarks)
         {
             if (string.IsNullOrWhiteSpace(remarks))

@@ -37,5 +37,12 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
 		/// <param name="offboardId">Offboarding record identifier.</param>
 		/// <param name="invitedBy">User id who initiated the invitation (typically HR/manager).</param>
 		Task<bool> SendExitInterviewInvitationAsync(long offboardId, int invitedBy);
+
+		/// <summary>
+		/// Sends a reminder to the employee to complete the exit interview.
+		/// </summary>
+		/// <param name="offboardId">Offboarding record identifier.</param>
+		/// <param name="reminderBy">User id who initiated the reminder (could be system user).</param>
+		Task<bool> SendExitInterviewReminderAsync(long offboardId, int reminderBy);
 	}
 }
