@@ -162,12 +162,10 @@ GetHrEmployeeQuarterlyReviewDetailAsync(
     CancellationToken ct);
 
         Task ReviewAnnualReviewByHrAsync(
-    int annualReviewId,
-    int userId,
-    int hrUserId,
-    Guid companyId,
-    string action,
-    CancellationToken ct);
+                    HrAnnualReviewActionDto dto,
+                    int hrUserId,
+                    Guid companyId,
+                    CancellationToken ct);
 
     }
 }

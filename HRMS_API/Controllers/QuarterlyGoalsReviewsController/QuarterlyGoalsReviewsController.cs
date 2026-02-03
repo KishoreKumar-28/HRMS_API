@@ -1036,16 +1036,14 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
         }
 
 
-        [HttpPost("annual-review/{annualReviewId:int}/review")]
+        [HttpPost("annual-review/hr-action")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> ReviewAnnualReviewByHr(
-    int annualReviewId,
-    [FromQuery] int userId,
-    [FromQuery] string action,
-    CancellationToken ct)
+     [FromBody] HrAnnualReviewActionDto dto,
+     CancellationToken ct)
         {
             var hrUserId = _user.UserIdInt();
             if (hrUserId <= 0)
@@ -1056,18 +1054,17 @@ namespace HRMS_API.Controllers.QuarterlyGoalsReviewsController
                 return Unauthorized("Invalid company context.");
 
             await _service.ReviewAnnualReviewByHrAsync(
-                annualReviewId,
-                userId,
+                dto,
                 hrUserId,
                 companyId,
-                action,
                 ct);
 
             return Ok(new
             {
-                Message = $"Annual Review {action} successfully."
+                Message = $"Annual review {dto.Action} by HR successfully."
             });
         }
+
 
 
     }

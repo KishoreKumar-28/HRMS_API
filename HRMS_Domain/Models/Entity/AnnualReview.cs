@@ -33,6 +33,12 @@ public partial class AnnualReview
 
     public string? ManagerOverallComment { get; set; }
 
+    public string? HrOverallComment { get; set; }
+
+    public DateTime? HrActionAt { get; set; }
+
+    public int? HrActionBy { get; set; }
+
     public virtual ICollection<AnnualAttributeResponse> AnnualAttributeResponses { get; set; } = new List<AnnualAttributeResponse>();
 
     public virtual ICollection<AnnualReflectionAnswer> AnnualReflectionAnswers { get; set; } = new List<AnnualReflectionAnswer>();
