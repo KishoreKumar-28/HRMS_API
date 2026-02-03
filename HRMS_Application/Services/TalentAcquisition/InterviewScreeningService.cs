@@ -335,16 +335,24 @@ namespace HRMS_Application.Services.TalentAcquisition
                     var from = interviewerTemplate.FromAddress;
                     var fromName = interviewerTemplate.FromName;
 
-                    await _emailSender.SendEmail(
-                      toAddr,      
-                      subject,     
-                      body,        
-                      toAddr,      
-                      cc,          
-                      bcc,         
-                      from,        
-                      fromName,    
-                      ct);
+                    try
+                    {
+                        await _emailSender.SendEmail(
+                          toAddr,
+                          subject,
+                          body,
+                          toAddr,
+                          cc,
+                          bcc,
+                          from,
+                          fromName,
+                          ct);
+                        AppLogger.Info($"[Interview] Primary interviewer email sent successfully to {toAddr} for InterviewId={entity.InterviewId}");
+                    }
+                    catch(Exception ex)
+                    {
+                        AppLogger.Error($"[Interview] Failed to send primary interviewer email: {ex}");
+                    }
                 }
                 if (dto.SecondaryInterviewer.HasValue && dto.SecondaryInterviewer.Value > 0)
                 {
@@ -373,17 +381,24 @@ namespace HRMS_Application.Services.TalentAcquisition
                         var bcc = interviewerTemplate.BccAddress;
                         var from = interviewerTemplate.FromAddress;
                         var fromName = interviewerTemplate.FromName;
-
-                        await _emailSender.SendEmail(
-                          toAddr,
-                          subject,
-                          body,
-                          toAddr,
-                          cc,
-                          bcc,
-                          from,
-                          fromName,
-                          ct);
+                        try
+                        {
+                            await _emailSender.SendEmail(
+                              toAddr,
+                              subject,
+                              body,
+                              toAddr,
+                              cc,
+                              bcc,
+                              from,
+                              fromName,
+                              ct);
+                            AppLogger.Info($"[Interview] Secondary interviewer email sent successfully to {toAddr} for InterviewId={entity.InterviewId}");
+                        }
+                        catch (Exception ex)
+                        {
+                            AppLogger.Error($"[Interview] Failed to send secondary interviewer email: {ex}");
+                        }
                     }
                 }
 
@@ -412,17 +427,24 @@ namespace HRMS_Application.Services.TalentAcquisition
                     var bcc = candidateTemplate.BccAddress;
                     var from = candidateTemplate.FromAddress;
                     var fromName = candidateTemplate.FromName;
-
-                    await _emailSender.SendEmail(
-                     toAddr,
-                     subject,
-                     body,
-                     toAddr,
-                     cc,
-                     bcc,
-                     from,
-                     fromName,
-                     ct);
+                    try
+                    {
+                        await _emailSender.SendEmail(
+                         toAddr,
+                         subject,
+                         body,
+                         toAddr,
+                         cc,
+                         bcc,
+                         from,
+                         fromName,
+                         ct);
+                        AppLogger.Info($"[Interview] Candidate email sent successfully to {toAddr} for InterviewId={entity.InterviewId}");
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"[Interview] Failed to send candidate email: {ex}");
+                    }
                 }
             }
             catch (Exception ex)
@@ -897,17 +919,24 @@ namespace HRMS_Application.Services.TalentAcquisition
                         var bcc = interviewFeedbackTemplate.BccAddress;
                         var from = interviewFeedbackTemplate.FromAddress;
                         var fromName = interviewFeedbackTemplate.FromName;
-
-                        await _emailSender.SendEmail(
-                          toAddr,
-                          subject,
-                          body,
-                          toAddr,
-                          cc,
-                          bcc,
-                          from,
-                          fromName,
-                          ct);
+                        try
+                        {
+                            await _emailSender.SendEmail(
+                              toAddr,
+                              subject,
+                              body,
+                              toAddr,
+                              cc,
+                              bcc,
+                              from,
+                              fromName,
+                              ct);
+                            AppLogger.Info($"[Interview] Interview feedback email sent successfully to {toAddr} for InterviewId={interview.InterviewId}");
+                        }
+                        catch (Exception ex)
+                        {
+                            AppLogger.Error($"[Interview] Failed to send interview feedback email: {ex}");
+                        }
 
                     }
                 }

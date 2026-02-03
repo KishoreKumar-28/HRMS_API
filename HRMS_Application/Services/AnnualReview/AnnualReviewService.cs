@@ -347,7 +347,7 @@ namespace HRMS_Application.Services.AnnualReview
                         ar.QuarterlyReviewId == quarterlyReviewId);
 
                 string status = "Not Started";
-                DateTime? submittedAt = null;
+                DateTime? submittedAt = null;   
 
                 if (empAnnualReview != null)
                 {

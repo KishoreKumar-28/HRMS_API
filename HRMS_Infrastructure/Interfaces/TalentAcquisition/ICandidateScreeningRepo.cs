@@ -65,5 +65,7 @@ namespace HRMS_Infrastructure.Interfaces.TalentAcquisition
 
         Task<string> IsPreofferReleased(int userId, CancellationToken ct = default);
         Task<string> IsPreofferUpdateStatus(int tempUserId, CancellationToken ct = default);
+        Task<TempUser?> GetTempUserByCandidateIdAsync(int candidateId, CancellationToken ct = default);
+        Task<bool> UpdateTempUserPasswordAsync(int tempUserId, string newPasswordHash, CancellationToken ct = default);
     }
 }
