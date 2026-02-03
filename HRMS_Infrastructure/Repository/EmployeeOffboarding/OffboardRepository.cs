@@ -276,31 +276,12 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             return employee;
         }
 
-        public async Task<int?> GetEmployeeHrIdAsync(int empId)
-        {
-            var employee = await _context.Users
-                .Where(u => u.UserId == empId)
-                .Select(u => new { u.CompanyId, u.BranchId })
-                .FirstOrDefaultAsync();
-
-            if (employee == null)
-                return null;
-
-            var hrAllocation = await _context.Hrallocations
-                .Where(h => h.CompanyId == employee.CompanyId
-                    && (h.BranchId == employee.BranchId || h.BranchId == null)
-                    && h.IsActive)
-                .OrderByDescending(h => h.BranchId)
-                .Select(h => h.AllocatedTo)
-                .FirstOrDefaultAsync();
-
-            return hrAllocation != 0 ? hrAllocation : null;
-        }
+        // HR allocation lookup removed — HR approvals are optional and OffboardApproval.ApproverId may be null
 
         public async Task<EmployeeOffboardDto> CreateOffboardWithApprovalsAtomicallyAsync(
             EmployeeOffboardDto employeeOffboardDto,
             int reportingManagerId,
-            int hrId,
+            int? hrId,
             int createdBy,
             string approvalType = HRMS_Domain.Constants.OffboardConstants.ApprovalTypeOffboard)
         {
@@ -384,18 +365,22 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     CreatedAt = DateTime.UtcNow
                 };
 
-                // Step 4: Create HR approval
-                var hrApproval = new OffboardApproval
+                // Step 4: Create HR approval only if hrId provided (>0)
+                OffboardApproval? hrApproval = null;
+                if (hrId > 0)
                 {
-                    OffboardId = employeeOffboard.OffboardId,
-                    ApproverId = hrId,
-                    ApprovalType = approvalType,
-                    ApproverRole = "HR",
-                    Decision = "Pending",
-                    IsActive = true,
-                    CreatedBy = createdBy,
-                    CreatedAt = DateTime.UtcNow
-                };
+                    hrApproval = new OffboardApproval
+                    {
+                        OffboardId = employeeOffboard.OffboardId,
+                        ApproverId = hrId,
+                        ApprovalType = approvalType,
+                        ApproverRole = "HR",
+                        Decision = "Pending",
+                        IsActive = true,
+                        CreatedBy = createdBy,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                }
 
                 var managerAuditLog = new AuditLog
                 {
@@ -420,22 +405,27 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 };
 
                 _context.OffboardApprovals.Add(managerApproval);
-                _context.OffboardApprovals.Add(hrApproval);
                 _context.AuditLogs.Add(managerAuditLog);
-                _context.AuditLogs.Add(hrAuditLog);
+                if (hrApproval != null)
+                {
+                    _context.OffboardApprovals.Add(hrApproval);
+                    _context.AuditLogs.Add(hrAuditLog);
+                }
 
                 await _context.SaveChangesAsync();
 
                 // Update with generated IDs
                 managerAuditLog.RecordId = managerApproval.ApprovalId.ToString();
-                hrAuditLog.RecordId = hrApproval.ApprovalId.ToString();
                 managerApproval.AuditId = managerAuditLog.AuditId;
-                hrApproval.AuditId = hrAuditLog.AuditId;
-
                 _context.OffboardApprovals.Update(managerApproval);
-                _context.OffboardApprovals.Update(hrApproval);
                 _context.AuditLogs.Update(managerAuditLog);
-                _context.AuditLogs.Update(hrAuditLog);
+                if (hrApproval != null)
+                {
+                    hrAuditLog.RecordId = hrApproval.ApprovalId.ToString();
+                    hrApproval.AuditId = hrAuditLog.AuditId;
+                    _context.OffboardApprovals.Update(hrApproval);
+                    _context.AuditLogs.Update(hrAuditLog);
+                }
 
                 // Step 5: Update offboard status to StateApprovalInProgress
                 var previousStatus = employeeOffboard.OffboardingStatus;
