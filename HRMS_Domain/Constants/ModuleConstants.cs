@@ -98,7 +98,8 @@
 
         // Employee Offboarding module and sub-modules
         public const string EmployeeOffboardingModule = "EmployeeOffboarding";
-        public const string EmployeeOffboardingSubModule_ResignationSubmitted = "ResignationSubmitted";
-        public const string EmployeeOffboardingSubModule_RelievingLetter = "RelievingLetter";
+        public const string EmployeeOffboardingSubModule_ResignationSubmitted = "EOMResignationSubmitted";
+        public const string EmployeeOffboardingSubModule_RelievingLetter = "EOMRelievingLetter";
+        public const string EmployeeOffboardingSubModule_ApprovalRequest = "EOMApprovalRequest";
     }
 }

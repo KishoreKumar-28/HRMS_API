@@ -5,6 +5,7 @@ using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
 using HRMS_Domain.Utilities.Logging;
 using Microsoft.EntityFrameworkCore;
+using System.Linq;
 using Microsoft.Extensions.Configuration;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
@@ -178,5 +179,98 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 				return false;
 			}
 		}
-	}
+
+        public async Task<bool> SendApprovalRequestAsync(long offboardId, string approvalType, int initiatedBy)
+        {
+            if (offboardId <= 0) throw new ArgumentException("Invalid offboardId.", nameof(offboardId));
+            if (initiatedBy <= 0) throw new ArgumentException("Invalid initiatedBy.", nameof(initiatedBy));
+
+            var offboard = await _context.EmployeeOffboards
+                .AsNoTracking()
+                .Include(o => o.Emp)
+                .FirstOrDefaultAsync(o => o.OffboardId == offboardId && o.IsActive);
+
+            if (offboard == null)
+            {
+                AppLogger.Warn($"[OFFBOARD][Email][ApprovalRequest] Offboarding not found. offboardId={offboardId}");
+                return false;
+            }
+
+            var employee = offboard.Emp;
+            var reportingManagerEmail = string.Empty;
+            if (employee?.ReportingTo != null)
+            {
+                var manager = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == employee.ReportingTo.Value);
+                reportingManagerEmail = manager?.Email ?? string.Empty;
+            }
+
+            var companyId = offboard.CompanyId ?? employee?.CompanyId ?? Guid.Empty;
+            var branchId = employee?.BranchId;
+
+            var emailConfigs = await _emailConfigurationService.GetAsync(id: 0, companyId: companyId, branchId: branchId, ct: CancellationToken.None);
+            if (emailConfigs == null)
+            {
+                AppLogger.Warn($"[OFFBOARD][Email][ApprovalRequest] Email configuration not found. offboardId={offboardId}");
+                return false;
+            }
+
+            var template = emailConfigs.FirstOrDefault(ec => ec.ModuleName == ModuleConstants.EmployeeOffboardingModule && ec.SubModuleName == ModuleConstants.EmployeeOffboardingSubModule_ApprovalRequest);
+            if (template == null)
+            {
+                AppLogger.Warn($"[OFFBOARD][Email][ApprovalRequest] Template not found. offboardId={offboardId}");
+                return false;
+            }
+
+            var employeeName = employee?.UserName ?? offboard.EmpId.ToString();
+            var subject = template.Subject
+                .Replace("{{EmployeeName}}", employeeName)
+                .Replace("{{ApprovalType}}", approvalType);
+
+			var body = template.Body
+				.Replace("{{EmployeeName}}", employeeName)
+				.Replace("{{ResignationDate}}", offboard.ResignationDate.ToString("yyyy-MM-dd"))
+				.Replace("{{EmploymentEndDate}}", offboard.EmploymentEndDate.ToString("yyyy-MM-dd"))
+				.Replace("{{OffboardId}}", offboardId.ToString())
+                .Replace("{{EmployeeRemarks}}", GetShortRemarks(offboard.EmployeeRemarks))
+                .Replace("{{ApprovalType}}", approvalType)
+                .Replace("{{PortalUrl}}", _portalBaseUrl);
+
+            try
+            {
+                // Send to reporting manager
+                if (!string.IsNullOrWhiteSpace(reportingManagerEmail))
+                {
+                    await _emailSender.SendEmail(reportingManagerEmail, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
+                    AppLogger.Info($"[OFFBOARD][Email][ApprovalRequest] Sent to manager - offboardId={offboardId}, To={reportingManagerEmail}");
+                }
+
+                // Send to HR (ToAddress in template)
+                if (!string.IsNullOrWhiteSpace(template.ToAddress))
+                {
+                    await _emailSender.SendEmail(template.ToAddress, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
+                    AppLogger.Info($"[OFFBOARD][Email][ApprovalRequest] Sent to HR - offboardId={offboardId}, To={template.ToAddress}");
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[OFFBOARD][Email][ApprovalRequest] Failed - offboardId={offboardId}, Error={ex.Message}", ex);
+                return false;
+            }
+        }
+
+        private static string GetShortRemarks(string? remarks)
+        {
+            if (string.IsNullOrWhiteSpace(remarks))
+                return "N/A";
+
+            var words = remarks.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0)
+                return "N/A";
+
+            var take = Math.Min(3, words.Length);
+            return string.Join(' ', words.Take(take)) + (words.Length > take ? "..." : "");
+        }
+    }
 }

@@ -22,5 +22,13 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
 		/// <param name="submittedBy">User identifier who submitted the resignation.</param>
 		/// <returns><c>true</c> if email request was sent successfully; otherwise <c>false</c>.</returns>
 		Task<bool> SendResignationSubmittedAsync(long offboardId, int submittedBy);
+
+		/// <summary>
+		/// Sends approval request email to manager and HR for the specified offboarding.
+		/// </summary>
+		/// <param name="offboardId">Offboarding record identifier.</param>
+		/// <param name="approvalType">Approval type (e.g., Offboard/Revoke).</param>
+		/// <param name="initiatedBy">User id who initiated the approval request.</param>
+		Task<bool> SendApprovalRequestAsync(long offboardId, string approvalType, int initiatedBy);
 	}
 }
