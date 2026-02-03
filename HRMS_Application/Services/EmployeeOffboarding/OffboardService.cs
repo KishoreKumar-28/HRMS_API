@@ -223,12 +223,27 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 or OffboardConstants.StateClearancePending)
             {
                 var (reportingManagerId, hrId) = await ValidateAndGetApproversAsync(empId);
+                
                 await _offboardApprovalService.CreateApprovalWorkflowAsync(
                     offboardId,
                     reportingManagerId,
                     hrId,
                     empId,
                     OffboardConstants.ApprovalTypeRevoke);
+
+                try
+                {
+                    // Send revoke request email to manager and HR
+                    await _offboardingEmailService.SendRevokeSubmittedAsync(offboardId, empId);
+
+                    // Send approval request email for revoke
+                    await _offboardingEmailService.SendApprovalRequestAsync(offboardId, OffboardConstants.ApprovalTypeRevoke, empId);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"[RevokeResignationAsync] Failed to send revoke approval request email - OffboardId: {offboardId}", ex);
+                }
+
                 return true;
             }
             else if (employeeOffboard.OffboardingStatus == OffboardConstants.StateExitInterviewPending)

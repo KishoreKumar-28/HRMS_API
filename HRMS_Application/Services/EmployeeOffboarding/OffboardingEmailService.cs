@@ -410,7 +410,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             }
         }
 
-
         public async Task<bool> SendRevokeSubmittedAsync(long offboardId, int submittedBy)
         {
             if (offboardId <= 0) throw new ArgumentException("Invalid offboardId.", nameof(offboardId));
