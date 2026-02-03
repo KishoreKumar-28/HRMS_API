@@ -94,5 +94,11 @@
         public const string MRFInitiateInterview = "MRFInitiateInterview";
 
         public const string InterviewFeedback = "InterviewFeedback";
+
+
+        // Employee Offboarding module and sub-modules
+        public const string EmployeeOffboardingModule = "EmployeeOffboarding";
+        public const string EmployeeOffboardingSubModule_ResignationSubmitted = "ResignationSubmitted";
+        public const string EmployeeOffboardingSubModule_RelievingLetter = "RelievingLetter";
     }
 }
