@@ -408,18 +408,26 @@ namespace HRMS_Application.Services.MRF
                 .Replace("{{RequestedOn}}", entity.CreatedAt.ToString("dd-MM-yyyy"));
 
             // Send Email
-            await _emailSender.SendEmail(
-                ceo.Email,                         
-                emailConfig.Subject,               
-                htmlBody,                         
-                emailConfig.ToAddress,             
-                emailConfig.CcAddress,             
-                emailConfig.BccAddress,            
-                emailConfig.FromAddress,           
-                emailConfig.FromName,              
-                ct);
+            try
+            {
+                await _emailSender.SendEmail(
+                    ceo.Email,
+                    emailConfig.Subject,
+                    htmlBody,
+                    emailConfig.ToAddress,
+                    emailConfig.CcAddress,
+                    emailConfig.BccAddress,
+                    emailConfig.FromAddress,
+                    emailConfig.FromName,
+                    ct);
 
-            AppLogger.Info("[MRF] Approval email sent using updated placeholder mapping.");
+                AppLogger.Info("[MRF] Approval email sent using updated placeholder mapping.");
+            }
+            catch(Exception ex)
+            {
+                AppLogger.Error($"[MRF] Failed to send approval email to CEO: {ex}");
+            }
+            // Send Notification
             var configs = await _notificationConfigurationService.GetByCompanyModuleAsync(
                 (Guid)companyId,
                 null,
@@ -577,19 +585,26 @@ namespace HRMS_Application.Services.MRF
                  .Replace("{{NoOfPositions}}", mrf.NoOfPositions.ToString())
                  .Replace("{{RequestedBy}}", manager.ToString())
                  .Replace("{{ApprovedOn}}", history.CreatedAt.ToString("dd-MM-yyyy"));
-                        await _emailSender.SendEmail(
-                                managerEmail,
-                                emailConfig.Subject,
-                                htmlBody,
-                                emailConfig.ToAddress,
-                                emailConfig.CcAddress,
-                                emailConfig.BccAddress,
-                                emailConfig.FromAddress,
-                                emailConfig.FromName,
-                                ct
-                            );
+                        try
+                        {
+                            await _emailSender.SendEmail(
+                                    managerEmail,
+                                    emailConfig.Subject,
+                                    htmlBody,
+                                    emailConfig.ToAddress,
+                                    emailConfig.CcAddress,
+                                    emailConfig.BccAddress,
+                                    emailConfig.FromAddress,
+                                    emailConfig.FromName,
+                                    ct
+                                );
 
-                        AppLogger.Info("[MRF] Manager Approved Email sent using template.");
+                            AppLogger.Info("[MRF] Manager Approved Email sent using template.");
+                        }
+                        catch (Exception ex)
+                        {
+                            AppLogger.Error($"[MRF] Failed to send approval email to Manager: {ex}");
+                        }
                     }
 
 
@@ -619,19 +634,27 @@ namespace HRMS_Application.Services.MRF
                  .Replace("{{NoOfPositions}}", mrf.NoOfPositions.ToString())
                  .Replace("{{RequestedBy}}", manager.ToString())
                  .Replace("{{ApprovedOn}}", history.CreatedAt.ToString("dd-MM-yyyy"));
-                        await _emailSender.SendEmail(
-                            hrManagerEmail,
-                            emailConfig.Subject,
-                            htmlBody,
-                            emailConfig.ToAddress,
-                            emailConfig.CcAddress,
-                            emailConfig.BccAddress,
-                            emailConfig.FromAddress,
-                            emailConfig.FromName,
-                            ct
-                        );
 
-                        AppLogger.Info("[MRF] HR Manager Approval Email sent using template.");
+                        try
+                        {
+                            await _emailSender.SendEmail(
+                                hrManagerEmail,
+                                emailConfig.Subject,
+                                htmlBody,
+                                emailConfig.ToAddress,
+                                emailConfig.CcAddress,
+                                emailConfig.BccAddress,
+                                emailConfig.FromAddress,
+                                emailConfig.FromName,
+                                ct
+                            );
+
+                            AppLogger.Info("[MRF] HR Manager Approval Email sent using template.");
+                        }
+                        catch (Exception ex)
+                        {
+                            AppLogger.Error($"[MRF] Failed to send approval email to HR Manager: {ex}");
+                        }
                     }
 
                    
@@ -703,19 +726,26 @@ namespace HRMS_Application.Services.MRF
                  .Replace("{{RequestedBy}}", manager.ToString())
                  .Replace("{{RejectedOn}}", history.CreatedAt.ToString("dd-MM-yyyy"))
                  .Replace("{{RejectionReason}}", dto.Reason.ToString()??string.Empty);
-                        await _emailSender.SendEmail(
-                                managerEmail,
-                                emailConfig.Subject,
-                                htmlBody,
-                                emailConfig.ToAddress,
-                                emailConfig.CcAddress,
-                                emailConfig.BccAddress,
-                                emailConfig.FromAddress,
-                                emailConfig.FromName,
-                                ct
-                            );
+                        try
+                        {
+                            await _emailSender.SendEmail(
+                                    managerEmail,
+                                    emailConfig.Subject,
+                                    htmlBody,
+                                    emailConfig.ToAddress,
+                                    emailConfig.CcAddress,
+                                    emailConfig.BccAddress,
+                                    emailConfig.FromAddress,
+                                    emailConfig.FromName,
+                                    ct
+                                );
 
-                        AppLogger.Info("[MRF] Manager Approved Email sent using template.");
+                            AppLogger.Info("[MRF] Manager Approved Email sent using template.");
+                        }
+                        catch (Exception ex)
+                        {
+                            AppLogger.Error($"[MRF] Failed to send rejection email to Manager: {ex}");
+                        }
                     }
 
 
