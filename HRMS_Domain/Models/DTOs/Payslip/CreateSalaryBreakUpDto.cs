@@ -117,6 +117,8 @@ namespace HRMS_Domain.Models.DTOs.Payslip
         public string? GrossSalary { get; set; }
         public short EffectiveFromMonth { get; set; }
         public int EffectiveFromYear { get; set; }
+
+        public string? ProvidentFundEmployee { get; set; }
     }
 
 }

@@ -71,7 +71,7 @@ namespace HRMS_Application.Services.Payroll
                 dto.SpecialAllowance = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.SpecialAllowance);
                 dto.ProvidentFund = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.PFEmployerAnnual);
                 dto.Esi = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.EmployerESI * 12);
-                dto.ProvidentFundEmployee = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.PFEmployerAnnual);
+                dto.ProvidentFundEmployee = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.PFEmployeeAnnual);
                 dto.EsiEmployee = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.EmployerESI * 12);
                 dto.Gratuity = SalaryCryptoHelper.Encrypt(eSISalaryBreakupResult.Gratuity);
                 dto.PerformanceLinkedPay = SalaryCryptoHelper.Encrypt(salaryBreakUp.PerformanceLinkedPay);
@@ -95,7 +95,7 @@ namespace HRMS_Application.Services.Payroll
                 dto.SpecialAllowance = SalaryCryptoHelper.Encrypt(salaryBreakupResult.SpecialAllowance);
                 dto.ProvidentFund = SalaryCryptoHelper.Encrypt(salaryBreakupResult.PFEmployerAnnual);
                 dto.Esi = SalaryCryptoHelper.Encrypt(0);
-                dto.ProvidentFundEmployee = SalaryCryptoHelper.Encrypt(salaryBreakupResult.PFEmployerAnnual);
+                dto.ProvidentFundEmployee = SalaryCryptoHelper.Encrypt(salaryBreakupResult.PFEmployeeAnnual);
                 dto.EsiEmployee = SalaryCryptoHelper.Encrypt(0);
                 dto.Gratuity = SalaryCryptoHelper.Encrypt(salaryBreakupResult.Gratuity);
                 dto.PerformanceLinkedPay = SalaryCryptoHelper.Encrypt(salaryBreakUp.PerformanceLinkedPay);

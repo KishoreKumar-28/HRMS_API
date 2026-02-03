@@ -231,7 +231,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
         sb.Esi,
         sb.Gratuity,
         sb.GrossSalary,
-
+        sb.ProvidentFundEmployee,
         sb.EffectiveFromMonth,
         sb.EffectiveFromYear,
         sb.CreatedAt
@@ -274,7 +274,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
                     Esi = DecryptSafe(x.Esi),
                     Gratuity = DecryptSafe(x.Gratuity),
                     GrossSalary = DecryptSafe(x.GrossSalary),
-
+                    ProvidentFundEmployee= DecryptSafe(x.ProvidentFundEmployee),
                     EffectiveFromMonth = x.EffectiveFromMonth,
                     EffectiveFromYear = x.EffectiveFromYear
                 }).ToList(),
@@ -558,7 +558,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
                             dto.SpecialAllowance = SalaryCryptoHelper.Encrypt(esiResult.SpecialAllowance);
                             dto.ProvidentFund = SalaryCryptoHelper.Encrypt(esiResult.PFEmployerAnnual);
                             dto.Esi = SalaryCryptoHelper.Encrypt(esiResult.EmployerESI * 12);
-                            dto.ProvidentFundEmployee = SalaryCryptoHelper.Encrypt(esiResult.PFEmployerAnnual);
+                            dto.ProvidentFundEmployee = SalaryCryptoHelper.Encrypt(esiResult.PFEmployeeAnnual);
                             dto.EsiEmployee = SalaryCryptoHelper.Encrypt(esiResult.EmployerESI * 12);
                             dto.Gratuity = SalaryCryptoHelper.Encrypt(esiResult.Gratuity);
                             dto.GrossSalary = SalaryCryptoHelper.Encrypt(esiResult.CTCForSalary);
@@ -575,7 +575,7 @@ namespace HRMS_Infrastructure.Repository.Payroll
                             dto.SpecialAllowance = SalaryCryptoHelper.Encrypt(resultCalc.SpecialAllowance);
                             dto.ProvidentFund = SalaryCryptoHelper.Encrypt(resultCalc.PFEmployerAnnual);
                             dto.Esi = SalaryCryptoHelper.Encrypt(0);
-                            dto.ProvidentFundEmployee = SalaryCryptoHelper.Encrypt(resultCalc.PFEmployerAnnual);
+                            dto.ProvidentFundEmployee = SalaryCryptoHelper.Encrypt(resultCalc.PFEmployeeAnnual);
                             dto.EsiEmployee = SalaryCryptoHelper.Encrypt(0);
                             dto.Gratuity = SalaryCryptoHelper.Encrypt(resultCalc.Gratuity);
                             dto.GrossSalary = SalaryCryptoHelper.Encrypt(resultCalc.CTCForSalary);

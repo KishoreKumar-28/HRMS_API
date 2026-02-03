@@ -482,7 +482,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
         public async Task<List<LeaveEntitlement>> GetLeaveEntitlementsForReportAsync(
              Guid companyId,
              short branchId,
-             int year,
+             List<int> years,
              CancellationToken ct,
              int? departmentId = null,
              int? divisionId = null,
@@ -500,7 +500,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .Include(x => x.Emp.Designation)
                 .Include(x => x.Emp.Department)
                 .AsNoTracking()
-                .Where(x => x.Emp.CompanyId == companyId && x.Emp.BranchId == branchId && x.IsActive && x.Year == year);
+                .Where(x => x.Emp.CompanyId == companyId && x.Emp.BranchId == branchId && x.IsActive && years.Contains(x.Year));
 
             // Access Roles for filtering
             var superAdminRoleId = await _db.Roles.Where(r => r.RoleName == "Super Admin").Select(r => r.RoleId).FirstOrDefaultAsync(ct);

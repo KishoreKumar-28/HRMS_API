@@ -36,6 +36,11 @@ namespace HRMS_Domain.Utilities.Payroll
             // ---------------- Deductions ----------------
             //decimal pf = Round(earnedBasic * 0.12m);
             decimal pf= Round(ToDecimal(salary.ProvidentFund) / 12);
+            decimal employeePF = 0;
+            if (Convert.ToDecimal(salary.ProvidentFundEmployee) > 0)
+            {
+                employeePF = Round(ToDecimal(salary.ProvidentFundEmployee) / 12);
+            }
             decimal esi = earnedGross <= 21000
                 ? Round(earnedGross * 0.0075m)
                 : 0;
@@ -65,6 +70,7 @@ namespace HRMS_Domain.Utilities.Payroll
 
             // ---------------- Deductions ----------------
             result.Deductions.Add(new PayrollComponent { Code = "PF", Name = "Provident Fund", Amount = pf });
+            result.Deductions.Add(new PayrollComponent { Code = "EPF", Name = "Employee Provident Fund", Amount = employeePF });
             result.Deductions.Add(new PayrollComponent { Code = "ESI", Name = "ESI", Amount = esi });
             result.Deductions.Add(new PayrollComponent { Code = "PT", Name = "Professional Tax", Amount = pt });
             result.Deductions.Add(new PayrollComponent { Code = "IT", Name = "Income Tax", Amount = it });
