@@ -42,7 +42,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         }
 
         /// <inheritdoc />
-        public async Task<bool> CreateApprovalWorkflowAsync(long offboardId, int reportingManagerId, int hrId, int createdBy, string approvalType = OffboardConstants.ApprovalTypeOffboard)
+        public async Task<bool> CreateApprovalWorkflowAsync(long offboardId, int reportingManagerId, int? hrId, int createdBy, string approvalType = OffboardConstants.ApprovalTypeOffboard)
         {
             try
             {

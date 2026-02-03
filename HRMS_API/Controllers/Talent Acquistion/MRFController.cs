@@ -19,7 +19,7 @@ namespace HRMS_API.Controllers.MRF
     /// <summary>
     /// Controller for managing Manpower Requisition Forms (MRF) and related Talent Acquisition operations.
     /// </summary>
-
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class MrfMasterController : ControllerBase

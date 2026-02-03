@@ -327,6 +327,8 @@ CREATE TABLE IF NOT EXISTS  "EmployeeOffboardStateHistory" (
 
 ALTER TABLE "OffboardApprovals" ADD COLUMN "ApprovalType" VARCHAR(100) NOT NULL;
 
+ALTER TABLE "OffboardApprovals" ALTER COLUMN "ApproverId" DROP NOT NULL;
+
 -- =============================================
 -- Error Handling and Commit
 -- =============================================

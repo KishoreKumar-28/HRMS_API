@@ -270,7 +270,15 @@ namespace HRMS_Application.Services.UserOnboarding
             {
                 var emailBody = EmailTemplates.BuildOfferLetterEmail(
                    candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"),dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"),recruiterName,tempUser.TempUserId, url,dto.Doj.ToString("dd-MM-yyyy"));
-                await _emailSender.SendEmail(primaryToEmail: tempUser.Email, subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
+                try
+                {
+                    await _emailSender.SendEmail(primaryToEmail: tempUser.Email, subject: "Your Official Offer Letter from HRMS", bodyHtml: emailBody, attachments: attachments);
+                    AppLogger.Info($"CompanyName:{companyName},Offer letter email sent to {tempUser.Email} successfully.");
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"CompanyName:{companyName},Error sending offer letter email to {tempUser.Email}: {ex.Message}");
+                }
             }
            
             //string url = $"{_resetOpt.BaseUrl}";
@@ -640,7 +648,15 @@ namespace HRMS_Application.Services.UserOnboarding
                 {
                     var emailBody = EmailTemplates.BuildAppointmentLetterEmail(
                        candidate.CandidateName, candidate.Mrf.PositionName, preofferEmployeeDetail.OfferDate.ToString("dd-MM-yyyy"), StatusConstants.Released, DateTime.UtcNow.ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url);
-                    await _emailSender.SendEmail(primaryToEmail: createdWorkforce.Email, subject: "Your Official Trainee Appointment Letter from " + companyName + " HRMS", bodyHtml: emailBody, attachments: attachments);
+                    try
+                    {
+                        await _emailSender.SendEmail(primaryToEmail: createdWorkforce.Email, subject: "Your Official Trainee Appointment Letter from " + companyName + " HRMS", bodyHtml: emailBody, attachments: attachments);
+                        AppLogger.Info($"CompanyName:{companyName}, Trainee appointment letter email sent to {tempUser.Email} successfully.");
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"CompanyName:{companyName},Error sending trainee appointment letter email to {tempUser.Email}: {ex.Message}");
+                    }
                 }
             }
             else
@@ -743,7 +759,15 @@ namespace HRMS_Application.Services.UserOnboarding
                 {
                     var emailBody = EmailTemplates.BuildAppointmentLetterEmail(
                        candidate.CandidateName, candidate.Mrf.PositionName, preofferEmployeeDetail.OfferDate.ToString("dd-MM-yyyy"), StatusConstants.Released, DateTime.UtcNow.ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url);
-                    await _emailSender.SendEmail(primaryToEmail: createdWorkforce.Email, subject: "Your Official Appointment Letter from " + companyName + " HRMS", bodyHtml: emailBody, attachments: attachments);
+                    try
+                    {
+                        await _emailSender.SendEmail(primaryToEmail: createdWorkforce.Email, subject: "Your Official Appointment Letter from " + companyName + " HRMS", bodyHtml: emailBody, attachments: attachments);
+                        AppLogger.Info($"CompanyName:{companyName}, Appointment letter email sent to {tempUser.Email} successfully.");
+                    }
+                    catch(Exception ex)
+                    {
+                        AppLogger.Error($"CompanyName:{companyName},Error sending appointment letter email to {tempUser.Email}: {ex.Message}");
+                    }
                 }
             }
             return true;

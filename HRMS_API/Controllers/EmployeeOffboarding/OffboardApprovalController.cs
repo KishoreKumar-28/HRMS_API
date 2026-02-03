@@ -1,4 +1,5 @@
 using HRMS_Application.Interfaces.EmployeeOffboarding;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.EmployeeOffboarding;
 using HRMS_Domain.Utilities.JWT;
 using Microsoft.AspNetCore.Authorization;
@@ -36,6 +37,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <summary>
         /// Retrieves approvals for an offboarding request.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>offboarding.view.self</c>, <c>offboarding.view.team</c>, or <c>offboarding.view.company</c>
+        /// </remarks>
         /// <param name="offboardId">The offboarding record ID.</param>
         /// <param name="query">Optional query parameters to filter approvals.</param>
         /// <returns>A collection of approval records for the specified offboarding.</returns>
@@ -43,8 +47,18 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         [ProducesResponseType(typeof(IEnumerable<OffboardApprovalDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> GetApprovals(long offboardId, [FromQuery] ApprovalsQuery query)
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> GetApprovals(long offboardId, [FromQuery] ApprovalsQuery query, CancellationToken ct)
         {
+            var userId = _user.UserIdInt();
+
+            var canViewSelf = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.OffboardingViewSelf, ct);
+            var canViewTeam = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.OffboardingViewTeam, ct);
+            var canViewCompany = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.OffboardingViewCompany, ct);
+
+            if (!canViewSelf && !canViewTeam && !canViewCompany)
+                return Forbid();
+
             var result = await _approvalService.GetApprovalsAsync(offboardId, query);
             return result != null ? Ok(result) : BadRequest("Approval retrieval failed");
         }
@@ -52,6 +66,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <summary>
         /// Submits an approval decision (approve or reject) for an offboarding request.
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>offboarding.action.approver</c>
+        /// </remarks>
         /// <param name="offboardId">The offboarding record ID.</param>
         /// <param name="request">The approval request containing the decision and optional feedback.</param>
         /// <returns>OK if the approval was submitted successfully; otherwise, BadRequest.</returns>
@@ -59,9 +76,15 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> Approve(long offboardId, [FromBody] ApprovalRequestDto request)
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> Approve(long offboardId, [FromBody] ApprovalRequestDto request, CancellationToken ct)
         {
             var userId = _user.UserIdInt();
+
+            var canApprove = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.OffboardingActionApprover, ct);
+            if (!canApprove)
+                return Forbid();
+
             var success = await _approvalService.SubmitApprovalAsync(offboardId, request, userId);
             return success ? Ok() : BadRequest("Approval failed");
         }
@@ -69,6 +92,9 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// <summary>
         /// Lists approvals assigned to the current user (manager/HR).
         /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>offboarding.action.approver</c>
+        /// </remarks>
         /// <param name="approvalType">
         /// Optional approval type filter (e.g., <c>Offboard</c>, <c>Revoke</c>). If not specified, returns all types.
         /// </param>
@@ -83,9 +109,15 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// </returns>
         [HttpGet("my-approvals")]
         [ProducesResponseType(typeof(IEnumerable<ApprovalListItemDto>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetMyApprovals([FromQuery] string? approvalType = null, [FromQuery] string? status = null, [FromQuery] string? searchTerm = null)
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> GetMyApprovals([FromQuery] string? approvalType = null, [FromQuery] string? status = null, [FromQuery] string? searchTerm = null, CancellationToken ct = default)
         {
             var userId = _user.UserIdInt();
+
+            var canApprove = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.OffboardingActionApprover, ct);
+            if (!canApprove)
+                return Forbid();
+
             var result = await _approvalService.GetPendingApprovalsForUserAsync(userId, approvalType, status, searchTerm);
             return Ok(result);
         }

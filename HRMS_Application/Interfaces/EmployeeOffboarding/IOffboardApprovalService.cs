@@ -18,7 +18,7 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         /// <param name="createdBy">User id performing the operation.</param>
         /// <param name="approvalType">Type of approval workflow (e.g., Offboard, Revoke). Defaults to Offboard.</param>
         /// <returns><c>true</c> if workflow created; otherwise <c>false</c>.</returns>
-        Task<bool> CreateApprovalWorkflowAsync(long offboardId, int reportingManagerId, int hrId, int createdBy, string approvalType = HRMS_Domain.Constants.OffboardConstants.ApprovalTypeOffboard);
+        Task<bool> CreateApprovalWorkflowAsync(long offboardId, int reportingManagerId, int? hrId, int createdBy, string approvalType = HRMS_Domain.Constants.OffboardConstants.ApprovalTypeOffboard);
 
         /// <summary>
         /// Gets approvals for an offboarding record.
