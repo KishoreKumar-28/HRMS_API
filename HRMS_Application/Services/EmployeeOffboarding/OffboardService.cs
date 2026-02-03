@@ -23,6 +23,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly IOffboardRepository _repository;
         private readonly INoticePeriodService _noticePeriodService;
         private readonly IOffboardApprovalService _offboardApprovalService;
+        private readonly IOffboardingEmailService _offboardingEmailService;
         private readonly IUserManagementService _userManagementService;
         private readonly IEmployeeOffboardStateHistoryRepository _stateHistoryRepository;
         private readonly IOffboardStateService _offboardStateService;
@@ -43,6 +44,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             IOffboardRepository repository,
             INoticePeriodService noticePeriodService,
             IOffboardApprovalService offboardApprovalService,
+            IOffboardingEmailService offboardingEmailService,
             IUserManagementService userManagementService,
             IEmployeeOffboardStateHistoryRepository stateHistoryRepository,
             IOffboardStateService offboardStateService,
@@ -54,6 +56,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             _repository = repository;
             _noticePeriodService = noticePeriodService;
             _offboardApprovalService = offboardApprovalService;
+            _offboardingEmailService = offboardingEmailService ?? throw new ArgumentNullException(nameof(offboardingEmailService));
             _userManagementService = userManagementService;
             _stateHistoryRepository = stateHistoryRepository;
             _offboardStateService = offboardStateService;
@@ -105,7 +108,15 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
                 AppLogger.Info($"[InitiateResignationAsync] Successfully created resignation - EmpId: {request.EmpId}, OffboardId: {createdRecord.OffboardId}, Status: {createdRecord.OffboardingStatus}");
 
-                // TODO: Send notification to reporting manager about pending approval
+                // Send resignation submitted emails to manager/HR and employee
+                try
+                {
+                   await _offboardingEmailService.SendResignationSubmittedAsync(createdRecord.OffboardId, createdBy);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"[InitiateResignationAsync] Failed to send resignation submitted emails - OffboardId: {createdRecord.OffboardId}", ex);
+                }
 
                 return createdRecord;
             }
