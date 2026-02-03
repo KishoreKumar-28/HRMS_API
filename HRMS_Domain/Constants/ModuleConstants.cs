@@ -103,5 +103,6 @@
         public const string EmployeeOffboardingSubModule_ApprovalRequest = "EOMApprovalRequest";
         public const string EmployeeOffboardingSubModule_ExitInterviewInvitation = "EOMExitInterviewInvitation";
         public const string EmployeeOffboardingSubModule_ExitInterviewReminder = "EOMExitInterviewReminder";
+        public const string EmployeeOffboardingSubModule_ApprovalDecision = "EOMApprovalDecision";
     }
 }

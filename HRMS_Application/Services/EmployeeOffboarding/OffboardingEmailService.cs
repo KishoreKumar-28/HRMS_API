@@ -485,6 +485,73 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         }
 
 
+        public async Task<bool> SendApprovalDecisionAsync(long offboardId, string decision, int decisionBy, string? feedback = null)
+        {
+            if (offboardId <= 0) throw new ArgumentException("Invalid offboardId.", nameof(offboardId));
+            if (decisionBy <= 0) throw new ArgumentException("Invalid decisionBy.", nameof(decisionBy));
+            if (string.IsNullOrWhiteSpace(decision)) throw new ArgumentException("Invalid decision.", nameof(decision));
+
+            var offboard = await _context.EmployeeOffboards
+                .AsNoTracking()
+                .Include(o => o.Emp)
+                .FirstOrDefaultAsync(o => o.OffboardId == offboardId && o.IsActive);
+
+            if (offboard == null)
+            {
+                AppLogger.Warn($"[OFFBOARD][Email][ApprovalDecision] Offboarding not found. offboardId={offboardId}");
+                return false;
+            }
+
+            var employee = offboard.Emp;
+            var toEmail = employee?.PersonalEmail ?? offboard.PersonalEmail;
+            if (string.IsNullOrWhiteSpace(toEmail))
+            {
+                AppLogger.Warn($"[OFFBOARD][Email][ApprovalDecision] Recipient email missing. offboardId={offboardId}");
+                return false;
+            }
+
+            var companyId = offboard.CompanyId ?? employee?.CompanyId ?? Guid.Empty;
+            var branchId = employee?.BranchId;
+
+            var emailConfigs = await _emailConfigurationService.GetAsync(id: 0, companyId: companyId, branchId: branchId, ct: CancellationToken.None);
+            if (emailConfigs == null)
+            {
+                AppLogger.Warn($"[OFFBOARD][Email][ApprovalDecision] Email configuration not found. offboardId={offboardId}");
+                return false;
+            }
+
+            var template = emailConfigs.FirstOrDefault(ec => ec.ModuleName == ModuleConstants.EmployeeOffboardingModule && ec.SubModuleName == ModuleConstants.EmployeeOffboardingSubModule_ApprovalDecision);
+            if (template == null)
+            {
+                AppLogger.Warn($"[OFFBOARD][Email][ApprovalDecision] Template not found. offboardId={offboardId}");
+                return false;
+            }
+
+            var employeeName = employee?.UserName ?? offboard.EmpId.ToString();
+            var subject = template.Subject
+                .Replace("{{EmployeeName}}", employeeName)
+                .Replace("{{Decision}}", decision);
+
+            var body = template.Body
+                .Replace("{{EmployeeName}}", employeeName)
+                .Replace("{{OffboardId}}", offboardId.ToString())
+                .Replace("{{Decision}}", decision)
+                .Replace("{{Feedback}}", string.IsNullOrWhiteSpace(feedback) ? "N/A" : feedback)
+                .Replace("{{PortalUrl}}", _portalBaseUrl);
+
+            try
+            {
+                await _emailSender.SendEmail(toEmail, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
+                AppLogger.Info($"[OFFBOARD][Email][ApprovalDecision] Sent - offboardId={offboardId}, Decision={decision}, To={toEmail}");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[OFFBOARD][Email][ApprovalDecision] Failed - offboardId={offboardId}, To={toEmail}, Error={ex.Message}", ex);
+                return false;
+            }
+        }
+
         private static string GetShortRemarks(string? remarks)
         {
             if (string.IsNullOrWhiteSpace(remarks))

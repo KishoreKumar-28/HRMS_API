@@ -51,5 +51,14 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
 		/// <param name="offboardId">Offboarding record identifier.</param>
 		/// <param name="submittedBy">User id who submitted the revoke request.</param>
 		Task<bool> SendRevokeSubmittedAsync(long offboardId, int submittedBy);
+
+		/// <summary>
+		/// Sends a notification to the employee (and optionally HR) when the approval workflow completes with a decision.
+		/// </summary>
+		/// <param name="offboardId">Offboarding record identifier.</param>
+		/// <param name="decision">The final decision value (e.g. Approved/Rejected).</param>
+		/// <param name="decisionBy">User id who finalized the decision.</param>
+		/// <param name="feedback">Optional feedback or comments provided by the approver.</param>
+		Task<bool> SendApprovalDecisionAsync(long offboardId, string decision, int decisionBy, string? feedback = null);
 	}
 }
