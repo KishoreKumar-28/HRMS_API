@@ -1192,11 +1192,16 @@ namespace HRMS_Application.Services.Attendance
             var branchId = (short)_me.BranchId();
             var currentUserId = _me.UserIdInt();
 
-            // 1. Resolve Dates
+            // 1. Resolve Dates and Years
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var from = req.FromDate ?? new DateOnly(today.Year, today.Month, 1);
             var to = req.ToDate ?? new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
-            var year = from.Year;
+            
+            var years = new List<int>();
+            for (int y = from.Year; y <= to.Year; y++)
+            {
+                years.Add(y);
+            }
 
             // 2. Fetch Users (Apply Filters)
             // Determining permission scope for fetching users
@@ -1215,7 +1220,7 @@ namespace HRMS_Application.Services.Attendance
 
             var allUsers = await _repo.GetUsersForReportAsync(
                 companyId, branchId, ct,
-                from, to, // Use period to filter relieved users correctly
+                from, to, 
                 req.DepartmentId, req.DivisionId, req.DesignationId,
                 permittedIds, req.SearchText);
 
@@ -1230,14 +1235,24 @@ namespace HRMS_Application.Services.Attendance
 
             var userIds = pagedUsers.Select(u => u.UserId).ToList();
 
-            // 4. Fetch Data
+            // 4. Fetch Data (Entitlements for ALL involved years)
             var entitlements = await _repo.GetLeaveEntitlementsForReportAsync(
-                companyId, branchId, year, ct, employeeIds: userIds);
+                companyId, branchId, years, ct, employeeIds: userIds);
             
-            var yearStart = new DateOnly(year, 1, 1);
-            // Fetch transactions from start of year to 'to' date for accurate Opening Balance calculation
+            // Transactions from Start (FromDate or Start of First Year?) 
+            // Better to fetch from FromDate? 
+            // Issue: Opening Balance calculation needs usage *before* FromDate relative to the Entitlement Year start.
+            // If report is 2025-2026.
+            // Entitlements: 2025, 2026.
+            // Opening Balance (at 2025-01-01) for 2025 Entitlement needs usage before 2025-01-01 (should be 0 for 2025 record).
+            // But if FromDate is 2025-06-01:
+            // Opening = Entitlement(2025) - Usage(2025-01-01 to 2025-05-31).
+            // So we DO need transactions from Start of First Entitlement Year.
+            var minYear = years.Min();
+            var rangeStart = new DateOnly(minYear, 1, 1);
+            
             var transactions = await _repo.GetLeaveTransactionsForReportAsync(
-                companyId, branchId, yearStart, to, ct, employeeIds: userIds);
+                companyId, branchId, rangeStart, to, ct, employeeIds: userIds);
 
             // 5. Build Report
             var result = new List<LeaveBalanceReportDto>();
@@ -1247,51 +1262,97 @@ namespace HRMS_Application.Services.Attendance
                 var empEntitlements = entitlements.Where(e => e.EmpId == u.UserId).ToList();
                 var empTrans = transactions.Where(t => t.EmpId == u.UserId).ToList();
 
-                // If no entitlements, show nothing or just user? Requirement implies Leave Balance rows.
-                // Assuming we show rows for existing entitlements.
-                
-                foreach (var ent in empEntitlements)
-                {
-                    // Calculate Used Days
-                    decimal usedBefore = 0;
-                    decimal usedDuring = 0;
+                // Get distinct leave types across all years for this user
+                var leaveTypeIds = empEntitlements.Select(e => e.LeaveTypeId).Distinct().ToList();
 
+                foreach (var ltid in leaveTypeIds)
+                {
+                    var entList = empEntitlements.Where(e => e.LeaveTypeId == ltid).OrderBy(e => e.Year).ToList();
+                    var leaveTypeName = entList.First().LeaveType.LeaveTypeName;
+
+                    // Determine Opening Balance from the Earliest Entitlement involved
+                    // Ideally the one covering 'from' date.
+                    // If FromDate is 2025-12-31, we need 2025 entitlement.
+                    var startEnt = entList.FirstOrDefault(e => e.Year == from.Year) ?? entList.FirstOrDefault();
+                    
+                    // Determine Closing Balance from the Latest Entitlement involved
+                    // Ideally the one covering 'to' date.
+                    var endEnt = entList.FirstOrDefault(e => e.Year == to.Year) ?? entList.LastOrDefault();
+
+                    if (startEnt == null || endEnt == null) continue;
+
+                    // --- Calculate Opening Balance (at 'from') ---
+                    decimal opening = 0;
+                    decimal usedBeforeFrom = 0;
+
+                    // Filter transactions relevant to StartEnt (same LeaveType)
+                    // Usage strictly BEFORE 'from' date
                     var transForType = empTrans
-                        .Where(t => t.LeaveTypeId == ent.LeaveTypeId && t.LeaveStatus == LeaveStatusConstants.Approved)
+                        .Where(t => t.LeaveTypeId == ltid && t.LeaveStatus == LeaveStatusConstants.Approved)
                         .ToList();
 
-                    foreach (var t in transForType)
+                    // Calculate usage before 'from' date (limited to start of startEnt year usually)
+                    // If startEnt Year is 2025, usage should be counted from 2025-01-01 to FromDate.
+                    var startEntYearStart = new DateOnly(startEnt.Year, 1, 1);
+                    
+                    // Helper to sum days
+                    decimal GetUsage(DateOnly d1, DateOnly d2)
                     {
-                        // Calculate days for this transaction
-                        for (var d = t.FromDate; d <= t.ToDate; d = d.AddDays(1))
+                        if (d1 > d2) return 0;
+                        decimal sum = 0;
+                        foreach (var t in transForType)
                         {
-                            decimal value = 1;
-                            if (d == t.FromDate && t.FromLeaveDayPart == LeaveDayPartConstants.SecondHalf) value = 0.5m;
-                            else if (d == t.ToDate && t.ToLeaveDayPart == LeaveDayPartConstants.FirstHalf) value = 0.5m;
-                            
-                            // Check bucket
-                            if (d < from) usedBefore += value;
-                            else if (d >= from && d <= to) usedDuring += value;
+                            for (var d = t.FromDate; d <= t.ToDate; d = d.AddDays(1))
+                            {
+                                if (d >= d1 && d <= d2)
+                                {
+                                    decimal val = 1;
+                                    if (d == t.FromDate && t.FromLeaveDayPart == LeaveDayPartConstants.SecondHalf) val = 0.5m;
+                                    else if (d == t.ToDate && t.ToLeaveDayPart == LeaveDayPartConstants.FirstHalf) val = 0.5m;
+                                    sum += val;
+                                }
+                            }
                         }
+                        return sum;
                     }
 
-                    // Calculation Logic:
-                    decimal opening = 0;
+                    usedBeforeFrom = GetUsage(startEntYearStart, from.AddDays(-1));
                     
-                    if (ent.MonthAllocation > 0)
+                    if (startEnt.MonthAllocation > 0)
                     {
-                         // Accrual Logic: Accrued = CarryForward + (MonthAllocation * (MonthIndex - 1))
-                         decimal accruedSoFar = (ent.CarryForward ?? 0) + (ent.MonthAllocation.Value * (from.Month - 1));
-                         opening = accruedSoFar - usedBefore;
+                         // Monthly Accrual: Open at Start of Month of 'from' date?
+                         // If from is 2025-12-31. Month 12.
+                         // Accrued = CF + MA * 12.
+                         // Opening = Accrued - Used.
+                         decimal accrued = (startEnt.CarryForward ?? 0) + (startEnt.MonthAllocation.Value * from.Month);
+                         opening = accrued - usedBeforeFrom;
                     }
                     else
                     {
-                        // Yearly / Flat Allocation
-                         opening = ent.TotalAllocated - usedBefore;
+                         opening = startEnt.TotalAllocated - usedBeforeFrom;
                     }
 
-                    decimal closing = opening - usedDuring;
+                    // --- Calculate Closing Balance (at 'to') ---
+                    // This refers to the EndEnt year.
+                    decimal closing = 0;
                     
+                    // We need usage for EndEnt year up to 'to' date.
+                    var endEntYearStart = new DateOnly(endEnt.Year, 1, 1);
+                    decimal usedForEndYear = GetUsage(endEntYearStart, to); 
+                    
+                    if (endEnt.MonthAllocation > 0)
+                    {
+                         decimal accrued = (endEnt.CarryForward ?? 0) + (endEnt.MonthAllocation.Value * to.Month);
+                         closing = accrued - usedForEndYear;
+                    }
+                    else
+                    {
+                         closing = endEnt.TotalAllocated - usedForEndYear;
+                    }
+
+                    // --- Availed in Period ---
+                    decimal availedInPeriod = GetUsage(from, to);
+
                     result.Add(new LeaveBalanceReportDto(
                         u.UserId,
                         u.EmployeeCode,
@@ -1301,9 +1362,9 @@ namespace HRMS_Application.Services.Attendance
                         u.Grade,
                         u.SubFunction,
                         u.DesignationName,
-                        ent.LeaveType.LeaveTypeName,
+                        leaveTypeName,
                         Math.Max(0, opening),
-                        usedDuring,
+                        availedInPeriod,
                         Math.Max(0, closing)
                     ));
                 }

@@ -101,16 +101,6 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
                     Approved = HRMS_Domain.Constants.OffboardConstants.DecisionApproved,
                     Rejected = HRMS_Domain.Constants.OffboardConstants.DecisionRejected
                 },
-                ResignationReasons = new[]
-                {
-                    HRMS_Domain.Constants.OffboardConstants.ResignationReasonBetterOpportunity,
-                    HRMS_Domain.Constants.OffboardConstants.ResignationReasonPersonalReasons,
-                    HRMS_Domain.Constants.OffboardConstants.ResignationReasonCareerChange,
-                    HRMS_Domain.Constants.OffboardConstants.ResignationReasonRelocation,
-                    HRMS_Domain.Constants.OffboardConstants.ResignationReasonHealthReasons,
-                    HRMS_Domain.Constants.OffboardConstants.ResignationReasonFurtherStudies,
-                    HRMS_Domain.Constants.OffboardConstants.ResignationReasonOther
-                },
                 ApprovalLevels = new
                 {
                     Total = HRMS_Domain.Constants.OffboardConstants.TotalApprovalLevels,

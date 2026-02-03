@@ -100,7 +100,7 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         Task<List<LeaveEntitlement>> GetLeaveEntitlementsForReportAsync(
              Guid companyId,
              short branchId,
-             int year,
+             List<int> years,
              CancellationToken ct,
              int? departmentId = null,
              int? divisionId = null,
