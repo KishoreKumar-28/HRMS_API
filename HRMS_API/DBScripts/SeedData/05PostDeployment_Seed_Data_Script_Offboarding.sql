@@ -16,6 +16,13 @@ BEGIN;
 -- OFFBOARDING 
 ----------------------------------------------------------
 
+
+-- ================================
+-- TemplateTypeMaster
+-- ================================
+INSERT INTO public."TemplateTypeMaster" VALUES (4, 'Relieving', true, 1, CURRENT_TIMESTAMP, NULL, NULL);
+
+
 -- ================================
 -- OffboardExitType
 -- ================================
