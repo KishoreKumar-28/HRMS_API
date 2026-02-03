@@ -197,11 +197,24 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             }
 
             var employee = offboard.Emp;
-            var reportingManagerEmail = string.Empty;
-            if (employee?.ReportingTo != null)
+
+            // Determine approver ids from approvals created for this offboarding so emails are sent to the actual approvers
+            var approverIds = await _context.OffboardApprovals
+                .AsNoTracking()
+                .Where(a => a.OffboardId == offboardId && a.IsActive && (string.IsNullOrWhiteSpace(approvalType) || a.ApprovalType == approvalType))
+                .Select(a => a.ApproverId)
+                .Distinct()
+                .ToListAsync();
+
+            var approverUsers = new List<(int UserId, string Email, string UserName)>();
+            if (approverIds.Any())
             {
-                var manager = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == employee.ReportingTo.Value);
-                reportingManagerEmail = manager?.Email ?? string.Empty;
+                approverUsers = await _context.Users
+                    .AsNoTracking()
+                    .Where(u => approverIds.Contains(u.UserId) && !string.IsNullOrWhiteSpace(u.Email))
+                    .Select(u => new { u.UserId, u.Email, u.UserName })
+                    .ToListAsync()
+                    .ContinueWith(t => t.Result.Select(x => (x.UserId, x.Email!, x.UserName!)).ToList());
             }
 
             var companyId = offboard.CompanyId ?? employee?.CompanyId ?? Guid.Empty;
@@ -237,18 +250,30 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
             try
             {
-                // Send to reporting manager
-                if (!string.IsNullOrWhiteSpace(reportingManagerEmail))
+                // If approvers identified, send each approver an email (sent by the approver)
+                if (approverUsers.Any())
                 {
-                    await _emailSender.SendEmail(reportingManagerEmail, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
-                    AppLogger.Info($"[OFFBOARD][Email][ApprovalRequest] Sent to manager - offboardId={offboardId}, To={reportingManagerEmail}");
+                    foreach (var approver in approverUsers)
+                    {
+                        try
+                        {
+                            await _emailSender.SendEmail(approver.Email, subject, body, template.ToAddress, template.CcAddress, template.BccAddress, approver.Email, approver.UserName);
+                            AppLogger.Info($"[OFFBOARD][Email][ApprovalRequest] Sent to approver - offboardId={offboardId}, ApproverId={approver.UserId}, To={approver.Email}");
+                        }
+                        catch (Exception ex)
+                        {
+                            AppLogger.Error($"[OFFBOARD][Email][ApprovalRequest] Failed sending to approver {approver.UserId} - offboardId={offboardId}, Error={ex.Message}", ex);
+                        }
+                    }
                 }
-
-                // Send to HR (ToAddress in template)
-                if (!string.IsNullOrWhiteSpace(template.ToAddress))
+                else
                 {
-                    await _emailSender.SendEmail(template.ToAddress, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
-                    AppLogger.Info($"[OFFBOARD][Email][ApprovalRequest] Sent to HR - offboardId={offboardId}, To={template.ToAddress}");
+                    // Fallback: send to configured ToAddress (HR) if no approver users found
+                    if (!string.IsNullOrWhiteSpace(template.ToAddress))
+                    {
+                        await _emailSender.SendEmail(template.ToAddress, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
+                        AppLogger.Info($"[OFFBOARD][Email][ApprovalRequest] Sent to HR - offboardId={offboardId}, To={template.ToAddress}");
+                    }
                 }
 
                 return true;

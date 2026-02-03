@@ -137,27 +137,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             }
         }
 
-        /// <summary>
-        /// Validates if the current offboarding status is valid for the given approval type.
-        /// </summary>
-        /// <param name="currentStatus">The current offboarding status.</param>
-        /// <param name="approvalType">The type of approval being created.</param>
-        /// <returns>A tuple indicating if the status is valid and the expected status.</returns>
-        private static (bool IsValid, string ExpectedStatus) ValidateStatusForApprovalType(string? currentStatus, string approvalType)
-        {
-            return approvalType switch
-            {
-                OffboardConstants.ApprovalTypeOffboard => (currentStatus == OffboardConstants.StateInitiated, OffboardConstants.StateInitiated),
-                OffboardConstants.ApprovalTypeRevoke => (currentStatus == OffboardConstants.StateInitiated ||
-                                                         currentStatus == OffboardConstants.StateApproved || 
-                                                         currentStatus == OffboardConstants.StateClearancePending ||
-                                                         currentStatus == OffboardConstants.StateClearanceDone ||
-                                                         currentStatus == OffboardConstants.StateExitInterviewPending,
-                                                         $"{OffboardConstants.StateInitiated}, {OffboardConstants.StateApproved}, {OffboardConstants.StateClearancePending}, {OffboardConstants.StateClearanceDone}, or {OffboardConstants.StateExitInterviewPending}"),
-                _ => (false, "Unknown")
-            };
-        }
-
         public async Task<IEnumerable<OffboardApprovalDto>> GetApprovalsAsync(long? offboardId, ApprovalsQuery query)
         {
             return await _repository.GetAllAsync(offboardId, query.ApprovalId, query.ApproverId, query.Decision);
@@ -445,6 +424,27 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Validates if the current offboarding status is valid for the given approval type.
+        /// </summary>
+        /// <param name="currentStatus">The current offboarding status.</param>
+        /// <param name="approvalType">The type of approval being created.</param>
+        /// <returns>A tuple indicating if the status is valid and the expected status.</returns>
+        private static (bool IsValid, string ExpectedStatus) ValidateStatusForApprovalType(string? currentStatus, string approvalType)
+        {
+            return approvalType switch
+            {
+                OffboardConstants.ApprovalTypeOffboard => (currentStatus == OffboardConstants.StateInitiated, OffboardConstants.StateInitiated),
+                OffboardConstants.ApprovalTypeRevoke => (currentStatus == OffboardConstants.StateInitiated ||
+                                                         currentStatus == OffboardConstants.StateApproved ||
+                                                         currentStatus == OffboardConstants.StateClearancePending ||
+                                                         currentStatus == OffboardConstants.StateClearanceDone ||
+                                                         currentStatus == OffboardConstants.StateExitInterviewPending,
+                                                         $"{OffboardConstants.StateInitiated}, {OffboardConstants.StateApproved}, {OffboardConstants.StateClearancePending}, {OffboardConstants.StateClearanceDone}, or {OffboardConstants.StateExitInterviewPending}"),
+                _ => (false, "Unknown")
+            };
         }
     }
 }

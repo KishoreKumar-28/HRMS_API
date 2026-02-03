@@ -118,6 +118,17 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     AppLogger.Error($"[InitiateResignationAsync] Failed to send resignation submitted emails - OffboardId: {createdRecord.OffboardId}", ex);
                 }
 
+                // Send approval pending notification for manager and HR
+                try
+                {
+                    // approvalType is Offboard for employee resignation
+                    await _offboardingEmailService.SendApprovalRequestAsync(createdRecord.OffboardId, OffboardConstants.ApprovalTypeOffboard, createdBy);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"[InitiateResignationAsync] Failed to send approval request email - OffboardId: {createdRecord.OffboardId}", ex);
+                }
+
                 return createdRecord;
             }
             catch (InvalidOperationException ex)                                                                                                                                                
