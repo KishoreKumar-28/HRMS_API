@@ -135,6 +135,34 @@ namespace HRMS_Infrastructure.Repository.TalentAcquistion
             await _dbContext.TempUsers.AddAsync(entity, ct);
             await _dbContext.SaveChangesAsync(ct);
         }
+        public async Task<bool> UpdateTempUserPasswordAsync(
+    int tempUserId,
+    string newPasswordHash,
+    CancellationToken ct = default)
+        {
+            var user = await _dbContext.TempUsers
+                .FirstOrDefaultAsync(x => x.TempUserId == tempUserId, ct);
+
+            if (user == null)
+                return false;
+
+            user.PasswordHash = newPasswordHash;   // Always store hashed password
+            user.EditedAt = DateTime.UtcNow;      // Optional audit field
+
+            await _dbContext.SaveChangesAsync(ct);
+            return true;
+        }
+
+        public async Task<TempUser?> GetTempUserByCandidateIdAsync(
+     int candidateId,
+     CancellationToken ct = default)
+        {
+            return await _dbContext.TempUsers
+                .Where(x => x.CandidateId == candidateId && x.IsActive==true)
+                .OrderByDescending(x => x.CreatedAt)
+                .FirstOrDefaultAsync(ct);
+        }
+
 
         //public async Task<bool> IsApprovedByHrManagerAsync(int candidateId, CancellationToken ct = default)
         //{
