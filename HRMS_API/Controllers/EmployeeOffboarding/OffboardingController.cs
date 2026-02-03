@@ -51,7 +51,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Initiates a resignation request for an employee.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingActionSelf</c>
+        /// Requires permission: <c>offboarding.action.self</c>
         /// </remarks>
         /// <param name="request">The resignation request details.</param>
         /// <returns>Action result indicating success or failure.</returns>
@@ -132,7 +132,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Retrieves all offboarding records, optionally filtered by employee ID and state.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingViewSelf</c>, <c>OffboardingManagement.OffboardingViewTeam</c>, or <c>OffboardingManagement.OffboardingViewCompany</c>
+        /// Requires permission: <c>offboarding.view.self</c>, <c>offboarding.view.team</c>, or <c>offboarding.view.company</c>
         /// </remarks>
         /// <param name="empId">Optional employee ID to filter results.</param>
         /// <param name="state">Optional state to filter results.</param>
@@ -160,7 +160,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Retrieves a specific offboarding record by its ID.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingViewSelf</c>, <c>OffboardingManagement.OffboardingViewTeam</c>, or <c>OffboardingManagement.OffboardingViewCompany</c>
+        /// Requires permission: <c>offboarding.view.self</c>, <c>offboarding.view.team</c>, or <c>offboarding.view.company</c>
         /// </remarks>
         /// <param name="offboardId">The offboarding record ID.</param>
         /// <returns>The offboarding record if found; otherwise, NotFound.</returns>
@@ -188,7 +188,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Updates the offboarding details for an employee.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingManage</c>
+        /// Requires permission: <c>offboarding.manage</c>
         /// </remarks>
         /// <param name="request">The offboarding details to update, provided as an <see cref="EmployeeOffboardDto"/> object.</param>
         /// <returns>Action result of the updated offboarding details</returns>
@@ -213,7 +213,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Updates the employee's Last Working Day (LWD) for an offboarding record.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingManage</c>
+        /// Requires permission: <c>offboarding.manage</c>
         /// </remarks>
         /// <param name="offboardId">The offboarding record ID.</param>
         /// <param name="request">Request containing the updated LWD.</param>
@@ -239,7 +239,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Revokes a resignation for a specific offboarding record and employee.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingRevoke</c> or <c>OffboardingManagement.OffboardingActionSelf</c>
+        /// Requires permission: <c>offboarding.revoke</c> or <c>offboarding.action.self</c>
         /// </remarks>
         /// <param name="offboardId">The offboarding record ID.</param>
         /// <param name="request">Revoke request containing employee ID.</param>
@@ -270,7 +270,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
 		/// Generates relieving letter for an offboarding record once the exit interview is completed.
 		/// </summary>
 		/// <remarks>
-		/// Requires permission: <c>OffboardingManagement.OffboardingSendLetter</c>
+		/// Requires permission: <c>offboarding.send.letter</c>
 		/// </remarks>
 		/// <param name="offboardId">The offboarding record ID.</param>
 		/// <returns>Relieving letter URL.</returns>
@@ -310,8 +310,8 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
 		/// Sends an offboarding letter (system-generated or custom uploaded) to the employee.
 		/// </summary>
 		/// <remarks>
-		/// Requires permission: <c>OffboardingManagement.OffboardingSendLetter</c>
-		/// If uploading a custom file, also requires: <c>OffboardingManagement.OffboardingUploadLetter</c>
+        /// Requires permission: <c>offboarding.send.letter</c>
+        /// If uploading a custom file, also requires: <c>offboarding.upload.letter</c>
 		/// </remarks>
 		/// <param name="request">Payload containing offboardId, optional emailTo and optional fileBase64.</param>
 		[HttpPost("letter/send")]
@@ -371,7 +371,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Regenerates relieving letter for an offboarding record, overriding any previously generated URL.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingSendLetter</c>
+        /// Requires permission: <c>offboarding.send.letter</c>
         /// </remarks>
         /// <param name="offboardId">The offboarding record ID.</param>
         /// <returns>Relieving letter URL.</returns>
@@ -458,7 +458,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Initiates a termination request for an employee (HR/Admin only).
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingTerminate</c>
+        /// Requires permission: <c>offboarding.terminate</c>
         /// </remarks>
         /// <param name="request">The termination request details.</param>
         /// <returns>Action result indicating success or failure.</returns>
@@ -483,7 +483,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Retrieves the termination history (all offboarding records with ExitTypeId = 2).
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingHistoryView</c>
+        /// Requires permission: <c>offboarding.history.view</c>
         /// </remarks>
         [HttpGet("termination-history")]
         [ProducesResponseType(typeof(IEnumerable<EmployeeOffboardDto>), StatusCodes.Status200OK)]
@@ -504,7 +504,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Retrieves all offboarding records, optionally filtered by employee ID, offboarding status, exit type, company, and paginated.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingHistoryView</c>
+        /// Requires permission: <c>offboarding.history.view</c>
         /// </remarks>
         /// <param name="filter">Filter and pagination parameters in the request body.</param>
         /// <returns>Paged list of offboarding records.</returns>

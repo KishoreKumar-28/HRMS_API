@@ -40,7 +40,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Gets employee offboarding checklist items by clearance id.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingViewSelf</c>, <c>OffboardingManagement.OffboardingViewTeam</c>, or <c>OffboardingManagement.OffboardingViewCompany</c>
+        /// Requires permission: <c>offboarding.view.self</c>, <c>offboarding.view.team</c>, or <c>offboarding.view.company</c>
         /// </remarks>
         /// <param name="employeeClearanceId">The employee clearance id.</param>
         /// <response code="200">Returns the checklist items.</response>
@@ -69,7 +69,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Gets employee offboarding checklist items by offboard id.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingViewSelf</c>, <c>OffboardingManagement.OffboardingViewTeam</c>, or <c>OffboardingManagement.OffboardingViewCompany</c>
+        /// Requires permission: <c>offboarding.view.self</c>, <c>offboarding.view.team</c>, or <c>offboarding.view.company</c>
         /// </remarks>
         /// <param name="offboardId">The offboard id.</param>
         /// <response code="200">Returns the checklist items.</response>
@@ -98,7 +98,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Saves an HR response for a checklist item.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.ManageOffboardingChecklists</c>
+        /// Requires permission: <c>offboarding.checklists.manage</c>
         /// 
         /// Provide either <c>EmployeeClearanceId</c> or <c>OffboardId</c> (at least one is required).
         /// </remarks>
@@ -140,7 +140,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Saves multiple HR responses for checklist items.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.ManageOffboardingChecklists</c>
+        /// Requires permission: <c>offboarding.checklists.manage</c>
         /// 
         /// Provide exactly one of <c>EmployeeClearanceId</c> or <c>OffboardId</c> at the request root.
         /// All items in <c>Items</c> are saved under the same scope.

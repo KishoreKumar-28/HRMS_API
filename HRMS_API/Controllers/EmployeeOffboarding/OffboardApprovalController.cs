@@ -38,7 +38,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Retrieves approvals for an offboarding request.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingViewSelf</c>, <c>OffboardingManagement.OffboardingViewTeam</c>, or <c>OffboardingManagement.OffboardingViewCompany</c>
+        /// Requires permission: <c>offboarding.view.self</c>, <c>offboarding.view.team</c>, or <c>offboarding.view.company</c>
         /// </remarks>
         /// <param name="offboardId">The offboarding record ID.</param>
         /// <param name="query">Optional query parameters to filter approvals.</param>
@@ -67,7 +67,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Submits an approval decision (approve or reject) for an offboarding request.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingActionApprover</c>
+        /// Requires permission: <c>offboarding.action.approver</c>
         /// </remarks>
         /// <param name="offboardId">The offboarding record ID.</param>
         /// <param name="request">The approval request containing the decision and optional feedback.</param>
@@ -93,7 +93,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Lists approvals assigned to the current user (manager/HR).
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingActionApprover</c>
+        /// Requires permission: <c>offboarding.action.approver</c>
         /// </remarks>
         /// <param name="approvalType">
         /// Optional approval type filter (e.g., <c>Offboard</c>, <c>Revoke</c>). If not specified, returns all types.

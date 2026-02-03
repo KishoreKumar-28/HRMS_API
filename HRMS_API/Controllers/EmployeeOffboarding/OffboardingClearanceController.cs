@@ -40,7 +40,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Gets a single offboarding clearance by its id.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingViewSelf</c>, <c>OffboardingManagement.OffboardingViewTeam</c>, or <c>OffboardingManagement.OffboardingViewCompany</c>
+        /// Requires permission: <c>offboarding.view.self</c>, <c>offboarding.view.team</c>, or <c>offboarding.view.company</c>
         /// </remarks>
         /// <param name="employeeClearanceId">The employee clearance id.</param>
         /// <response code="200">Returns the clearance record (or null if not found).</response>
@@ -72,7 +72,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Gets offboarding clearances for an employee and offboard id.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingViewSelf</c>, <c>OffboardingManagement.OffboardingViewTeam</c>, or <c>OffboardingManagement.OffboardingViewCompany</c>
+        /// Requires permission: <c>offboarding.view.self</c>, <c>offboarding.view.team</c>, or <c>offboarding.view.company</c>
         /// </remarks>
         /// <param name="empId">Employee id.</param>
         /// <param name="offboardId">Offboarding id.</param>
@@ -114,7 +114,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Manually triggers initiation (creation) of an offboarding clearance entry for an offboard record.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.ManageOffboardingChecklists</c>
+        /// Requires permission: <c>offboarding.checklists.manage</c>
         /// 
         /// This endpoint is intended as a manual fallback if an automatic clearance-initiation trigger fails.
         /// Typically executed by HR.

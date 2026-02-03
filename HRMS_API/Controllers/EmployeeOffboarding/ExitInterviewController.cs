@@ -60,7 +60,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Retrieves exit interview responses by offboarding record or employee.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.ViewExitInterviewResponses</c> or <c>OffboardingManagement.OffboardingViewSelf</c>
+        /// Requires permission: <c>offboarding.exitinterviewresponses.view</c> or <c>offboarding.view.self</c>
         /// </remarks>
         /// <param name="offboardId">Optional offboarding record ID.</param>
         /// <param name="empId">Optional employee ID.</param>
@@ -99,7 +99,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Saves exit interview responses for an offboarding record.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>OffboardingManagement.OffboardingActionSelf</c>
+        /// Requires permission: <c>offboarding.action.self</c>
         /// </remarks>
         /// <param name="request">Payload containing offboardId, empId and responses.</param>
         /// <returns>Action result indicating success or failure.</returns>
