@@ -14,5 +14,13 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
 		/// <param name="sentBy">User identifier initiating the send.</param>
 		/// <returns><c>true</c> if email request was sent successfully; otherwise <c>false</c>.</returns>
 		Task<bool> SendRelievingLetterAsync(long offboardId, string letterUrl, string? emailTo, int sentBy);
+
+		/// <summary>
+		/// Sends notification email(s) when an employee submits a resignation.
+		/// </summary>
+		/// <param name="offboardId">Offboarding record identifier.</param>
+		/// <param name="submittedBy">User identifier who submitted the resignation.</param>
+		/// <returns><c>true</c> if email request was sent successfully; otherwise <c>false</c>.</returns>
+		Task<bool> SendResignationSubmittedAsync(long offboardId, int submittedBy);
 	}
 }

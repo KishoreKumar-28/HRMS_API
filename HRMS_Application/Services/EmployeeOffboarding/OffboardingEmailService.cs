@@ -32,6 +32,92 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 			_portalBaseUrl = configuration["Portal:BaseUrl"] ?? string.Empty;
 		}
 
+		public async Task<bool> SendResignationSubmittedAsync(long offboardId, int submittedBy)
+		{
+			if (offboardId <= 0) throw new ArgumentException("Invalid offboardId.", nameof(offboardId));
+			if (submittedBy <= 0) throw new ArgumentException("Invalid submittedBy.", nameof(submittedBy));
+
+			var offboard = await _context.EmployeeOffboards
+				.AsNoTracking()
+				.Include(o => o.Emp)
+				.FirstOrDefaultAsync(o => o.OffboardId == offboardId && o.IsActive);
+
+			if (offboard == null)
+			{
+				AppLogger.Warn($"[OFFBOARD][Email][ResignationSubmitted] Offboarding not found. offboardId={offboardId}");
+				return false;
+			}
+
+			// Determine recipients: reporting manager, HR (from email configuration), and submitter's personal email
+			var employee = offboard.Emp;
+			var reportingManagerEmail = string.Empty;
+			if (employee?.ReportingTo != null)
+			{
+				var manager = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == employee.ReportingTo.Value);
+				reportingManagerEmail = manager?.Email ?? string.Empty;
+			}
+
+			var toEmail = employee?.PersonalEmail ?? offboard.PersonalEmail;
+
+			// Load email templates/configs for resignation notification
+			var companyId = offboard.CompanyId ?? employee?.CompanyId ?? Guid.Empty;
+			var branchId = employee?.BranchId;
+
+			var emailConfigs = await _emailConfigurationService.GetAsync(id: 0, companyId: companyId, branchId: branchId, ct: CancellationToken.None);
+			if (emailConfigs == null)
+			{
+				AppLogger.Warn($"[OFFBOARD][Email][ResignationSubmitted] Email configuration not found. offboardId={offboardId}");
+				return false;
+			}
+
+			var template = emailConfigs.FirstOrDefault(ec => ec.ModuleName == ModuleConstants.EmployeeOffboardingModule && ec.SubModuleName == ModuleConstants.EmployeeOffboardingSubModule_ResignationSubmitted	);
+			if (template == null)
+			{
+				AppLogger.Warn($"[OFFBOARD][Email][ResignationSubmitted] Template not found. offboardId={offboardId}");
+				return false;
+			}
+
+			// Prepare email body and subject
+			var employeeName = employee?.UserName ?? offboard.EmpId.ToString();
+			var subject = template.Subject.Replace("{{EmployeeName}}", employeeName).Replace("{{OffboardId}}", offboardId.ToString());
+			var body = template.Body
+				.Replace("{{EmployeeName}}", employeeName)
+				.Replace("{{OffboardId}}", offboardId.ToString())
+				.Replace("{{ResignationDate}}", offboard.ResignationDate.ToString("yyyy-MM-dd"))
+				.Replace("{{PortalUrl}}", _portalBaseUrl);
+
+			try
+			{
+				// Send to reporting manager
+				if (!string.IsNullOrWhiteSpace(reportingManagerEmail))
+				{
+					await _emailSender.SendEmail(reportingManagerEmail, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
+					AppLogger.Info($"[OFFBOARD][Email][ResignationSubmitted] Sent to manager - offboardId={offboardId}, To={reportingManagerEmail}");
+				}
+
+				// Send to HR/ToAddress from template (if configured)
+				if (!string.IsNullOrWhiteSpace(template.ToAddress))
+				{
+					await _emailSender.SendEmail(template.ToAddress, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
+					AppLogger.Info($"[OFFBOARD][Email][ResignationSubmitted] Sent to HR/ToAddress - offboardId={offboardId}, To={template.ToAddress}");
+				}
+
+				// Send confirmation to employee
+				if (!string.IsNullOrWhiteSpace(toEmail))
+				{
+					await _emailSender.SendEmail(toEmail, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
+					AppLogger.Info($"[OFFBOARD][Email][ResignationSubmitted] Sent to employee - offboardId={offboardId}, To={toEmail}");
+				}
+
+				return true;
+			}
+			catch (Exception ex)
+			{
+				AppLogger.Error($"[OFFBOARD][Email][ResignationSubmitted] Failed - offboardId={offboardId}, Error={ex.Message}", ex);
+				return false;
+			}
+		}
+
 		public async Task<bool> SendRelievingLetterAsync(long offboardId, string letterUrl, string? emailTo, int sentBy)
 		{
 			if (offboardId <= 0)
@@ -66,8 +152,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 				return false;
 			}
 
-			// NOTE: Module/submodule constants for Offboarding are not present yet; using literal keys.
-			var template = emailConfig.FirstOrDefault(ec => ec.ModuleName == "EmployeeOffboarding" && ec.SubModuleName == "RelievingLetter");
+			var template = emailConfig.FirstOrDefault(ec => ec.ModuleName == ModuleConstants.EmployeeOffboardingModule && ec.SubModuleName == ModuleConstants.EmployeeOffboardingSubModule_RelievingLetter);
 			if (template == null)
 			{
 				AppLogger.Warn($"[OFFBOARD][Email][RelievingLetter] Aborted - template not found. offboardId={offboardId}");
