@@ -258,7 +258,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     {
                         try
                         {
-                            await _emailSender.SendEmail(approver.Email, subject, body, template.ToAddress, template.CcAddress, template.BccAddress, approver.Email, approver.UserName);
+                            await _emailSender.SendEmail(approver.Email, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
                             AppLogger.Info($"[OFFBOARD][Email][ApprovalRequest] Sent to approver - offboardId={offboardId}, ApproverId={approver.UserId}, To={approver.Email}");
                         }
                         catch (Exception ex)
