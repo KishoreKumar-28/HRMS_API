@@ -80,10 +80,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
 			// Prepare email body and subject
 			var employeeName = employee?.UserName ?? offboard.EmpId.ToString();
-			var subject = template.Subject.Replace("{{EmployeeName}}", employeeName).Replace("{{OffboardId}}", offboardId.ToString());
+			var subject = template.Subject.Replace("{{ResignationDate}}", offboard.ResignationDate.ToString("yyyy-MM-dd"));
 			var body = template.Body
 				.Replace("{{EmployeeName}}", employeeName)
-				.Replace("{{OffboardId}}", offboardId.ToString())
 				.Replace("{{ResignationDate}}", offboard.ResignationDate.ToString("yyyy-MM-dd"))
 				.Replace("{{PortalUrl}}", _portalBaseUrl);
 
