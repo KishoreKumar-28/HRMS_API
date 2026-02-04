@@ -316,8 +316,22 @@ namespace HRMS_Domain.Constants
             /// <summary>
             /// Grants access for approvers/managers to perform approval actions (approve/reject) on offboarding requests
             /// and to access approval-related endpoints (used by approval controllers).
+            /// Note: This permission is being deprecated. Use OffboardingActionApproverManager or OffboardingActionApproverHR instead.
             /// </summary>
+            [Obsolete("Use OffboardingActionApproverManager or OffboardingActionApproverHR instead")]
             public const string OffboardingActionApprover = "offboarding.action.approver";
+
+            /// <summary>
+            /// Grants access for reporting managers to perform approval actions (approve/reject) on offboarding requests
+            /// for employees reporting to them. Manager approvals require matching the specific reporting manager ID.
+            /// </summary>
+            public const string OffboardingActionApproverManager = "offboarding.action.approver.manager";
+
+            /// <summary>
+            /// Grants access for HR team members to perform approval actions (approve/reject) on offboarding requests
+            /// across the company. Any HR user with this permission can approve offboarding requests.
+            /// </summary>
+            public const string OffboardingActionApproverHR = "offboarding.action.approver.hr";
 
             /// <summary>
             /// Grants access for employees to perform self-service offboarding actions such as initiating a resignation
