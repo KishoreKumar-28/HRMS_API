@@ -152,6 +152,9 @@ namespace HRMS_Application.Services.AnnualReview
             bool managerOverallCommentSubmitted =
                 !string.IsNullOrWhiteSpace(review.ManagerOverallComment);
 
+            bool hrOverallCommentSubmitted =
+                !string.IsNullOrWhiteSpace(review.HrOverallComment);
+
             return new AnnualReviewDetailsDto
             {
                 AnnualReviewId = review.AnnualReviewId,
@@ -160,12 +163,14 @@ namespace HRMS_Application.Services.AnnualReview
                 ManagerName = review.Manager?.UserName,
                 EmployeeOverallComment = review.EmployeeOverallComment,
                 ManagerOverallComment = review.ManagerOverallComment,
+                HrOverallComment = review.HrOverallComment,
                 EmployeeAttributeIsSubmitted = employeeAttributeSubmitted,
                 ManagerAttributeIsSubmitted = managerAttributeSubmitted,
                 EmployeeReflectionIsSubmitted = employeeReflectionSubmitted,
                 EmployeeTrainingNeedIsSubmitted = employeeTrainingSubmitted,
                 EmployeeOverallCommentIsSubmitted = employeeOverallCommentSubmitted,
                 ManagerOverallCommentIsSubmitted = managerOverallCommentSubmitted,
+                HrOverallCommentIsSubmitted = hrOverallCommentSubmitted,
                 KraReview = kraReviewScores,
                 AnnualNineBox = nineBoxOutcome == null
                 ? null

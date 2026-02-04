@@ -113,12 +113,14 @@ namespace HRMS_Domain.Models.DTOs.AnnualReview
         public string? ManagerName { get; set; }
         public string? EmployeeOverallComment { get; set; }
         public string? ManagerOverallComment { get; set; }
+        public string? HrOverallComment { get; set; }
         public bool EmployeeAttributeIsSubmitted { get; set; }
         public bool ManagerAttributeIsSubmitted { get; set; }
         public bool EmployeeReflectionIsSubmitted { get; set; }
         public bool EmployeeTrainingNeedIsSubmitted { get; set; }
         public bool EmployeeOverallCommentIsSubmitted { get; set; }
         public bool ManagerOverallCommentIsSubmitted { get; set; }
+        public bool HrOverallCommentIsSubmitted { get; set; }
         public List<QuarterlyScoreGetDto> KraReview { get; set; } = new();
         public List<AttributeGroupGetDto> Attributes { get; set; } = new();
         public ReflectionSectionDto Reflections { get; set; } = new();
