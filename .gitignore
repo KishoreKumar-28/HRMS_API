@@ -3,6 +3,13 @@
 ##
 ## Get latest from https://github.com/github/gitignore/blob/master/VisualStudio.gitignore
 
+# Ignore appsettings files that may contain secrets or environment-specific values (HRMS_API project only)
+/HRMS_API/appsettings.json
+/HRMS_API/appsettings.Development.json
+# also include singular variant in case of typo
+/HRMS_API/appsetting.json
+/HRMS_API/appsetting.Development.json
+
 # User-specific files
 *.rsuser
 *.suo
