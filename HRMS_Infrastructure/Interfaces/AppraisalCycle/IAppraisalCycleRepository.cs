@@ -23,5 +23,12 @@ namespace HRMS_Infrastructure.Interfaces.AppraisalCycle
             Guid companyId,
             string cycleName,
             CancellationToken ct);
+
+        Task<bool> FinancialYearExistsAsync(
+    Guid companyId,
+    int startYear,
+    int endYear,
+    int? excludeCycleId,
+    CancellationToken ct);
     }
 }

@@ -139,6 +139,23 @@ namespace HRMS_Infrastructure.Repository.AppraisalCycle
                     ct);
         }
 
+        public async Task<bool> FinancialYearExistsAsync(
+    Guid companyId,
+    int startYear,
+    int endYear,
+    int? excludeCycleId,
+    CancellationToken ct)
+        {
+            return await _context.AppraisalCycleMasters
+                .AnyAsync(c =>
+                    c.CompanyId == companyId &&
+                    c.IsActive == true &&
+                    c.CycleStartDate.Year == startYear &&
+                    c.CycleEndDate.Year == endYear &&
+                    (!excludeCycleId.HasValue || c.CycleId != excludeCycleId),
+                    ct);
+        }
+
 
     }
 }

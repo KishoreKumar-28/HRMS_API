@@ -1,4 +1,4 @@
-using HRMS_Application.Interfaces.AppraisalCycle;
+﻿using HRMS_Application.Interfaces.AppraisalCycle;
 using HRMS_Domain.Models.DTOs.AppraisalCycle;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
@@ -25,41 +25,42 @@ namespace HRMS_Application.Services.AppraisalCycle
         }
 
         public async Task CreateAppraisalCycleAsync(
-            AppraisalCycleCreateDto dto,
-            int adminUserId,
-            Guid companyId,
-            CancellationToken ct = default)
+    AppraisalCycleCreateDto dto,
+    int adminUserId,
+    Guid companyId,
+    CancellationToken ct = default)
         {
             if (dto.CycleStartDate >= dto.CycleEndDate)
-                throw new InvalidOperationException("Cycle start date must be before end date.");
+                throw new InvalidOperationException(
+                    "Cycle start date must be before end date.");
 
-            ValidateCycleNameWithDates(
-                dto.CycleName,
+            // Normalize name (spaces, dash, month text)
+            var normalizedName = NormalizeCycleName(dto.CycleName);
+
+            // Extract FY + month range from name
+            var cycleInfo = ExtractCycleInfo(normalizedName);
+
+            // Validate exact dates based on name
+            ValidateDatesAgainstName(
+                cycleInfo,
                 dto.CycleStartDate,
                 dto.CycleEndDate);
-
-            var totalMonths =
-                ((dto.CycleEndDate.Year - dto.CycleStartDate.Year) * 12)
-                + dto.CycleEndDate.Month
-                - dto.CycleStartDate.Month + 1;
-
-            if (totalMonths != 12)
-                throw new InvalidOperationException(
-                    "Invalid appraisal cycle. Only full financial year cycles (12 months) are allowed.");
-
-            var nameExists = await _cycleRepo.CycleNameExistsAsync(
+           
+            bool fyExists = await _cycleRepo.FinancialYearExistsAsync(
                 companyId,
-                dto.CycleName.Trim(),
+                cycleInfo.StartYear,
+                cycleInfo.EndYear,
+                excludeCycleId: null,
                 ct);
 
-            if (nameExists)
+            if (fyExists)
                 throw new InvalidOperationException(
-                    "Cycle name already exists. Please enter a unique cycle name.");            
+                    $"An appraisal cycle already exists for FY {cycleInfo.StartYear}-{cycleInfo.EndYear}.");
 
             var cycle = new AppraisalCycleMaster
             {
                 CompanyId = companyId,
-                CycleName = dto.CycleName,
+                CycleName = normalizedName,
                 CycleStartDate = dto.CycleStartDate,
                 CycleEndDate = dto.CycleEndDate,
                 IsActive = true,
@@ -67,40 +68,111 @@ namespace HRMS_Application.Services.AppraisalCycle
                 CreatedAt = DateTime.UtcNow
             };
 
-            // 1. Save Cycle
             await _cycleRepo.AddCycleAsync(cycle, ct);
 
-            // 2. Generate Quarters Dynamically
             var quarters = BuildQuartersForCycle(cycle, adminUserId);
-
-            // 3. Save Quarters
             await _quarterRepo.AddQuartersAsync(quarters, ct);
         }
 
-        private static void ValidateCycleNameWithDates(
-            string cycleName,
-            DateOnly startDate,
-            DateOnly endDate)
+
+        private static string NormalizeCycleName(string name)
         {
-            // Extract years from cycle name 
-            var match = System.Text.RegularExpressions.Regex.Match(
-                cycleName,
-                @"(\d{4})\s*-\s*(\d{4})");
+            name = name
+                .Replace("–", "-")
+                .Replace("—", "-");
 
-            if (!match.Success)
-                throw new InvalidOperationException(
-                    "Cycle name must contain a valid year range (e.g., AY 2025-2026).");
+            name = System.Text.RegularExpressions.Regex.Replace(name, @"\s+", " ");
+            name = System.Text.RegularExpressions.Regex.Replace(name, @"\s*\(\s*", "(");
+            name = System.Text.RegularExpressions.Regex.Replace(name, @"\s*\)\s*", ")");
+            name = System.Text.RegularExpressions.Regex.Replace(name, @"\s*-\s*", "-");
 
-            int nameStartYear = int.Parse(match.Groups[1].Value);
-            int nameEndYear = int.Parse(match.Groups[2].Value);
-
-            if (startDate.Year != nameStartYear || endDate.Year != nameEndYear)
+            var monthMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
+                { "January", "Jan" }, { "February", "Feb" }, { "March", "Mar" },
+                { "April", "Apr" }, { "June", "Jun" }, { "July", "Jul" },
+                { "August", "Aug" }, { "September", "Sep" },
+                { "October", "Oct" }, { "November", "Nov" }, { "December", "Dec" }
+            };
+
+            foreach (var m in monthMap)
+                name = name.Replace(m.Key, m.Value, StringComparison.OrdinalIgnoreCase);
+
+            return name.Trim();
+        }
+
+        private sealed class CycleInfo
+        {
+            public int StartYear { get; set; }
+            public int EndYear { get; set; }
+            public int StartMonth { get; set; }
+            public int EndMonth { get; set; }
+        }
+
+
+        private static CycleInfo ExtractCycleInfo(string name)
+        {
+            var fyMatch = System.Text.RegularExpressions.Regex.Match(
+                name, @"(\d{4})-(\d{4})");
+
+            if (!fyMatch.Success)
                 throw new InvalidOperationException(
-                    $"Cycle name year range ({nameStartYear}-{nameEndYear}) " +
-                    $"does not match the selected date range " +
-                    $"({startDate.Year}-{endDate.Year}).");
-            }
+                    "Cycle name must contain a valid financial year.");
+
+            var periodMatch = System.Text.RegularExpressions.Regex.Match(
+                name, @"\((\w{3})-(\w{3})\)");
+
+            if (!periodMatch.Success)
+                throw new InvalidOperationException(
+                    "Cycle name must contain a valid month range (e.g., Apr-Mar).");
+
+            return new CycleInfo
+            {
+                StartYear = int.Parse(fyMatch.Groups[1].Value),
+                EndYear = int.Parse(fyMatch.Groups[2].Value),
+                StartMonth = MonthToNumber(periodMatch.Groups[1].Value),
+                EndMonth = MonthToNumber(periodMatch.Groups[2].Value)
+            };
+        }
+
+        private static int MonthToNumber(string month)
+        {
+            return month.ToLower() switch
+            {
+                "jan" => 1,
+                "feb" => 2,
+                "mar" => 3,
+                "apr" => 4,
+                "may" => 5,
+                "jun" => 6,
+                "jul" => 7,
+                "aug" => 8,
+                "sep" => 9,
+                "oct" => 10,
+                "nov" => 11,
+                "dec" => 12,
+                _ => throw new InvalidOperationException($"Invalid month '{month}'.")
+            };
+        }
+
+
+        private static void ValidateDatesAgainstName(
+    CycleInfo info,
+    DateOnly startDate,
+    DateOnly endDate)
+        {
+            if (info.EndYear != info.StartYear + 1)
+                throw new InvalidOperationException(
+                    "Financial year must span exactly one year.");
+
+            if (startDate != new DateOnly(info.StartYear, info.StartMonth, 1))
+                throw new InvalidOperationException(
+                    $"Cycle must start on 01-{info.StartMonth:D2}-{info.StartYear}.");
+
+            int endDay = DateTime.DaysInMonth(info.EndYear, info.EndMonth);
+
+            if (endDate != new DateOnly(info.EndYear, info.EndMonth, endDay))
+                throw new InvalidOperationException(
+                    $"Cycle must end on {endDay}-{info.EndMonth:D2}-{info.EndYear}.");
         }
 
 
@@ -197,13 +269,13 @@ namespace HRMS_Application.Services.AppraisalCycle
             var cycle = await _cycleRepo.GetCycleByIdAsync(dto.CycleId, ct)
                 ?? throw new KeyNotFoundException("Appraisal cycle not found.");
 
-            // Security check: ensure cycle belongs to the company
             if (cycle.CompanyId != dto.CompanyId)
-                throw new UnauthorizedAccessException("CompanyId does not match the appraisal cycle.");
+                throw new UnauthorizedAccessException(
+                    "CompanyId does not match the appraisal cycle.");
 
-            // Update only the fields that are provided
+            // Apply updates
             if (!string.IsNullOrWhiteSpace(dto.CycleName))
-                cycle.CycleName = dto.CycleName;
+                cycle.CycleName = NormalizeCycleName(dto.CycleName);
 
             if (dto.CycleStartDate.HasValue)
                 cycle.CycleStartDate = dto.CycleStartDate.Value;
@@ -211,19 +283,36 @@ namespace HRMS_Application.Services.AppraisalCycle
             if (dto.CycleEndDate.HasValue)
                 cycle.CycleEndDate = dto.CycleEndDate.Value;
 
-            // Validate that start date is before end date if both are set
             if (cycle.CycleStartDate >= cycle.CycleEndDate)
-                throw new InvalidOperationException("Cycle start date must be before end date.");
+                throw new InvalidOperationException(
+                    "Cycle start date must be before end date.");
 
-            ValidateCycleNameWithDates(
-                cycle.CycleName,
+            // Extract info again
+            var cycleInfo = ExtractCycleInfo(cycle.CycleName);
+
+            // Validate dates
+            ValidateDatesAgainstName(
+                cycleInfo,
                 cycle.CycleStartDate,
                 cycle.CycleEndDate);
+
+            // Block duplicate FY (excluding this cycle)
+            bool fyExists = await _cycleRepo.FinancialYearExistsAsync(
+                cycle.CompanyId,
+                cycleInfo.StartYear,
+                cycleInfo.EndYear,
+                excludeCycleId: cycle.CycleId,
+                ct);
+
+            if (fyExists)
+                throw new InvalidOperationException(
+                    $"An appraisal cycle already exists for FY {cycleInfo.StartYear}-{cycleInfo.EndYear}.");
 
             cycle.EditedBy = adminUserId;
             cycle.EditedAt = DateTime.UtcNow;
 
             await _cycleRepo.UpdateCycleAsync(cycle, ct);
         }
+
     }
 }
