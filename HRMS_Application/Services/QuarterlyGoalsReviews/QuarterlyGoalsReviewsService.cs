@@ -2847,15 +2847,21 @@ GetHrEmployeeQuarterlyReviewDetailAsync(
                 ct)
                 ?? throw new KeyNotFoundException("Annual Review not found.");
 
-            // Validate state
-            if (review.Status?.StatusAction != TableConstants.PendingHrManager)
+            // Validate status 
+            if (!string.Equals(
+                    review.Status?.StatusAction?.Trim(),
+                    TableConstants.PendingHrManager.Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+            {
                 throw new InvalidOperationException(
-                    "Only reviews pending with HR can be reviewed.");
+                    $"HR action not allowed. Current status is '{review.Status?.StatusAction}'.");
+            }
 
+            // Validate HR comment
             if (string.IsNullOrWhiteSpace(dto.HrComment))
                 throw new InvalidOperationException("HR comment is mandatory.");
 
-            // Statuses
+            // Load statuses
             var completedStatus =
                 await _repo.GetStatusByActionAsync("Completed", ct)
                 ?? throw new InvalidOperationException("Completed status missing.");
@@ -2867,22 +2873,22 @@ GetHrEmployeeQuarterlyReviewDetailAsync(
             Status newStatus;
             string decisionText;
 
-            if (dto.Action.Equals("Approve", StringComparison.OrdinalIgnoreCase))
+            if (dto.Action.Equals("approve", StringComparison.OrdinalIgnoreCase))
             {
                 newStatus = completedStatus;
                 decisionText = "approved";
             }
-            else if (dto.Action.Equals("Reject", StringComparison.OrdinalIgnoreCase))
+            else if (dto.Action.Equals("reject", StringComparison.OrdinalIgnoreCase))
             {
                 newStatus = rejectedStatus;
                 decisionText = "rejected";
             }
             else
             {
-                throw new ArgumentException("Action must be Approve or Reject.");
+                throw new ArgumentException("Action must be approve or reject.");
             }
 
-            // Update Annual Review
+            // Update review
             review.StatusId = newStatus.StatusId;
             review.HrOverallComment = dto.HrComment;
             review.HrActionBy = hrUserId;
@@ -2892,7 +2898,7 @@ GetHrEmployeeQuarterlyReviewDetailAsync(
 
             await _repo.UpdateAnnualReviewAsync(review, ct);
 
-            // Audit
+            // 6️⃣ Audit
             await _audit.AddAsync(
                 TableConstants.AnnualReview,
                 $"AnnualReviewId={dto.AnnualReviewId}-UserId={dto.EmployeeUserId}",
@@ -2908,7 +2914,6 @@ GetHrEmployeeQuarterlyReviewDetailAsync(
                 ct
             );
 
-            // Email (NON-BLOCKING)
             try
             {
                 if (!string.IsNullOrWhiteSpace(review.Employee?.Email))
@@ -2947,9 +2952,10 @@ GetHrEmployeeQuarterlyReviewDetailAsync(
             }
             catch
             {
-                // Email failure should NOT block approval
+                // Do nothing – email failure must not break HR approval
             }
         }
+
 
 
 
