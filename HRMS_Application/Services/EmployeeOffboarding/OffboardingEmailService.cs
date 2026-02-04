@@ -426,7 +426,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 reportingManagerEmail = manager?.Email ?? string.Empty;
             }
 
-            var toEmail = employee?.PersonalEmail ?? offboard.PersonalEmail;
+            var toEmail = employee?.Email ?? offboard.PersonalEmail;
             if (string.IsNullOrWhiteSpace(toEmail))
             {
                 AppLogger.Warn($"[OFFBOARD][Email][RevokeSubmitted] Recipient email missing. offboardId={offboardId}");
@@ -464,12 +464,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 {
                     await _emailSender.SendEmail(toEmail, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
                     AppLogger.Info($"[OFFBOARD][Email][RevokeSubmitted] Sent to employee - offboardId={offboardId}, To={toEmail}");
-                }
-
-                if (!string.IsNullOrWhiteSpace(reportingManagerEmail))
-                {
-                    await _emailSender.SendEmail(reportingManagerEmail, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
-                    AppLogger.Info($"[OFFBOARD][Email][RevokeSubmitted] Sent to manager - offboardId={offboardId}, To={reportingManagerEmail}");
                 }
 
                 if (!string.IsNullOrWhiteSpace(template.ToAddress))
