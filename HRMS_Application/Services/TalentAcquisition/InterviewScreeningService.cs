@@ -900,7 +900,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                             ["{Status}"] = status?.StatusAction ?? string.Empty,
                             ["{Feedback}"] = dto.Feedback ?? string.Empty,
                             ["{InterviewerName}"] = interviewerInfo.UserName ?? string.Empty,
-                            ["{CompanyName}"] = companyName ?? string.Empty
+                            ["{CompanyName}"] = companyName ?? string.Empty,
+                            ["{ManagerName}"] = interviewFeedbackBy.UserName ?? string.Empty
                         };
 
                         static string ApplyPlaceholders(string template, Dictionary<string, string?> map)
