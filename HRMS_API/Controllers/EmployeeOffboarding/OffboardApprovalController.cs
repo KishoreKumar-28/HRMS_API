@@ -99,7 +99,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Optional approval type filter (e.g., <c>Offboard</c>, <c>Revoke</c>). If not specified, returns all types.
         /// </param>
         /// <param name="status">
-        /// Optional status filter (e.g., <c>Pending</c>, <c>Approved</c>, <c>Rejected</c>). If not specified, returns pending approvals by default.
+        /// Optional status filter (e.g., <c>Pending</c>, <c>Approved</c>, <c>Rejected</c>). If not specified, returns all approvals by default.
         /// </param>
         /// <param name="searchTerm">
         /// Optional search term to filter approvals by employee name, code, department, etc.

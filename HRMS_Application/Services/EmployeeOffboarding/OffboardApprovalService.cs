@@ -403,6 +403,39 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             string? decisionFilter = string.IsNullOrWhiteSpace(status) ? null : status;
             var approvals = (await _repository.GetAllAsync(null, null, userId, decisionFilter, approvalType)).ToList();
 
+            // If the user has no specific approval records, return all approvals within the user's company
+            if (!approvals.Any())
+            {
+                try
+                {
+                    var users = (await _userManagementService.GetUserListAsync(null, null, userId)).ToList();
+                    var currentUser = users.FirstOrDefault();
+                    if (currentUser != null)
+                    {
+                        var companyId = currentUser.CompanyId;
+
+                        // get all approvals (respecting approvalType filter if provided)
+                        var allApprovals = (await _repository.GetAllAsync(null, null, null, null, approvalType)).ToList();
+                        var companyApprovals = new List<OffboardApprovalDto>();
+
+                        foreach (var approval in allApprovals)
+                        {
+                            var offboard = await _offboardingRepository.GetByIdAsync(approval.OffboardId);
+                            if (offboard != null && offboard.CompanyId == companyId)
+                            {
+                                companyApprovals.Add(approval);
+                            }
+                        }
+
+                        approvals = companyApprovals;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"[GetPendingApprovalsForUserAsync] Failed to load company approvals for user {userId}", ex);
+                }
+            }
+
             var result = new List<ApprovalListItemDto>();
 
             foreach (var approval in approvals)
