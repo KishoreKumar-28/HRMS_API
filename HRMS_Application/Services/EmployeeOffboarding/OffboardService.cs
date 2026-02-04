@@ -86,9 +86,11 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 // Validate business rules
                 await ValidateNoActiveOffboardingExistsAsync(request.EmpId);
                 var noticePeriod = await ValidateAndGetNoticePeriodAsync(request.EmpId);
-                var (reportingManagerId, hrId) = await ValidateAndGetApproversAsync(request.EmpId);
+                var reportingManagerId = await ValidateAndGetReportingManagerAsync(request.EmpId);
+                // HR is optional; pass 0 to indicate no HR approver
+                var hrId = 0;
 
-                AppLogger.Info($"[InitiateResignationAsync] Validation completed - EmpId: {request.EmpId}, NoticeDays: {noticePeriod.NoticeDays}, ManagerId: {reportingManagerId}, HRId: {hrId}");
+                AppLogger.Info($"[InitiateResignationAsync] Validation completed - EmpId: {request.EmpId}, NoticeDays: {noticePeriod.NoticeDays}, ManagerId: {reportingManagerId}, HRId: {(hrId > 0 ? hrId.ToString() : "N/A")}");
 
                 // Calculate employment end date
                 var employmentEndDate = CalculateEmploymentEndDate(currentDate, noticePeriod.NoticeDays);
@@ -102,7 +104,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 var createdRecord = await _repository.CreateOffboardWithApprovalsAtomicallyAsync(
                     offboard,
                     reportingManagerId,
-                    hrId,
+                    null,
                     createdBy,
                     OffboardConstants.ApprovalTypeOffboard);
 
@@ -222,12 +224,12 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 or OffboardConstants.StateClearanceDone
                 or OffboardConstants.StateClearancePending)
             {
-                var (reportingManagerId, hrId) = await ValidateAndGetApproversAsync(empId);
-                
+                var reportingManagerId = await ValidateAndGetReportingManagerAsync(empId);
+
                 await _offboardApprovalService.CreateApprovalWorkflowAsync(
                     offboardId,
                     reportingManagerId,
-                    hrId,
+                    null,
                     empId,
                     OffboardConstants.ApprovalTypeRevoke);
 
@@ -728,32 +730,43 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         }
 
         /// <summary>
-        /// Retrieves and validates the reporting manager and HR assignments for the specified employee.
+        /// Retrieves and validates the reporting manager assignment for the specified employee.
+        /// HR approval is optional.
         /// </summary>
         /// <param name="empId">The employee ID to retrieve approvers for.</param>
         /// <returns>
-        /// A tuple containing the reporting manager ID and HR ID who will approve the resignation.
+        /// The reporting manager ID who will approve the resignation.
         /// </returns>
         /// <exception cref="InvalidOperationException">
-        /// Thrown when the employee does not have a reporting manager or HR allocated.
+        /// Thrown when the employee does not have a reporting manager allocated.
         /// </exception>
         /// <remarks>
-        /// <para>Both reporting manager and HR must be allocated to the employee before resignation can be initiated.</para>
+        /// <para>The reporting manager must be allocated to the employee before resignation can be initiated.</para>
         /// <para>The reporting manager is retrieved from the employee's direct reporting structure.</para>
-        /// <para>The HR is retrieved based on company and branch allocation preferences.</para>
+        /// <para>HR approval is optional and may be null.</para>
         /// </remarks>
-        private async Task<(int reportingManagerId, int hrId)> ValidateAndGetApproversAsync(int empId)
+        private async Task<int> ValidateAndGetApproversAsync(int empId)
         {
             var reportingManagerId = await _repository.GetEmployeeReportingManagerIdAsync(empId);
-            var hrId = await _repository.GetEmployeeHrIdAsync(empId);
 
-            if (!reportingManagerId.HasValue || !hrId.HasValue)
+            if (!reportingManagerId.HasValue)
             {
                 throw new InvalidOperationException(
-                    "Employee must have a reporting manager and HR allocated to proceed with resignation.");
+                    "Employee must have a reporting manager allocated to proceed with resignation.");
             }
 
-            return (reportingManagerId.Value, hrId.Value);
+            return reportingManagerId.Value;
+        }
+
+        private async Task<int> ValidateAndGetReportingManagerAsync(int empId)
+        {
+            var reportingManagerId = await _repository.GetEmployeeReportingManagerIdAsync(empId);
+            if (!reportingManagerId.HasValue)
+            {
+                throw new InvalidOperationException("Employee must have a reporting manager allocated to proceed with resignation.");
+            }
+
+            return reportingManagerId.Value;
         }
 
         /// <summary>
