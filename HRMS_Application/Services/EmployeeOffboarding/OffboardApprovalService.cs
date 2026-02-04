@@ -455,6 +455,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     Role = employee?.Designation ?? string.Empty,
                     ResignationDate = offboard.ResignationDate.ToDateTime(TimeOnly.MinValue),
                     LastWorkingDay = offboard.EmploymentEndDate.ToDateTime(TimeOnly.MinValue),
+                    RequestedEndDate = offboard.RequestedEndDate.HasValue ? offboard.RequestedEndDate.Value.ToDateTime(TimeOnly.MinValue) : (DateTime?)null,
+                    NoticeDays = offboard.NoticeDays,
                     Reason = offboard.ExitReasonName ?? string.Empty,
                     Feedback = approval.Feedback,
                     Status = approval.Decision ?? string.Empty
