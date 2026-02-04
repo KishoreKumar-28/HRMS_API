@@ -67,7 +67,8 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Submits an approval decision (approve or reject) for an offboarding request.
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>offboarding.action.approver</c>
+        /// Requires permission: <c>offboarding.action.approver.manager</c> or <c>offboarding.action.approver.hr</c>
+        /// depending on the approver role specified in the request.
         /// </remarks>
         /// <param name="offboardId">The offboarding record ID.</param>
         /// <param name="request">The approval request containing the decision and optional feedback.</param>
@@ -81,7 +82,17 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         {
             var userId = _user.UserIdInt();
 
-            var canApprove = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.OffboardingActionApprover, ct);
+            // Check role-specific permission based on the approver role in the request
+            bool canApprove = false;
+            if (request.ApproverRole == OffboardConstants.RoleManager)
+            {
+                canApprove = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.OffboardingActionApproverManager, ct);
+            }
+            else if (request.ApproverRole == OffboardConstants.RoleHR)
+            {
+                canApprove = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.OffboardingActionApproverHR, ct);
+            }
+
             if (!canApprove)
                 return Forbid();
 
@@ -93,7 +104,7 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         /// Lists approvals assigned to the current user (manager/HR).
         /// </summary>
         /// <remarks>
-        /// Requires permission: <c>offboarding.action.approver</c>
+        /// Requires permission: <c>offboarding.action.approver.manager</c> or <c>offboarding.action.approver.hr</c>
         /// </remarks>
         /// <param name="approvalType">
         /// Optional approval type filter (e.g., <c>Offboard</c>, <c>Revoke</c>). If not specified, returns all types.
@@ -114,8 +125,11 @@ namespace HRMS_API.Controllers.EmployeeOffboarding
         {
             var userId = _user.UserIdInt();
 
-            var canApprove = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.OffboardingActionApprover, ct);
-            if (!canApprove)
+            // Check if user has either manager or HR approver permission
+            var canApproveAsManager = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.OffboardingActionApproverManager, ct);
+            var canApproveAsHR = await _user.HasPermissionAsync(userId, PermissionConstants.OffboardingManagement.OffboardingActionApproverHR, ct);
+
+            if (!canApproveAsManager && !canApproveAsHR)
                 return Forbid();
 
             var result = await _approvalService.GetPendingApprovalsForUserAsync(userId, approvalType, status, searchTerm);
