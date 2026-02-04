@@ -23,6 +23,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly IOffboardRepository _repository;
         private readonly INoticePeriodService _noticePeriodService;
         private readonly IOffboardApprovalService _offboardApprovalService;
+        private readonly IOffboardingEmailService _offboardingEmailService;
         private readonly IUserManagementService _userManagementService;
         private readonly IEmployeeOffboardStateHistoryRepository _stateHistoryRepository;
         private readonly IOffboardStateService _offboardStateService;
@@ -43,6 +44,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             IOffboardRepository repository,
             INoticePeriodService noticePeriodService,
             IOffboardApprovalService offboardApprovalService,
+            IOffboardingEmailService offboardingEmailService,
             IUserManagementService userManagementService,
             IEmployeeOffboardStateHistoryRepository stateHistoryRepository,
             IOffboardStateService offboardStateService,
@@ -54,6 +56,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             _repository = repository;
             _noticePeriodService = noticePeriodService;
             _offboardApprovalService = offboardApprovalService;
+            _offboardingEmailService = offboardingEmailService ?? throw new ArgumentNullException(nameof(offboardingEmailService));
             _userManagementService = userManagementService;
             _stateHistoryRepository = stateHistoryRepository;
             _offboardStateService = offboardStateService;
@@ -107,7 +110,26 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
                 AppLogger.Info($"[InitiateResignationAsync] Successfully created resignation - EmpId: {request.EmpId}, OffboardId: {createdRecord.OffboardId}, Status: {createdRecord.OffboardingStatus}");
 
-                // TODO: Send notification to reporting manager about pending approval
+                // Send resignation submitted emails to manager/HR and employee
+                try
+                {
+                   await _offboardingEmailService.SendResignationSubmittedAsync(createdRecord.OffboardId, createdBy);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"[InitiateResignationAsync] Failed to send resignation submitted emails - OffboardId: {createdRecord.OffboardId}", ex);
+                }
+
+                // Send approval pending notification for manager and HR
+                try
+                {
+                    // approvalType is Offboard for employee resignation
+                    await _offboardingEmailService.SendApprovalRequestAsync(createdRecord.OffboardId, OffboardConstants.ApprovalTypeOffboard, createdBy);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"[InitiateResignationAsync] Failed to send approval request email - OffboardId: {createdRecord.OffboardId}", ex);
+                }
 
                 return createdRecord;
             }
@@ -210,6 +232,20 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     null,
                     empId,
                     OffboardConstants.ApprovalTypeRevoke);
+
+                try
+                {
+                    // Send revoke request email to manager and HR
+                    await _offboardingEmailService.SendRevokeSubmittedAsync(offboardId, empId);
+
+                    // Send approval request email for revoke
+                    await _offboardingEmailService.SendApprovalRequestAsync(offboardId, OffboardConstants.ApprovalTypeRevoke, empId);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"[RevokeResignationAsync] Failed to send revoke approval request email - OffboardId: {offboardId}", ex);
+                }
+
                 return true;
             }
             else if (employeeOffboard.OffboardingStatus == OffboardConstants.StateExitInterviewPending)

@@ -366,13 +366,10 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 };
 
                 // Step 4: Create HR approval only if hrId provided (>0)
-                OffboardApproval? hrApproval = null;
-                if (hrId > 0)
-                {
-                    hrApproval = new OffboardApproval
+                OffboardApproval? hrApproval = new OffboardApproval
                     {
                         OffboardId = employeeOffboard.OffboardId,
-                        ApproverId = hrId,
+                        ApproverId = null,
                         ApprovalType = approvalType,
                         ApproverRole = "HR",
                         Decision = "Pending",
@@ -380,7 +377,6 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                         CreatedBy = createdBy,
                         CreatedAt = DateTime.UtcNow
                     };
-                }
 
                 var managerAuditLog = new AuditLog
                 {
@@ -392,6 +388,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     EditBy = createdBy,
                     EditedAt = DateTime.UtcNow
                 };
+
 
                 var hrAuditLog = new AuditLog
                 {
