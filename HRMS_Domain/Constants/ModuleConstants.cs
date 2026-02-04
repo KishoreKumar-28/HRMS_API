@@ -105,5 +105,13 @@
         public const string EmployeeOffboardingSubModule_ExitInterviewReminder = "EOMExitInterviewReminder";
         public const string EmployeeOffboardingSubModule_ApprovalDecision = "EOMApprovalDecision";
         public const string EmployeeOffboardingSubModule_RevokeSubmitted = "EOMRevokeSubmitted";
+
+        public const string DocumentsUpload = "DocumentsUpload";
+        public const string EmployeeDocumentsUpload = "EmployeeDocumentsUpload";
+        public const string EmployeeDocumentsStatusUpdate = "EmployeeDocumentsStatusUpdate";
+
+        public const string Letters="Letters";
+        public const string OfferLetter="OfferLetter";
+        public const string AppointmentLetter="AppointmentLetter";
     }
 }
