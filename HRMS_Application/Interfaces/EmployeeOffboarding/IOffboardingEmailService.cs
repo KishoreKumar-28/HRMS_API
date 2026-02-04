@@ -59,6 +59,6 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
 		/// <param name="decision">The final decision value (e.g. Approved/Rejected).</param>
 		/// <param name="decisionBy">User id who finalized the decision.</param>
 		/// <param name="feedback">Optional feedback or comments provided by the approver.</param>
-		Task<bool> SendApprovalDecisionAsync(long offboardId, string decision, int decisionBy, string? feedback = null);
+		Task<bool> SendApprovalDecisionAsync(long offboardId, string approvalType, string decision, int decisionBy, string? feedback = null);
 	}
 }

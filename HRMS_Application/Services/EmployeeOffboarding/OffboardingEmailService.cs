@@ -486,7 +486,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         }
 
 
-        public async Task<bool> SendApprovalDecisionAsync(long offboardId, string decision, int decisionBy, string? feedback = null)
+        public async Task<bool> SendApprovalDecisionAsync(long offboardId, string approvalType, string decision, int decisionBy, string? feedback = null)
         {
             if (offboardId <= 0) throw new ArgumentException("Invalid offboardId.", nameof(offboardId));
             if (decisionBy <= 0) throw new ArgumentException("Invalid decisionBy.", nameof(decisionBy));
@@ -531,11 +531,12 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             var employeeName = employee?.UserName ?? offboard.EmpId.ToString();
             var subject = template.Subject
                 .Replace("{{EmployeeName}}", employeeName)
+                .Replace("{{ApprovalType}}", string.IsNullOrWhiteSpace(approvalType) ? "N/A" : approvalType)
                 .Replace("{{Decision}}", decision);
 
             var body = template.Body
                 .Replace("{{EmployeeName}}", employeeName)
-                .Replace("{{OffboardId}}", offboardId.ToString())
+                .Replace("{{ApprovalType}}", string.IsNullOrWhiteSpace(approvalType) ? "N/A" : approvalType)
                 .Replace("{{Decision}}", decision)
                 .Replace("{{Feedback}}", string.IsNullOrWhiteSpace(feedback) ? "N/A" : feedback)
                 .Replace("{{PortalUrl}}", _portalBaseUrl);

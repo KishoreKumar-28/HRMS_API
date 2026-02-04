@@ -352,11 +352,13 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     {
                         if (string.Equals(updatedOffboarding?.OffboardingStatus, OffboardConstants.StateApproved, StringComparison.OrdinalIgnoreCase))
                         {
-                            await _offboardingEmailService.SendApprovalDecisionAsync(offboardId, OffboardConstants.DecisionApproved, updatedBy, approvalRequestDto.Feedback);
+                            var approvalType = currentApproval?.ApprovalType ?? OffboardConstants.ApprovalTypeOffboard;
+                            await _offboardingEmailService.SendApprovalDecisionAsync(offboardId, approvalType, OffboardConstants.DecisionApproved, updatedBy, approvalRequestDto.Feedback);
                         }
                         else if (string.Equals(updatedOffboarding?.OffboardingStatus, OffboardConstants.StateRejected, StringComparison.OrdinalIgnoreCase))
                         {
-                            await _offboardingEmailService.SendApprovalDecisionAsync(offboardId, OffboardConstants.DecisionRejected, updatedBy, approvalRequestDto.Feedback);
+                            var approvalType = currentApproval?.ApprovalType ?? OffboardConstants.ApprovalTypeOffboard;
+                            await _offboardingEmailService.SendApprovalDecisionAsync(offboardId, approvalType, OffboardConstants.DecisionRejected, updatedBy, approvalRequestDto.Feedback);
                         }
                     }
                     catch (Exception ex)
