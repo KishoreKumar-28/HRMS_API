@@ -94,5 +94,13 @@
         public const string MRFInitiateInterview = "MRFInitiateInterview";
 
         public const string InterviewFeedback = "InterviewFeedback";
+
+        public const string DocumentsUpload = "DocumentsUpload";
+        public const string EmployeeDocumentsUpload = "EmployeeDocumentsUpload";
+        public const string EmployeeDocumentsStatusUpdate = "EmployeeDocumentsStatusUpdate";
+
+        public const string Letters="Letters";
+        public const string OfferLetter="OfferLetter";
+        public const string AppointmentLetter="AppointmentLetter";
     }
 }
