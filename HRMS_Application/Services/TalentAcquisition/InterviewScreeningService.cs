@@ -304,6 +304,8 @@ namespace HRMS_Application.Services.TalentAcquisition
            
             var interviewMode = await _repo.GetInterviewModeNameAsync(dto.InterviewModeId, ct);    
             var companyName = _currentUser.CompanyName;
+            if(interviewMode==InterviewModeConstants.Telephonic || interviewMode==InterviewModeConstants.FaceToFace)
+                dto.MeetingLink = string.Empty; // Clear meeting link for non-virtual interviews
             var placeholders = new Dictionary<string, string?>
             {
                 ["{CandidateName}"] = candidateInfo.CandidateName.ToString() ?? string.Empty,
@@ -625,6 +627,8 @@ namespace HRMS_Application.Services.TalentAcquisition
             var interviewerInfo = await _repo.GetUserEmailAsync(dto.PrimaryInterviewer, ct);
             var companyName = _currentUser.CompanyName;
             var interviewModeName = await _repo.GetInterviewModeNameAsync(entity.InterviewModeId, ct);
+            if (interviewModeName == InterviewModeConstants.Telephonic || interviewModeName == InterviewModeConstants.FaceToFace)
+                entity.MeetingLink = string.Empty; // Clear meeting link for non-virtual interviews
             var placeholders = new Dictionary<string, string?>
             {
                 ["{CandidateName}"] = candidateInfo.CandidateName.ToString() ?? string.Empty,

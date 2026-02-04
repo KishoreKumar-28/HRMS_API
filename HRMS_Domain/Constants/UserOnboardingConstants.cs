@@ -10,4 +10,11 @@ namespace HRMS_Domain.Constants
     {
         public const string TempUser = "TempUser";
     }
+
+    public static class InterviewModeConstants
+    {
+        public const string FaceToFace = "Face To Face";
+        public const string Virtual = "Virtual";
+        public const string Telephonic = "Telephonic";
+    }
 }
