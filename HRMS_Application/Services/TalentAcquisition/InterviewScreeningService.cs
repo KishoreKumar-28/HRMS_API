@@ -159,7 +159,17 @@ namespace HRMS_Application.Services.TalentAcquisition
             };
         }
 
+        public string FormatTime(string? time)
+        {
+            if (string.IsNullOrWhiteSpace(time))
+                return string.Empty;
 
+            // Try parsing common time formats
+            if (DateTime.TryParse(time, out var parsedTime))
+                return parsedTime.ToString("hh.mm tt");
+
+            return time; // fallback if parsing fails
+        }
         public async Task<bool> CreateInterviewAsync(
     InterviewCreateDto dto,
     int loggedInUserId,
@@ -300,12 +310,13 @@ namespace HRMS_Application.Services.TalentAcquisition
                 ["{InterviewRound}"] = dto.InterviewRound?.ToString() ?? string.Empty,
                 ["{InterviewMode}"] = interviewMode.ToString() ?? string.Empty,
                 ["{Date}"] = dto.ScheduledDate.ToString("dd-MMM-yyyy"),
-                ["{FromTime}"] = dto.FromTime?.ToString() ?? string.Empty,
-                ["{ToTime}"] = dto.ToTime?.ToString() ?? string.Empty,
+                ["{FromTime}"] = FormatTime(dto.FromTime?.ToString())?? string.Empty,
+                ["{ToTime}"] = FormatTime(dto.ToTime?.ToString())?? string.Empty,
                 ["{MeetingLink}"] = dto.MeetingLink ?? string.Empty,
                 ["{InterviewerName}"] = interviewerInfo.UserName ?? string.Empty,
                 ["{CompanyName}"] = companyName ?? string.Empty
             };
+           
 
             static string ApplyPlaceholders(string template, Dictionary<string, string?> map)
             {
@@ -366,8 +377,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                             ["{InterviewRound}"] = dto.InterviewRound?.ToString() ?? string.Empty,
                             ["{InterviewMode}"] = interviewMode.ToString() ?? string.Empty,
                             ["{Date}"] = dto.ScheduledDate.ToString("dd-MMM-yyyy"),
-                            ["{FromTime}"] = dto.FromTime?.ToString() ?? string.Empty,
-                            ["{ToTime}"] = dto.ToTime?.ToString() ?? string.Empty,
+                            ["{FromTime}"] = FormatTime(dto.FromTime?.ToString()) ?? string.Empty,
+                            ["{ToTime}"] = FormatTime(dto.ToTime?.ToString()) ?? string.Empty,
                             ["{MeetingLink}"] = dto.MeetingLink ?? string.Empty,
                             ["{InterviewerName}"] = secondaryInterviewerInfo.UserName ?? string.Empty,
                             ["{CompanyName}"] = companyName ?? string.Empty
@@ -620,8 +631,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 ["{InterviewRound}"] = entity.InterviewRound?.ToString() ?? string.Empty,
                 ["{InterviewMode}"] = interviewModeName.ToString() ?? string.Empty,
                 ["{Date}"] = entity.ScheduledDate.ToString("dd-MMM-yyyy"),
-                ["{FromTime}"] = entity.FromTime.ToString() ?? string.Empty,
-                ["{ToTime}"] = entity.ToTime.ToString() ?? string.Empty,
+                ["{FromTime}"] = FormatTime(entity.FromTime.ToString())?? string.Empty,
+                ["{ToTime}"] = FormatTime(entity.ToTime.ToString()) ?? string.Empty,
                 ["{MeetingLink}"] = entity.MeetingLink ?? string.Empty,
                 ["{CompanyName}"] = companyName ?? string.Empty,
                 ["{InterviewerName}"] = interviewerInfo.UserName ?? string.Empty,
