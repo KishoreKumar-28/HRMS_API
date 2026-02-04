@@ -12,15 +12,18 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly IEmployeeOffboardingChecklistRepository _checklistRepo;
         private readonly IEmployeeOffboardingClearanceRepository _clearanceRepo;
         private readonly IOffboardStateService _offboardStateService;
+        private readonly IOffboardingEmailService _offboardingEmailService;
 
         public EmployeeOffboardingChecklistService(
             IEmployeeOffboardingChecklistRepository checklistRepo,
             IEmployeeOffboardingClearanceRepository clearanceRepo,
-            IOffboardStateService offboardStateService)
+            IOffboardStateService offboardStateService,
+            IOffboardingEmailService offboardingEmailService)
         {
             _checklistRepo = checklistRepo ?? throw new ArgumentNullException(nameof(checklistRepo));
             _clearanceRepo = clearanceRepo ?? throw new ArgumentNullException(nameof(clearanceRepo));
             _offboardStateService = offboardStateService ?? throw new ArgumentNullException(nameof(offboardStateService));
+            _offboardingEmailService = offboardingEmailService ?? throw new ArgumentNullException(nameof(offboardingEmailService));
         }
 
         public Task<IEnumerable<EmployeeOffboardingChecklistDto>> GetByEmployeeClearanceIdAsync(long employeeClearanceId)
@@ -208,6 +211,16 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             catch (Exception ex)
             {
                 AppLogger.Error($"[CHECKLIST] Failed to set offboard status to ClearanceDone for OffboardId={clearance.OffboardId}", ex);
+            }
+
+            // Trigger exit interview invitation to the employee (non-blocking)
+            try
+            {
+                await _offboardingEmailService.SendExitInterviewInvitationAsync(clearance.OffboardId, updatedBy);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[CHECKLIST] Failed to send exit interview invitation for OffboardId={clearance.OffboardId}", ex);
             }
         }
 
