@@ -149,8 +149,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 			var subject = template.Subject.Replace("{{EmployeeName}}", employeeName);
 			var body = template.Body
 				.Replace("{{EmployeeName}}", employeeName)
-				.Replace("{{LetterUrl}}", letterUrl)
-				.Replace("{{PortalUrl}}", _portalBaseUrl);
+                .Replace("{{FileUrl}}", letterUrl)
+                .Replace("{{FileName}}", Path.GetFileName(letterUrl) ?? "Relieving Letter")
+                .Replace("{{PortalUrl}}", _portalBaseUrl);
 
 			try
 			{
@@ -427,7 +428,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 return false;
             }
 
-            var template = emailConfigs.FirstOrDefault(ec => ec.ModuleName == ModuleConstants.EmployeeOffboardingModule && ec.SubModuleName == "RevokeSubmitted");
+            var template = emailConfigs.FirstOrDefault(ec => ec.ModuleName == ModuleConstants.EmployeeOffboardingModule && ec.SubModuleName == ModuleConstants.EmployeeOffboardingSubModule_RevokeSubmitted);
             if (template == null)
             {
                 AppLogger.Warn($"[OFFBOARD][Email][RevokeSubmitted] Template not found. offboardId={offboardId}");
