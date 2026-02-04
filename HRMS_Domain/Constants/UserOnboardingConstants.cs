@@ -17,4 +17,12 @@ namespace HRMS_Domain.Constants
         public const string Virtual = "Virtual";
         public const string Telephonic = "Telephonic";
     }
+    public static class InterviewLocationConstants
+    {
+        public const string Office = "Company Office";
+        public const string ClientLocation = "Client Location";
+        public const string Online = "Online Meeting";
+        public const string Phone = "Phone Call";
+    }
+
 }
