@@ -212,7 +212,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                // Create Manager approval
+                // Create Manager approval with specific reporting manager ID
                 var offboardApprovalL1 = new OffboardApproval
                 {
                     OffboardId = offboardId,
@@ -225,23 +225,21 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     CreatedAt = DateTime.UtcNow
                 };
 
-                // Create HR approval only if hrId is provided
-                OffboardApproval? offboardApprovalL2 = null;
-                AuditLog? auditLog2 = null;
-                if (hrId.HasValue && hrId.Value > 0)
+                // Create HR approval with NULL ApproverId (allows any HR team member to approve)
+                // hrId parameter is ignored - HR approval is not tied to a specific user
+                OffboardApproval? offboardApprovalL2 = new OffboardApproval
                 {
-                    offboardApprovalL2 = new OffboardApproval
-                    {
-                        OffboardId = offboardId,
-                        ApproverId = hrId.Value,
-                        ApprovalType = approvalType,
-                        ApproverRole = "HR",
-                        Decision = "Pending",
-                        IsActive = true,
-                        CreatedBy = createdBy,
-                        CreatedAt = DateTime.UtcNow
-                    };
-                }
+                    OffboardId = offboardId,
+                    ApproverId = null,  // NULL allows any HR team member to approve
+                    ApprovalType = approvalType,
+                    ApproverRole = "HR",
+                    Decision = "Pending",
+                    IsActive = true,
+                    CreatedBy = createdBy,
+                    CreatedAt = DateTime.UtcNow
+                };
+                
+                AuditLog? auditLog2 = null;
 
                 // Create audit logs
                 var auditLog1 = new AuditLog
@@ -255,27 +253,21 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     EditedAt = DateTime.UtcNow
                 };
 
-                if (offboardApprovalL2 != null)
+                auditLog2 = new AuditLog
                 {
-                    auditLog2 = new AuditLog
-                    {
-                        TableName = _context.Model.FindEntityType(typeof(OffboardApproval))?.GetTableName(),
-                        RecordId = offboardApprovalL2.ApprovalId.ToString(),
-                        OldValue = null,
-                        NewValue = JsonSerializer.Serialize(offboardApprovalL2, AuditSerializerOptions),
-                        AuditInfo = $"Created HR {approvalType} Approval",
-                        EditBy = createdBy,
-                        EditedAt = DateTime.UtcNow
-                    };
-                }
+                    TableName = _context.Model.FindEntityType(typeof(OffboardApproval))?.GetTableName(),
+                    RecordId = offboardApprovalL2.ApprovalId.ToString(),
+                    OldValue = null,
+                    NewValue = JsonSerializer.Serialize(offboardApprovalL2, AuditSerializerOptions),
+                    AuditInfo = $"Created HR {approvalType} Approval",
+                    EditBy = createdBy,
+                    EditedAt = DateTime.UtcNow
+                };
 
                 _context.OffboardApprovals.Add(offboardApprovalL1);
                 _context.AuditLogs.Add(auditLog1);
-                if (offboardApprovalL2 != null && auditLog2 != null)
-                {
-                    _context.OffboardApprovals.Add(offboardApprovalL2);
-                    _context.AuditLogs.Add(auditLog2);
-                }
+                _context.OffboardApprovals.Add(offboardApprovalL2);
+                _context.AuditLogs.Add(auditLog2);
 
                 await _context.SaveChangesAsync();
 
@@ -286,13 +278,10 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 _context.OffboardApprovals.Update(offboardApprovalL1);
                 _context.AuditLogs.Update(auditLog1);
 
-                if (offboardApprovalL2 != null && auditLog2 != null)
-                {
-                    auditLog2.RecordId = offboardApprovalL2.ApprovalId.ToString();
-                    offboardApprovalL2.AuditId = auditLog2.AuditId;
-                    _context.OffboardApprovals.Update(offboardApprovalL2);
-                    _context.AuditLogs.Update(auditLog2);
-                }
+                auditLog2.RecordId = offboardApprovalL2.ApprovalId.ToString();
+                offboardApprovalL2.AuditId = auditLog2.AuditId;
+                _context.OffboardApprovals.Update(offboardApprovalL2);
+                _context.AuditLogs.Update(auditLog2);
 
                 // Update offboarding status
                 var offboarding = await _context.EmployeeOffboards.FindAsync(offboardId);

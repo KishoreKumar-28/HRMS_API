@@ -104,6 +104,7 @@
         public const string EmployeeOffboardingSubModule_ExitInterviewInvitation = "EOMExitInterviewInvitation";
         public const string EmployeeOffboardingSubModule_ExitInterviewReminder = "EOMExitInterviewReminder";
         public const string EmployeeOffboardingSubModule_ApprovalDecision = "EOMApprovalDecision";
+        public const string EmployeeOffboardingSubModule_RevokeSubmitted = "EOMRevokeSubmitted";
 
         public const string DocumentsUpload = "DocumentsUpload";
         public const string EmployeeDocumentsUpload = "EmployeeDocumentsUpload";
