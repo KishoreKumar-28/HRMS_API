@@ -399,14 +399,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
         public async Task<IEnumerable<ApprovalListItemDto>> GetPendingApprovalsForUserAsync(int userId, string? approvalType = null, string? status = null, string? searchTerm = null)
         {
-            // If status is provided, use it; otherwise, default to pending
-            string? decisionFilter = string.IsNullOrWhiteSpace(status) ? OffboardConstants.DecisionPending : status;
+            // If status is provided, filter by it; otherwise return all records by default
+            string? decisionFilter = string.IsNullOrWhiteSpace(status) ? null : status;
             var approvals = (await _repository.GetAllAsync(null, null, userId, decisionFilter, approvalType)).ToList();
-            // If status is not provided, return all pending; if provided, return by status
-            if (!string.IsNullOrWhiteSpace(status))
-            {
-                approvals = approvals.Where(a => string.Equals(a.Decision, status, StringComparison.OrdinalIgnoreCase)).ToList();
-            }
 
             var result = new List<ApprovalListItemDto>();
 
