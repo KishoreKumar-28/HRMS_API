@@ -234,15 +234,17 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             }
 
             var employeeName = employee?.UserName ?? offboard.EmpId.ToString();
+            var approverName = approverUsers.Any() ? string.Join(", ", approverUsers.Select(a => a.UserName)) : "Approver";
+
             var subject = template.Subject
                 .Replace("{{EmployeeName}}", employeeName)
                 .Replace("{{ApprovalType}}", approvalType);
 
 			var body = template.Body
-				.Replace("{{EmployeeName}}", employeeName)
-				.Replace("{{ResignationDate}}", offboard.ResignationDate.ToString("yyyy-MM-dd"))
+				.Replace("{{ApproverName}}", approverName)
+                .Replace("{{EmployeeName}}", employeeName)
+                .Replace("{{ResignationDate}}", offboard.ResignationDate.ToString("yyyy-MM-dd"))
 				.Replace("{{EmploymentEndDate}}", offboard.EmploymentEndDate.ToString("yyyy-MM-dd"))
-				.Replace("{{OffboardId}}", offboardId.ToString())
                 .Replace("{{EmployeeRemarks}}", GetShortRemarks(offboard.EmployeeRemarks))
                 .Replace("{{ApprovalType}}", approvalType)
                 .Replace("{{PortalUrl}}", _portalBaseUrl);
