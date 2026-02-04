@@ -1,12 +1,13 @@
 using HRMS_Application.Interfaces.Email;
-using HRMS_Domain.Utilities.Email;
 using HRMS_Application.Interfaces.EmployeeOffboarding;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Context;
+using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.Logging;
 using Microsoft.EntityFrameworkCore;
-using System.Linq;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Office.Interop.Word;
+using System.Linq;
 
 namespace HRMS_Application.Services.EmployeeOffboarding
 {
@@ -417,6 +418,21 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             var employee = offboard.Emp;
             var employeeName = employee?.UserName ?? offboard.EmpId.ToString();
 
+            // Determine recipients: employee personal email and reporting manager
+            var reportingManagerEmail = string.Empty;
+            if (employee?.ReportingTo != null)
+            {
+                var manager = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == employee.ReportingTo.Value);
+                reportingManagerEmail = manager?.Email ?? string.Empty;
+            }
+
+            var toEmail = employee?.PersonalEmail ?? offboard.PersonalEmail;
+            if (string.IsNullOrWhiteSpace(toEmail))
+            {
+                AppLogger.Warn($"[OFFBOARD][Email][RevokeSubmitted] Recipient email missing. offboardId={offboardId}");
+                return false;
+            }
+
             // load template
             var companyId = offboard.CompanyId ?? employee?.CompanyId ?? Guid.Empty;
             var branchId = employee?.BranchId;
@@ -441,16 +457,15 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 .Replace("{{ResignationDate}}", offboard.ResignationDate.ToString("yyyy-MM-dd"))
                 .Replace("{{PortalUrl}}", _portalBaseUrl);
 
-            // send to manager and HR similar to resignation submitted
-            var reportingManagerEmail = string.Empty;
-            if (employee?.ReportingTo != null)
-            {
-                var manager = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == employee.ReportingTo.Value);
-                reportingManagerEmail = manager?.Email ?? string.Empty;
-            }
-
             try
             {
+                // Send confirmation to employee
+                if (!string.IsNullOrWhiteSpace(toEmail))
+                {
+                    await _emailSender.SendEmail(toEmail, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
+                    AppLogger.Info($"[OFFBOARD][Email][RevokeSubmitted] Sent to employee - offboardId={offboardId}, To={toEmail}");
+                }
+
                 if (!string.IsNullOrWhiteSpace(reportingManagerEmail))
                 {
                     await _emailSender.SendEmail(reportingManagerEmail, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
