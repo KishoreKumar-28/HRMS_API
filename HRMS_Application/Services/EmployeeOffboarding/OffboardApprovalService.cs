@@ -181,9 +181,13 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
                 // 3. Find the specific approval record for the current approver
                 AppLogger.Info($"[SubmitApprovalAsync] Step 3: Validating approver authorization - ApproverId: {approvalRequestDto.ApproverId}, Role: {approvalRequestDto.ApproverRole}");
-                var currentApproval = offboardApprovals.FirstOrDefault(a =>
-                    a.ApproverId == approvalRequestDto.ApproverId &&
-                    a.ApproverRole == approvalRequestDto.ApproverRole);
+                
+                // Role-based matching: HR can have null ApproverId, Manager must have ApproverId
+                var currentApproval = approvalRequestDto.ApproverRole == OffboardConstants.RoleHR
+                    ? offboardApprovals.FirstOrDefault(a => a.ApproverRole == OffboardConstants.RoleHR)
+                    : offboardApprovals.FirstOrDefault(a =>
+                        a.ApproverId == approvalRequestDto.ApproverId &&
+                        a.ApproverRole == approvalRequestDto.ApproverRole);
 
                 if (currentApproval == null)
                 {
@@ -208,6 +212,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
                 // 5. Update the approval record with the decision
                 AppLogger.Info($"[SubmitApprovalAsync] Step 5: Updating approval record - ApprovalId: {currentApproval.ApprovalId}, Decision: {approvalRequestDto.Decision}");
+                if(currentApproval.ApproverId == null && approvalRequestDto.ApproverId.HasValue && approvalRequestDto.ApproverRole == OffboardConstants.RoleHR) {
+                    currentApproval.ApproverId = approvalRequestDto.ApproverId;
+                }
                 currentApproval.Decision = approvalRequestDto.Decision;
                 currentApproval.Feedback = approvalRequestDto.Feedback;
                 currentApproval.DecidedAt = DateTime.UtcNow;
