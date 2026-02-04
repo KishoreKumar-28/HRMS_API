@@ -58,7 +58,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 				reportingManagerEmail = manager?.Email ?? string.Empty;
 			}
 
-			var toEmail = employee?.PersonalEmail ?? offboard.PersonalEmail;
+			var toEmail = employee?.Email ?? offboard.PersonalEmail;
 
 			// Load email templates/configs for resignation notification
 			var companyId = offboard.CompanyId ?? employee?.CompanyId ?? Guid.Empty;
@@ -88,20 +88,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
 			try
 			{
-				// Send to reporting manager
-				if (!string.IsNullOrWhiteSpace(reportingManagerEmail))
-				{
-					await _emailSender.SendEmail(reportingManagerEmail, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
-					AppLogger.Info($"[OFFBOARD][Email][ResignationSubmitted] Sent to manager - offboardId={offboardId}, To={reportingManagerEmail}");
-				}
-
-				// Send to HR/ToAddress from template (if configured)
-				if (!string.IsNullOrWhiteSpace(template.ToAddress))
-				{
-					await _emailSender.SendEmail(template.ToAddress, subject, body, template.ToAddress, template.CcAddress, template.BccAddress);
-					AppLogger.Info($"[OFFBOARD][Email][ResignationSubmitted] Sent to HR/ToAddress - offboardId={offboardId}, To={template.ToAddress}");
-				}
-
 				// Send confirmation to employee
 				if (!string.IsNullOrWhiteSpace(toEmail))
 				{
@@ -484,7 +470,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 return false;
             }
         }
-
 
         public async Task<bool> SendApprovalDecisionAsync(long offboardId, string approvalType, string decision, int decisionBy, string? feedback = null)
         {
