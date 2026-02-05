@@ -291,7 +291,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             }
 
             var employee = offboard.Emp;
-            var toEmail = employee?.PersonalEmail ?? offboard.PersonalEmail;
+            var toEmail = employee?.Email ?? offboard.PersonalEmail;
             if (string.IsNullOrWhiteSpace(toEmail))
             {
                 AppLogger.Warn($"[OFFBOARD][Email][ExitInterviewInvitation] Recipient email missing. offboardId={offboardId}");
@@ -354,7 +354,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             }
 
             var employee = offboard.Emp;
-            var toEmail = employee?.PersonalEmail ?? offboard.PersonalEmail;
+            var toEmail = employee?.Email ?? offboard.PersonalEmail;
             if (string.IsNullOrWhiteSpace(toEmail))
             {
                 AppLogger.Warn($"[OFFBOARD][Email][ExitInterviewReminder] Recipient email missing. offboardId={offboardId}");
@@ -375,7 +375,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             if (template == null)
             {
                 AppLogger.Warn($"[OFFBOARD][Email][ExitInterviewReminder] Template not found. offboardId={offboardId}");
-                return false;
+                throw new KeyNotFoundException("Email template for exit interview reminder not found.");
             }
 
             var employeeName = employee?.UserName ?? offboard.EmpId.ToString();
