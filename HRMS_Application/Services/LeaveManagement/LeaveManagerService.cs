@@ -1583,7 +1583,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
 
                 // Assuming only one Comp Off policy applies
-                var compOffLeavePolicy = applicablePolicies.First() ?? throw new Exception("No Compensatory Off leave policy defined for this employee type/grade");
+                var compOffLeavePolicy = applicablePolicies.First() ?? throw new InvalidOperationException("No Compensatory Off leave policy defined for this employee type/grade");
 
                 // Fetch the full comp off entity
                 var compOffEntity = await _compOffRepository.GetByIdWithUserAsync(compOff.CompOffId, ct) ?? throw new InvalidOperationException("Comp-Off record not found.");
@@ -1605,11 +1605,11 @@ namespace HRMS_Application.Services.LeaveManagement
                 {
                     // Update existing entitlement
                     currentEntitlement.TotalAllocated += 1;
-                    currentEntitlement.Balance = await _leaveEntitlementService.GetLeaveBalance(currentEntitlement);
                     currentEntitlement.EditedBy = 1; // System user ID
                     currentEntitlement.UpdatedAt = DateTime.UtcNow;
-                    await _leaveEntitlementService.UpdateLeaveEntitlementAsync(currentEntitlement);
-                    return currentEntitlement;
+
+                    var updatedEntitlement = await _leaveEntitlementService.UpdateLeaveEntitlementAsync(currentEntitlement);
+                    return updatedEntitlement;
                 }
                 else
                 {
