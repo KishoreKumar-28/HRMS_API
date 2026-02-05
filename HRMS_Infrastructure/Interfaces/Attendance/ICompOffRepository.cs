@@ -49,11 +49,31 @@ namespace HRMS_Infrastructure.Interfaces.Attendance
         /// <summary>
         /// Approves a single Comp-Off request.
         /// </summary>
-        Task ApproveAsync(
+        Task<CompOffDetailsDto> ApproveAsync(
             long id,
             string reason,
             int approvedBy,
             CancellationToken ct = default);
+
+        /// <summary>
+        /// Begin a database transaction on the repository's DbContext. Caller is responsible for Commit/Rollback.
+        /// </summary>
+        Task BeginTransactionAsync(CancellationToken ct = default);
+
+        /// <summary>
+        /// Commit the currently open transaction started with <see cref="BeginTransactionAsync"/>.
+        /// </summary>
+        Task CommitTransactionAsync(CancellationToken ct = default);
+
+        /// <summary>
+        /// Rollback the currently open transaction started with <see cref="BeginTransactionAsync"/>.
+        /// </summary>
+        Task RollbackTransactionAsync(CancellationToken ct = default);
+
+        /// <summary>
+        /// Approve a comp-off when a transaction is already active. This method will NOT commit/rollback the transaction.
+        /// </summary>
+        Task<CompOffDetailsDto> ApproveInTransactionAsync(long id, string reason, int approvedBy, CancellationToken ct = default);
 
         /// <summary>
         /// Rejects a single Comp-Off request.
