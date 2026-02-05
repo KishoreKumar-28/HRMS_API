@@ -8,7 +8,7 @@ using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Domain.Constants;
-using Microsoft.EntityFrameworkCore; // Added for ToListAsync
+using Microsoft.EntityFrameworkCore;
 using System;
 
 namespace HRMS_Application.Services.UserOnboarding
@@ -57,6 +57,13 @@ namespace HRMS_Application.Services.UserOnboarding
             var employee = await _userManagement.GetByIdAsync(dto.UserId, ct)
                 ?? throw new Exception("Employee not found");
 
+            if (employee.IsConfirmed)
+                throw new Exception("Employee is already confirmed and cannot be placed under probation again.");
+
+            var existingActive = await _repo.GetByUserIdAsync(dto.UserId, ct);
+            if (existingActive != null && existingActive.IsActive == true)
+                throw new Exception("An active probation record already exists for this employee.");
+
             var entity = new EmployeeProbation
             {
                 UserId = dto.UserId,
@@ -82,17 +89,16 @@ namespace HRMS_Application.Services.UserOnboarding
             int hrId,
             CancellationToken ct)
         {
-            // Resolve Status ID from DTO or Map logic
-            // Assuming DTO comes with ID, but we should validate or map from constants if DTO passes ID directly.
-            // But 'dto.HrStatusId' is an int. The frontend must send the correct ID.
-            // CAUTION: If Frontend sends '1' but ID is '5', we fail. 
-            // Ideally Frontend gets IDs from Master API. 
-            // For now, we trust the ID or we should fetch via Repo to validate.
-            // Let's assume DTO contains the ID that matches DB. 
-            // However, to be safe, if we are doing internal logic checks like "If Approved", we need the ID for "Approved".
-            
             var approvedStatus = await _statusRepo.GetStatusByAction(StatusConstants.Approved, ct);
             int approvedId = approvedStatus?.StatusId ?? -1;
+
+            var rejectedStatus = await _statusRepo.GetStatusByAction(StatusConstants.Rejected, ct)
+                ?? throw new Exception($"Status '{StatusConstants.Rejected}' not found.");
+            int rejectedId = rejectedStatus.StatusId;
+
+             var pendingStatus = await _statusRepo.GetStatusByAction(StatusConstants.Pending, ct)
+               ?? throw new Exception($"Status '{StatusConstants.Pending}' not found.");
+            int pendingId = pendingStatus.StatusId;
 
             var probation = await _repo.GetByIdAsync(dto.ProbationId, ct)
                 ?? throw new Exception("Probation record not found");
@@ -106,9 +112,31 @@ namespace HRMS_Application.Services.UserOnboarding
             probation.HrRemarks = dto.Remarks;
             probation.UpdatedBy = hrId;
 
+            if (dto.HrStatusId == rejectedId)
+            {
+                probation.IsActive = false;
+                await _repo.UpdateAsync(probation, ct);
+
+                var newProbation = new EmployeeProbation
+                {
+                    UserId = probation.UserId,
+                    ProbationStartDate = probation.ProbationStartDate,
+                    ProbationEndDate = probation.ProbationEndDate, 
+                    HrStatusId = pendingId,
+                    ManagerStatusId = pendingId,
+                    ConfirmationStatusId = pendingId,
+                    CreatedBy = hrId,
+                    UpdatedBy = hrId,
+                    IsActive = true,
+                    IsAutoTriggered = false 
+                };
+                await _repo.CreateAsync(newProbation, ct);
+                
+                return; 
+            }
+
             await _repo.UpdateAsync(probation, ct);
 
-            // HR Approved → Notify Manager
             if (dto.HrStatusId == approvedId)
             {
                 var manager = await _userManagement.GetByIdAsync(employee.ReportingTo!.Value, ct)
@@ -140,6 +168,14 @@ namespace HRMS_Application.Services.UserOnboarding
             var confirmedStatus = await _statusRepo.GetStatusByAction(StatusConstants.Accepted, ct); // Mapping Confirmed -> Accepted
             int confirmedId = confirmedStatus?.StatusId ?? -1;
 
+            var rejectedStatus = await _statusRepo.GetStatusByAction(StatusConstants.Rejected, ct)
+                ?? throw new Exception($"Status '{StatusConstants.Rejected}' not found.");
+            int rejectedId = rejectedStatus.StatusId;
+
+            var pendingStatus = await _statusRepo.GetStatusByAction(StatusConstants.Pending, ct)
+               ?? throw new Exception($"Status '{StatusConstants.Pending}' not found.");
+            int pendingId = pendingStatus.StatusId;
+
             var probation = await _repo.GetByIdAsync(dto.ProbationId, ct)
                 ?? throw new Exception("Probation record not found");
 
@@ -159,7 +195,40 @@ namespace HRMS_Application.Services.UserOnboarding
             probation.ExtendedTill = dto.ExtendedTill;
             probation.UpdatedBy = managerId;
 
-            if (dto.ManagerStatusId == approvedId) // Manager Approved = Confirmed
+            if (dto.ManagerStatusId == rejectedId)
+            {
+                probation.IsActive = false;
+                probation.ConfirmationStatusId = rejectedId; 
+                await _repo.UpdateAsync(probation, ct);
+
+                var newProbation = new EmployeeProbation
+                {
+                    UserId = probation.UserId,
+                    ProbationStartDate = probation.ProbationStartDate,
+                    ProbationEndDate = dto.ExtendedTill ?? probation.ProbationEndDate, 
+                    HrStatusId = pendingId,
+                    ManagerStatusId = pendingId,
+                    ConfirmationStatusId = pendingId,
+                    CreatedBy = managerId,
+                    UpdatedBy = managerId,
+                    IsActive = true, 
+                    IsAutoTriggered = false
+                };
+                await _repo.CreateAsync(newProbation, ct);
+
+                 await SendProbationEmailAndNotificationAsync(
+                    probation,
+                    employee,
+                    employee,
+                    "Probation Status Update",
+                    "Sent Back for Re-Evaluation",
+                    dto.ManagerStatusId,
+                    ct);
+
+                return;
+            }
+
+            if (dto.ManagerStatusId == approvedId) 
             {
                 probation.ConfirmationStatusId = confirmedId;
                 probation.ConfirmationDate = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -177,7 +246,6 @@ namespace HRMS_Application.Services.UserOnboarding
 
             await _repo.UpdateAsync(probation, ct);
 
-            // Notify Employee
             await SendProbationEmailAndNotificationAsync(
                 probation,
                 employee,
@@ -204,7 +272,6 @@ namespace HRMS_Application.Services.UserOnboarding
             Guid companyId = _userAccessor.CompanyId();
             short branchId = (short)_userAccessor.BranchId();
 
-            // EMAIL CONFIG
             var emailConfig = await _userAccessor.GetEmailConfigurationAsync(
                 companyId,
                 branchId,
@@ -228,7 +295,7 @@ namespace HRMS_Application.Services.UserOnboarding
                 .Replace("{ProbationStatus}", probationStatus)
                 .Replace("{ConditionalSection}", conditionalSection)
                 .Replace("{ConditionalSection}", conditionalSection)
-                .Replace("{HeaderColor}", "#ffc107"); // Default color, since we can't key off ID easily now.
+                .Replace("{HeaderColor}", "#ffc107");
 
             string subject = emailConfig.Subject
                 .Replace("{EmployeeName}", employee.UserName);
@@ -244,7 +311,6 @@ namespace HRMS_Application.Services.UserOnboarding
                 emailConfig.FromName,
                 ct);
 
-            // PUSH NOTIFICATION
             await _notification.SendNotificationAsync(
                 recipient.UserId,
                 emailTitle,
@@ -275,27 +341,22 @@ namespace HRMS_Application.Services.UserOnboarding
 
         public async Task AutoTriggerProbationExpirationsAsync(CancellationToken ct)
         {
-            // Fetch Status IDs dynamically
             var pendingStatus = await _statusRepo.GetStatusByAction(StatusConstants.Pending, ct)
                 ?? throw new Exception($"Status '{StatusConstants.Pending}' not found in database.");
             int pendingId = pendingStatus.StatusId;
 
-            // 1. Get all users on probation who are not confirmed
             var allUsers = await _userManagement.GetUserListQueryable(isActive: true)
                 .Where(u => u.IsProbation && !u.IsConfirmed && u.ProbationMonths.HasValue && u.JoiningDate.HasValue)
                 .ToListAsync(ct);
 
-            // 2. Identify those due for probation
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             
             foreach (var user in allUsers)
             {
-                // Calculate due date
                 var joiningDate = user.JoiningDate!.Value;
                 var months = user.ProbationMonths!.Value;
                 var dueDate = joiningDate.AddMonths(months);
 
-                // Check if existing active probation record exists
                 var existingProbation = await _repo.GetByUserIdAsync(user.UserId, ct);
 
                 if (existingProbation != null)
@@ -305,7 +366,6 @@ namespace HRMS_Application.Services.UserOnboarding
 
                 if (dueDate <= today)
                 {
-                    // TRIGGER
                     var newProbation = new EmployeeProbation
                     {
                         UserId = user.UserId,
@@ -332,20 +392,17 @@ namespace HRMS_Application.Services.UserOnboarding
         {
             try
             {
-                Guid companyId = employee.CompanyId; // Assuming User has CompanyId
-                // If navigation property is null, we might need to fetch it or rely on FK.
+                Guid companyId = employee.CompanyId; 
                 
                 var emailConfig = await _userAccessor.GetEmailConfigurationAsync(
                     companyId,
-                    null, // Branch nullable
+                    null, 
                     "Probation",
-                    "DueNotification", // We need to ensure this template exists or use a generic one
+                    "DueNotification",
                     ct);
 
                 if (emailConfig == null)
                 {
-                    // Fallback or Log warning
-                    // Try "StatusUpdate" as fallback or just return
                     return;
                 }
 
@@ -358,7 +415,7 @@ namespace HRMS_Application.Services.UserOnboarding
                      .Replace("{EmployeeName}", employee.UserName);
 
                 await _emailSender.SendEmail(
-                    emailConfig.ToAddress, // Send to HR (ToAddress)
+                    emailConfig.ToAddress, 
                     subject,
                     body,
                     emailConfig.ToAddress,
