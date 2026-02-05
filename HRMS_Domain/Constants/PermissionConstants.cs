@@ -398,5 +398,26 @@ namespace HRMS_Domain.Constants
             /// </summary>
             public const string ViewExitInterviewResponses = "offboarding.exitinterviewresponses.view";
         }
+
+        public static class ProbationManagement
+        {
+            /// <summary>Create probation records (HR/Admin)</summary>
+            public const string ProbationCreate = "probation.create";
+
+            /// <summary>HR first-level approval</summary>
+            public const string ProbationHrAction = "probation.hr.action";
+
+            /// <summary>Manager final decision</summary>
+            public const string ProbationManagerAction = "probation.manager.action";
+
+            /// <summary>View probation for company (HR/Admin)</summary>
+            public const string ProbationViewCompany = "probation.view.company";
+
+            /// <summary>View probation for reporting team (Manager)</summary>
+            public const string ProbationViewTeam = "probation.view.team";
+        }
+
+
+
     }
 }
