@@ -1570,12 +1570,12 @@ namespace HRMS_Application.Services.LeaveManagement
                     throw new Exception("No leave policy defined for this employee type/grade");
                 }
 
-                // Only consider active Comp Off policies whose effective period includes today
-                var today = DateOnly.FromDateTime(DateTime.UtcNow);
+                // Consider active Comp Off policies whose effective period of the work date
+                var compOffDate = compOff.WorkDate;
                 var applicablePolicies = leavePolicies.Where(p => p.IsActive
                                                                     && p.LeaveShortCode == LeaveConstants.LeaveTypeCodeCompOff
-                                                                    && (p.EffectiveFrom) <= today
-                                                                    && (p.EffectiveTo ?? DateOnly.MaxValue) >= today)
+                                                                    && (p.EffectiveFrom) <= compOffDate
+                                                                    && (p.EffectiveTo ?? DateOnly.MaxValue) >= compOffDate)
                                                                     .ToList();
                 if (!applicablePolicies.Any())
                 {
