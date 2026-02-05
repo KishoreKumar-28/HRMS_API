@@ -8,6 +8,7 @@ using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Infrastructure.Interfaces.Audit;
 using Microsoft.EntityFrameworkCore;
 using NLog.Filters;
+using Microsoft.EntityFrameworkCore.Storage;
 using SendGrid.Helpers.Errors.Model;
 
 namespace HRMS_Infrastructure.Repository.Attendance
@@ -17,6 +18,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
         private readonly HRMSDbContext _db;
         private readonly IAuditRepository _audit;
         private readonly CurrentUserAccessor _me;
+        private IDbContextTransaction? _currentTransaction;
 
         public CompOffRepository(HRMSDbContext db, IAuditRepository audit, CurrentUserAccessor me)
         {
@@ -235,9 +237,10 @@ namespace HRMS_Infrastructure.Repository.Attendance
         }
 
         /// <inheritdoc/>
-        public async Task ApproveAsync(long id, string reason, int approvedBy, CancellationToken ct = default)
+        public async Task<CompOffDetailsDto> ApproveAsync(long id, string reason, int approvedBy, CancellationToken ct = default)
         {
-            using var tx = await _db.Database.BeginTransactionAsync(ct);
+            // Start a new transaction if none exists for this repository
+            using var tx = _currentTransaction ?? await _db.Database.BeginTransactionAsync(ct);
 
             var pendingId = await GetStatusIdByCodeAsync(AttendanceConstants.Pending, ct);
             var approvedId = await GetStatusIdByCodeAsync(AttendanceConstants.Approved, ct);
@@ -275,13 +278,18 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 ct
             );
 
-            await tx.CommitAsync(ct);
+            // Commit only if we started the transaction locally
+            if (_currentTransaction == null)
+                await tx.CommitAsync(ct);
+
+            // Return the Comp-Off details
+            return await GetById((int)e.CompOffId, ct);
         }
 
         /// <inheritdoc/>
         public async Task RejectAsync(long id, string reason, int rejectedBy, CancellationToken ct = default)
         {
-            using var tx = await _db.Database.BeginTransactionAsync(ct);
+            using var tx = _currentTransaction ?? await _db.Database.BeginTransactionAsync(ct);
 
             var pendingId = await GetStatusIdByCodeAsync(AttendanceConstants.Pending, ct);
             var rejectedId = await GetStatusIdByCodeAsync(AttendanceConstants.Rejected, ct);
@@ -319,7 +327,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 ct
             );
 
-            await tx.CommitAsync(ct);
+            if (_currentTransaction == null)
+                await tx.CommitAsync(ct);
         }
 
         /// <inheritdoc/>
@@ -386,6 +395,79 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return await _db.CompOffMasters
                 .Include(c => c.User)
                 .FirstOrDefaultAsync(c => c.CompOffId == id && c.IsActive, ct);
+        }
+
+        /// <inheritdoc/>
+        public async Task BeginTransactionAsync(CancellationToken ct = default)
+        {
+            if (_currentTransaction != null)
+                return;
+
+            _currentTransaction = await _db.Database.BeginTransactionAsync(ct);
+        }
+
+        /// <inheritdoc/>
+        public async Task CommitTransactionAsync(CancellationToken ct = default)
+        {
+            if (_currentTransaction == null)
+                return;
+
+            await _currentTransaction.CommitAsync(ct);
+            await _currentTransaction.DisposeAsync();
+            _currentTransaction = null;
+        }
+
+        /// <inheritdoc/>
+        public async Task RollbackTransactionAsync(CancellationToken ct = default)
+        {
+            if (_currentTransaction == null)
+                return;
+
+            await _currentTransaction.RollbackAsync(ct);
+            await _currentTransaction.DisposeAsync();
+            _currentTransaction = null;
+        }
+
+        /// <inheritdoc/>
+        public async Task<CompOffDetailsDto> ApproveInTransactionAsync(long id, string reason, int approvedBy, CancellationToken ct = default)
+        {
+            var pendingId = await GetStatusIdByCodeAsync(AttendanceConstants.Pending, ct);
+            var approvedId = await GetStatusIdByCodeAsync(AttendanceConstants.Approved, ct);
+
+            var e = await _db.CompOffMasters
+                .FirstOrDefaultAsync(x => x.CompOffId == id, ct)
+                    ?? throw new InvalidOperationException("Comp-Off not found.");
+
+            if (e.StatusId != pendingId)
+                throw new InvalidOperationException("Only pending Comp-Off records can be approved.");
+
+            e.StatusId = approvedId;
+            e.Remarks = reason;
+            e.ApprovedBy = approvedBy;
+            e.ApprovedAt = DateTime.UtcNow;
+            e.EditedBy = approvedBy;
+            e.EditedAt = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync(ct);
+
+            await _audit.AddAsync(
+                "CompOffMaster",
+                id.ToString(),
+                null,
+                new
+                {
+                    e.StatusId,
+                    e.ApprovedBy,
+                    e.ApprovedAt,
+                    e.EditedBy,
+                    e.EditedAt
+                },
+                reason,
+                approvedBy,
+                ct
+            );
+
+            return await GetById((int)e.CompOffId, ct);
         }
         /// <inheritdoc/>
         public async Task<CompOffDetailsDto> GetById(int id, CancellationToken ct)

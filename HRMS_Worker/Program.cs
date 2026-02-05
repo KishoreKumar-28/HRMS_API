@@ -24,6 +24,7 @@ try
     builder.Services.AddHostedService<LeaveManagementWorker>();
     builder.Services.AddHostedService<RegularizationReminderWorker>();
     builder.Services.AddHostedService<OfferLetterValidationWorker>();
+    builder.Services.AddHostedService<ProbationWorker>();
 
     AppLogger.Info("All services registered successfully");
 
