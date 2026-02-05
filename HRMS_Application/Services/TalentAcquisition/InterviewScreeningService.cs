@@ -159,6 +159,28 @@ namespace HRMS_Application.Services.TalentAcquisition
             };
         }
 
+        public string FormatTime(string? time)
+        {
+            if (string.IsNullOrWhiteSpace(time))
+                return string.Empty;
+
+            // Try parsing common time formats
+            if (DateTime.TryParse(time, out var parsedTime))
+                return parsedTime.ToString("hh.mm tt");
+
+            return time; // fallback if parsing fails
+        }
+
+        public string GetInterviewLocation(string interviewMode)
+        {
+            return interviewMode switch
+            {
+                InterviewModeConstants.FaceToFace => InterviewLocationConstants.Office,
+                InterviewModeConstants.Virtual => InterviewLocationConstants.Online,
+                InterviewModeConstants.Telephonic => InterviewLocationConstants.Phone,
+                _ => string.Empty
+            };
+        }
 
         public async Task<bool> CreateInterviewAsync(
     InterviewCreateDto dto,
@@ -294,18 +316,23 @@ namespace HRMS_Application.Services.TalentAcquisition
            
             var interviewMode = await _repo.GetInterviewModeNameAsync(dto.InterviewModeId, ct);    
             var companyName = _currentUser.CompanyName;
+            if(interviewMode==InterviewModeConstants.Telephonic || interviewMode==InterviewModeConstants.FaceToFace)
+                dto.MeetingLink = string.Empty; // Clear meeting link for non-virtual interviews
+            var interviewLocation = GetInterviewLocation(interviewMode);
             var placeholders = new Dictionary<string, string?>
             {
                 ["{CandidateName}"] = candidateInfo.CandidateName.ToString() ?? string.Empty,
                 ["{InterviewRound}"] = dto.InterviewRound?.ToString() ?? string.Empty,
                 ["{InterviewMode}"] = interviewMode.ToString() ?? string.Empty,
+                ["{InterviewLocation}"] = interviewLocation ?? string.Empty,
                 ["{Date}"] = dto.ScheduledDate.ToString("dd-MMM-yyyy"),
-                ["{FromTime}"] = dto.FromTime?.ToString() ?? string.Empty,
-                ["{ToTime}"] = dto.ToTime?.ToString() ?? string.Empty,
+                ["{FromTime}"] = FormatTime(dto.FromTime?.ToString())?? string.Empty,
+                ["{ToTime}"] = FormatTime(dto.ToTime?.ToString())?? string.Empty,
                 ["{MeetingLink}"] = dto.MeetingLink ?? string.Empty,
                 ["{InterviewerName}"] = interviewerInfo.UserName ?? string.Empty,
                 ["{CompanyName}"] = companyName ?? string.Empty
             };
+           
 
             static string ApplyPlaceholders(string template, Dictionary<string, string?> map)
             {
@@ -365,9 +392,10 @@ namespace HRMS_Application.Services.TalentAcquisition
                             ["{CandidateName}"] = candidateInfo.CandidateName.ToString() ?? string.Empty,
                             ["{InterviewRound}"] = dto.InterviewRound?.ToString() ?? string.Empty,
                             ["{InterviewMode}"] = interviewMode.ToString() ?? string.Empty,
+                            ["{InterviewLocation}"] = interviewLocation ?? string.Empty,
                             ["{Date}"] = dto.ScheduledDate.ToString("dd-MMM-yyyy"),
-                            ["{FromTime}"] = dto.FromTime?.ToString() ?? string.Empty,
-                            ["{ToTime}"] = dto.ToTime?.ToString() ?? string.Empty,
+                            ["{FromTime}"] = FormatTime(dto.FromTime?.ToString()) ?? string.Empty,
+                            ["{ToTime}"] = FormatTime(dto.ToTime?.ToString()) ?? string.Empty,
                             ["{MeetingLink}"] = dto.MeetingLink ?? string.Empty,
                             ["{InterviewerName}"] = secondaryInterviewerInfo.UserName ?? string.Empty,
                             ["{CompanyName}"] = companyName ?? string.Empty
@@ -614,14 +642,18 @@ namespace HRMS_Application.Services.TalentAcquisition
             var interviewerInfo = await _repo.GetUserEmailAsync(dto.PrimaryInterviewer, ct);
             var companyName = _currentUser.CompanyName;
             var interviewModeName = await _repo.GetInterviewModeNameAsync(entity.InterviewModeId, ct);
+            if (interviewModeName == InterviewModeConstants.Telephonic || interviewModeName == InterviewModeConstants.FaceToFace)
+                entity.MeetingLink = string.Empty; // Clear meeting link for non-virtual interviews
+            var interviewLocation = GetInterviewLocation(interviewModeName);
             var placeholders = new Dictionary<string, string?>
             {
                 ["{CandidateName}"] = candidateInfo.CandidateName.ToString() ?? string.Empty,
                 ["{InterviewRound}"] = entity.InterviewRound?.ToString() ?? string.Empty,
                 ["{InterviewMode}"] = interviewModeName.ToString() ?? string.Empty,
+                ["{InterviewLocation}"] = interviewLocation ?? string.Empty,
                 ["{Date}"] = entity.ScheduledDate.ToString("dd-MMM-yyyy"),
-                ["{FromTime}"] = entity.FromTime.ToString() ?? string.Empty,
-                ["{ToTime}"] = entity.ToTime.ToString() ?? string.Empty,
+                ["{FromTime}"] = FormatTime(entity.FromTime.ToString())?? string.Empty,
+                ["{ToTime}"] = FormatTime(entity.ToTime.ToString()) ?? string.Empty,
                 ["{MeetingLink}"] = entity.MeetingLink ?? string.Empty,
                 ["{CompanyName}"] = companyName ?? string.Empty,
                 ["{InterviewerName}"] = interviewerInfo.UserName ?? string.Empty,
