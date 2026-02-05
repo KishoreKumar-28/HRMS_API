@@ -48,7 +48,7 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IAttendancePunchRepository _attendancePunchRepository;
         private const int BackwardLeaveLimitDays = -60;
         private const int ForwardLeaveLimitDays = 180;
-		private const int BulkCreditPageSize = 500;
+        private const int BulkCreditPageSize = 500;
 
         public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService,
             ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
@@ -314,7 +314,7 @@ namespace HRMS_Application.Services.LeaveManagement
                     && lp.EffectiveFrom <= applyLeaveRequest.FromDate
                     && (lp.EffectiveTo ?? DateOnly.MaxValue) >= applyLeaveRequest.ToDate);
 
-                
+
                 if (leavePolicy == null)
                 {
                     return LeaveValidationResult.Invalid("No active leave policy found or policy not effective for the requested dates.");
@@ -484,7 +484,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (employeeGrade == null || !employeeGrade.IsActive)
                     return LeaveValidationResult.Invalid("Employee Grade is inactive and cannot be used for leave application.");
 
-                
+
                 // Check if employee type has associated leave policies
                 if (leavePolicies == null || !leavePolicies.Any())
                     return LeaveValidationResult.Invalid("Leave type not applicable for this employee.");
@@ -519,7 +519,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         return LeaveValidationResult.Invalid("Leave type not applicable based on employee's gender.");
                     }
                 }
-              
+
                 // Check Marital Status restriction in Leave Policy
                 var maritalStatusList = leavePolicy?.MaritalStatusIds;
                 if (maritalStatusList != null && maritalStatusList.Count > 0)
@@ -711,17 +711,21 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(leaveTransaction.EmpId, leaveTransaction.FromDate, leaveTransaction.ToDate, CancellationToken.None);
 
-                // Set remarks if provided
-                if (!string.IsNullOrWhiteSpace(remarks))
-                {
-                    leaveTransaction.Remarks = remarks;
-                }
-
                 // Check Permission (normal approver OR superuser override)
                 var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover);
                 var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride);
                 if (!canApprove && !canOverride)
                     throw new ArgumentException("Cannot approve leave request. User does not have permission.");
+
+                // Validate if the leave application is already approved/rejected
+                if (leaveTransaction.LeaveStatus != LeaveStatusConstants.Pending)
+                    throw new InvalidOperationException("Only pending leave applications can be approved.");
+
+                // Set remarks if provided
+                if (!string.IsNullOrWhiteSpace(remarks))
+                {
+                    leaveTransaction.Remarks = remarks;
+                }
 
                 if (canOverride)
                 {
@@ -944,9 +948,9 @@ namespace HRMS_Application.Services.LeaveManagement
                         leaveTransaction.ToLeaveDayPart = newToLeaveDayPart;
                         leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
                         leaveTransaction.NumberOfDays = approvedDays;
-                leaveTransaction.StatusChangedBy = approvedBy;
+                        leaveTransaction.StatusChangedBy = approvedBy;
                         leaveTransaction.UpdatedAt = DateTime.UtcNow;
-                leaveTransaction.EditedBy = loggedInUserId;
+                        leaveTransaction.EditedBy = loggedInUserId;
                         leaveTransaction.IsRead = true;
 
                         var updatedLeaveTransactionReqLeave = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
@@ -1070,22 +1074,21 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(leaveTransaction.EmpId, leaveTransaction.FromDate, leaveTransaction.ToDate, CancellationToken.None);
 
+                // Check Permission (normal approver OR superuser override)
+                var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover);
+                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride);
+                if (!canApprove && !canOverride)
+                    throw new ArgumentException("Cannot reject leave request. User does not have permission.");
+
                 // Validate if the leave application is already approved/rejected
                 if (leaveTransaction.LeaveStatus != LeaveStatusConstants.Pending)
                     throw new InvalidOperationException("Only pending leave applications can be rejected.");
-
 
                 // Set remarks if provided
                 if (!string.IsNullOrWhiteSpace(remarks))
                 {
                     leaveTransaction.Remarks = remarks;
                 }
-
-                // Check Permission (normal approver OR superuser override)
-                var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover);
-                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride);
-                if (!canApprove && !canOverride)
-                    throw new ArgumentException("Cannot reject leave request. User does not have permission.");
 
                 if (canOverride)
                 {
@@ -1155,9 +1158,23 @@ namespace HRMS_Application.Services.LeaveManagement
                 // 1. Validate the leave application exists and is pending approval.
                 LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
                 if (leaveTransaction == null)
-                    return false;
+                    throw new KeyNotFoundException("Leave transaction not found.");
 
                 await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(leaveTransaction.EmpId, leaveTransaction.FromDate, leaveTransaction.ToDate, CancellationToken.None);
+
+                // Check Permission
+                var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelf, new CancellationToken());
+                var canPerformActionApprover = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover, new CancellationToken());
+                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride, new CancellationToken());
+
+                if (!canPerformActionSelf && !canPerformActionApprover && !canOverride)
+                {
+                    return false;
+                }
+
+                // Validate if the leave application status is approved. Only pending leave applications can be revoked.
+                if (leaveTransaction.LeaveStatus != LeaveStatusConstants.Approved)
+                    throw new InvalidOperationException("Only approved leave applications can be revoked.");
 
                 // Append revoke remarks if provided
                 if (!string.IsNullOrWhiteSpace(remarks))
@@ -1170,16 +1187,6 @@ namespace HRMS_Application.Services.LeaveManagement
                     {
                         leaveTransaction.Remarks = $"{leaveTransaction.Remarks}\nRevoke Remarks Below:\n{remarks}";
                     }
-                }
-
-                // Check Permission
-                var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelf, new CancellationToken());
-                var canPerformActionApprover = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover, new CancellationToken());
-                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride, new CancellationToken());
-
-                if (!canPerformActionSelf && !canPerformActionApprover && !canOverride)
-                {
-                    return false;
                 }
 
                 if (canOverride)
@@ -1205,12 +1212,19 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.ActionByUserName = actorUserName;
                 }
 
+                // Validate if the leave application status is approved. Only pending leave applications can be revoked.
+                if (leaveTransaction.LeaveStatus != LeaveStatusConstants.Approved)
+                    throw new InvalidOperationException("Only approved leave applications can be revoked.");
+
                 // 2. If the leave is approved, Revokes the leave transaction.
                 if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Approved)
                 {
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Revoked;
                     leaveTransaction.StatusChangedBy = cancelledBy;
                     leaveTransaction.IsRead = true;
+                    leaveTransaction.UpdatedAt = DateTime.UtcNow;
+                    leaveTransaction.EditedBy = loggedInUserId;
+
                     var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
                     // RevokeLeave should restore used leave
@@ -1257,7 +1271,7 @@ namespace HRMS_Application.Services.LeaveManagement
                 // 1. Validate the leave application exists and is pending approval.
                 LeaveTransactionDto? leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(LeaveTransactionId);
                 if (leaveTransaction == null)
-                    return false;
+                    throw new KeyNotFoundException("Leave transaction not found.");
 
                 await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(leaveTransaction.EmpId, leaveTransaction.FromDate, leaveTransaction.ToDate, CancellationToken.None);
 
@@ -1274,6 +1288,10 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 var actorUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
                     .FirstOrDefault()?.UserName;
+
+                // Validate if the leave application status is pending. Only pending leave applications can be withdrawn.
+                if (leaveTransaction.LeaveStatus != LeaveStatusConstants.Pending)
+                    throw new InvalidOperationException("Only pending leave applications can be withdrawn.");
 
                 if (isProxy && canSelfOverride)
                 {
@@ -1295,6 +1313,9 @@ namespace HRMS_Application.Services.LeaveManagement
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Withdrawn;
                     leaveTransaction.StatusChangedBy = withdrawnBy;
                     leaveTransaction.IsRead = true;
+                    leaveTransaction.UpdatedAt = DateTime.UtcNow;
+                    leaveTransaction.EditedBy = loggedInUserId;
+
                     var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
                     AppLogger.Info($"WithdrawLeave completed for LeaveTransactionId: {LeaveTransactionId}");
                     return true;
@@ -1401,7 +1422,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         totalLeaveDays = 1.0m;
                     else if (fromLeaveDayPart == LeaveDayPartConstants.FirstHalf || fromLeaveDayPart == LeaveDayPartConstants.SecondHalf)
                         totalLeaveDays = 0.5m;
-                    
+
                     // If there are excluded days on a single day leave, total leave days is 0
                     if (excludedDays > 0)
                         totalLeaveDays = 0.0m;
@@ -1764,11 +1785,11 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Calculate the number of months for pro-rata
                 int startMonth = calculationStartDate.Month;
                 int startYear = calculationStartDate.Year;
-                
+
                 // For monthly accrual policies, we need to calculate completed months up to current month
                 // For other policies, we can allocate for the full period
                 DateOnly effectiveEndDate = calculationEndDate;
-                
+
                 // For monthly credit (accrual) policies, only credit up to current month, not the full year
                 if (policy.IsMonthlyCredit && policy.MonthlyCredit.HasValue)
                 {
@@ -1779,7 +1800,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         effectiveEndDate = currentDateOnly;
                     }
                 }
-                
+
                 int endMonth = effectiveEndDate.Month;
                 int endYear = effectiveEndDate.Year;
 
