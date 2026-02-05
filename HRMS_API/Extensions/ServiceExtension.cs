@@ -537,6 +537,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<IOffboardApprovalService, OffboardApprovalService>();
             #endregion
 
+            services.AddScoped<IEmployeeProbationRepository, EmployeeProbationRepository>();
+            services.AddScoped<IEmployeeProbationService, EmployeeProbationService>();
+
+
             return services;
         }
 

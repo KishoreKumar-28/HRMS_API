@@ -71,5 +71,7 @@ public partial class TempUser
 
     public virtual Role? Role { get; set; }
 
+    public virtual ICollection<SalaryBreakUp> SalaryBreakUps { get; set; } = new List<SalaryBreakUp>();
+
     public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

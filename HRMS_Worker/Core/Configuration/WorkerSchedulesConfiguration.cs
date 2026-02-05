@@ -29,4 +29,5 @@ public sealed class WorkerSchedulesConfiguration
     public WorkerScheduleConfiguration RegularizationReminder { get; set; } = new();
     public WorkerScheduleConfiguration LeaveManagement { get; set; } = new();
     public WorkerScheduleConfiguration OfferLetterValidation { get; set; } = new();
+    public WorkerScheduleConfiguration Probation { get; set; } = new();
 }
