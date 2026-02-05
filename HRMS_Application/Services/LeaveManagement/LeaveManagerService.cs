@@ -1066,9 +1066,14 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 var leaveTransaction = await _leaveTransactionService.GetLeaveTransactionByIdAsync(leaveTransactionId);
                 if (leaveTransaction == null)
-                    return false;
+                    throw new KeyNotFoundException("Leave transaction not found.");
 
                 await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(leaveTransaction.EmpId, leaveTransaction.FromDate, leaveTransaction.ToDate, CancellationToken.None);
+
+                // Validate if the leave application is already approved/rejected
+                if (leaveTransaction.LeaveStatus != LeaveStatusConstants.Pending)
+                    throw new InvalidOperationException("Only pending leave applications can be rejected.");
+
 
                 // Set remarks if provided
                 if (!string.IsNullOrWhiteSpace(remarks))
@@ -1078,9 +1083,9 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 // Check Permission (normal approver OR superuser override)
                 var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover);
-                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride, new());
+                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride);
                 if (!canApprove && !canOverride)
-                    return false;
+                    throw new ArgumentException("Cannot reject leave request. User does not have permission.");
 
                 if (canOverride)
                 {
@@ -1107,7 +1112,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 var isProxy = rejectedBy != loggedInUserId;
                 if (isProxy && !canOverride)
-                    return false;
+                    throw new ArgumentException("Cannot reject leave request on behalf of others. User does not have proxy permission.");
 
                 // Check is Reporting Manager unless superuser override is granted
                 if (!canOverride)
@@ -1117,22 +1122,21 @@ namespace HRMS_Application.Services.LeaveManagement
                         return false;
                 }
 
-                if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Pending)
-                {
-                    leaveTransaction.LeaveStatus = LeaveStatusConstants.Rejected;
-                    leaveTransaction.StatusChangedBy = rejectedBy;
-                    leaveTransaction.IsRead = true;
-                    var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
+                // Mark as rejected
+                leaveTransaction.LeaveStatus = LeaveStatusConstants.Rejected;
+                leaveTransaction.StatusChangedBy = rejectedBy;
+                leaveTransaction.IsRead = true;
+                leaveTransaction.UpdatedAt = DateTime.UtcNow;
+                leaveTransaction.EditedBy = loggedInUserId;
 
-                    // Notify the employee on the leave application rejection.
-                    await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransaction);
-                    await _leaveEmailService.SendLeaveResponse(updatedLeaveTransaction);
+                var updatedLeaveTransaction = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
 
-                    AppLogger.Info($"RejectLeave completed for LeaveTransactionId: {leaveTransactionId}");
-                    return true;
-                }
+                // Notify the employee on the leave application rejection.
+                await _leaveNotificationService.NotifyLeaveApplicationResponse(updatedLeaveTransaction);
+                await _leaveEmailService.SendLeaveResponse(updatedLeaveTransaction);
 
-                return false;
+                AppLogger.Info($"RejectLeave completed for LeaveTransactionId: {leaveTransactionId}");
+                return true;
             }
             catch (Exception ex)
             {
@@ -1648,6 +1652,27 @@ namespace HRMS_Application.Services.LeaveManagement
         {
             AppLogger.Info($"BulkLeaveAction started for status: {status}, approvedBy: {approvedBy}");
             var response = new BulkLeaveActionResponse();
+            var loggedInUserId = _user.UserIdInt();
+
+            // Pre-check permissions once to avoid wasting work on each item.
+            var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover);
+            var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride);
+
+            if (!canApprove && !canOverride)
+            {
+                response.Success = false;
+                response.Message = "User does not have permission to perform bulk leave actions.";
+                AppLogger.Warn($"BulkLeaveAction aborted: {response.Message}");
+                return response;
+            }
+
+            if (approvedBy != loggedInUserId && !canOverride)
+            {
+                response.Success = false;
+                response.Message = "Bulk action requires proxy/override permission to act on behalf of another user.";
+                AppLogger.Warn($"BulkLeaveAction aborted: {response.Message}");
+                return response;
+            }
             foreach (var leaveTransactionId in LeaveTransactionIds)
             {
                 try
@@ -1677,11 +1702,14 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
                 catch (Exception ex)
                 {
+                    // Continue processing remaining items even if one fails.
                     AppLogger.Error($"Error processing leave transaction {leaveTransactionId}: {ex.Message}", ex);
                     response.FailedIds.Add(leaveTransactionId);
+                    response.Message = (response.Message ?? string.Empty) + $"Id={leaveTransactionId}: {ex.Message}; ";
                 }
             }
-            AppLogger.Info($"BulkLeaveAction completed for status: {status}, approvedBy: {approvedBy}");
+            response.Success = response.FailedIds.Count == 0;
+            AppLogger.Info($"BulkLeaveAction completed for status: {status}, approvedBy: {approvedBy}. processed={response.ProcessedIds.Count}, failed={response.FailedIds.Count}");
             return response;
         }
 
