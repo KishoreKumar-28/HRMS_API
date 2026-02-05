@@ -1397,19 +1397,15 @@ namespace HRMS_Application.Services.LeaveManagement
                         totalLeaveDays = 1.0m;
                     else if (fromLeaveDayPart == LeaveDayPartConstants.FirstHalf || fromLeaveDayPart == LeaveDayPartConstants.SecondHalf)
                         totalLeaveDays = 0.5m;
+                    
+                    // If there are excluded days on a single day leave, total leave days is 0
+                    if (excludedDays > 0)
+                        totalLeaveDays = 0.0m;
                 }
                 else
                 {
                     // Multiple days
                     decimal days = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
-
-                    // Subtract excluded days
-                    days -= excludedDays;
-
-                    // If Sandwich Leave is applicable,
-                    isSandwichLeave = await IsSandwichLeave(employeeId, leaveTypeId, fromDate, toDate);
-                    if (isSandwichLeave)
-                        days = totalCalendarDays;
 
                     // Adjust for leave day parts
                     decimal firstDay = (fromLeaveDayPart == LeaveDayPartConstants.FullDay) ? 1.0m : 0.5m;
@@ -1426,6 +1422,16 @@ namespace HRMS_Application.Services.LeaveManagement
                         totalLeaveDays = (days - 2) + firstDay + lastDay;
                     else
                         totalLeaveDays = firstDay + lastDay;
+
+                    // Subtract excluded days
+                    totalLeaveDays -= excludedDays;
+
+                    // If Sandwich Leave is applicable,
+                    isSandwichLeave = await IsSandwichLeave(employeeId, leaveTypeId, fromDate, toDate);
+                    if (isSandwichLeave)
+                    {
+                        totalLeaveDays += excludedDays;
+                    }
                 }
 
                 // Validate that totalLeaveDays is non-negative
