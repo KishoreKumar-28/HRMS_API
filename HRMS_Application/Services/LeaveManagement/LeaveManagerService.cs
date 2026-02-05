@@ -1,4 +1,5 @@
-﻿using HRMS_Application.Interfaces.AssignShiftUser;
+﻿using DocumentFormat.OpenXml.Spreadsheet;
+using HRMS_Application.Interfaces.AssignShiftUser;
 using HRMS_Application.Interfaces.Attendance;
 using HRMS_Application.Interfaces.HolidayService;
 using HRMS_Application.Interfaces.LeaveManagement;
@@ -44,7 +45,10 @@ namespace HRMS_Application.Services.LeaveManagement
         private readonly IEmployeeGradeService _employeeGradeService;
         private readonly IEmployeeTypeService _employeeTypeService;
         private readonly IAttendancePunchService _attendancePunchService;
-
+        private readonly IAttendancePunchRepository _attendancePunchRepository;
+        private const int BackwardLeaveLimitDays = -60;
+        private const int ForwardLeaveLimitDays = 180;
+		private const int BulkCreditPageSize = 500;
 
         public LeaveManagerService(IUserManagementService userManagementService, ILeavePolicyService leavePolicyService, ILeaveEntitlementService leaveEntitlementService,
             ILeaveTransactionService leaveTransactionService, ILeaveEmailService leaveEmailService, IMaritalDataService maritalDataService,
@@ -52,7 +56,8 @@ namespace HRMS_Application.Services.LeaveManagement
             IMasterService masterService, CurrentUserAccessor user, IOptions<PermissionSettings> permissions,
             IMaritalStatusMasterService maritalStatusMasterService, ICompOffRepository compOffRepository,
             ILeaveNotificationService leaveNotificationService, IConflictResolutionService conflictResolutionService,
-            IEmployeeGradeService employeeGradeService, IEmployeeTypeService employeeTypeService, IAttendancePunchService attendancePunchService)
+            IEmployeeGradeService employeeGradeService, IEmployeeTypeService employeeTypeService, IAttendancePunchService attendancePunchService,
+            IAttendancePunchRepository attendancePunchRepository)
         {
             _userManagementService = userManagementService;
             _leavePolicyService = leavePolicyService;
@@ -73,6 +78,7 @@ namespace HRMS_Application.Services.LeaveManagement
             _employeeGradeService = employeeGradeService ?? throw new ArgumentNullException(nameof(employeeGradeService));
             _employeeTypeService = employeeTypeService ?? throw new ArgumentNullException(nameof(employeeTypeService));
             _attendancePunchService = attendancePunchService ?? throw new ArgumentNullException(nameof(attendancePunchService));
+            _attendancePunchRepository = attendancePunchRepository ?? throw new ArgumentNullException(nameof(attendancePunchRepository));
         }
 
         public async Task<List<LeaveEntitlementDto>> CreditEmployeeLeave(CreditLeaveRequest creditLeaveRequest, int createdBy)
@@ -263,6 +269,8 @@ namespace HRMS_Application.Services.LeaveManagement
             AppLogger.Info($"ApplyLeave started for EmpId: {userId}");
             try
             {
+                await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(userId, applyLeaveRequest.FromDate, applyLeaveRequest.ToDate, CancellationToken.None);
+
                 var leaveDocumentUrl = string.Empty;
                 var defaultTransactionStatus = LeaveStatusConstants.Pending;
 
@@ -369,6 +377,13 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Notify Reporting Manager if required
                 if (!leavePolicy.RequiresManagerApproval && createdLeaveTransaction.LeaveStatus == LeaveStatusConstants.Approved)
                 {
+                    // Recalculate attendance for Auto-approval
+                    await RecalculateAttendanceIfRequiredAsync(
+                    leaveTransaction.LeaveTransactionId,
+                    leaveTransaction.EmpId,
+                    leaveTransaction.FromDate,
+                    leaveTransaction.ToDate);
+
                     await _leaveNotificationService.NotifyLeaveApplicationResponse(createdLeaveTransaction);
                     await _leaveEmailService.SendLeaveResponse(createdLeaveTransaction);
                     AppLogger.Info($"Notification sent to employee for auto-approved leave request {createdLeaveTransaction.LeaveTransactionId}");
@@ -398,11 +413,17 @@ namespace HRMS_Application.Services.LeaveManagement
             {
                 var loggedInUserId = _user.UserIdInt();
 
-                var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionSelf, new CancellationToken());
+                var isProxy = empId != loggedInUserId;
 
+                var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelf, new CancellationToken());
                 if (!canPerformActionSelf)
-                {
                     return LeaveValidationResult.Invalid("You do not have permission to apply for leave.");
+
+                if (isProxy)
+                {
+                    var canSelfOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelfOverride, new CancellationToken());
+                    if (!canSelfOverride)
+                        return LeaveValidationResult.Invalid("You do not have permission to apply leave on behalf of other employees.");
                 }
 
                 DateTime startDateTime = startDate.ToDateTime(TimeOnly.MinValue);
@@ -525,8 +546,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Validate Leave application Backward and Forward dates
                 // Backward leave requests are allowed only up to 60 days from the current date.
                 // Forward leave requests are allowed only up to 180 days from the current date.
-                var backwardLimitDate = currentDate.AddDays(-60);
-                var forwardLimitDate = currentDate.AddDays(180);
+                var backwardLimitDate = currentDate.AddDays(BackwardLeaveLimitDays);
+                var forwardLimitDate = currentDate.AddDays(ForwardLeaveLimitDays);
                 if (startDateTime < backwardLimitDate)
                 {
                     return LeaveValidationResult.Invalid("Leave cannot be applied for dates earlier than 60 days from today.");
@@ -623,9 +644,9 @@ namespace HRMS_Application.Services.LeaveManagement
 
                 var dbQuery = new LeaveHistoryQuery();
 
-                bool canViewSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewSelf);
-                bool canViewTeam = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewTeam);
-                bool canViewCompany = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveViewCompany);
+                bool canViewSelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveViewSelf);
+                bool canViewTeam = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveViewTeam);
+                bool canViewCompany = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveViewCompany);
 
                 // Always prioritize self access if query requests only own records
                 if (query.EmpId.HasValue && query.EmpId.Value == loggedInUserId && canViewSelf)
@@ -688,20 +709,54 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (leaveTransaction == null)
                     throw new ArgumentException("Cannot approve leave request. Leave transaction not found.");
 
+                await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(leaveTransaction.EmpId, leaveTransaction.FromDate, leaveTransaction.ToDate, CancellationToken.None);
+
                 // Set remarks if provided
                 if (!string.IsNullOrWhiteSpace(remarks))
                 {
                     leaveTransaction.Remarks = remarks;
                 }
 
-                // Check Permission
-                if (!await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover))
+                // Check Permission (normal approver OR superuser override)
+                var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover);
+                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride);
+                if (!canApprove && !canOverride)
                     throw new ArgumentException("Cannot approve leave request. User does not have permission.");
 
-                // Check is Reporting Manager
-                var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, new());
-                if (!reportingTeamUserIds.Contains(leaveTransaction.EmpId))
-                    throw new ArgumentException("Cannot approve leave request. User is not a reporting manager.");
+                if (canOverride)
+                {
+                    var loggedInUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                        .FirstOrDefault()?.UserName;
+
+                    var proxyActor = string.IsNullOrWhiteSpace(loggedInUserName)
+                        ? loggedInUserId.ToString()
+                        : $"{loggedInUserName} ({loggedInUserId})";
+
+                    var proxyNote = $"ProxyApprove (override) by {proxyActor} at {DateTime.UtcNow:O}";
+                    leaveTransaction.Remarks = string.IsNullOrWhiteSpace(leaveTransaction.Remarks)
+                        ? proxyNote
+                        : $"{leaveTransaction.Remarks}\n{proxyNote}";
+
+                    leaveTransaction.ActionByUserName = loggedInUserName;
+                }
+                else
+                {
+                    var approverUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                        .FirstOrDefault()?.UserName;
+                    leaveTransaction.ActionByUserName = approverUserName;
+                }
+
+                var isProxy = approvedBy != loggedInUserId;
+                if (isProxy && !canOverride)
+                    throw new ArgumentException("Cannot approve leave request on behalf of others. User does not have proxy permission.");
+
+                // Check is Reporting Manager unless superuser override is granted
+                if (!canOverride)
+                {
+                    var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(approvedBy, new());
+                    if (!reportingTeamUserIds.Contains(leaveTransaction.EmpId))
+                        throw new ArgumentException("Cannot approve leave request. Approver is not a reporting manager.");
+                }
 
                 // Validate the leave application exists and is pending approval.
                 if (leaveTransaction.LeaveStatus != LeaveStatusConstants.Pending)
@@ -710,15 +765,15 @@ namespace HRMS_Application.Services.LeaveManagement
                 // Validate Leave application Backward and Forward dates
                 // Backward leave requests are allowed only up to 60 days from the current date.
                 // Forward leave requests are allowed only up to 180 days from the current date.
-                var backwardLimitDate = currentDate.AddDays(-60);
-                var forwardLimitDate = currentDate.AddDays(180);
+                var backwardLimitDate = currentDate.AddDays(BackwardLeaveLimitDays);
+                var forwardLimitDate = currentDate.AddDays(ForwardLeaveLimitDays);
                 if (leaveTransaction.FromDate < backwardLimitDate)
                 {
-                    throw new ArgumentException("Leave cannot be approved for dates earlier than 60 days from today.");
+                    throw new ArgumentException($"Leave cannot be approved for dates earlier than {BackwardLeaveLimitDays} days from today.");
                 }
                 if (leaveTransaction.FromDate > forwardLimitDate)
                 {
-                    throw new ArgumentException("Leave cannot be approved for dates beyond 180 days from today.");
+                    throw new ArgumentException($"Leave cannot be approved for dates beyond {ForwardLeaveLimitDays} days from today.");
                 }
 
                 // Check for overlapping approved WFH requests and revoke them using ConflictResolutionService
@@ -817,7 +872,7 @@ namespace HRMS_Application.Services.LeaveManagement
                         leaveTransaction.LeaveTypeId = lopLeaveTypeId;
                         leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
                         leaveTransaction.NumberOfDays = approvedDays;
-                        leaveTransaction.StatusChangedBy = loggedInUserId;
+                        leaveTransaction.StatusChangedBy = approvedBy;
                         leaveTransaction.UpdatedAt = DateTime.UtcNow;
 
                         leaveTransaction.EditedBy = loggedInUserId;
@@ -889,9 +944,9 @@ namespace HRMS_Application.Services.LeaveManagement
                         leaveTransaction.ToLeaveDayPart = newToLeaveDayPart;
                         leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
                         leaveTransaction.NumberOfDays = approvedDays;
-                        leaveTransaction.StatusChangedBy = loggedInUserId;
+                leaveTransaction.StatusChangedBy = approvedBy;
                         leaveTransaction.UpdatedAt = DateTime.UtcNow;
-                        leaveTransaction.EditedBy = loggedInUserId;
+                leaveTransaction.EditedBy = loggedInUserId;
                         leaveTransaction.IsRead = true;
 
                         var updatedLeaveTransactionReqLeave = await _leaveTransactionService.UpdateLeaveTransactionAsync(leaveTransaction);
@@ -941,7 +996,7 @@ namespace HRMS_Application.Services.LeaveManagement
                             // Update LOP transaction to approved directly
                             lopTransaction.LeaveStatus = LeaveStatusConstants.Approved;
                             lopTransaction.IsRead = true;
-                            lopTransaction.StatusChangedBy = loggedInUserId;
+                            lopTransaction.StatusChangedBy = approvedBy;
                             lopTransaction.UpdatedAt = DateTime.UtcNow;
                             lopTransaction.EditedBy = loggedInUserId;
 
@@ -973,7 +1028,7 @@ namespace HRMS_Application.Services.LeaveManagement
 
                     // Update the leave transaction record to mark it as approved
                     leaveTransaction.LeaveStatus = LeaveStatusConstants.Approved;
-                    leaveTransaction.StatusChangedBy = loggedInUserId;
+                    leaveTransaction.StatusChangedBy = approvedBy;
                     leaveTransaction.UpdatedAt = DateTime.UtcNow;
                     leaveTransaction.EditedBy = loggedInUserId;
                     leaveTransaction.IsRead = true;
@@ -1013,25 +1068,53 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (leaveTransaction == null)
                     return false;
 
+                await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(leaveTransaction.EmpId, leaveTransaction.FromDate, leaveTransaction.ToDate, CancellationToken.None);
+
                 // Set remarks if provided
                 if (!string.IsNullOrWhiteSpace(remarks))
                 {
                     leaveTransaction.Remarks = remarks;
                 }
 
-                // Check Permission
-                var canApprove = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover);
-                if (!canApprove)
-                {
+                // Check Permission (normal approver OR superuser override)
+                var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover);
+                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride, new());
+                if (!canApprove && !canOverride)
                     return false;
+
+                if (canOverride)
+                {
+                    var loggedInUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                        .FirstOrDefault()?.UserName;
+
+                    var proxyActor = string.IsNullOrWhiteSpace(loggedInUserName)
+                        ? loggedInUserId.ToString()
+                        : $"{loggedInUserName} ({loggedInUserId})";
+
+                    var proxyNote = $"ProxyReject by {proxyActor} at {DateTime.UtcNow:O}";
+                    leaveTransaction.Remarks = string.IsNullOrWhiteSpace(leaveTransaction.Remarks)
+                        ? proxyNote
+                        : $"{leaveTransaction.Remarks}\n{proxyNote}";
+
+                    leaveTransaction.ActionByUserName = loggedInUserName;
+                }
+                else
+                {
+                    var actorUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                        .FirstOrDefault()?.UserName;
+                    leaveTransaction.ActionByUserName = actorUserName;
                 }
 
-                // Check is Reporting Manager
-                var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(loggedInUserId, new());
-
-                if (!reportingTeamUserIds.Contains(leaveTransaction.EmpId))
-                {
+                var isProxy = rejectedBy != loggedInUserId;
+                if (isProxy && !canOverride)
                     return false;
+
+                // Check is Reporting Manager unless superuser override is granted
+                if (!canOverride)
+                {
+                    var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(rejectedBy, new());
+                    if (!reportingTeamUserIds.Contains(leaveTransaction.EmpId))
+                        return false;
                 }
 
                 if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Pending)
@@ -1070,6 +1153,8 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (leaveTransaction == null)
                     return false;
 
+                await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(leaveTransaction.EmpId, leaveTransaction.FromDate, leaveTransaction.ToDate, CancellationToken.None);
+
                 // Append revoke remarks if provided
                 if (!string.IsNullOrWhiteSpace(remarks))
                 {
@@ -1084,12 +1169,36 @@ namespace HRMS_Application.Services.LeaveManagement
                 }
 
                 // Check Permission
-                var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionSelf, new CancellationToken());
-                var canPerformActionApprover = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionApprover, new CancellationToken());
+                var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelf, new CancellationToken());
+                var canPerformActionApprover = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover, new CancellationToken());
+                var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride, new CancellationToken());
 
-                if (!canPerformActionSelf && !canPerformActionApprover)
+                if (!canPerformActionSelf && !canPerformActionApprover && !canOverride)
                 {
                     return false;
+                }
+
+                if (canOverride)
+                {
+                    var loggedInUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                        .FirstOrDefault()?.UserName;
+
+                    var proxyActor = string.IsNullOrWhiteSpace(loggedInUserName)
+                        ? loggedInUserId.ToString()
+                        : $"{loggedInUserName} ({loggedInUserId})";
+
+                    var proxyNote = $"ProxyRevoke by {proxyActor} at {DateTime.UtcNow:O}";
+                    leaveTransaction.Remarks = string.IsNullOrWhiteSpace(leaveTransaction.Remarks)
+                        ? proxyNote
+                        : $"{leaveTransaction.Remarks}\n{proxyNote}";
+
+                    leaveTransaction.ActionByUserName = loggedInUserName;
+                }
+                else
+                {
+                    var actorUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                        .FirstOrDefault()?.UserName;
+                    leaveTransaction.ActionByUserName = actorUserName;
                 }
 
                 // 2. If the leave is approved, Revokes the leave transaction.
@@ -1146,13 +1255,35 @@ namespace HRMS_Application.Services.LeaveManagement
                 if (leaveTransaction == null)
                     return false;
 
-                // Check Permission
-                var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, _permissions.LeaveManagement.LeaveActionSelf, new CancellationToken());
+                await _attendancePunchRepository.EnsureAttendanceNotFrozenAsync(leaveTransaction.EmpId, leaveTransaction.FromDate, leaveTransaction.ToDate, CancellationToken.None);
 
-                if (!canPerformActionSelf)
-                {
+                // Check Permission
+                var canPerformActionSelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelf, new CancellationToken());
+                var canSelfOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelfOverride, new CancellationToken());
+
+                var isProxy = leaveTransaction.EmpId != loggedInUserId;
+
+                // Self users can withdraw only their own leave.
+                // Proxy withdraw is allowed only via LeaveActionSelfOverride.
+                if ((isProxy && !canSelfOverride) || (!isProxy && !canPerformActionSelf && !canSelfOverride))
                     return false;
+
+                var actorUserName = (await _userManagementService.GetUserListAsync(userId: loggedInUserId))
+                    .FirstOrDefault()?.UserName;
+
+                if (isProxy && canSelfOverride)
+                {
+                    var proxyActor = string.IsNullOrWhiteSpace(actorUserName)
+                        ? loggedInUserId.ToString()
+                        : $"{actorUserName} ({loggedInUserId})";
+
+                    var proxyNote = $"ProxyWithdraw by {proxyActor} at {DateTime.UtcNow:O}";
+                    leaveTransaction.Remarks = string.IsNullOrWhiteSpace(leaveTransaction.Remarks)
+                        ? proxyNote
+                        : $"{leaveTransaction.Remarks}\n{proxyNote}";
                 }
+
+                leaveTransaction.ActionByUserName = actorUserName;
 
                 // 2. If the leave is not approved, withraw the leave transaction.
                 if (leaveTransaction.LeaveStatus == LeaveStatusConstants.Pending)
@@ -1266,19 +1397,15 @@ namespace HRMS_Application.Services.LeaveManagement
                         totalLeaveDays = 1.0m;
                     else if (fromLeaveDayPart == LeaveDayPartConstants.FirstHalf || fromLeaveDayPart == LeaveDayPartConstants.SecondHalf)
                         totalLeaveDays = 0.5m;
+                    
+                    // If there are excluded days on a single day leave, total leave days is 0
+                    if (excludedDays > 0)
+                        totalLeaveDays = 0.0m;
                 }
                 else
                 {
                     // Multiple days
                     decimal days = (decimal)((toDate.ToDateTime(TimeOnly.MinValue) - fromDate.ToDateTime(TimeOnly.MinValue)).TotalDays + 1);
-
-                    // Subtract excluded days
-                    days -= excludedDays;
-
-                    // If Sandwich Leave is applicable,
-                    isSandwichLeave = await IsSandwichLeave(employeeId, leaveTypeId, fromDate, toDate);
-                    if (isSandwichLeave)
-                        days = totalCalendarDays;
 
                     // Adjust for leave day parts
                     decimal firstDay = (fromLeaveDayPart == LeaveDayPartConstants.FullDay) ? 1.0m : 0.5m;
@@ -1295,6 +1422,16 @@ namespace HRMS_Application.Services.LeaveManagement
                         totalLeaveDays = (days - 2) + firstDay + lastDay;
                     else
                         totalLeaveDays = firstDay + lastDay;
+
+                    // Subtract excluded days
+                    totalLeaveDays -= excludedDays;
+
+                    // If Sandwich Leave is applicable,
+                    isSandwichLeave = await IsSandwichLeave(employeeId, leaveTypeId, fromDate, toDate);
+                    if (isSandwichLeave)
+                    {
+                        totalLeaveDays += excludedDays;
+                    }
                 }
 
                 // Validate that totalLeaveDays is non-negative
@@ -1715,5 +1852,39 @@ namespace HRMS_Application.Services.LeaveManagement
             }
         }
 
+        public async Task<BulkLeaveActionResponse> BulkCreditEmployeeLeaveByCompanyAsync(Guid companyId, int createdBy, CancellationToken ct)
+        {
+            AppLogger.Info($"[LEAVE][BulkCreditCompany] Started. companyId={companyId}, createdBy={createdBy}");
+
+            var response = new BulkLeaveActionResponse();
+            if (companyId == Guid.Empty)
+                return response;
+            if (createdBy <= 0)
+                return response;
+
+            var users = await _userManagementService.GetUserListAsync(companyId: companyId, IsActive: true, ct: ct);
+            foreach (var emp in users)
+            {
+                if (ct.IsCancellationRequested)
+                    break;
+
+                if (!(emp.IsActive ?? false) || emp.UserId <= 0)
+                    continue;
+
+                try
+                {
+                    await CreditEmployeeLeave(new CreditLeaveRequest { EmpId = emp.UserId }, createdBy);
+                    response.ProcessedIds.Add(emp.UserId);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"[LEAVE][BulkCreditCompany] Failed for empId={emp.UserId}. {ex.Message}", ex);
+                    response.FailedIds.Add(emp.UserId);
+                }
+            }
+
+            AppLogger.Info($"[LEAVE][BulkCreditCompany] Completed. companyId={companyId}, processed={response.ProcessedIds.Count}, failed={response.FailedIds.Count}");
+            return response;
+        }
     }
 }

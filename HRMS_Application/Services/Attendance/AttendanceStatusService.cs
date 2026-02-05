@@ -23,6 +23,7 @@ namespace HRMS_Application.Services.Attendance
 
         public async Task<PagedResult<StatusOutDto>> ListAsync(
             bool? isActive,
+            bool? isHalfDayApplicable,
             string? q,
             int page = 1,
             int pageSize = 12,
@@ -31,7 +32,7 @@ namespace HRMS_Application.Services.Attendance
             Guard.Positive(page, nameof(page));
             Guard.Positive(pageSize, nameof(pageSize));
 
-            var (entities, totalCount) = await _repo.ListAsync(isActive, q, page, pageSize, ct);
+            var (entities, totalCount) = await _repo.ListAsync(isActive, isHalfDayApplicable, q, page, pageSize, ct);
 
             var items = entities
                 .Select(e => new StatusOutDto(e.StatusId, e.StatusCode, e.StatusName, e.IsActive))

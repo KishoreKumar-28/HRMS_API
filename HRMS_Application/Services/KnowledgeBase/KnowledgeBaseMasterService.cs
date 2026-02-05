@@ -39,7 +39,7 @@ namespace HRMS_Application.Services.KnowledgeBase
             {
                 CompanyId = companyId,
                 ModuleName = dto.ModuleName.Trim(),
-                Description = dto.Description.Trim(),
+                Description = dto.Description?.Trim()??string.Empty,
                 ParentId = dto.ParentId,
                 CreatedBy = _currentUser.UserIdInt(),
                 CreatedAt = DateTime.UtcNow,

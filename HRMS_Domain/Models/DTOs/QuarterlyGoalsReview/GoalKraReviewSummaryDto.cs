@@ -11,6 +11,10 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public int QuarterlyReviewId { get; set; }
         public string ReviewTitle { get; set; } = string.Empty;
         public string YearRange { get; set; } = string.Empty;
+        public bool DisputeStatus { get; set; }
+        public bool CanDispute { get; set; }
+        public bool IsManagerReview { get; set; }
+        public bool EmployeeSignOff { get; set; }
         public string? StatusText { get; set; }
         public int GoalId { get; set; }
         public List<KraWiseReviewGetDto> Reviews { get; set; } = new();
@@ -34,6 +38,7 @@ namespace HRMS_Domain.Models.DTOs.QuarterlyGoalsReview
         public long OverallCommentId { get; set; }
         public string CommentText { get; set; } = string.Empty;
         public string CommentedBy { get; set; } = string.Empty;
+        public string StatusName { get; set; } = string.Empty;
         public DateTime? CreatedAt { get; set; }
     }
 

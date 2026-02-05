@@ -1,4 +1,6 @@
-﻿namespace HRMS_Domain.Models.DTOs.EmployeeOffboarding
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace HRMS_Domain.Models.DTOs.EmployeeOffboarding
 {
     /// <summary>
     /// Data transfer object for employee offboarding information.
@@ -28,11 +30,13 @@
         /// <summary>
         /// Gets or sets the exit type identifier.
         /// </summary>
+        [Required(ErrorMessage = "Exit Type is required.")]
         public int ExitTypeId { get; set; }
 
         /// <summary>
         /// Gets or sets the exit reason identifier.
         /// </summary>
+        [Required(ErrorMessage = "Exit Reason is required.")]
         public int ExitReasonId { get; set; }
 
         /// <summary>

@@ -138,6 +138,12 @@ namespace HRMS_API.Controllers.Attendance
         /// <summary>
         /// Retrieves the current user’s attendance calendar for a specific month and year.
         /// </summary>
+        /// <remarks>
+        /// <para><b>Permissions:</b></para>
+        /// <list type="bullet">
+        /// <item><description><c>Attendance.CalendarViewSelf</c> → Required to view own attendance calendar.</description></item>
+        /// </list>
+        /// </remarks>
         /// <param name="month">Month (1–12).</param>
         /// <param name="year">Year (e.g., 2025).</param>
         /// <param name="ct">Cancellation token.</param>
@@ -145,11 +151,13 @@ namespace HRMS_API.Controllers.Attendance
         /// <list type="bullet">
         /// <item><description><c>200 OK</c> → Calendar with daily attendance statuses.</description></item>
         /// <item><description><c>401 Unauthorized</c> → If user is not logged in.</description></item>
+        /// <item><description><c>403 Forbidden</c> → If user lacks required permission.</description></item>
         /// </list>
         /// </returns>
         [HttpGet("calendar")]
         [ProducesResponseType(typeof(AttendanceCalendarDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<ActionResult<AttendanceCalendarDto>> GetMyCalendar(
             [FromQuery] int month,
             [FromQuery] int year,
@@ -158,6 +166,9 @@ namespace HRMS_API.Controllers.Attendance
             var uid = _me.UserIdInt();
             if (uid <= 0) throw new UnauthorizedAccessException("Invalid user token.");
 
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.CalendarViewSelf, ct))
+                throw new SecurityException("You do not have permission to view your attendance calendar.");
+
             var result = await _svc.GetCalendarAsync(uid, year, month, ct);
             return Ok(result);
         }
@@ -165,19 +176,31 @@ namespace HRMS_API.Controllers.Attendance
         /// <summary>
         /// Retrieves the current user’s assigned work schedule (shift, week schedule, timings).
         /// </summary>
+        /// <remarks>
+        /// <para><b>Permissions:</b></para>
+        /// <list type="bullet">
+        /// <item><description><c>Attendance.WorkScheduleViewSelf</c> → Required to view own work schedule.</description></item>
+        /// </list>
+        /// </remarks>
         /// <param name="ct">Cancellation token.</param>
         /// <returns>
         /// <list type="bullet">
         /// <item><description><c>200 OK</c> → Work schedule for logged-in user.</description></item>
         /// <item><description><c>401 Unauthorized</c> → If user is not logged in.</description></item>
+        /// <item><description><c>403 Forbidden</c> → If user lacks required permission.</description></item>
         /// </list>
         /// </returns>
         [HttpGet("my/work-schedule")]
         [ProducesResponseType(typeof(WorkScheduleDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<ActionResult<WorkScheduleDto>> GetMyWorkSchedule(CancellationToken ct)
         {
             var uid = _me.UserIdInt();
+
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.WorkScheduleViewSelf, ct))
+                throw new SecurityException("You do not have permission to view your work schedule.");
+
             var result = await _svc.GetWorkScheduleAsync(uid, ct);
             return Ok(result);
         }
@@ -200,6 +223,11 @@ namespace HRMS_API.Controllers.Attendance
         /// <br/><br/>
         /// <b>Example API Call:</b>
         /// <br/>GET /api/attendance/calendar-roster?year=2025&amp;month=10
+        /// <br/><br/>
+        /// <para><b>Permissions:</b></para>
+        /// <list type="bullet">
+        /// <item><description><c>Attendance.CalendarRosterViewSelf</c> → Required to view own calendar roster.</description></item>
+        /// </list>
         /// </remarks>
         /// <param name="year">
         /// The calendar year to fetch the roster for (e.g., 2025).
@@ -216,15 +244,21 @@ namespace HRMS_API.Controllers.Attendance
         /// </returns>
         /// <response code="200">Successfully returns the monthly calendar roster.</response>
         /// <response code="401">Returned when the user is not authenticated.</response>
+        /// <response code="403">Returned when the user does not have permission to view the calendar roster.</response>
         /// <response code="500">Returned when an internal server error occurs.</response>
         [HttpGet("calendar-roster")]
         [ProducesResponseType(typeof(List<CalendarRosterDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<ActionResult<List<CalendarRosterDto>>> GetCalendarRoster(
         [FromQuery] int year,
         [FromQuery] int month,
         CancellationToken ct)
         {
             var uid = _me.UserIdInt();
+
+            if (!await _me.HasPermissionAsync(uid, PermissionConstants.Attendance.CalendarRosterViewSelf, ct))
+                throw new SecurityException("You do not have permission to view your calendar roster.");
+
             var result = await _svc.GetCalendarRosterAsync(uid, year, month, ct);
             return Ok(result);
         }
@@ -276,6 +310,67 @@ namespace HRMS_API.Controllers.Attendance
                 req.Page, req.PageSize, req.SearchText, canViewAll, canViewTeam
             );
 
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Retrieves a regularization report with counts of pending, approved, and rejected requests per employee.
+        /// Also calculates "pending with employee" (absent days eligible for regularization but not applied).
+        /// </summary>
+        /// <param name="req">Filter params (date range, department, etc.)</param>
+        /// <param name="ct">Cancellation token.</param>
+        /// <returns>Paged list of regularization stats per employee.</returns>
+        [HttpPost("regularization-report")]
+        [ProducesResponseType(typeof(PagedResult<RegularizationReportDto>), StatusCodes.Status200OK)]
+        public async Task<ActionResult<PagedResult<RegularizationReportDto>>> GetRegularizationReport(
+            [FromBody] AttendanceSummaryRequestDto req,
+            CancellationToken ct)
+        {
+            var uid = _me.UserIdInt();
+
+            // Reusing the same permissions structure as specific Regularization reports or Summary View
+            // Checking "AttendanceReport.SummaryView..." permissions as this is a summary-style report
+            
+            var canViewAll = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.SummaryViewAll, ct);
+
+            var canViewTeam = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.SummaryViewTeam, ct);
+
+            var canViewOwn = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.SummaryViewOwn, ct);
+
+            if (!canViewAll && !canViewTeam && !canViewOwn)
+                throw new SecurityException("You do not have permission to view attendance reports.");
+
+            var result = await _svc.GetRegularizationReportAsync(req, ct, canViewAll, canViewTeam, canViewOwn);
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Retrieves the Leave Balance Report (Monthly).
+        /// </summary>
+        [HttpPost("leave-balance-report")]
+        [ProducesResponseType(typeof(PagedResult<LeaveBalanceReportDto>), StatusCodes.Status200OK)]
+        public async Task<ActionResult<PagedResult<LeaveBalanceReportDto>>> GetLeaveBalanceReport(
+            [FromBody] AttendanceSummaryRequestDto req,
+            CancellationToken ct)
+        {
+            var uid = _me.UserIdInt();
+
+            var canViewAll = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.SummaryViewAll, ct);
+
+            var canViewTeam = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.SummaryViewTeam, ct);
+
+            var canViewOwn = await _me.HasPermissionAsync(
+                uid, PermissionConstants.AttendanceReport.SummaryViewOwn, ct);
+
+            if (!canViewAll && !canViewTeam && !canViewOwn)
+                throw new SecurityException("You do not have permission to view this report.");
+
+            var result = await _svc.GetLeaveBalanceReportAsync(req, ct, canViewAll, canViewTeam, canViewOwn);
             return Ok(result);
         }
     }

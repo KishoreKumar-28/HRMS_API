@@ -97,7 +97,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             // assume attendance punches table has CompanyId/BranchId/UserId and PunchDateTime in UTC
             var punches = await _db.Set<AttendancePunch>()
                 .AsNoTracking()
-                .Include(p => p.PunchMode) 
+                .Include(p => p.PunchMode)
                 .Include(p => p.PunchType)
                 .Where(p => p.PunchDateTime >= startUtc && p.PunchDateTime <= endUtc
                             && userIds.Contains(p.UserId)
@@ -171,6 +171,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
             return await _db.Users
                 .Include(u => u.Department)
                 .Include(u => u.Team)
+                .Include(u => u.PersonalDatumUsers)
                 .Include(u => u.EmployeeAttendancePolicies)
                 .ThenInclude(u => u.Policy)
                 .Where(u => u.UserId == userId)
@@ -250,9 +251,19 @@ namespace HRMS_Infrastructure.Repository.Attendance
                   string? searchText,
                   CancellationToken ct)
         {
+            var superAdminRoleId = await _db.Roles.Where(r => r.RoleName == "Super Admin").Select(r => r.RoleId).FirstOrDefaultAsync(ct);
+            var companyAdminRoleId = await _db.Roles.Where(r => r.RoleName == "Company Admin").Select(r => r.RoleId).FirstOrDefaultAsync(ct);
+            var tempUserRoleId = await _db.Roles.Where(r => r.RoleName == "Temp User").Select(r => r.RoleId).FirstOrDefaultAsync(ct);
+            var dummyUserRoleId = await _db.Roles.Where(r => r.RoleName == "Dummy User").Select(r => r.RoleId).FirstOrDefaultAsync(ct);
+
             var qry = _db.Set<VwCaptureAttendance>()
                 .AsNoTracking()
                 .Where(a => a.AttendanceDate >= from && a.AttendanceDate <= to && a.CompanyId == companyId && a.BranchId == branchId);
+
+            if (superAdminRoleId > 0) qry = qry.Where(a => a.RoleId != superAdminRoleId);
+            if (companyAdminRoleId > 0) qry = qry.Where(a => a.RoleId != companyAdminRoleId);
+            if (tempUserRoleId > 0) qry = qry.Where(a => a.RoleId != tempUserRoleId);
+            if (dummyUserRoleId > 0) qry = qry.Where(a => a.RoleId != dummyUserRoleId);
 
             if (departmentId.HasValue) qry = qry.Where(a => a.DepartmentId == departmentId.Value);
             if (divisionId.HasValue) qry = qry.Where(a => a.DivisionId == divisionId.Value);
@@ -362,6 +373,210 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .AsNoTracking()
                 .Where(x => x.IsActive)
                 .ToListAsync(ct);
+        }
+        public async Task<List<UserReportDetailDto>> GetUsersForReportAsync(
+             Guid companyId,
+             short branchId,
+             CancellationToken ct,
+             DateOnly? from = null,
+             DateOnly? to = null,
+             int? departmentId = null,
+             int? divisionId = null,
+             int? designationId = null,
+             List<int>? employeeIds = null,
+             string? searchText = null)
+        {
+            var superAdminRoleId = await _db.Roles
+                .Where(r => r.RoleName == "Super Admin")
+                .Select(r => r.RoleId)
+                .FirstOrDefaultAsync(ct);
+
+            var companyAdminRoleId = await _db.Roles
+                .Where(r => r.RoleName == "Company Admin")
+                .Select(r => r.RoleId)
+                .FirstOrDefaultAsync(ct);
+
+            var tempUserRoleId = await _db.Roles
+                .Where(r => r.RoleName == "Temp User")
+                .Select(r => r.RoleId)
+                .FirstOrDefaultAsync(ct);
+
+            var dummyUserRoleId = await _db.Roles
+                .Where(r => r.RoleName == "Dummy User")
+                .Select(r => r.RoleId)
+                .FirstOrDefaultAsync(ct);
+
+            var qry = _db.Users
+                 .Include(u => u.PersonalDatumUsers)
+                 .Include(u => u.Grade)
+                 .Include(u => u.Branch)
+                 .Include(u => u.Team)
+                 .Include(u => u.Designation)
+                 .Include(u => u.Department)
+                 .AsNoTracking()
+                 .Where(u => u.CompanyId == companyId && u.BranchId == branchId);
+
+            // Exclude users with these roles
+            if (superAdminRoleId > 0) qry = qry.Where(u => u.RoleId != superAdminRoleId);
+            if (companyAdminRoleId > 0) qry = qry.Where(u => u.RoleId != companyAdminRoleId);
+            if (tempUserRoleId > 0) qry = qry.Where(u => u.RoleId != tempUserRoleId);
+            if (dummyUserRoleId > 0) qry = qry.Where(u => u.RoleId != dummyUserRoleId);
+
+            if (from.HasValue)
+            {
+                qry = qry.Where(u => u.IsActive == true || (u.RelievedDate != null && u.RelievedDate >= from.Value));
+            }
+            else
+            {
+                qry = qry.Where(u => u.IsActive == true);
+            }
+
+            if (departmentId.HasValue) qry = qry.Where(u => u.DepartmentId == departmentId.Value);
+            if (divisionId.HasValue) qry = qry.Where(u => u.TeamId == divisionId.Value);
+            if (designationId.HasValue) qry = qry.Where(u => u.DesignationId == designationId.Value);
+            if (employeeIds != null && employeeIds.Any()) qry = qry.Where(u => employeeIds.Contains(u.UserId));
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var s = searchText.Trim();
+                qry = qry.Where(u =>
+                    (u.UserName != null && EF.Functions.ILike(u.UserName, $"%{s}%")) ||
+                    (u.EmployeeCode != null && EF.Functions.ILike(u.EmployeeCode, $"%{s}%")));
+            }
+
+            // Project to DTO
+            // Handling DateOfBirth from PersonalDatum (Collection) -> FirstOrDefault
+            var data = await qry
+                .Select(u => new
+                {
+                    u.UserId,
+                    u.EmployeeCode,
+                    u.UserName,
+                    u.JoiningDate,
+                    DateOfBirth = u.PersonalDatumUsers.Select(p => p.Dob).FirstOrDefault(),
+                    Grade = u.Grade != null ? u.Grade.GradeCode : "",
+                    BranchName = u.Branch != null ? u.Branch.BranchName : "",
+                    SubFunction = u.Team != null ? u.Team.TeamName : "", // Team is used as SubFunction/Division
+                    DesignationName = u.Designation != null ? u.Designation.DesignationName : "",
+                    DepartmentName = u.Department != null ? u.Department.DepartmentName : ""
+                })
+                .ToListAsync(ct);
+
+            // Client-side mapping for DateOfBirth conversion if needed (DateTime? to DateOnly?)
+            // Assuming DTO asks for DateOnly? and Entity has DateTime?
+
+            return data.Select(x => new UserReportDetailDto(
+                x.UserId,
+                x.EmployeeCode ?? "",
+                x.UserName,
+                x.DateOfBirth.HasValue ? DateOnly.FromDateTime(x.DateOfBirth.Value) : null,
+                x.JoiningDate,
+                x.Grade,
+                x.BranchName,
+                x.SubFunction,
+                x.DesignationName,
+                x.DepartmentName
+            )).ToList();
+        }
+
+        public async Task<List<LeaveEntitlement>> GetLeaveEntitlementsForReportAsync(
+             Guid companyId,
+             short branchId,
+             List<int> years,
+             CancellationToken ct,
+             int? departmentId = null,
+             int? divisionId = null,
+             int? designationId = null,
+             List<int>? employeeIds = null,
+             string? searchText = null)
+        {
+            var qry = _db.LeaveEntitlements
+                .Include(x => x.LeaveType)
+                .Include(x => x.Emp)
+                .ThenInclude(u => u.PersonalDatumUsers)
+                .Include(x => x.Emp.Grade)
+                .Include(x => x.Emp.Branch)
+                .Include(x => x.Emp.Team)
+                .Include(x => x.Emp.Designation)
+                .Include(x => x.Emp.Department)
+                .AsNoTracking()
+                .Where(x => x.Emp.CompanyId == companyId && x.Emp.BranchId == branchId && x.IsActive && years.Contains(x.Year));
+
+            // Access Roles for filtering
+            var superAdminRoleId = await _db.Roles.Where(r => r.RoleName == "Super Admin").Select(r => r.RoleId).FirstOrDefaultAsync(ct);
+            var companyAdminRoleId = await _db.Roles.Where(r => r.RoleName == "Company Admin").Select(r => r.RoleId).FirstOrDefaultAsync(ct);
+            var tempUserRoleId = await _db.Roles.Where(r => r.RoleName == "Temp User").Select(r => r.RoleId).FirstOrDefaultAsync(ct);
+            var dummyUserRoleId = await _db.Roles.Where(r => r.RoleName == "Dummy User").Select(r => r.RoleId).FirstOrDefaultAsync(ct);
+
+            if (superAdminRoleId > 0) qry = qry.Where(u => u.Emp.RoleId != superAdminRoleId);
+            if (companyAdminRoleId > 0) qry = qry.Where(u => u.Emp.RoleId != companyAdminRoleId);
+            if (tempUserRoleId > 0) qry = qry.Where(u => u.Emp.RoleId != tempUserRoleId);
+            if (dummyUserRoleId > 0) qry = qry.Where(u => u.Emp.RoleId != dummyUserRoleId);
+
+            if (departmentId.HasValue) qry = qry.Where(x => x.Emp.DepartmentId == departmentId);
+            if (divisionId.HasValue) qry = qry.Where(x => x.Emp.TeamId == divisionId);
+            if (designationId.HasValue) qry = qry.Where(x => x.Emp.DesignationId == designationId);
+            if (employeeIds != null && employeeIds.Any()) qry = qry.Where(x => employeeIds.Contains(x.EmpId));
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var s = searchText.Trim();
+                qry = qry.Where(x =>
+                    (x.Emp.UserName != null && EF.Functions.ILike(x.Emp.UserName, $"%{s}%")) ||
+                    (x.Emp.EmployeeCode != null && EF.Functions.ILike(x.Emp.EmployeeCode, $"%{s}%")));
+            }
+
+            return await qry.ToListAsync(ct);
+        }
+
+        public async Task<List<LeaveTransaction>> GetLeaveTransactionsForReportAsync(
+             Guid companyId,
+             short branchId,
+             DateOnly from,
+             DateOnly to,
+             CancellationToken ct,
+             int? departmentId = null,
+             int? divisionId = null,
+             int? designationId = null,
+             List<int>? employeeIds = null,
+             string? searchText = null)
+        {
+            var qry = _db.LeaveTransactions
+                .Include(x => x.LeaveType)
+                .Include(x => x.Emp)
+                .AsNoTracking()
+                .Where(x => x.Emp.CompanyId == companyId
+                         && x.Emp.BranchId == branchId
+                         && x.IsActive
+                         && x.LeaveStatus == LeaveStatusConstants.Approved
+                         && x.FromDate <= to
+                         && x.ToDate >= from);
+
+            // Access Roles for filtering
+            var superAdminRoleId = await _db.Roles.Where(r => r.RoleName == "Super Admin").Select(r => r.RoleId).FirstOrDefaultAsync(ct);
+            var companyAdminRoleId = await _db.Roles.Where(r => r.RoleName == "Company Admin").Select(r => r.RoleId).FirstOrDefaultAsync(ct);
+            var tempUserRoleId = await _db.Roles.Where(r => r.RoleName == "Temp User").Select(r => r.RoleId).FirstOrDefaultAsync(ct);
+            var dummyUserRoleId = await _db.Roles.Where(r => r.RoleName == "Dummy User").Select(r => r.RoleId).FirstOrDefaultAsync(ct);
+
+            if (superAdminRoleId > 0) qry = qry.Where(u => u.Emp.RoleId != superAdminRoleId);
+            if (companyAdminRoleId > 0) qry = qry.Where(u => u.Emp.RoleId != companyAdminRoleId);
+            if (tempUserRoleId > 0) qry = qry.Where(u => u.Emp.RoleId != tempUserRoleId);
+            if (dummyUserRoleId > 0) qry = qry.Where(u => u.Emp.RoleId != dummyUserRoleId);
+
+            if (departmentId.HasValue) qry = qry.Where(x => x.Emp.DepartmentId == departmentId);
+            if (divisionId.HasValue) qry = qry.Where(x => x.Emp.TeamId == divisionId);
+            if (designationId.HasValue) qry = qry.Where(x => x.Emp.DesignationId == designationId);
+            if (employeeIds != null && employeeIds.Any()) qry = qry.Where(x => employeeIds.Contains(x.EmpId));
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var s = searchText.Trim();
+                qry = qry.Where(x =>
+                    (x.Emp.UserName != null && EF.Functions.ILike(x.Emp.UserName, $"%{s}%")) ||
+                    (x.Emp.EmployeeCode != null && EF.Functions.ILike(x.Emp.EmployeeCode, $"%{s}%")));
+            }
+
+            return await qry.ToListAsync(ct);
         }
     }
 }

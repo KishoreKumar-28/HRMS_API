@@ -7,13 +7,14 @@ using System.Text.Json;
 
 namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 {
-    public class OffboardTaskRepository : IOffboardTaskRepository
+    /// <inheritdoc />
+    public sealed class OffboardTaskRepository : EmployeeOffboardingRepositoryBase, IOffboardTaskRepository
     {
         private readonly HRMSDbContext _context;
 
         public OffboardTaskRepository(HRMSDbContext context)
         {
-            _context = context;
+            _context = context ?? throw new ArgumentNullException(nameof(context));
         }
 
         public async Task<OffboardTaskDto> CreateOffboardTaskAsync(OffboardTaskDto taskDto)
@@ -40,7 +41,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     TableName = _context.Model.FindEntityType(typeof(OffboardTask))?.GetTableName(),
                     RecordId = offboardTask.TaskId.ToString(),
                     OldValue = null,
-                    NewValue = JsonSerializer.Serialize(offboardTask),
+                    NewValue = JsonSerializer.Serialize(offboardTask, AuditSerializerOptions),
                     AuditInfo = $"Created Offboard Task",
                     EditBy = offboardTask.CreatedBy,
                     EditedAt = DateTime.UtcNow
@@ -83,7 +84,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             {
                 TableName = _context.Model.FindEntityType(typeof(OffboardTask))?.GetTableName(),
                 RecordId = task.TaskId.ToString(),
-                OldValue = JsonSerializer.Serialize(task),
+                OldValue = JsonSerializer.Serialize(task, AuditSerializerOptions),
                 NewValue = null,
                 AuditInfo = $"Deleted Offboard Task",
                 EditBy = task.EditedBy ?? 0,
@@ -194,7 +195,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 TableName = _context.Model.FindEntityType(typeof(OffboardTask))?.GetTableName(),
                 RecordId = existingTask.TaskId.ToString(),
                 OldValue = oldValue,
-                NewValue = JsonSerializer.Serialize(taskDto),
+                NewValue = JsonSerializer.Serialize(taskDto, AuditSerializerOptions),
                 AuditInfo = $"Updated Offboard Task",
                 EditBy = taskDto.EditedBy ?? 0,
                 EditedAt = DateTime.UtcNow

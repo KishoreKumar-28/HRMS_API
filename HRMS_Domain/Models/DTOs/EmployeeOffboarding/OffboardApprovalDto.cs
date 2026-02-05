@@ -1,4 +1,6 @@
-﻿namespace HRMS_Domain.Models.DTOs.EmployeeOffboarding
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace HRMS_Domain.Models.DTOs.EmployeeOffboarding
 {
     /// <summary>
     /// Data transfer object for offboarding approval workflow records.
@@ -18,7 +20,18 @@
         /// <summary>
         /// Gets or sets the identifier of the user who is the approver.
         /// </summary>
-        public int ApproverId { get; set; }
+        public int? ApproverId { get; set; }
+
+		/// <summary>
+		/// Gets or sets the approver name.
+		/// </summary>
+		public string? ApproverName { get; set; }
+
+        /// <summary>
+        /// Gets or sets the type of approval required for the associated operation.
+        /// </summary>  
+        [Required(ErrorMessage = "ApprovalType is required.")]
+        public string ApprovalType { get; set; } = null!;
 
         /// <summary>
         /// Gets or sets the role of the approver (e.g., Manager, HR).

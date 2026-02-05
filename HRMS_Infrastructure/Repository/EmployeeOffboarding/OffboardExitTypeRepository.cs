@@ -4,12 +4,11 @@ using HRMS_Domain.Models.Entity;
 using HRMS_Infrastructure.Interfaces.EmployeeOffboard;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
 {
     /// <inheritdoc />
-    public class OffboardExitTypeRepository : IOffboardExitTypeRepository
+    public class OffboardExitTypeRepository : EmployeeOffboardingRepositoryBase, IOffboardExitTypeRepository
     {
         private readonly HRMSDbContext _context;
 
@@ -42,7 +41,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     TableName = _context.Model.FindEntityType(typeof(OffboardExitType))?.GetTableName(),
                     RecordId = entity.ExitTypeId.ToString(),
                     OldValue = null,
-                    NewValue = JsonSerializer.Serialize(dto),
+                    NewValue = JsonSerializer.Serialize(dto, AuditSerializerOptions),
                     AuditInfo = $"Created Offboard Exit Type: {dto.ExitTypeName}",
                     EditBy = dto.CreatedBy,
                     EditedAt = DateTime.UtcNow
@@ -74,12 +73,11 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             {
                 var entity = await _context.OffboardExitTypes.FindAsync(exitTypeId);
                 if (entity == null) return false;
-                var options = new JsonSerializerOptions { ReferenceHandler = ReferenceHandler.IgnoreCycles };
-                var oldValue = JsonSerializer.Serialize(entity, options);
+				var oldValue = JsonSerializer.Serialize(entity, AuditSerializerOptions);
                 entity.IsActive = false;
                 entity.UpdatedAt = DateTime.UtcNow;
                 entity.EditedBy = deletedBy;
-                var newValue = JsonSerializer.Serialize(entity, options);
+				var newValue = JsonSerializer.Serialize(entity, AuditSerializerOptions);
                 var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(OffboardExitType))?.GetTableName(),
@@ -160,14 +158,13 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             {
                 var entity = await _context.OffboardExitTypes.FindAsync(dto.ExitTypeId);
                 if (entity == null) throw new KeyNotFoundException($"Offboard exit type with ID {dto.ExitTypeId} not found.");
-                var options = new JsonSerializerOptions { ReferenceHandler = ReferenceHandler.Preserve };
-                var oldValue = JsonSerializer.Serialize(entity, options);
+				var oldValue = JsonSerializer.Serialize(entity, AuditSerializerOptions);
                 entity.ExitTypeName = dto.ExitTypeName.Trim();
                 entity.ShortCode = dto.ShortCode.Trim();
                 entity.IsActive = dto.IsActive;
                 entity.EditedBy = dto.EditedBy;
                 entity.UpdatedAt = DateTime.UtcNow;
-                var newValue = JsonSerializer.Serialize(entity, options);
+				var newValue = JsonSerializer.Serialize(entity, AuditSerializerOptions);
                 var auditLog = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(OffboardExitType))?.GetTableName(),

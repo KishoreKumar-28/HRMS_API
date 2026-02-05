@@ -1,9 +1,11 @@
 ﻿using HRMS_Application.Interfaces.TalentAcquisition;
+using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.TalentAcquisition;
 using HRMS_Domain.Utilities.JWT;
 using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
+using System.Security;
 
 namespace HRMS_API.Controllers.TalentAcquisition
 {
@@ -84,6 +86,9 @@ namespace HRMS_API.Controllers.TalentAcquisition
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
 
+            if (!await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.CandidateCreate, ct))
+                throw new SecurityException("You do not have permission.");
+
             var result = await _service.CreateInterviewAsync(dto, loggedInUserId, ct);
             return result ? Ok("Interview created successfully.") : StatusCode(500, "Failed to create interview.");
         }
@@ -102,6 +107,9 @@ namespace HRMS_API.Controllers.TalentAcquisition
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
+
+            if (!await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.CandidateCreate, ct))
+                throw new SecurityException("You do not have permission.");
 
             var result = await _service.UpdateInterviewAsync(dto, loggedInUserId, ct);
             return result ? Ok("Interview updated successfully.") : NotFound("Interview not found.");
@@ -125,6 +133,9 @@ namespace HRMS_API.Controllers.TalentAcquisition
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
+
+            if (!await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.CandidateDelete, ct))
+                throw new SecurityException("You do not have permission.");
 
             var result = await _service.DeleteInterviewAsync(interviewId, loggedInUserId, reasonToDelete, ct);
 
@@ -162,6 +173,9 @@ namespace HRMS_API.Controllers.TalentAcquisition
         {
             if (!int.TryParse(_user.UserId, out int loggedInUserId))
                 return Unauthorized("Invalid or missing User ID in token.");
+
+            if (!await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.ScheduleInterview, ct))
+                throw new SecurityException("You do not have permission.");
 
             var result = await _service.GetCandidateInterviewsWithFeedbackAsync(
                 loggedInUserId,
@@ -201,6 +215,10 @@ namespace HRMS_API.Controllers.TalentAcquisition
 
             if (dto.InterviewId <= 0)
                 return BadRequest(new { Message = "InterviewId is required in the request body." });
+
+
+            if (!await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.TalentAcquisition.ScheduleInterview, ct))
+                throw new SecurityException("You do not have permission.");
 
             var result = await _service.UpdateInterviewFeedbackAsync(dto, loggedInUserId, ct);
 

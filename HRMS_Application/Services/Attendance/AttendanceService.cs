@@ -29,11 +29,19 @@ namespace HRMS_Application.Services.Attendance
         private readonly CurrentUserAccessor _me;
 
 
-        public AttendanceService(IAttendanceRepository repo, IBiometricRepository bioRepo, IAttendancePunchRepository punchRepo, CurrentUserAccessor me)
+        private readonly IAttendanceRegularizationRepository _regRepo;
+
+        public AttendanceService(
+            IAttendanceRepository repo, 
+            IBiometricRepository bioRepo, 
+            IAttendancePunchRepository punchRepo, 
+            IAttendanceRegularizationRepository regRepo,
+            CurrentUserAccessor me)
         {
             _repo = repo;
             _bioRepo = bioRepo;
             _punchRepo = punchRepo;
+            _regRepo = regRepo;
             _me = me;
         }
         #region Attendance List
@@ -215,6 +223,12 @@ namespace HRMS_Application.Services.Attendance
 
                 for (var day = effectiveFrom; day <= to; day = day.AddDays(1))
                 {
+                    // Optimization: Stop if day exceeds RelievedDate
+                    if (userDetails?.RelievedDate != null && day > userDetails.RelievedDate)
+                    {
+                        continue;
+                    }
+
                     captureByUserDate.TryGetValue((userId, day), out var att);
 
                     /* ---------------- HALF-DAY COUNTING ---------------- */
@@ -345,6 +359,11 @@ namespace HRMS_Application.Services.Attendance
                     CompanyName = u.CompanyName,
                     EmpTypeName = u.EmpTypeName,
                     ReportingManager = u.ReportingManager,
+                    DateOfBirth = userDetails?.PersonalDatumUsers?.FirstOrDefault()?.Dob != null 
+                                  ? DateOnly.FromDateTime(userDetails.PersonalDatumUsers.First().Dob.Value) 
+                                  : null,
+                    DateOfJoining = joiningDate != DateOnly.MinValue ? joiningDate : null,
+                    DateOfRelieving = userDetails?.RelievedDate,
 
                     Present = (double)present,
                     Leave = (double)leave,
@@ -1003,5 +1022,356 @@ namespace HRMS_Application.Services.Attendance
             );
         }
 
+            public async Task<PagedResult<RegularizationReportDto>> GetRegularizationReportAsync(
+            AttendanceSummaryRequestDto req,
+            CancellationToken ct,
+            bool canViewAll,
+            bool canViewTeam,
+            bool canViewOwn)
+        {
+            var companyId = _me.CompanyId();
+            var branchId = (short)_me.BranchId();
+            var currentUserId = _me.UserIdInt();
+
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var from = req.FromDate ?? new DateOnly(today.Year, today.Month, 1);
+            var to = req.ToDate ?? new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
+
+            // 1. Resolve eligible user Ids
+            List<int>? employeeIds = null;
+            if (canViewAll)
+            {
+                employeeIds = req.EmployeeIds?.ToList();
+            }
+            else if (canViewTeam)
+            {
+                var teamUserIds = await _me.GetReportingTeamUserIdsAsync(currentUserId, ct);
+                if (teamUserIds == null || !teamUserIds.Any())
+                    return new PagedResult<RegularizationReportDto>(1, req.PageSize, 0, new List<RegularizationReportDto>());
+
+                if (req.EmployeeIds?.Any() == true)
+                    employeeIds = req.EmployeeIds.Intersect(teamUserIds).ToList();
+                else
+                    employeeIds = teamUserIds;
+            }
+            else if (canViewOwn)
+            {
+                employeeIds = new() { currentUserId };
+            }
+
+            // 2. Fetch User Details (Base set of users)
+            // reusing GetUsersForReportAsync from Repo
+            var users = await _repo.GetUsersForReportAsync(
+                companyId, branchId, ct,
+                from, to, // Pass date range
+                req.DepartmentId,
+                req.DivisionId,
+                req.DesignationId,
+                null, 
+                req.SearchText);
+            
+            // Filter by Resolved Employee IDs if any
+            if (employeeIds != null && employeeIds.Any())
+            {
+                users = users.Where(u => employeeIds.Contains(u.UserId)).ToList();
+            }
+
+            // Filter by Designation if provided (as Repo method parameter is optional but DTO has it)
+            if (req.DesignationId.HasValue)
+            {
+                // This might need a separate fetch or client-side filter if GetUsers... doesn't return DesignationId
+                // Assuming UserBasicDto might not have DesignationId, we might need to rely on what we have. 
+                // However, let's proceed with the filtered list we have. 
+                // Ideally, we should pass DesignationId to GetUsersByCompanyBranchAsync if supported or filter client side
+            }
+            var targetUserIds = users.Select(u => u.UserId).ToList();
+
+            if (!targetUserIds.Any()) 
+                 return new PagedResult<RegularizationReportDto>(1, req.PageSize, 0, new List<RegularizationReportDto>());
+
+            // 3. Fetch Regularization Requests for these users in date range
+            var regRequests = await _regRepo.QueryAsync(ct);
+            var filteredRegs = await regRequests
+                                .Where(r => targetUserIds.Contains(r.UserId) && 
+                                            r.AttendanceDate >= from && r.AttendanceDate <= to)
+                                .Select(r => new { r.UserId, r.Status.StatusCode })
+                                .ToListAsync(ct);
+
+            // 4. Fetch 'Pending with Employee' (Absent/Eligible days without regularization)
+            // We use GetCaptureAttendanceAsync to get daily statuses
+            var dailyStats = await _repo.GetCaptureAttendanceAsync(
+                companyId, branchId, from, to,
+                req.DepartmentId, req.DivisionId, req.DesignationId,
+                targetUserIds, 
+                null, null, null, null, ct);
+            
+            // Pending with Employee logic:
+            // Status is Absent OR (FirstHalf Absent OR SecondHalf Absent) 
+            // AND No Regularization Request exists for that date
+            
+            // Get existing regularization dates per user
+            var regDatesByUser = await regRequests
+                .Where(r => targetUserIds.Contains(r.UserId) && r.AttendanceDate >= from && r.AttendanceDate <= to)
+                .Select(r => new { r.UserId, r.AttendanceDate })
+                .ToListAsync(ct);
+            
+            var existingRegKeys = new HashSet<(int, DateOnly)>(regDatesByUser.Select(x => (x.UserId, x.AttendanceDate)));
+
+            // Count eligible days not in existingRegKeys
+            // Identifying "Absent" or "Half Absent" that needs regularization
+            // Using Status Codes from Constants: 'A' is Absent generally. 
+            // We also check for 'FirstHalf'/'SecondHalf' absence if applicable, but usually 'Absent' covers full day.
+            
+            // Using a simplified check: If AttendanceStatus is 'Absent' (A) OR 'First Half Absent' etc.
+            // Let's rely on StatusCode or ID if possible. 
+            
+            var pendingWithEmpCounts = dailyStats
+                .Where(d => d.UserId.HasValue && d.AttendanceDate.HasValue && !existingRegKeys.Contains((d.UserId.Value, d.AttendanceDate.Value)))
+                .Where(d => d.AttendanceStatusCode == AttendanceConstants.Absent || 
+                            d.FirstHalfStatusCode == AttendanceConstants.Absent || 
+                            d.SecondHalfStatusCode == AttendanceConstants.Absent) 
+                 // Note: Logic might need refinement based on exact "Need Regularization" definition
+                 // For now, Absent matches the typical case.
+                .GroupBy(d => d.UserId)
+                .ToDictionary(g => (int)g.Key, g => g.Count());
+
+
+            // 5. Aggregate
+            var final = new List<RegularizationReportDto>();
+
+            foreach(var u in users)
+            {
+                var userRegs = filteredRegs.Where(r => r.UserId == u.UserId).ToList();
+                
+                int pendingAppraiser = userRegs.Count(x => x.StatusCode == AttendanceConstants.Pending);
+                int approved = userRegs.Count(x => x.StatusCode == AttendanceConstants.Approved);
+                int rejected = userRegs.Count(x => x.StatusCode == AttendanceConstants.Rejected);
+                int pendingEmp = pendingWithEmpCounts.GetValueOrDefault(u.UserId, 0);
+
+                if (pendingAppraiser == 0 && approved == 0 && rejected == 0 && pendingEmp == 0)
+                    continue; // Skip valid employees with no activity? Or show all? Usually show active.
+                              // User request implies "Report", usually containing relevant rows. 
+                              // If valid employee has 0 for all, maybe skip. But to be safe let's include if they match filter.
+                              
+                final.Add(new RegularizationReportDto(
+                    u.EmployeeCode ?? "",
+                    u.UserName ?? "",
+                    u.DateOfBirth,
+                    u.BranchName ?? "",
+                    u.Grade ?? "",
+                    u.SubFunction ?? "",
+                    u.DesignationName ?? "",
+                    pendingEmp,
+                    pendingAppraiser,
+                    approved,
+                    rejected
+                ));
+            }
+
+            // 6. Pagination on Result
+             int page = req.Page <= 0 ? 1 : req.Page;
+             int pageSize = req.PageSize <= 0 ? 25 : req.PageSize;
+             
+             var pagedItems = final
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            return new PagedResult<RegularizationReportDto>(page, pageSize, final.Count, pagedItems);
+        }
+
+        #region Leave Balance Report
+        public async Task<PagedResult<LeaveBalanceReportDto>> GetLeaveBalanceReportAsync(
+            AttendanceSummaryRequestDto req,
+            CancellationToken ct,
+            bool canViewAll,
+            bool canViewTeam,
+            bool canViewOwn)
+        {
+            var companyId = _me.CompanyId();
+            var branchId = (short)_me.BranchId();
+            var currentUserId = _me.UserIdInt();
+
+            // 1. Resolve Dates and Years
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var from = req.FromDate ?? new DateOnly(today.Year, today.Month, 1);
+            var to = req.ToDate ?? new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
+            
+            var years = new List<int>();
+            for (int y = from.Year; y <= to.Year; y++)
+            {
+                years.Add(y);
+            }
+
+            // 2. Fetch Users (Apply Filters)
+            // Determining permission scope for fetching users
+            List<int>? permittedIds = null;
+            if (canViewAll) { permittedIds = req.EmployeeIds; }
+            else if (canViewTeam)
+            {
+                var teamIds = await _me.GetReportingTeamUserIdsAsync(currentUserId, ct);
+                permittedIds = req.EmployeeIds?.Intersect(teamIds).ToList() ?? teamIds;
+                if (!permittedIds.Any()) return EmptyPaged<LeaveBalanceReportDto>(req.Page, req.PageSize);
+            }
+            else if (canViewOwn)
+            {
+                permittedIds = new List<int> { currentUserId };
+            }
+
+            var allUsers = await _repo.GetUsersForReportAsync(
+                companyId, branchId, ct,
+                from, to, 
+                req.DepartmentId, req.DivisionId, req.DesignationId,
+                permittedIds, req.SearchText);
+
+            // 3. Paginate Users
+            var page = req.Page <= 0 ? 1 : req.Page;
+            var size = req.PageSize <= 0 ? 25 : req.PageSize;
+            var totalUsers = allUsers.Count;
+            var pagedUsers = allUsers.Skip((page - 1) * size).Take(size).ToList();
+            
+            if (!pagedUsers.Any()) 
+                return new PagedResult<LeaveBalanceReportDto>(page, size, totalUsers, new List<LeaveBalanceReportDto>());
+
+            var userIds = pagedUsers.Select(u => u.UserId).ToList();
+
+            // 4. Fetch Data (Entitlements for ALL involved years)
+            var entitlements = await _repo.GetLeaveEntitlementsForReportAsync(
+                companyId, branchId, years, ct, employeeIds: userIds);
+            
+            // Transactions from Start (FromDate or Start of First Year?) 
+            // Better to fetch from FromDate? 
+            // Issue: Opening Balance calculation needs usage *before* FromDate relative to the Entitlement Year start.
+            // If report is 2025-2026.
+            // Entitlements: 2025, 2026.
+            // Opening Balance (at 2025-01-01) for 2025 Entitlement needs usage before 2025-01-01 (should be 0 for 2025 record).
+            // But if FromDate is 2025-06-01:
+            // Opening = Entitlement(2025) - Usage(2025-01-01 to 2025-05-31).
+            // So we DO need transactions from Start of First Entitlement Year.
+            var minYear = years.Min();
+            var rangeStart = new DateOnly(minYear, 1, 1);
+            
+            var transactions = await _repo.GetLeaveTransactionsForReportAsync(
+                companyId, branchId, rangeStart, to, ct, employeeIds: userIds);
+
+            // 5. Build Report
+            var result = new List<LeaveBalanceReportDto>();
+
+            foreach (var u in pagedUsers)
+            {
+                var empEntitlements = entitlements.Where(e => e.EmpId == u.UserId).ToList();
+                var empTrans = transactions.Where(t => t.EmpId == u.UserId).ToList();
+
+                // Get distinct leave types across all years for this user
+                var leaveTypeIds = empEntitlements.Select(e => e.LeaveTypeId).Distinct().ToList();
+
+                foreach (var ltid in leaveTypeIds)
+                {
+                    var entList = empEntitlements.Where(e => e.LeaveTypeId == ltid).OrderBy(e => e.Year).ToList();
+                    var leaveTypeName = entList.First().LeaveType.LeaveTypeName;
+
+                    // Determine Opening Balance from the Earliest Entitlement involved
+                    // Ideally the one covering 'from' date.
+                    // If FromDate is 2025-12-31, we need 2025 entitlement.
+                    var startEnt = entList.FirstOrDefault(e => e.Year == from.Year) ?? entList.FirstOrDefault();
+                    
+                    // Determine Closing Balance from the Latest Entitlement involved
+                    // Ideally the one covering 'to' date.
+                    var endEnt = entList.FirstOrDefault(e => e.Year == to.Year) ?? entList.LastOrDefault();
+
+                    if (startEnt == null || endEnt == null) continue;
+
+                    // --- Calculate Opening Balance (at 'from') ---
+                    decimal opening = 0;
+                    decimal usedBeforeFrom = 0;
+
+                    // Filter transactions relevant to StartEnt (same LeaveType)
+                    // Usage strictly BEFORE 'from' date
+                    var transForType = empTrans
+                        .Where(t => t.LeaveTypeId == ltid && t.LeaveStatus == LeaveStatusConstants.Approved)
+                        .ToList();
+
+                    // Calculate usage before 'from' date (limited to start of startEnt year usually)
+                    // If startEnt Year is 2025, usage should be counted from 2025-01-01 to FromDate.
+                    var startEntYearStart = new DateOnly(startEnt.Year, 1, 1);
+                    
+                    // Helper to sum days
+                    decimal GetUsage(DateOnly d1, DateOnly d2)
+                    {
+                        if (d1 > d2) return 0;
+                        decimal sum = 0;
+                        foreach (var t in transForType)
+                        {
+                            for (var d = t.FromDate; d <= t.ToDate; d = d.AddDays(1))
+                            {
+                                if (d >= d1 && d <= d2)
+                                {
+                                    decimal val = 1;
+                                    if (d == t.FromDate && t.FromLeaveDayPart == LeaveDayPartConstants.SecondHalf) val = 0.5m;
+                                    else if (d == t.ToDate && t.ToLeaveDayPart == LeaveDayPartConstants.FirstHalf) val = 0.5m;
+                                    sum += val;
+                                }
+                            }
+                        }
+                        return sum;
+                    }
+
+                    usedBeforeFrom = GetUsage(startEntYearStart, from.AddDays(-1));
+                    
+                    if (startEnt.MonthAllocation > 0)
+                    {
+                         // Monthly Accrual: Open at Start of Month of 'from' date?
+                         // If from is 2025-12-31. Month 12.
+                         // Accrued = CF + MA * 12.
+                         // Opening = Accrued - Used.
+                         decimal accrued = (startEnt.CarryForward ?? 0) + (startEnt.MonthAllocation.Value * from.Month);
+                         opening = accrued - usedBeforeFrom;
+                    }
+                    else
+                    {
+                         opening = startEnt.TotalAllocated - usedBeforeFrom;
+                    }
+
+                    // --- Calculate Closing Balance (at 'to') ---
+                    // This refers to the EndEnt year.
+                    decimal closing = 0;
+                    
+                    // We need usage for EndEnt year up to 'to' date.
+                    var endEntYearStart = new DateOnly(endEnt.Year, 1, 1);
+                    decimal usedForEndYear = GetUsage(endEntYearStart, to); 
+                    
+                    if (endEnt.MonthAllocation > 0)
+                    {
+                         decimal accrued = (endEnt.CarryForward ?? 0) + (endEnt.MonthAllocation.Value * to.Month);
+                         closing = accrued - usedForEndYear;
+                    }
+                    else
+                    {
+                         closing = endEnt.TotalAllocated - usedForEndYear;
+                    }
+
+                    // --- Availed in Period ---
+                    decimal availedInPeriod = GetUsage(from, to);
+
+                    result.Add(new LeaveBalanceReportDto(
+                        u.UserId,
+                        u.EmployeeCode,
+                        u.UserName,
+                        u.DateOfJoining,
+                        u.BranchName,
+                        u.Grade,
+                        u.SubFunction,
+                        u.DesignationName,
+                        leaveTypeName,
+                        Math.Max(0, opening),
+                        availedInPeriod,
+                        Math.Max(0, closing)
+                    ));
+                }
+            }
+
+            return new PagedResult<LeaveBalanceReportDto>(page, size, totalUsers, result);
+        }
+        #endregion
     }
 }

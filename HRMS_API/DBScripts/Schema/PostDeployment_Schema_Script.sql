@@ -12981,8 +12981,163 @@ ALTER TABLE public."EmployeeOffboards"
     ADD CONSTRAINT fk_employeeoffboards_exitReason
     FOREIGN KEY ("ExitReasonId") REFERENCES "OffboardExitReason"("ExitReasonId");
 
+------------------------------------------------------------
+-- EXTENSIONS
+------------------------------------------------------------
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
-=============================================
+------------------------------------------------------------
+-- BIOMETRIC CONNECTION MASTER
+------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS "BiometricConnectionMaster"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "CompanyId" UUID NOT NULL,
+    "BranchId" SMALLINT NULL,
+    "DeviceTypeId" INTEGER NOT NULL,
+    "EncryptedConnectionString" BYTEA NOT NULL,
+    "IsActive" BOOLEAN NOT NULL DEFAULT TRUE,
+    "CreatedBy" INTEGER NOT NULL,
+    "CreatedAt" TIMESTAMPTZ NOT NULL DEFAULT now(),
+    "UpdatedBy" INTEGER NULL,
+    "UpdatedAt" TIMESTAMPTZ NULL,
+    CONSTRAINT "UQ_BioConn_CompanyBranchDeviceType"
+        UNIQUE ("CompanyId", "BranchId", "DeviceTypeId")
+);
+
+------------------------------------------------------------
+-- BIOMETRIC PUNCH TABLE CONFIG
+------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS "BiometricPunchTableConfig"
+(
+    "Id" SERIAL PRIMARY KEY,
+    "BiometricConnectionId" INTEGER NOT NULL
+        REFERENCES "BiometricConnectionMaster"("Id")
+        ON DELETE CASCADE,
+    "TablePattern" TEXT NOT NULL,
+    "UserColumnName" TEXT NOT NULL,
+    "DateTimeColumnName" TEXT NOT NULL,
+    "DirectionColumnName" TEXT NULL,
+    "IsActive" BOOLEAN NOT NULL DEFAULT TRUE,
+    "CreatedBy" INTEGER NOT NULL,
+    "CreatedAt" TIMESTAMPTZ NOT NULL DEFAULT now(),
+    "UpdatedBy" INTEGER NULL,
+    "UpdatedAt" TIMESTAMPTZ NULL
+);
+
+------------------------------------------------------------
+-- COMPANY CONFIG
+------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS "CompanyConfig"
+(
+    "CompanyId" UUID PRIMARY KEY,
+    "AttendanceSource" SMALLINT NOT NULL DEFAULT 3,
+    "LogoUrl" TEXT NULL,
+    "BannerUrl" TEXT NULL,
+    "BackdropUrl" TEXT NULL,
+    "FaviconUrl" TEXT NULL,
+    "PrimaryColor" VARCHAR(20) NULL,
+    "SecondaryColor" VARCHAR(20) NULL,
+    "IsActive" BOOLEAN NOT NULL DEFAULT TRUE,
+    "CreatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    "CreatedBy" INT NOT NULL,
+    "UpdatedAt" TIMESTAMPTZ NULL,
+    "UpdatedBy" INT NULL
+);
+
+------------------------------------------------------------
+-- ATTENDANCE POLICY ENHANCEMENTS
+------------------------------------------------------------
+ALTER TABLE "AttendancePolicies"
+ADD COLUMN IF NOT EXISTS "IsLocationRestricted" BOOLEAN NOT NULL DEFAULT TRUE;
+
+ALTER TABLE "AttendancePolicies"
+ADD COLUMN IF NOT EXISTS "IsAutoPresent" BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE INDEX IF NOT EXISTS "IX_AttendancePolicies_IsLocationRestricted"
+ON "AttendancePolicies" ("CompanyId", "BranchId", "IsLocationRestricted");
+
+------------------------------------------------------------
+-- DAILY ATTENDANCE ENHANCEMENTS
+------------------------------------------------------------
+ALTER TABLE "DailyAttendance"
+ADD COLUMN IF NOT EXISTS "IsAutoMarked" BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE "DailyAttendance"
+ADD COLUMN IF NOT EXISTS "FirstHalfStatusId" INT NULL,
+ADD COLUMN IF NOT EXISTS "SecondHalfStatusId" INT NULL,
+ADD COLUMN IF NOT EXISTS "AttendanceStatusCode" VARCHAR(10) NOT NULL DEFAULT '';
+
+------------------------------------------------------------
+-- ATTENDANCE STATUS MASTER ENHANCEMENTS
+------------------------------------------------------------
+ALTER TABLE "AttendanceStatusMaster"
+ADD COLUMN IF NOT EXISTS "ShortCode" VARCHAR(10);
+
+ALTER TABLE "AttendanceStatusMaster"
+ADD COLUMN IF NOT EXISTS "IsPresent" BOOLEAN NOT NULL DEFAULT FALSE,
+ADD COLUMN IF NOT EXISTS "IsAbsent" BOOLEAN NOT NULL DEFAULT FALSE,
+ADD COLUMN IF NOT EXISTS "IsLeave" BOOLEAN NOT NULL DEFAULT FALSE,
+ADD COLUMN IF NOT EXISTS "IsWeekOff" BOOLEAN NOT NULL DEFAULT FALSE,
+ADD COLUMN IF NOT EXISTS "IsHoliday" BOOLEAN NOT NULL DEFAULT FALSE,
+ADD COLUMN IF NOT EXISTS "IsWFH" BOOLEAN NOT NULL DEFAULT FALSE,
+ADD COLUMN IF NOT EXISTS "IsLossOfPay" BOOLEAN NOT NULL DEFAULT FALSE,
+ADD COLUMN IF NOT EXISTS "CountsAsPaid" BOOLEAN NOT NULL DEFAULT TRUE;
+
+------------------------------------------------------------
+-- CONSTRAINTS & INDEXES
+------------------------------------------------------------
+ALTER TABLE "AttendanceStatusMaster"
+ALTER COLUMN "ShortCode" SET NOT NULL;
+
+ALTER TABLE "AttendanceStatusMaster"
+ADD CONSTRAINT IF NOT EXISTS uq_attendance_status_shortcode
+UNIQUE ("ShortCode");
+
+ALTER TABLE "DailyAttendance"
+ADD CONSTRAINT fk_dailyattendance_firsthalf_status
+FOREIGN KEY ("FirstHalfStatusId")
+REFERENCES "AttendanceStatusMaster"("StatusId");
+
+ALTER TABLE "DailyAttendance"
+ADD CONSTRAINT fk_dailyattendance_secondhalf_status
+FOREIGN KEY ("SecondHalfStatusId")
+REFERENCES "AttendanceStatusMaster"("StatusId");
+
+CREATE INDEX IF NOT EXISTS idx_dailyattendance_firsthalf_status
+ON "DailyAttendance" ("FirstHalfStatusId");
+
+CREATE INDEX IF NOT EXISTS idx_dailyattendance_secondhalf_status
+ON "DailyAttendance" ("SecondHalfStatusId");
+
+ALTER TABLE "DailyAttendance"
+ADD COLUMN "IsManuallyOverridden" BOOLEAN NOT NULL DEFAULT FALSE,
+ADD COLUMN "IsFreezed" BOOLEAN NOT NULL DEFAULT FALSE,
+ADD COLUMN "ManualOverrideRemarks" VARCHAR(500);
+
+ALTER TABLE "AttendanceStatusMaster"
+ADD COLUMN "IsHalfDayApplicable" BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- =============================================
+-- GoalKRAOverallComment Enhancement
+-- =============================================
+
+ALTER TABLE public."GoalKRAOverallComment"
+ADD COLUMN "StatusId" integer;
+
+
+ALTER TABLE public."GoalKRAOverallComment"
+ALTER COLUMN "StatusId" SET NOT NULL;
+
+
+ALTER TABLE public."GoalKRAOverallComment"
+ADD CONSTRAINT fk_overallcomment_status
+FOREIGN KEY ("StatusId")
+REFERENCES public."Status" ("StatusId")
+ON UPDATE NO ACTION
+ON DELETE RESTRICT;
+
+-- =============================================
 -- Error Handling and Commit
 -- =============================================
 

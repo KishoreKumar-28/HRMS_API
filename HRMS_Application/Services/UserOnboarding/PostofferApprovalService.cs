@@ -6,6 +6,7 @@ using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
@@ -142,48 +143,130 @@ namespace HRMS_Application.Services.UserOnboarding
                 };
                 await UpdatePostofferApprovalAsync(entity, ct);
             }
-            //  var dto = dtos.First();
-            var tempUsers = await _userManagement.GetUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
-            var tempUser = tempUsers.FirstOrDefault();
-            if (tempUser == null)
-                throw new Exception("User not found for sending notification email.");
-            var status = await _statusRepository.GetStatusById(dto.StatusId, ct);
-            var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
+            ////  var dto = dtos.First();
+            //var tempUsers = await _userManagement.GetUserListAsync(null, null, dto.UserId, null, null, null, null, true, ct);
+            //var tempUser = tempUsers.FirstOrDefault();
+            //if (tempUser == null)
+            //    throw new Exception("User not found for sending notification email.");
+            //var status = await _statusRepository.GetStatusById(dto.StatusId, ct);
+            //var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
 
-            if (status == null || hrUsers == null)
-                throw new Exception("Status or HR user not found for sending notification email.");
-            string PostofferDocUrl = $"{_resetOpt.BaseUrl}login?tempUser=true&tempRedirectUrl=/temp/pre-joining-documents";
-            string postOfferDocUrl = $"{_resetOpt.BaseUrl}login?offerRedirect=/profile/my-profile-view/my-document?section=post-offer";
-            string url = dto.Type.ToLower() == DocumentTypeConstants.Postoffer ? PostofferDocUrl : postOfferDocUrl;
-            if (status.StatusAction == StatusConstants.Rejected)
-            {
-                if (tempUser != null)
-                {
-                    var emailBody = EmailTemplates.BuildEmployeeDocumentStatusEmail(
-                      tempUser.UserName, tempUser.EmployeeCode, status.StatusAction, dto.Comments, hrUsers.UserName, url
-                      );
+            //if (status == null || hrUsers == null)
+            //    throw new Exception("Status or HR user not found for sending notification email.");
+            //string PostofferDocUrl = $"{_resetOpt.BaseUrl}login?tempUser=true&tempRedirectUrl=/temp/pre-joining-documents";
+            //string postOfferDocUrl = $"{_resetOpt.BaseUrl}login?offerRedirect=/profile/my-profile-view/my-document?section=post-offer";
+            //string url = dto.Type.ToLower() == DocumentTypeConstants.Postoffer ? PostofferDocUrl : postOfferDocUrl;
+            //if (status.StatusAction == StatusConstants.Rejected)
+            //{
+            //    if (tempUser != null)
+            //    {
+            //        var emailBody = EmailTemplates.BuildEmployeeDocumentStatusEmail(
+            //          tempUser.UserName, tempUser.EmployeeCode, status.StatusAction, dto.Comments, hrUsers.UserName, url
+            //          );
 
-                    await _emailSender.SendEmailAsync(tempUser.Email, "HRMS Document Status Update", emailBody, ct);
-                }
-            }
-            else if (status.StatusAction == StatusConstants.Approved)
-            {
-                var allApproved = await _repo.CheckAllEmployeeDocumentPreapprovalStatusApproved(dto.UserId, tempUser.CompanyId, dto.Type, ct);
-                if (allApproved)
-                {
-                    if (tempUser != null)
-                    {
-                        var emailBody = EmailTemplates.BuildEmployeeDocumentStatusEmail(
-                          tempUser.UserName, tempUser.EmployeeCode, status.StatusAction, dto.Comments, hrUsers.UserName, url
-                          );
-                        await _emailSender.SendEmailAsync(tempUser.Email, "HRMS Document Status Update", emailBody, ct);
-                    }
-                }
-            }
-
+            //        await _emailSender.SendEmailAsync(tempUser.Email, "HRMS Document Status Update", emailBody, ct);
+            //    }
+            //}
+            //else if (status.StatusAction == StatusConstants.Approved)
+            //{
+            //    var allApproved = await _repo.CheckAllEmployeeDocumentPreapprovalStatusApproved(dto.UserId, tempUser.CompanyId, dto.Type, ct);
+            //    if (allApproved)
+            //    {
+            //        if (tempUser != null)
+            //        {
+            //            var emailBody = EmailTemplates.BuildEmployeeDocumentStatusEmail(
+            //              tempUser.UserName, tempUser.EmployeeCode, status.StatusAction, dto.Comments, hrUsers.UserName, url
+            //              );
+            //            await _emailSender.SendEmailAsync(tempUser.Email, "HRMS Document Status Update", emailBody, ct);
+            //        }
+            //    }
+            //}
+            await HandleEmployeeDocumentStatusEmailAsync(dto, ct);
 
             return true;
         }
+
+        private async Task HandleEmployeeDocumentStatusEmailAsync(
+   PostofferApprovalUpdateDto dto,
+   CancellationToken ct)
+        {
+            var tempUser = (await _userManagement.GetTempUserListAsync(
+                null, null, dto.UserId, null, null, null, null, true, ct))
+                .FirstOrDefault();
+
+            if (tempUser == null)
+                throw new Exception("Temporary user not found.");
+
+            var status = await _statusRepository.GetStatusById(dto.StatusId, ct);
+            if (status == null)
+                throw new Exception("Status not found.");
+
+            if (status.StatusAction == StatusConstants.Approved)
+            {
+                var allApproved = await _repo.CheckAllEmployeeDocumentPreapprovalStatusApproved(
+                    dto.UserId, tempUser.CompanyId, dto.Type, ct);
+
+                if (!allApproved)
+                    return; // Don't send mail until all approved
+            }
+
+            await SendDocumentStatusEmailAsync(tempUser, status, dto, ct);
+        }
+
+        private async Task SendDocumentStatusEmailAsync(
+    TempUser tempUser,
+    Status status,
+    PostofferApprovalUpdateDto dto,
+    CancellationToken ct)
+        {
+            string statusColor = status.StatusAction.ToLower() switch
+            {
+                "approved" => "#2e7d32",
+                "rejected" => "#d32f2f",
+                "hold" or "on hold" => "#f9a825",
+                _ => "#003459"
+            };
+
+            var placeholders = new Dictionary<string, string?>
+            {
+                ["{hrName}"] = tempUser.CreatedByNavigation?.UserName ?? "",
+                ["{employeeName}"] = tempUser.UserName ?? "",
+                ["{employeeCode}"] = tempUser.EmployeeCode ?? "",
+                ["{status}"] = status.StatusAction ?? "",
+                ["{statusColor}"] = statusColor,
+                ["{comments}"] = dto.Comments ?? ""
+            };
+
+            var template = await _currentUser.GetEmailConfigurationAsync(
+                (Guid)tempUser.CompanyId,
+                null,
+                ModuleConstants.DocumentsUpload,
+                ModuleConstants.EmployeeDocumentsStatusUpdate,
+                ct);
+
+            if (template == null || string.IsNullOrWhiteSpace(tempUser.Email))
+                return;
+
+            string Apply(string text) =>
+                placeholders.Aggregate(text ?? "", (t, kv) => t.Replace(kv.Key, kv.Value));
+
+            var subject = Apply(template.Subject);
+            var body = Apply(template.Body);
+            var toAddr = string.IsNullOrWhiteSpace(template.ToAddress) ? tempUser.Email : template.ToAddress;
+
+            try
+            {
+                await _emailSender.SendEmail(toAddr, subject, body, toAddr,
+                    template.CcAddress, template.BccAddress, template.FromAddress, template.FromName, ct);
+
+                AppLogger.Info($"[Employee Documents Status Update] Email sent to {toAddr} for employee {tempUser.EmployeeCode} – {tempUser.UserName}, Status: {status.StatusAction}");
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[Employee Documents Status Update] Failed for {tempUser.EmployeeCode}: {ex}");
+            }
+        }
+
         #endregion
 
         #region Deactivate

@@ -157,25 +157,43 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             var result = await qryAbsent.ToListAsync(ct);
 
-            // STEP 1: Fetch leave rows from database
-            var approvedLeaveRows = await _db.LeaveTransactions
+            // STEP 1: Fetch leave rows (Approved OR Pending)
+            var leaveRows = await _db.LeaveTransactions
                 .Where(l =>
                     l.EmpId == userId &&
-                    l.LeaveStatus == LeaveStatusConstants.Approved &&
+                    (l.LeaveStatus == LeaveStatusConstants.Approved || l.LeaveStatus == LeaveStatusConstants.Pending) &&
                     l.IsActive &&
                     l.FromDate <= toClamped &&
                     l.ToDate >= fromClamped)
                 .ToListAsync(ct);
-            // STEP 2: Expand each leave range in memory
-            var approvedLeaveDates = approvedLeaveRows
-                .SelectMany(l =>
-                    Enumerable.Range(0, (l.ToDate.DayNumber - l.FromDate.DayNumber + 1))
-                              .Select(o => l.FromDate.AddDays(o)))
-                .ToHashSet();
 
+            // STEP 2: Fetch WFH rows (Approved OR Pending)
+            var wfhRows = await _db.WfhTransactions
+                .Where(w =>
+                    w.EmpId == userId &&
+                    (w.Status == LeaveStatusConstants.Approved || w.Status == LeaveStatusConstants.Pending) &&
+                    w.IsActive &&
+                    w.FromDate <= toClamped &&
+                    w.ToDate >= fromClamped)
+                .ToListAsync(ct);
+
+            // STEP 3: Expand each range in memory
+            var excludedDates = new HashSet<DateOnly>();
+
+            foreach (var l in leaveRows)
+            {
+                for (var d = l.FromDate; d <= l.ToDate; d = d.AddDays(1))
+                    excludedDates.Add(d);
+            }
+
+            foreach (var w in wfhRows)
+            {
+                for (var d = w.FromDate; d <= w.ToDate; d = d.AddDays(1))
+                    excludedDates.Add(d);
+            }
 
             result = result
-                .Where(r => !approvedLeaveDates.Contains(r.AttendanceDate))
+                .Where(r => !excludedDates.Contains(r.AttendanceDate))
                 .ToList();
 
             // MISSING DATES → also join leave
@@ -192,7 +210,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
 
             var missingDates = allDates
                 .Except(existingDates)
-                .Where(d => !approvedLeaveDates.Contains(d));
+                .Where(d => !excludedDates.Contains(d));
 
             // Build EF query for missing dates
             var missingDtos =
@@ -458,6 +476,7 @@ namespace HRMS_Infrastructure.Repository.Attendance
                 .OrderBy(a => a.AttendanceDate)
                 .ToListAsync(ct);
         }
+
         public async Task<List<RawAttendanceBundle>> LoadAttendanceInputsForRangeAsync(
     DateOnly from, DateOnly to, CancellationToken ct)
         {
@@ -469,6 +488,8 @@ namespace HRMS_Infrastructure.Repository.Attendance
             var attendances = await _db.DailyAttendances
                 .AsNoTracking()
                 .Include(a => a.AttendanceStatus)
+                .Include(a => a.FirstHalfStatus)
+                .Include(a => a.SecondHalfStatus)
                 .Where(a => a.AttendanceDate >= from && a.AttendanceDate <= to && a.IsActive)
                 .ToListAsync(ct);
 

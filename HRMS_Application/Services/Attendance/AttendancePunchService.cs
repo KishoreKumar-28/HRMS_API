@@ -157,7 +157,7 @@ namespace HRMS_Application.Services.Attendance
             {
                 try
                 {
-                    bioPunches =  await _biometricRepository.GetLogsBetween(
+                    bioPunches = await _biometricRepository.GetLogsBetween(
                                         emp.CompanyId,
                                         emp.BranchId,
                                         empCode,
@@ -452,6 +452,19 @@ namespace HRMS_Application.Services.Attendance
                     }
                     AppLogger.Info($"[Recalc][DAY] User={userId} | Date={d}");
 
+                    var dailyAtt = await _repo.GetDailyAsync(userId, d, ct);
+                    if (dailyAtt?.IsManuallyOverridden == true)
+                    {
+                        AppLogger.Info(
+                            $"[Recalc][SKIP] Manual override | User={userId} Date={d}");
+                        continue;
+                    }
+                    if (dailyAtt?.IsFreezed == true)
+                    {
+                        AppLogger.Info(
+                            $"[Recalc][SKIP] Frozen attendance | User={userId} Date={d}");
+                        continue;
+                    }
                     var shift = await _repo.GetAssignedShiftAsync(userId, d, ct);
                     if (shift == null)
                     {
@@ -1097,7 +1110,7 @@ namespace HRMS_Application.Services.Attendance
             {
                 try
                 {
-                    var hasBio = await _biometricRepository.HasCheckInAsync(
+                    hasBioIn = await _biometricRepository.HasCheckInAsync(
                         emp.CompanyId,
                         emp.BranchId,
                         empCode,
@@ -1339,6 +1352,20 @@ namespace HRMS_Application.Services.Attendance
                 {
                     AppLogger.Info($"[RecalcShift] Processing | User={userId} | Date={d}");
 
+                    var dailyAtt = await _repo.GetDailyAsync(userId, d, ct);
+                    if (dailyAtt?.IsManuallyOverridden == true)
+                    {
+                        AppLogger.Info(
+                            $"[Recalc][SKIP] Manual override | User={userId} Date={d}");
+                        continue;
+                    }
+
+                    if (dailyAtt?.IsFreezed == true)
+                    {
+                        AppLogger.Info(
+                            $"[Recalc][SKIP] Frozen attendance | User={userId} Date={d}");
+                        continue;
+                    }
                     var shift = await _repo.GetAssignedShiftAsync(userId, d, ct);
                     if (shift == null)
                     {
@@ -1738,6 +1765,170 @@ namespace HRMS_Application.Services.Attendance
             AppLogger.Info($"[RecalcShift] Completed | User={userId}");
             return true;
         }
+        public async Task ManualUpdateAttendanceAsync(
+    ManualAttendanceUpdateDto dto,
+    CancellationToken ct)
+        {
+            Guard.Positive(dto.UserId, nameof(dto.UserId));
+
+            var daily = await _repo.GetDailyAsync(dto.UserId, dto.AttendanceDate, ct)
+                ?? new DailyAttendance
+                {
+                    UserId = dto.UserId,
+                    AttendanceDate = dto.AttendanceDate,
+                    CreatedBy = dto.UserId,
+                    IsActive = true
+                };
+
+            if (daily.IsFreezed)
+                throw new InvalidOperationException("Attendance is frozen and cannot be modified.");
+
+            int finalStatusId =
+                await ResolveFinalAttendanceStatusAsync(
+                    dto.FirstHalfStatusId,
+                    dto.SecondHalfStatusId,
+                    ct);
+
+            var fhCode =
+                await _repo.GetStatusShortCodeByIdAsync(dto.FirstHalfStatusId, ct);
+            var shCode =
+                await _repo.GetStatusShortCodeByIdAsync(dto.SecondHalfStatusId, ct);
+            var editedBy = _me.UserIdInt();
+
+            if (editedBy <= 0)
+                throw new UnauthorizedAccessException("User claim is missing");
+            daily.FirstHalfStatusId = dto.FirstHalfStatusId;
+            daily.SecondHalfStatusId = dto.SecondHalfStatusId;
+            daily.AttendanceStatusId = finalStatusId;
+            daily.AttendanceStatusCode = $"{fhCode}{shCode}";
+
+            daily.IsManuallyOverridden = true;
+            daily.ManualOverrideRemarks = dto.Remarks;
+            daily.EditedBy = editedBy;
+            daily.EditedAt = DateTime.UtcNow;
+
+            await _repo.UpsertDailyAsync(daily, ct);
+
+            AppLogger.Info(
+                $"[HR-MANUAL] Attendance overridden | User={dto.UserId} Date={dto.AttendanceDate}");
+        }
+        public async Task FreezeAttendanceRangeAsync(
+            AttendanceFreezeRequestDto dto,
+            CancellationToken ct)
+        {
+            if (dto.UserIds == null || dto.UserIds.Count == 0)
+                throw new ArgumentException("At least one user is required.");
+
+            if (dto.FromDate > dto.ToDate)
+                throw new ArgumentException("FromDate cannot be after ToDate.");
+
+            foreach (var userId in dto.UserIds.Distinct())
+            {
+                Guard.Positive(userId, nameof(userId));
+
+                for (var d = dto.FromDate; d <= dto.ToDate; d = d.AddDays(1))
+                {
+                    var daily = await _repo.GetDailyAsync(userId, d, ct);
+                    var updatedBy = _me.UserIdInt();
+                    // If no record exists, create a shell row (important)
+                    if (daily == null)
+                    {
+                        daily = new DailyAttendance
+                        {
+                            UserId = userId,
+                            AttendanceDate = d,
+                            IsActive = true,
+                            IsFreezed = true,
+                            CreatedBy = updatedBy,
+                            CreatedAt = DateTime.UtcNow
+                        };
+
+                        await _repo.UpsertDailyAsync(daily, ct);
+                        continue;
+                    }
+
+                    // Idempotent – already frozen
+                    if (daily.IsFreezed)
+                        continue;
+
+                    daily.IsFreezed = true;
+                    daily.EditedBy = updatedBy;
+
+                    // Optional: freeze reason stored only if manually overridden exists
+                    if (!string.IsNullOrWhiteSpace(dto.Remarks))
+                        daily.ManualOverrideRemarks = dto.Remarks;
+
+                    await _repo.UpsertDailyAsync(daily, ct);
+                }
+            }
+
+            AppLogger.Info(
+                $"[HR-FREEZE] Users={dto.UserIds.Count} | Range={dto.FromDate}->{dto.ToDate}");
+        }
+        public async Task<IReadOnlyList<AttendanceFreezeOutDto>>
+    ListAttendanceFreezeAsync(
+        int? userId,
+        bool? isFreezed,
+        DateOnly? fromDate,
+        DateOnly? toDate,
+        CancellationToken ct)
+        {
+            var records = await _repo.ListFreezeAsync(
+                userId,
+                isFreezed,
+                fromDate,
+                toDate,
+                ct);
+
+            return records
+                .Select(d => new AttendanceFreezeOutDto(
+                    d.UserId,
+                    d.User.UserName,
+                    d.AttendanceDate,
+                    d.IsFreezed,
+                    d.IsManuallyOverridden,
+                    d.ManualOverrideRemarks
+                ))
+                .ToList();
+        }
+
+        public async Task UnfreezeAttendanceRangeAsync(
+    AttendanceUnfreezeRequestDto dto,
+    CancellationToken ct)
+        {
+            if (dto.UserIds == null || dto.UserIds.Count == 0)
+                throw new ArgumentException("At least one user is required.");
+
+            if (dto.FromDate > dto.ToDate)
+                throw new ArgumentException("FromDate cannot be after ToDate.");
+
+            var editedBy = _me.UserIdInt();
+
+            foreach (var userId in dto.UserIds.Distinct())
+            {
+                Guard.Positive(userId, nameof(userId));
+
+                for (var d = dto.FromDate; d <= dto.ToDate; d = d.AddDays(1))
+                {
+                    var daily = await _repo.GetDailyAsync(userId, d, ct);
+
+                    if (daily == null || !daily.IsFreezed)
+                        continue; // idempotent
+
+                    daily.IsFreezed = false;
+                    daily.EditedBy = editedBy;
+                    daily.EditedAt = DateTime.UtcNow;
+
+                    if (!string.IsNullOrWhiteSpace(dto.Remarks))
+                        daily.ManualOverrideRemarks = dto.Remarks;
+
+                    await _repo.UpsertDailyAsync(daily, ct);
+                }
+            }
+
+            AppLogger.Info(
+                $"[HR-UNFREEZE] Users={dto.UserIds.Count} | Range={dto.FromDate}->{dto.ToDate}");
+        }
 
         private static DateTime ToUtc(DateTime dt)
         {
@@ -1768,5 +1959,53 @@ namespace HRMS_Application.Services.Attendance
         }
         private static bool IsAutoPresentPolicy(PolicyConfigDto? policy)
     => policy?.IsAutoPresent == true;
+        private async Task<int> ResolveFinalAttendanceStatusAsync(
+            int firstHalfStatusId,
+            int secondHalfStatusId,
+            CancellationToken ct)
+        {
+            if (firstHalfStatusId == secondHalfStatusId)
+                return firstHalfStatusId;
+
+            var fh = await _repo.GetStatusAsync(firstHalfStatusId, ct);
+            var sh = await _repo.GetStatusAsync(secondHalfStatusId, ct);
+
+            // both present
+            if (fh.IsPresent && sh.IsPresent)
+                return fh.StatusId;
+
+            // both WFH
+            if (fh.IsWfh && sh.IsWfh)
+                return fh.StatusId;
+
+            // both non-working (leave / holiday / weekoff / LOP)
+            if (IsNonWorking(fh) && IsNonWorking(sh))
+            {
+                if (fh.IsLeave && sh.IsLeave)
+                    return await _repo.GetStatusIdByCodeAsync(
+                        AttendanceConstants.Leave, ct);
+
+                if (fh.IsHoliday && sh.IsHoliday)
+                    return fh.StatusId;
+
+                if (fh.IsWeekOff && sh.IsWeekOff)
+                    return fh.StatusId;
+
+                return await _repo.GetStatusIdByCodeAsync(
+                    AttendanceConstants.Leave, ct);
+            }
+
+            // mixed working + non-working
+            return await _repo.GetStatusIdByCodeAsync(
+                AttendanceConstants.HalfDay, ct);
+        }
+
+        private static bool IsNonWorking(AttendanceStatusMaster s)
+        {
+            return s.IsLeave
+                || s.IsHoliday
+                || s.IsWeekOff
+                || s.IsLossOfPay;
+        }
     }
 }

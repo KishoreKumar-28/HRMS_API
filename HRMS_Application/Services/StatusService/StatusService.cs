@@ -20,5 +20,9 @@ namespace HRMS_Application.Services.StatusService
         {
             return _statusRepository.GetActiveStatusesAsync(cancellationToken);
         }
+        public async Task<Status?> GetStatusById(int statusId, CancellationToken cancellationToken)
+        {
+            return await _statusRepository.GetStatusById(statusId, cancellationToken);
+        }
     }
 }

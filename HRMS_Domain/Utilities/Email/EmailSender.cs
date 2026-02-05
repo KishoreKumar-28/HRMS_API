@@ -1,10 +1,9 @@
-﻿using HRMS_Domain.Utilities.Logging;
-using SendGrid;
-using SendGrid.Helpers.Mail;
+﻿using Azure;
+using Azure.Communication.Email;
+using HRMS_Domain.Utilities.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-//using System.Net.Mail;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -18,15 +17,15 @@ namespace HRMS_Domain.Utilities.Email
 
     public sealed class EmailSender : IEmailSender
     {
-        private readonly string _apiKey;
+        private readonly EmailClient _emailClient;
         private readonly string _fromEmail;
         private readonly string _fromName;
 
-        public EmailSender(string apiKey, string fromEmail, string fromName)
+        public EmailSender(string endpoint, string accessKey, string fromEmail, string fromName)
         {
-            _apiKey = apiKey ?? throw new ArgumentNullException(nameof(apiKey));
-            _fromEmail = fromEmail ?? throw new ArgumentNullException(nameof(fromEmail));
-            _fromName = fromName ?? "HRMS System";
+            _emailClient = new EmailClient(new Uri(endpoint), new AzureKeyCredential(accessKey));
+            _fromEmail = fromEmail;
+            _fromName = fromName;
         }
 
         public async Task SendEmailAsync(string toEmail, string subject, string bodyHtml, CancellationToken ct = default)
@@ -34,19 +33,33 @@ namespace HRMS_Domain.Utilities.Email
             if (string.IsNullOrWhiteSpace(toEmail))
                 throw new ArgumentException("Recipient email is required");
 
-            var client = new SendGridClient(_apiKey);
-            var from = new EmailAddress(_fromEmail, _fromName);
-            var to = new EmailAddress(toEmail);
+            var emailMessage = new EmailMessage(
+                senderAddress: _fromEmail,
+                content: new EmailContent(subject)
+                {
+                    Html = bodyHtml
+                },
+                recipients: new EmailRecipients(
+                    new[] { new EmailAddress(toEmail) }
+                )
+            );
 
-            var msg = MailHelper.CreateSingleEmail(from, to, subject, null, bodyHtml);
-            var response = await client.SendEmailAsync(msg, ct);
-
-            if (!response.IsSuccessStatusCode)
+            try
             {
-                var respBody = await response.Body.ReadAsStringAsync(ct);
-                throw new InvalidOperationException($"Email sending failed: {response.StatusCode} | {respBody}");
+                var response = await _emailClient.SendAsync(
+                    WaitUntil.Completed,
+                    emailMessage,
+                    ct);
+
+                AppLogger.Info($"[ACS Email] Email sent to {toEmail}");
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[ACS Email] Failed to send email: {ex.Message}");
+                throw;
             }
         }
+
         public async Task SendEmail(
             string primaryToEmail,
             string subject,
@@ -55,95 +68,105 @@ namespace HRMS_Domain.Utilities.Email
             string? ccFromConfig = null,
             string? bccFromConfig = null,
             string? fromAddress = null,
-            string? fromName = null,     
-            CancellationToken ct = default, Dictionary<string, KeyValuePair<string, string>>? attachments = null)
+            string? fromName = null,
+            CancellationToken ct = default,
+            Dictionary<string, KeyValuePair<string, string>>? attachments = null)
         {
-            if (string.IsNullOrWhiteSpace(primaryToEmail) && string.IsNullOrWhiteSpace(toFromConfig))
+            if (string.IsNullOrWhiteSpace(primaryToEmail) &&
+                string.IsNullOrWhiteSpace(toFromConfig))
+            {
                 throw new ArgumentException("At least one recipient (To) email is required");
+            }
 
-            var client = new SendGridClient(_apiKey);
+            string senderEmail = !string.IsNullOrWhiteSpace(fromAddress)
+                ? fromAddress
+                : _fromEmail;
 
-            var senderAddress = !string.IsNullOrWhiteSpace(fromAddress) ? fromAddress : _fromEmail;
-            var senderName = !string.IsNullOrWhiteSpace(fromName) ? fromName : _fromName;
-
-            var from = new EmailAddress(senderAddress, senderName);
-
-            var toEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var toList = new List<EmailAddress>();
 
             if (!string.IsNullOrWhiteSpace(primaryToEmail))
-                toEmails.Add(primaryToEmail.Trim());
+                toList.Add(new EmailAddress(primaryToEmail.Trim()));
 
             if (!string.IsNullOrWhiteSpace(toFromConfig))
             {
-                foreach (var t in toFromConfig.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                    toEmails.Add(t);
+                toList.AddRange(
+                    toFromConfig
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .Select(t => new EmailAddress(t)));
             }
 
-            var ccList = new List<EmailAddress>();
-            var bccList = new List<EmailAddress>();
 
+            List<EmailAddress>? ccList = null;
             if (!string.IsNullOrWhiteSpace(ccFromConfig))
             {
-                ccList.AddRange(ccFromConfig.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .Select(c => new EmailAddress(c)));
+                ccList = ccFromConfig
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(c => new EmailAddress(c))
+                    .ToList();
             }
 
+            List<EmailAddress>? bccList = null;
             if (!string.IsNullOrWhiteSpace(bccFromConfig))
             {
-                bccList.AddRange(bccFromConfig.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .Select(b => new EmailAddress(b)));
+                bccList = bccFromConfig
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(b => new EmailAddress(b))
+                    .ToList();
             }
-            List<Attachment> sgAttachments = new List<Attachment>();
-            if (attachments != null&& attachments.Count>0)
+
+            var emailContent = new EmailContent(
+                string.IsNullOrWhiteSpace(subject) ? "HRMS Notification" : subject)
             {
-                AppLogger.Info($"[EmailSender] Attachments found: {attachments.Count} files.");
-                foreach(var att in attachments)
+                Html = bodyHtml
+            };
+
+            var emailMessage = new EmailMessage(
+                senderAddress: senderEmail,
+                content: emailContent,
+                recipients: new EmailRecipients(
+                    to: toList,
+                    cc: ccList,
+                    bcc: bccList
+                )
+            );
+
+            if (attachments != null && attachments.Count > 0)
+            {
+                foreach (var att in attachments)
                 {
-                    //var bytes = Encoding.UTF8.GetBytes(att.Value);
-                    //var base64Content = Convert.ToBase64String(bytes);
-                    if(string.IsNullOrWhiteSpace(att.Value.Value)|| string.IsNullOrWhiteSpace(att.Key)|| string.IsNullOrWhiteSpace(att.Value.Key))
+                    if (string.IsNullOrWhiteSpace(att.Key) ||
+                        string.IsNullOrWhiteSpace(att.Value.Key) ||
+                        string.IsNullOrWhiteSpace(att.Value.Value))
                     {
-                        AppLogger.Warn($"[EmailSender] Attachment '{att.Key}' has empty content. Skipping this attachment.");
+                        AppLogger.Warn($"[ACS Email] Invalid attachment skipped: {att.Key}");
                         continue;
                     }
-                   
-                    sgAttachments.Add(new Attachment
-                    {
-                        Content = att.Value.Value,
-                        Filename = att.Key,
-                        Type = att.Value.Key,
-                        Disposition = "attachment"
-                    });
-                  
+
+                    emailMessage.Attachments.Add(
+                        new EmailAttachment(
+                            att.Key,
+                            att.Value.Key,
+                            BinaryData.FromString(att.Value.Value)
+                        ));
                 }
             }
 
-            var msg = new SendGridMessage
+            try
             {
-                From = from,
-                Subject = string.IsNullOrWhiteSpace(subject) ? "HRMS Notification" : subject,
-                HtmlContent = bodyHtml
-                
-            };
-            if(sgAttachments.Count>0)
-            {
-                msg.AddAttachments(sgAttachments);
+                await _emailClient.SendAsync(
+                    WaitUntil.Completed,
+                    emailMessage,
+                    ct);
+
+                AppLogger.Info(
+                    $"[ACS Email] Sent | From={senderEmail} | To={string.Join(",", toList.Select(t => t.Address))}");
             }
-
-            msg.AddTos(toEmails.Select(e => new EmailAddress(e)).ToList());
-            if (ccList.Any()) msg.AddCcs(ccList);
-            if (bccList.Any()) msg.AddBccs(bccList);
-
-            var response = await client.SendEmailAsync(msg, ct);
-
-            if (!response.IsSuccessStatusCode)
+            catch (Exception ex)
             {
-                var respBody = await response.Body.ReadAsStringAsync(ct);
-                throw new InvalidOperationException($"Email sending failed: {response.StatusCode} | {respBody}");
+                AppLogger.Error($"[ACS Email] Failed: {ex.Message}");
+                throw;
             }
-
-            AppLogger.Info($"[EmailSender] Email sent | From={senderAddress} ({senderName}) | To={string.Join(",", toEmails)}");
         }
 
-    }
+    }  
 }

@@ -154,8 +154,7 @@ namespace HRMS_API.Controllers.UserManagement
             if (loggedInUserId <= 0)
                 return Unauthorized("Invalid or missing User ID in token.");
 
-            try
-            {
+          
                 
                 if (await _permissionValidator.IsSuperAdmin(loggedInUserId))
                 {
@@ -179,12 +178,7 @@ namespace HRMS_API.Controllers.UserManagement
 
                 
                 return Forbid();
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(StatusCodes.Status500InternalServerError,
-                    $"Internal server error: {ex.Message}");
-            }
+            
         }
 
 

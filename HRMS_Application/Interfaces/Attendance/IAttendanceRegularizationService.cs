@@ -13,7 +13,10 @@ namespace HRMS_Application.Interfaces.Attendance
         Task<PagedResult<RegularizationListItemDto>> ListAsync(
             RegularizationListRequestDto req,
             CurrentUserAccessor me,
-            CancellationToken ct);
+            CancellationToken ct,
+            bool canViewAll,
+            bool canViewTeam,
+            bool canViewOwn);
 
         Task<RegularizationListItemDto?> GetByIdAsync(
             long regularizationId,

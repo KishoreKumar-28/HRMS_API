@@ -120,6 +120,7 @@ namespace HRMS_Infrastructure.Repository.Event
                 LeaveTypeName = lt.LeaveTypeName,
                 TotalAllocated = le.TotalAllocated,
                 TotalUsed = le.TotalUsed,
+                Balance = le.Balance,
                 UserId = u.UserId,
                 UserName = u.UserName
             };

@@ -12,8 +12,9 @@
 
         /// <summary>
         /// Gets or sets the identifier of the user submitting the approval.
+        /// Can be null for HR approvals.
         /// </summary>
-        public int ApproverId { get; set; }
+        public int? ApproverId { get; set; }
 
         /// <summary>
         /// Gets or sets the role of the approver (e.g., Manager, HR).

@@ -74,8 +74,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 DepartmentId = c.DepartmentId,
                 CandidateName = c.CandidateName,
                 Gender = c.Gender,
-                ResumeName = c.ResumeName,
-                ResumeUrl = c.ResumeUrl,
+                ResumeName = c.ResumeName ?? "",
+                ResumeUrl = c.ResumeUrl ?? "",
                 //Dob = c.Dob,
                 EmailId = c.EmailId,
                 ContactNumber = c.ContactNumber,
@@ -87,7 +87,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 Percentage = c.Percentage,
                 CurrentCtc = c.CurrentCtc,
                 ExpectedCtc = c.ExpectedCtc,
-                NoticePeriod = c.NoticePeriod,
+                NoticePeriod = c.NoticePeriod ?? "",
                 Location = c.Location,
                 Hrremark = c.Hrremark,
                 EmployeeSource = c.EmployeeSource,
@@ -109,19 +109,19 @@ namespace HRMS_Application.Services.TalentAcquisition
             InterviewId = i.InterviewId,
             CandidateScreeningId = i.CandidateScreeningId,
             InterviewModeId = i.InterviewModeId,
-            InterviewModeName = i.InterviewMode?.InterviewModeName,
+            InterviewModeName = i.InterviewMode?.InterviewModeName ?? "",
             ScheduledDate = i.ScheduledDate,
             InterviewRound = i.InterviewRound,
             PrimaryInterviewerId = i.PrimaryInterviewer,
             PrimaryInterviewerName = i.PrimaryInterviewerNavigation.UserName,
             SecondaryInterviewerId = i.SecondaryInterviewer,
-            SecondaryIterviewerName = i.SecondaryInterviewerNavigation.UserName,
-            FromTime = i.FromTime,
-            ToTime = i.ToTime,
+            SecondaryIterviewerName = i.SecondaryInterviewerNavigation?.UserName??"",
+            FromTime = i.FromTime ?? "",
+            ToTime = i.ToTime ?? "",
             MeetingLink = i.MeetingLink,
             IsActive = i.IsActive,
             StatusId = i.StatusId,
-            Status = i.Status?.StatusAction,
+            Status = i.Status?.StatusAction ?? "",
             CreatedAt = i.CreatedAt,
             UpdatedAt = i.UpdatedAt
         })
@@ -159,6 +159,28 @@ namespace HRMS_Application.Services.TalentAcquisition
             };
         }
 
+        public string FormatTime(string? time)
+        {
+            if (string.IsNullOrWhiteSpace(time))
+                return string.Empty;
+
+            // Try parsing common time formats
+            if (DateTime.TryParse(time, out var parsedTime))
+                return parsedTime.ToString("hh.mm tt");
+
+            return time; // fallback if parsing fails
+        }
+
+        public string GetInterviewLocation(string interviewMode)
+        {
+            return interviewMode switch
+            {
+                InterviewModeConstants.FaceToFace => InterviewLocationConstants.Office,
+                InterviewModeConstants.Virtual => InterviewLocationConstants.Online,
+                InterviewModeConstants.Telephonic => InterviewLocationConstants.Phone,
+                _ => string.Empty
+            };
+        }
 
         public async Task<bool> CreateInterviewAsync(
     InterviewCreateDto dto,
@@ -205,8 +227,9 @@ namespace HRMS_Application.Services.TalentAcquisition
                 if (isSecondaryBusy)
                     throw new InvalidOperationException("Secondary interviewer is already assigned to another interview at this time.");
             }
+            if (dto.SecondaryInterviewer == 0)
+                dto.SecondaryInterviewer = null;
 
-            
             var entity = new Interview
             {
                 CandidateScreeningId = dto.CandidateScreeningId,
@@ -269,8 +292,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 var config = configs.FirstOrDefault();
                 if (config != null)
                 {
-                    string notifTitle = config?.Title;
-                    string notifMessage = config?.Description;
+                    string notifTitle = config?.Title ?? "";
+                    string notifMessage = config?.Description ?? "";
                     string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
 
                     if (dto.PrimaryInterviewer > 0)
@@ -293,18 +316,23 @@ namespace HRMS_Application.Services.TalentAcquisition
            
             var interviewMode = await _repo.GetInterviewModeNameAsync(dto.InterviewModeId, ct);    
             var companyName = _currentUser.CompanyName;
+            if(interviewMode==InterviewModeConstants.Telephonic || interviewMode==InterviewModeConstants.FaceToFace)
+                dto.MeetingLink = string.Empty; // Clear meeting link for non-virtual interviews
+            var interviewLocation = GetInterviewLocation(interviewMode);
             var placeholders = new Dictionary<string, string?>
             {
                 ["{CandidateName}"] = candidateInfo.CandidateName.ToString() ?? string.Empty,
                 ["{InterviewRound}"] = dto.InterviewRound?.ToString() ?? string.Empty,
                 ["{InterviewMode}"] = interviewMode.ToString() ?? string.Empty,
+                ["{InterviewLocation}"] = interviewLocation ?? string.Empty,
                 ["{Date}"] = dto.ScheduledDate.ToString("dd-MMM-yyyy"),
-                ["{FromTime}"] = dto.FromTime?.ToString() ?? string.Empty,
-                ["{ToTime}"] = dto.ToTime?.ToString() ?? string.Empty,
+                ["{FromTime}"] = FormatTime(dto.FromTime?.ToString())?? string.Empty,
+                ["{ToTime}"] = FormatTime(dto.ToTime?.ToString())?? string.Empty,
                 ["{MeetingLink}"] = dto.MeetingLink ?? string.Empty,
                 ["{InterviewerName}"] = interviewerInfo.UserName ?? string.Empty,
                 ["{CompanyName}"] = companyName ?? string.Empty
             };
+           
 
             static string ApplyPlaceholders(string template, Dictionary<string, string?> map)
             {
@@ -334,16 +362,24 @@ namespace HRMS_Application.Services.TalentAcquisition
                     var from = interviewerTemplate.FromAddress;
                     var fromName = interviewerTemplate.FromName;
 
-                    await _emailSender.SendEmail(
-                      toAddr,      
-                      subject,     
-                      body,        
-                      toAddr,      
-                      cc,          
-                      bcc,         
-                      from,        
-                      fromName,    
-                      ct);
+                    try
+                    {
+                        await _emailSender.SendEmail(
+                          toAddr,
+                          subject,
+                          body,
+                          toAddr,
+                          cc,
+                          bcc,
+                          from,
+                          fromName,
+                          ct);
+                        AppLogger.Info($"[Interview] Primary interviewer email sent successfully to {toAddr} for InterviewId={entity.InterviewId}");
+                    }
+                    catch(Exception ex)
+                    {
+                        AppLogger.Error($"[Interview] Failed to send primary interviewer email: {ex}");
+                    }
                 }
                 if (dto.SecondaryInterviewer.HasValue && dto.SecondaryInterviewer.Value > 0)
                 {
@@ -356,9 +392,10 @@ namespace HRMS_Application.Services.TalentAcquisition
                             ["{CandidateName}"] = candidateInfo.CandidateName.ToString() ?? string.Empty,
                             ["{InterviewRound}"] = dto.InterviewRound?.ToString() ?? string.Empty,
                             ["{InterviewMode}"] = interviewMode.ToString() ?? string.Empty,
+                            ["{InterviewLocation}"] = interviewLocation ?? string.Empty,
                             ["{Date}"] = dto.ScheduledDate.ToString("dd-MMM-yyyy"),
-                            ["{FromTime}"] = dto.FromTime?.ToString() ?? string.Empty,
-                            ["{ToTime}"] = dto.ToTime?.ToString() ?? string.Empty,
+                            ["{FromTime}"] = FormatTime(dto.FromTime?.ToString()) ?? string.Empty,
+                            ["{ToTime}"] = FormatTime(dto.ToTime?.ToString()) ?? string.Empty,
                             ["{MeetingLink}"] = dto.MeetingLink ?? string.Empty,
                             ["{InterviewerName}"] = secondaryInterviewerInfo.UserName ?? string.Empty,
                             ["{CompanyName}"] = companyName ?? string.Empty
@@ -372,17 +409,24 @@ namespace HRMS_Application.Services.TalentAcquisition
                         var bcc = interviewerTemplate.BccAddress;
                         var from = interviewerTemplate.FromAddress;
                         var fromName = interviewerTemplate.FromName;
-
-                        await _emailSender.SendEmail(
-                          toAddr,
-                          subject,
-                          body,
-                          toAddr,
-                          cc,
-                          bcc,
-                          from,
-                          fromName,
-                          ct);
+                        try
+                        {
+                            await _emailSender.SendEmail(
+                              toAddr,
+                              subject,
+                              body,
+                              toAddr,
+                              cc,
+                              bcc,
+                              from,
+                              fromName,
+                              ct);
+                            AppLogger.Info($"[Interview] Secondary interviewer email sent successfully to {toAddr} for InterviewId={entity.InterviewId}");
+                        }
+                        catch (Exception ex)
+                        {
+                            AppLogger.Error($"[Interview] Failed to send secondary interviewer email: {ex}");
+                        }
                     }
                 }
 
@@ -411,17 +455,24 @@ namespace HRMS_Application.Services.TalentAcquisition
                     var bcc = candidateTemplate.BccAddress;
                     var from = candidateTemplate.FromAddress;
                     var fromName = candidateTemplate.FromName;
-
-                    await _emailSender.SendEmail(
-                     toAddr,
-                     subject,
-                     body,
-                     toAddr,
-                     cc,
-                     bcc,
-                     from,
-                     fromName,
-                     ct);
+                    try
+                    {
+                        await _emailSender.SendEmail(
+                         toAddr,
+                         subject,
+                         body,
+                         toAddr,
+                         cc,
+                         bcc,
+                         from,
+                         fromName,
+                         ct);
+                        AppLogger.Info($"[Interview] Candidate email sent successfully to {toAddr} for InterviewId={entity.InterviewId}");
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"[Interview] Failed to send candidate email: {ex}");
+                    }
                 }
             }
             catch (Exception ex)
@@ -480,7 +531,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 if (isSecondaryBusy)
                     throw new InvalidOperationException("Secondary interviewer is already assigned to another interview at this time.");
             }
-
+            if (dto.SecondaryInterviewer == 0)
+                dto.SecondaryInterviewer = null;
             var oldSnapshot = JsonSerializer.Serialize(new
             {
                 entity.InterviewId,
@@ -568,8 +620,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                 var config = configs.FirstOrDefault();
                 if (config != null)
                 {
-                    string notifTitle = config?.Title;
-                    string notifMessage = config?.Description;
+                    string notifTitle = config?.Title ?? "";
+                    string notifMessage = config?.Description ?? "";
                     string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
 
                     if (dto.PrimaryInterviewer > 0)
@@ -590,14 +642,18 @@ namespace HRMS_Application.Services.TalentAcquisition
             var interviewerInfo = await _repo.GetUserEmailAsync(dto.PrimaryInterviewer, ct);
             var companyName = _currentUser.CompanyName;
             var interviewModeName = await _repo.GetInterviewModeNameAsync(entity.InterviewModeId, ct);
+            if (interviewModeName == InterviewModeConstants.Telephonic || interviewModeName == InterviewModeConstants.FaceToFace)
+                entity.MeetingLink = string.Empty; // Clear meeting link for non-virtual interviews
+            var interviewLocation = GetInterviewLocation(interviewModeName);
             var placeholders = new Dictionary<string, string?>
             {
                 ["{CandidateName}"] = candidateInfo.CandidateName.ToString() ?? string.Empty,
                 ["{InterviewRound}"] = entity.InterviewRound?.ToString() ?? string.Empty,
                 ["{InterviewMode}"] = interviewModeName.ToString() ?? string.Empty,
+                ["{InterviewLocation}"] = interviewLocation ?? string.Empty,
                 ["{Date}"] = entity.ScheduledDate.ToString("dd-MMM-yyyy"),
-                ["{FromTime}"] = entity.FromTime.ToString() ?? string.Empty,
-                ["{ToTime}"] = entity.ToTime.ToString() ?? string.Empty,
+                ["{FromTime}"] = FormatTime(entity.FromTime.ToString())?? string.Empty,
+                ["{ToTime}"] = FormatTime(entity.ToTime.ToString()) ?? string.Empty,
                 ["{MeetingLink}"] = entity.MeetingLink ?? string.Empty,
                 ["{CompanyName}"] = companyName ?? string.Empty,
                 ["{InterviewerName}"] = interviewerInfo.UserName ?? string.Empty,
@@ -754,30 +810,30 @@ namespace HRMS_Application.Services.TalentAcquisition
                         EmployeeSource = candidate.EmployeeSource,
                         ReferralEmployeeId = candidate.ReferralEmployeeId,
                         StatusId = candidate.StatusId,
-                        Status = candidate.Status?.StatusAction,
+                        Status = candidate.Status?.StatusAction ?? "",
                         CreatedAt = candidate.CreatedAt,
                         CreatedBy = candidate.CreatedBy,
-                        CreatedByName = candidate.CreatedByNavigation?.UserName,
+                        CreatedByName = candidate.CreatedByNavigation?.UserName ?? "",
                         EditedAt = candidate.EditedAt,
                         EditedBy = candidate.EditedBy,
-                        EditedByName = candidate.EditedByNavigation?.UserName,
+                        EditedByName = candidate.EditedByNavigation?.UserName ?? "",
                         IsActive = candidate.IsActive,
-                        AddressLine1 = candidate.AddressLine1,
-                        AddressLine2 = candidate.AddressLine2,
-                        AddressLine3 = candidate.AddressLine3,
+                        AddressLine1 = candidate.AddressLine1 ?? "",
+                        AddressLine2 = candidate.AddressLine2 ?? "",
+                        AddressLine3 = candidate.AddressLine3 ?? "",
                         CityId = (short)candidate.CityId,
                         StateId = (short)candidate.StateId,
                         CountryId = (short)candidate.CountryId,
-                        City = candidate.City?.CityName,
-                        State = candidate.State?.StateName,
-                        Country = candidate.Country?.CountryName,
-                        AlternateContactNumber = candidate.AlternateContactNumber,
-                        EmergencyContactPersonName = candidate.EmergencyContactPersonName,
-                        EmergencyContactNumber = candidate.EmergencyContactNumber,
-                        Domicile = candidate.Domicile,
-                        PlaceOfBirth = candidate.PlaceOfBirth,
-                        Religion = candidate.Religion,
-                        Nationality = candidate.Nationality,
+                        City = candidate.City?.CityName ?? "",
+                        State = candidate.State?.StateName ?? "",
+                        Country = candidate.Country?.CountryName ?? "",
+                        AlternateContactNumber = candidate.AlternateContactNumber ?? "",
+                        EmergencyContactPersonName = candidate.EmergencyContactPersonName ?? "",
+                        EmergencyContactNumber = candidate.EmergencyContactNumber ?? "",
+                        Domicile = candidate.Domicile ?? "",
+                        PlaceOfBirth = candidate.PlaceOfBirth ?? "",
+                        Religion = candidate.Religion ?? "",
+                        Nationality = candidate.Nationality ?? "",
                         IsOfferReleased = candidate.IsOfferReleased,
                         Experiences = candidate.CandidateExperiences?
         .Where(e => e.IsActive)                    
@@ -804,18 +860,18 @@ namespace HRMS_Application.Services.TalentAcquisition
                             InterviewId = i.InterviewId,
                             CandidateScreeningId = i.CandidateScreeningId,
                             InterviewModeId = i.InterviewModeId,
-                            InterviewModeName = i.InterviewMode?.InterviewModeName,
+                            InterviewModeName = i.InterviewMode?.InterviewModeName?? "",
                             ScheduledDate = i.ScheduledDate,
                             InterviewRound = i.InterviewRound,
-                            FromTime = i.FromTime,
-                            ToTime = i.ToTime,
-                            Feedback = i.Feedback,
+                            FromTime = i.FromTime ?? "",
+                            ToTime = i.ToTime ?? "",
+                            Feedback = i.Feedback ?? "",
                             StatusId = i.StatusId,
-                            Status = i.Status?.StatusAction,
+                            Status = i.Status?.StatusAction ?? "",
                             PrimaryInterviewerId = i.PrimaryInterviewer,
                             PrimaryInterviewerName = i.PrimaryInterviewerNavigation.UserName,
                             SecondaryInterviewerId = i.SecondaryInterviewer,
-                            SecondaryIterviewerName = i.SecondaryInterviewerNavigation.UserName,
+                            SecondaryIterviewerName = i.SecondaryInterviewerNavigation?.UserName??"",
                             MeetingLink = i.MeetingLink,
                             IsInterviewComplete = i.IsInterviewComplete,
                             IsActive = i.IsActive,
@@ -876,7 +932,8 @@ namespace HRMS_Application.Services.TalentAcquisition
                             ["{Status}"] = status?.StatusAction ?? string.Empty,
                             ["{Feedback}"] = dto.Feedback ?? string.Empty,
                             ["{InterviewerName}"] = interviewerInfo.UserName ?? string.Empty,
-                            ["{CompanyName}"] = companyName ?? string.Empty
+                            ["{CompanyName}"] = companyName ?? string.Empty,
+                            ["{ManagerName}"] = interviewFeedbackBy.UserName ?? string.Empty
                         };
 
                         static string ApplyPlaceholders(string template, Dictionary<string, string?> map)
@@ -895,17 +952,24 @@ namespace HRMS_Application.Services.TalentAcquisition
                         var bcc = interviewFeedbackTemplate.BccAddress;
                         var from = interviewFeedbackTemplate.FromAddress;
                         var fromName = interviewFeedbackTemplate.FromName;
-
-                        await _emailSender.SendEmail(
-                          toAddr,
-                          subject,
-                          body,
-                          toAddr,
-                          cc,
-                          bcc,
-                          from,
-                          fromName,
-                          ct);
+                        try
+                        {
+                            await _emailSender.SendEmail(
+                              toAddr,
+                              subject,
+                              body,
+                              toAddr,
+                              cc,
+                              bcc,
+                              from,
+                              fromName,
+                              ct);
+                            AppLogger.Info($"[Interview] Interview feedback email sent successfully to {toAddr} for InterviewId={interview.InterviewId}");
+                        }
+                        catch (Exception ex)
+                        {
+                            AppLogger.Error($"[Interview] Failed to send interview feedback email: {ex}");
+                        }
 
                     }
                 }

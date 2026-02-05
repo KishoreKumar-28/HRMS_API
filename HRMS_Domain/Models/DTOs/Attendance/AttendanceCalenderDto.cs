@@ -57,6 +57,7 @@ namespace HRMS_Domain.Models.DTOs.Attendance
             string? DepartmentName,
             string? DivisionName,
             string? DesignationName,
+            string? ReportingManagerName,
             decimal TotalDays,
             decimal BusinessDays,
             decimal PresentDays,
@@ -158,6 +159,10 @@ namespace HRMS_Domain.Models.DTOs.Attendance
         public string CompanyName { get; set; } = string.Empty;
         public string EmpTypeName { get; set; } = string.Empty;
         public string ReportingManager { get; set; } = string.Empty;
+
+        public DateOnly? DateOfBirth { get; set; }
+        public DateOnly? DateOfJoining { get; set; }
+        public DateOnly? DateOfRelieving { get; set; }
 
         // 🟩 Summary columns
         public double Present { get; set; }

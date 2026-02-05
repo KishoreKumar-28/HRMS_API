@@ -1,5 +1,6 @@
 ﻿using HRMS_Domain.Models.DTOs.QuarterlyGoalsReview;
 using HRMS_Domain.Models.DTOs.QuarterMaster;
+using HRMS_Domain.Models.DTOs.QuarterlyGoalsReviews;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Pagination;
 using System;
@@ -46,8 +47,10 @@ GetManagerEmployeeGoalDetailAsync(
     int userId,
     CancellationToken ct);
 
-        Task<(IEnumerable<QuarterlyGoalGetDto> Goals, IEnumerable<QuarterlyReviewGetDto> Reviews)>
-    GetManagerQuarterGoalsAndReviewsAsync(int managerId, CancellationToken cancellationToken = default);
+        Task<List<ManagerCycleGoalsReviewsDto>>
+        GetManagerQuarterGoalsAndReviewsAsync(
+            int managerId,
+            CancellationToken cancellationToken = default);
 
         Task CreateRatingDefinitionAsync(RatingDefinitionCreateDto dto, int userId, CancellationToken ct = default);
         Task<IEnumerable<RatingDefinitionGetDto>> GetRatingDefinitionsAsync(short? id = null, CancellationToken ct = default);
@@ -89,10 +92,80 @@ GetManagerEmployeeGoalDetailAsync(
         Task DisputeManagerReviewAsync(int quarterlyReviewId, int employeeId, CancellationToken ct = default);
         #endregion
 
-        Task<RatingScoreSummaryDto> GetScoreSummaryAsync(
-        int quarterlyReviewId,
-        int employeeId,
-        CancellationToken ct);
+        Task<RatingScoreSummaryDto> GetMyScoreSummaryAsync(
+            int quarterlyReviewId,
+            int employeeId,
+            CancellationToken ct);
+
+        Task<RatingScoreSummaryDto> GetMyTeamEmployeeScoreSummaryAsync(
+            int quarterlyReviewId,
+            int employeeId,
+            int managerId,
+            CancellationToken ct);
+
+        // Quarterly Structure Creation (HR Admin Flow)
+        Task<QuarterlyStructureResultDto> CreateQuarterlyStructureAsync(
+            QuarterlyStructureCreateDto dto,
+            int hrUserId,
+            CancellationToken ct = default);
+
+        // HR View - Get Quarterly Structure
+        Task<HrQuarterlyStructurePagedDto> GetQuarterlyStructureForHrAsync(
+            Guid companyId,
+            int? cycleId,
+            string? search,
+            int pageNo,
+            int pageSize,
+            CancellationToken ct = default);
+
+        Task<PagedResult<ManagerCycleGoalsReviewsDto>>
+    GetHrDashboardAsync(
+        Guid companyId,
+        string? fy,
+        int page,
+        int pageSize,
+        CancellationToken ct = default);
+
+        Task<PagedResult< HrGoalEmployeeGetDto>>
+GetHrEmployeesForGoalAsync(
+    Guid companyId,
+    int goalId,
+    int? departmentId,
+    int? userId,
+    string? search,
+    int pageNumber,
+    int pageSize,
+    CancellationToken ct);
+
+        Task<PagedResult<HrEmployeeReviewListDto>>
+            GetHrEmployeesForReviewAsync(
+            Guid companyId,
+            int quarterlyReviewId,
+            int? departmentId,
+            string? search,
+            int pageNumber,
+            int pageSize,
+            CancellationToken ct);
+
+        Task<HrGoalEmployeeDetailDto>
+            GetHrEmployeeGoalDetailAsync(
+            Guid companyId,
+            int goalId,
+            int userId,
+            CancellationToken ct);
+
+        Task<HrQuarterlyReviewDetailDto>
+GetHrEmployeeQuarterlyReviewDetailAsync(
+    Guid companyId,
+    int quarterlyReviewId,
+    int userId,
+    CancellationToken ct);
+
+        Task ReviewAnnualReviewByHrAsync(
+                    HrAnnualReviewActionDto dto,
+                    int hrUserId,
+                    Guid companyId,
+                    CancellationToken ct);
 
     }
 }

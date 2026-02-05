@@ -15,6 +15,7 @@ namespace HRMS_Domain.Constants
         public const string EmployeeReference = "EmployeeReference";
         public const string CoreSkills = "CoreSkills";
         public const string EmployeeAchievement = "EmployeeAchievement";
+        public const string Email = "Email";
         public const string Holiday = "Holiday";
         public const string EmployeeBankInfo = "EmployeeBankInfo";
         public const string MaritalData = "MaritalData";
@@ -32,15 +33,24 @@ namespace HRMS_Domain.Constants
         public const string AnnualReview = "Annual Review";
         public const string Manager = "Manager";
         public const string PendingWithMe = "Pending with me";
+        public const string PendingWithUser = "Pending with user";
         public const string PendingWithManager = "Pending with Manager";
         public const string Completed = "Completed";
         public const string GoalKraoverallComment = "GoalKraoverallComment";
         public const string Workforce = "Workforce";
         public const string ReportingManager = "Reporting Manager";
+        public const string RejectedByManager = "Rejected by Manager";
+        public const string RejectedByHR = "Rejected by HR";
         public const string PendingHrManager = "Pending HR Manager";
         public const string WorkforceSignOffComment = "WorkforceSignOffComment";
         public const string CostCenter = "CostCenter";
         public const string DisputedByEmployee = "Disputed by Employee";
-
+        public const string Draft = "Draft";
+        
+        // Annual Review Tab Keys
+        public const string AnnualTabKra = "KRA";
+        public const string AnnualTabAttribute = "ATTRIBUTE";
+        public const string AnnualTabReflection = "REFLECTION";
+        public const string AnnualTabTraining = "TRAINING";
     }
 }

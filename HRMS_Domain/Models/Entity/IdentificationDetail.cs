@@ -49,6 +49,8 @@ public partial class IdentificationDetail
 
     public bool? IsAdharVerified { get; set; }
 
+    public string? Uan { get; set; }
+
     public virtual User CreatedByNavigation { get; set; } = null!;
 
     public virtual User? EditedByNavigation { get; set; }

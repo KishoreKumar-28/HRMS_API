@@ -56,9 +56,10 @@ namespace HRMS_Application.Services.TalentAcquisition
         private readonly string? _portalBaseUrl;
         private readonly INotificationConfigurationService _notificationConfigurationService;
         private readonly IStatusRepository _statusRepository;
-        
+        private readonly IPreofferApproval _preofferApprovalRepo;
 
-        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IConfiguration config,IPreofferApprovalService preofferApprovalService, IUserManagement userRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender, IEmployeePrefix employeePrefix, INotificationService notificationService, IPreOfferMasterRepo preofferrepo, IMRFRepo mrfrepo, IFileUploadService fileUploadService, IHttpClientFactory httpClientFactory,IConfiguration configuration,INotificationConfigurationService notificationConfigurationService,IStatusRepository statusRepository)
+
+        public CandidateScreeningService(ICandidateScreeningRepo candidateRepo, IConfiguration config,IPreofferApprovalService preofferApprovalService, IUserManagement userRepo, IAuditRepository auditRepo, CurrentUserAccessor currentUser, IUserManagementService userManagementService, IEmailSender emailSender, IEmployeePrefix employeePrefix, INotificationService notificationService, IPreOfferMasterRepo preofferrepo, IMRFRepo mrfrepo, IFileUploadService fileUploadService, IHttpClientFactory httpClientFactory,IConfiguration configuration,INotificationConfigurationService notificationConfigurationService,IStatusRepository statusRepository,IPreofferApproval preofferApproval)
         {
             _candidateRepo = candidateRepo;
             _auditRepo = auditRepo;
@@ -77,6 +78,7 @@ namespace HRMS_Application.Services.TalentAcquisition
             _portalBaseUrl = config.GetValue<string>("Portal:BaseUrl");
             _notificationConfigurationService= notificationConfigurationService;
             _statusRepository=statusRepository;
+            _preofferApprovalRepo= preofferApproval;
         }
 
         public async Task<PagedResult<CandidateScreeningDto>> GetCandidateListAsync(
@@ -637,7 +639,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                 EmailId = c.EmailId,
                 //Dob = c.Dob,
                 Gender = c.Gender,
-
+                Institution=c.Institution,
                 Specialization = c.Specialization,
                 ResumeName = c.ResumeName ?? string.Empty,
                 ResumeUrl = c.ResumeUrl ?? string.Empty,
@@ -1300,17 +1302,33 @@ namespace HRMS_Application.Services.TalentAcquisition
             var candidate = await _candidateRepo.GetByIdAsync(request.CandidateId, ct);
             if (candidate == null)
                 throw new KeyNotFoundException($"Candidate with ID {request.CandidateId} not found.");
+            
+            var lastTempUser= await _candidateRepo.GetTempUserByCandidateIdAsync(request.CandidateId, ct);
+            bool hasTempUser = lastTempUser != null;
+            if (hasTempUser)
+            {
+                var tempUser = lastTempUser!;
+                var IsApprovedDocs=await _preofferApprovalRepo.CheckAllEmployeeDocumentPreapprovalStatusApproved(tempUser.TempUserId, tempUser.CompanyId,DocumentTypeConstants.Preoffer, ct);
+                if (!IsApprovedDocs)
+                {
+                    AppLogger.Warn($"[UpdateCandidateOverallStatusAsync] CandidateId={candidate.CandidateId} as not all pre-offer documents are approved.");
+                    string plainPassword = Guid.NewGuid().ToString().Substring(0, 8);
+                    string hashedPassword = BCrypt.Net.BCrypt.HashPassword(plainPassword);
+                    var result = await _candidateRepo.UpdateTempUserPasswordAsync(tempUser.TempUserId, hashedPassword, ct);
+                    await SendTempUserEmailAsync(candidate, tempUser.EmployeeCode, tempUser.UserName, plainPassword, tempUser.CompanyId, (int)tempUser.BranchId, ct);
+
+                    return result;
+                }
+
+            }
+
             var status = await _statusRepository.GetStatusByAction(StatusConstants.Approved, ct);
             int approvedStatusId = status?.StatusId ?? throw new Exception("Approved status not found in the system.");
             
            
             int APPROVED_STATUS_ID = approvedStatusId;
 
-            //if (candidate.OverallStatusId == APPROVED_STATUS_ID)
-            //{
-            //    throw new InvalidOperationException("This candidate has already been selected and cannot be selected again.");
-            //}
-
+            
             var oldData = new
             {
                 candidate.CandidateId,
@@ -1370,10 +1388,18 @@ namespace HRMS_Application.Services.TalentAcquisition
                         string notifAction = config?.Action ?? NotificationActions.VIEW_PROFILE;
                         var createdByUser = await _userManagementService.GetUserByIdAsync(candidate.CreatedBy, ct)
                ?? throw new KeyNotFoundException("Creator of candidate not found.");
-                       
+
+                        try
+                        {
                             await _notificationService.SendNotificationAsync(
                                 createdByUser.UserId, notifTitle, notifMessage, notifAction, candidate.CandidateId.ToString(), ct);
-                        
+                            AppLogger.Info($"[UpdateCandidateOverallStatusAsync] Notification sent to UserId={createdByUser.UserId} for CandidateId={candidate.CandidateId}");
+                        }
+                        catch (Exception ex)
+                        {
+                            AppLogger.Error($"[UpdateCandidateOverallStatusAsync] Error sending notification to UserId={createdByUser.UserId} for CandidateId={candidate.CandidateId}", ex);
+                        }
+
                     }
                 }
             }
@@ -1468,6 +1494,7 @@ namespace HRMS_Application.Services.TalentAcquisition
                     emailConfig.FromAddress,
                     emailConfig.FromName,
                     ct);
+                AppLogger.Info($"Temp user creation email sent to {candidate.EmailId}");
             }
             catch (Exception ex)
             {

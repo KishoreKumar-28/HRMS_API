@@ -5,6 +5,7 @@ using HRMS_Domain.Models.DTOs.UserOnboarding;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.Email;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Infrastructure.Interfaces.Audit;
 using HRMS_Infrastructure.Interfaces.StatusRepo;
 using HRMS_Infrastructure.Interfaces.UserManagement;
@@ -159,18 +160,73 @@ namespace HRMS_Application.Services.UserOnboarding
             if (tempUser == null)
                 throw new Exception("User not found for sending notification email.");
 
+            //if (tempUser != null)
+            //{
+            //    var emailBody = EmailTemplates.BuildEmployeeDocumentsUploadedEmail(
+            //     tempUser.CreatedByNavigation?.UserName, tempUser.UserName, tempUser.EmployeeCode, tempUser.UserName, _resetOpt.BaseUrl
+            //      );
+            //    var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
+            //    await _emailSender.SendEmailAsync(hrUsers.Email, "Candidate uploaded documents", emailBody, ct);
+            //}
+            static string ApplyPlaceholders(string template, Dictionary<string, string?> map)
+            {
+                if (string.IsNullOrEmpty(template)) return string.Empty;
+                foreach (var kvp in map)
+                    template = template.Replace(kvp.Key, kvp.Value ?? string.Empty);
+                return template;
+            }
             if (tempUser != null)
             {
-                var emailBody = EmailTemplates.BuildEmployeeDocumentsUploadedEmail(
-                 tempUser.CreatedByNavigation?.UserName, tempUser.UserName, tempUser.EmployeeCode, tempUser.UserName, _resetOpt.BaseUrl
-                  );
-                var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
-                await _emailSender.SendEmailAsync(hrUsers.Email, "Candidate uploaded documents", emailBody, ct);
-            }
 
+                var placeholders = new Dictionary<string, string?>
+                {
+                    ["{hrName}"] = tempUser.CreatedByNavigation?.UserName ?? string.Empty,
+                    ["{employeeName}"] = tempUser.UserName ?? string.Empty,
+                    ["{employeeCode}"] = tempUser.EmployeeCode ?? string.Empty,
+                    ["{uploadedBy}"] = tempUser.UserName ?? string.Empty,
+                    ["{portalUrl}"] = _resetOpt.BaseUrl
+                };
+                var template = await _currentUser.GetEmailConfigurationAsync(
+                  (Guid)tempUser.CompanyId,
+                  null,
+                  ModuleConstants.DocumentsUpload,
+                  ModuleConstants.EmployeeDocumentsUpload,
+                  ct);
+                var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
+                if (template != null && hrUsers != null && !string.IsNullOrWhiteSpace(hrUsers.Email))
+                {
+                    var subject = ApplyPlaceholders(template.Subject ?? string.Empty, placeholders);
+                    var body = ApplyPlaceholders(template.Body ?? string.Empty, placeholders);
+
+                    var toAddr = string.IsNullOrWhiteSpace(template.ToAddress) ? hrUsers.Email : template.ToAddress;
+                    var cc = template.CcAddress;
+                    var bcc = template.BccAddress;
+                    var from = template.FromAddress;
+                    var fromName = template.FromName;
+
+                    try
+                    {
+                        await _emailSender.SendEmail(
+                          toAddr,
+                          subject,
+                          body,
+                          toAddr,
+                          cc,
+                          bcc,
+                          from,
+                          fromName,
+                          ct);
+                        AppLogger.Info($"[Employee Documents]  Email sent successfully to {toAddr} for uploading documents of employee ={tempUser.EmployeeCode} :{tempUser.UserName}");
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"[Employee Documents] Failed to send email to {toAddr} for uploading documents of employee ={tempUser.EmployeeCode} :{tempUser.UserName}: {ex}");
+                    }
+
+                }
+            }
             return true;
         }
-
         #endregion
 
         #region Update
@@ -276,13 +332,70 @@ namespace HRMS_Application.Services.UserOnboarding
             if (tempUser == null)
                 throw new Exception("Temporary user not found for sending notification email.");
 
+            //if (tempUser != null)
+            //{
+            //    var emailBody = EmailTemplates.BuildEmployeeDocumentsUploadedEmail(
+            //     tempUser.CreatedByNavigation?.UserName, tempUser.UserName, tempUser.EmployeeCode, tempUser.UserName, _resetOpt.BaseUrl
+            //      );
+            //    var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
+            //    await _emailSender.SendEmailAsync(hrUsers.Email, "Candidate uploaded documents", emailBody, ct);
+            //}
+            static string ApplyPlaceholders(string template, Dictionary<string, string?> map)
+            {
+                if (string.IsNullOrEmpty(template)) return string.Empty;
+                foreach (var kvp in map)
+                    template = template.Replace(kvp.Key, kvp.Value ?? string.Empty);
+                return template;
+            }
             if (tempUser != null)
             {
-                var emailBody = EmailTemplates.BuildEmployeeDocumentsUploadedEmail(
-                 tempUser.CreatedByNavigation?.UserName, tempUser.UserName, tempUser.EmployeeCode, tempUser.UserName, _resetOpt.BaseUrl
-                  );
+               
+                var placeholders = new Dictionary<string, string?>
+                {
+                    ["{hrName}"] = tempUser.CreatedByNavigation?.UserName ?? string.Empty,
+                    ["{employeeName}"] = tempUser.UserName ?? string.Empty,
+                    ["{employeeCode}"] = tempUser.EmployeeCode ?? string.Empty,
+                    ["{uploadedBy}"] = tempUser.UserName ?? string.Empty,
+                    ["{portalUrl}"] = _resetOpt.BaseUrl
+                };
+                var template = await _currentUser.GetEmailConfigurationAsync(
+                  (Guid)tempUser.CompanyId,
+                  null,
+                  ModuleConstants.DocumentsUpload,
+                  ModuleConstants.EmployeeDocumentsUpload,
+                  ct);
                 var hrUsers = await _userManagement.GetByIdAsync((int)tempUser.CreatedBy, ct);
-                await _emailSender.SendEmailAsync(hrUsers.Email, "Candidate uploaded documents", emailBody, ct);
+                if (template != null && hrUsers != null && !string.IsNullOrWhiteSpace(hrUsers.Email))
+                {
+                    var subject = ApplyPlaceholders(template.Subject ?? string.Empty, placeholders);
+                    var body = ApplyPlaceholders(template.Body ?? string.Empty, placeholders);
+
+                    var toAddr = string.IsNullOrWhiteSpace(template.ToAddress) ? hrUsers.Email : template.ToAddress;
+                    var cc = template.CcAddress;
+                    var bcc = template.BccAddress;
+                    var from = template.FromAddress;
+                    var fromName = template.FromName;
+
+                    try
+                    {
+                        await _emailSender.SendEmail(
+                          toAddr,
+                          subject,
+                          body,
+                          toAddr,
+                          cc,
+                          bcc,
+                          from,
+                          fromName,
+                          ct);
+                        AppLogger.Info($"[Employee Documents]  Email sent successfully to {toAddr} for uploading documents of employee ={tempUser.EmployeeCode} :{tempUser.UserName}");
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"[Employee Documents] Failed to send email to {toAddr} for uploading documents of employee ={tempUser.EmployeeCode} :{tempUser.UserName}: {ex}");
+                    }
+
+                }
             }
 
             return true;

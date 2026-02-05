@@ -24,10 +24,12 @@ namespace HRMS_API.Controllers.LeaveManagement
     /// <list type="bullet">
     /// <item><description><c>LeaveManagement.ManageLeaveEntitlement</c></description></item>
     /// <item><description><c>LeaveManagement.LeaveActionSelf</c></description></item>
+    /// <item><description><c>LeaveManagement.LeaveActionSelfOverride</c> (apply on behalf of other employees)</description></item>
     /// <item><description><c>LeaveManagement.LeaveActionApprover</c></description></item>
     /// <item><description><c>LeaveManagement.LeaveViewSelf</c></description></item>
     /// <item><description><c>LeaveManagement.LeaveViewTeam</c></description></item>
     /// <item><description><c>LeaveManagement.LeaveViewCompany</c></description></item>
+    /// <item><description><c>LeaveManagement.LeaveActionOverride</c> (approve/reject/revoke override actions)</description></item>
     /// </list>
     /// </remarks>
     [Authorize]
@@ -99,6 +101,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// </summary>
         /// <remarks>
         /// Requires permission: <c>LeaveManagement.LeaveActionSelf</c>
+        /// If applying for another employee (request body <c>EmpId</c> != current user), also requires: <c>LeaveManagement.LeaveActionSelfOverride</c>
         /// </remarks>
         /// <param name="applyLeaveRequest">The leave application details.</param>
         /// <param name="ct">Cancellation token.</param>
@@ -114,19 +117,29 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> ApplyLeave([FromBody] ApplyLeaveRequest applyLeaveRequest, CancellationToken ct)
         {
-            var userId = _user.UserIdInt();
-
-            var canApply = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
-
-            if (!canApply)
-                return Forbid();
-
             if (applyLeaveRequest == null)
             {
                 return BadRequest(new { message = "ApplyLeaveRequest cannot be null." });
             }
 
-            var result = await _leaveManagerService.ApplyLeave(applyLeaveRequest, userId);
+            var loggedInUserId = _user.UserIdInt();
+
+            var targetEmpId = applyLeaveRequest.EmpId ?? loggedInUserId;
+            var isProxy = targetEmpId != loggedInUserId;
+
+            var canApplySelf = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
+            if (!canApplySelf)
+                return Forbid();
+
+            if (isProxy)
+            {
+                // Proxy apply permission must always be checked against the acting (logged-in) user only.
+                var canSelfOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionSelfOverride, ct);
+                if (!canSelfOverride)
+                    return Forbid();
+            }
+
+            var result = await _leaveManagerService.ApplyLeave(applyLeaveRequest, targetEmpId);
 
             return result.CanApply
                 ? Ok(new { message = "Leave applied successfully", data = result.Data })
@@ -138,6 +151,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// </summary>
         /// <remarks>
         /// Requires permission: <c>LeaveManagement.LeaveActionApprover</c>
+        /// Users with <c>LeaveManagement.LeaveActionOverride</c> can approve without being an approver.
         /// </remarks>
         /// <param name="id">Leave Transaction ID to approve.</param>
         /// <param name="request">Optional request body containing remarks for the approval.</param>
@@ -156,14 +170,15 @@ namespace HRMS_API.Controllers.LeaveManagement
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> ApproveLeave(long id, [FromBody] ApproveLeaveRequest? request, CancellationToken ct)
         {
-            int userId = _user.UserIdInt();
+            int loggedInUserId = _user.UserIdInt();
+            var targetApproverId = loggedInUserId;
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
+            var canApprove = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
+            var canOverride = await _user.HasPermissionAsync(loggedInUserId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride, ct);
 
-            if (!canPerformAction)
-            {
+            // Either an approver (normal flow) or a superuser (override flow) can approve.
+            if (!canApprove && !canOverride)
                 return Forbid();
-            }
 
             var leaveTransactionDto = await _leaveTransactionService.GetLeaveTransactionByIdAsync(id);
 
@@ -172,14 +187,17 @@ namespace HRMS_API.Controllers.LeaveManagement
                 return NotFound(new { message = "leave transaction not found." });
             }
 
-            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
-
-            if (!reportingTeamUserIds.Contains(leaveTransactionDto.EmpId))
+            if (!canOverride)
             {
-                return Forbid();
+                var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(targetApproverId, ct);
+
+                if (!reportingTeamUserIds.Contains(leaveTransactionDto.EmpId))
+                {
+                    return Forbid();
+                }
             }
 
-            var result = await _leaveManagerService.ApproveLeave(id, userId, request?.Remarks);
+            var result = await _leaveManagerService.ApproveLeave(id, targetApproverId, request?.Remarks);
             return result
                 ? Ok(new { message = "Leave request approved successfully" })
                 : BadRequest(new { message = "Failed to approve leave request" });
@@ -190,6 +208,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// </summary>
         /// <remarks>
         /// Requires permission: <c>LeaveManagement.LeaveActionApprover</c>
+        /// Users with <c>LeaveManagement.LeaveActionOverride</c> can reject without being an approver.
         /// </remarks>
         /// <param name="id">Leave Transaction ID to reject.</param>
         /// <param name="request">Optional request body containing remarks for the rejection.</param>
@@ -210,12 +229,11 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             int userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
+            var canApprove = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
+            var canOverride = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride, ct);
 
-            if (!canPerformAction)
-            {
+            if (!canApprove && !canOverride)
                 return Forbid();
-            }
 
             var leaveTransactionDto = await _leaveTransactionService.GetLeaveTransactionByIdAsync(id);
 
@@ -224,11 +242,14 @@ namespace HRMS_API.Controllers.LeaveManagement
                 return NotFound(new { message = "leave transaction not found." });
             }
 
-            var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
-
-            if (!reportingTeamUserIds.Contains(leaveTransactionDto.EmpId))
+            if (!canOverride)
             {
-                return Forbid();
+                var reportingTeamUserIds = await _user.GetReportingTeamUserIdsAsync(userId, ct);
+
+                if (!reportingTeamUserIds.Contains(leaveTransactionDto.EmpId))
+                {
+                    return Forbid();
+                }
             }
 
             var result = await _leaveManagerService.RejectLeave(id, userId, request?.Remarks);
@@ -242,6 +263,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// </summary>
         /// <remarks>
         /// Requires permission: <c>LeaveManagement.LeaveActionSelf</c>
+        /// If withdrawing for another employee, also requires: <c>LeaveManagement.LeaveActionSelfOverride</c>
         /// </remarks>
         /// <param name="id">Leave Transaction ID to withdraw.</param>
         /// <param name="ct">Cancellation token.</param>
@@ -261,12 +283,20 @@ namespace HRMS_API.Controllers.LeaveManagement
         {
             int userId = _user.UserIdInt();
 
-            var canPerformAction = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
+            var canSelf = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
+            var canSelfOverride = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionSelfOverride, ct);
 
-            if (!canPerformAction)
-            {
+            if (!canSelf && !canSelfOverride)
                 return Forbid();
-            }
+
+            // Enforce proxy-withdraw permission only when withdrawing someone else's leave.
+            // (Service layer also enforces this defensively.)
+            var leaveTransactionDto = await _leaveTransactionService.GetLeaveTransactionByIdAsync(id);
+            if (leaveTransactionDto == null)
+                return NotFound(new { message = "leave transaction not found." });
+
+            if (leaveTransactionDto.EmpId != userId && !canSelfOverride)
+                return Forbid();
 
             var result = await _leaveManagerService.WithdrawLeave(id, userId);
             return result
@@ -279,6 +309,7 @@ namespace HRMS_API.Controllers.LeaveManagement
         /// </summary>
         /// <remarks>
         /// Requires permission: <c>LeaveManagement.LeaveActionSelf</c> or <c>LeaveManagement.LeaveActionApprover</c>
+        /// Users with <c>LeaveManagement.LeaveActionOverride</c> can revoke (override flow).
         /// </remarks>
         /// <param name="id">Leave Transaction ID to revoke.</param>
         /// <param name="request">Optional request body containing remarks for the revocation. Remarks will be appended to existing remarks.</param>
@@ -301,9 +332,10 @@ namespace HRMS_API.Controllers.LeaveManagement
 
             var canPerformActionSelf = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionSelf, ct);
             var canPerformActionApprover = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApprover, ct);
+            var canOverride = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.LeaveActionApproverOverride, ct);
 
 
-            if (!canPerformActionSelf && !canPerformActionApprover)
+            if (!canPerformActionSelf && !canPerformActionApprover && !canOverride)
             {
                 return Forbid();
             }
@@ -509,6 +541,31 @@ namespace HRMS_API.Controllers.LeaveManagement
             };
 
             return Ok(leaveDayParts);
+        }
+
+        /// <summary>
+        /// Bulk credits leave entitlements for all active employees in a company.
+        /// </summary>
+        /// <remarks>
+        /// Requires permission: <c>LeaveManagement.ManageLeaveEntitlement</c>
+        /// </remarks>
+        [HttpPost("credit/bulk/company")]
+        [ProducesResponseType(typeof(BulkLeaveActionResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> BulkCreditLeaveByCompany([FromBody] BulkLeaveCreditRequest request, CancellationToken ct)
+        {
+            var userId = _user.UserIdInt();
+            var canCredit = await _user.HasPermissionAsync(userId, PermissionConstants.LeaveManagement.ManageLeaveEntitlement, ct);
+            if (!canCredit)
+                return Forbid();
+
+            if (request == null || request.CompanyId == Guid.Empty)
+                return BadRequest(new { message = "CompanyId is required." });
+
+            var result = await _leaveManagerService.BulkCreditEmployeeLeaveByCompanyAsync(request.CompanyId, userId, ct);
+            return Ok(result);
         }
     }
 }

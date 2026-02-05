@@ -44,6 +44,8 @@ namespace HRMS_WebAPI.Controllers.TalentAcquisition
         {
             int userId = int.Parse(_user.UserId);
 
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.TalentAcquisition.CandidateCreate, ct))
+                throw new SecurityException("You do not have permission.");
             var result = await _interviewModeService.GetInterviewModesAsync(
                 id, name, isActive, pageNo, pageSize, sortOrder, ct);
 
@@ -54,7 +56,7 @@ namespace HRMS_WebAPI.Controllers.TalentAcquisition
         public async Task<IActionResult> AddInterviewMode([FromQuery] string name, CancellationToken ct)
         {
             int userId = int.Parse(_user.UserId);
-            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.TalentAcquisition.CandidateCreate, ct))
                 throw new SecurityException("You do not have permission.");
             await _interviewModeService.AddInterviewModeAsync(name, userId, ct);
             return StatusCode(StatusCodes.Status201Created);
@@ -65,7 +67,7 @@ namespace HRMS_WebAPI.Controllers.TalentAcquisition
             [FromQuery] int id, [FromQuery] string name, CancellationToken ct)
         {
             int userId = int.Parse(_user.UserId);
-            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.TalentAcquisition.CandidateCreate, ct))
                 throw new SecurityException("You do not have permission.");
             var updated = await _interviewModeService.UpdateInterviewModeAsync(id, name, userId, ct);
             return updated ? Ok("Updated successfully.") : NotFound("Interview Mode not found.");
@@ -79,9 +81,9 @@ namespace HRMS_WebAPI.Controllers.TalentAcquisition
         {
             if (!int.TryParse(_user.UserId, out int userId))
                 return Unauthorized("Invalid or missing User ID in token.");
-            if (!await _user.HasPermissionAsync(userId, PermissionConstants.GlobalMasters.MastersManage, ct))
-                throw new SecurityException("You do not have permission.");
 
+            if (!await _user.HasPermissionAsync(userId, PermissionConstants.TalentAcquisition.CandidateDelete, ct))
+                throw new SecurityException("You do not have permission.");
 
             var deleted = await _interviewModeService.DeleteInterviewModeAsync(id, userId, reason, ct);
 

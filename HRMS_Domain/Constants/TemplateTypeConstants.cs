@@ -11,6 +11,7 @@ namespace HRMS_Domain.Constants
         public const string Offer = "Offer";
         public const string Appointment = "Appointment";
         public const string Trainee = "Trainee";
+        public const string Relieving = "Relieving";
     }
 
 }

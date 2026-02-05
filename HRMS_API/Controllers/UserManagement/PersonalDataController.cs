@@ -7,6 +7,7 @@ using HRMS_Domain.Models.DTOs.RateLimiting;
 using HRMS_Domain.Models.DTOs.UserManagement;
 using HRMS_Domain.Models.Entity;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Logging;
 using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -71,6 +72,7 @@ namespace HRMS_API.Controllers.UserManagement
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> CreatePersonalData([FromBody] PersonalDatumInDto dto, CancellationToken ct)
         {
+            AppLogger.Info("User Personal data creation initiated.");
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {
@@ -122,6 +124,7 @@ namespace HRMS_API.Controllers.UserManagement
         [EnableRateLimiting(PolicyNames.TokenBucketPerUserOrIp)]
         public async Task<IActionResult> UpdatePersonalData([FromBody] PersonalDatumInDto dto, CancellationToken ct)
         {
+            AppLogger.Info("User Personal data update initiated.");
             var userId = _user.UserIdInt();
             if (userId <= 0)           
                 return Unauthorized("Invalid user information in token.");
@@ -184,6 +187,7 @@ namespace HRMS_API.Controllers.UserManagement
     [FromQuery] string reason,
     CancellationToken ct)
         {
+            AppLogger.Info("User Personal data delete initiated.");
             var userId = _user.UserIdInt();
             if (userId <= 0)
             {
