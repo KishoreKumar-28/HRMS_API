@@ -20,7 +20,7 @@ namespace HRMS_Domain.Models.DTOs.EmployeeOffboarding
         /// <summary>
         /// Gets or sets the identifier of the user who is the approver.
         /// </summary>
-        public int ApproverId { get; set; }
+        public int? ApproverId { get; set; }
 
 		/// <summary>
 		/// Gets or sets the approver name.

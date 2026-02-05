@@ -23,6 +23,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly IOffboardRepository _repository;
         private readonly INoticePeriodService _noticePeriodService;
         private readonly IOffboardApprovalService _offboardApprovalService;
+        private readonly IOffboardingEmailService _offboardingEmailService;
         private readonly IUserManagementService _userManagementService;
         private readonly IEmployeeOffboardStateHistoryRepository _stateHistoryRepository;
         private readonly IOffboardStateService _offboardStateService;
@@ -43,6 +44,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             IOffboardRepository repository,
             INoticePeriodService noticePeriodService,
             IOffboardApprovalService offboardApprovalService,
+            IOffboardingEmailService offboardingEmailService,
             IUserManagementService userManagementService,
             IEmployeeOffboardStateHistoryRepository stateHistoryRepository,
             IOffboardStateService offboardStateService,
@@ -54,6 +56,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             _repository = repository;
             _noticePeriodService = noticePeriodService;
             _offboardApprovalService = offboardApprovalService;
+            _offboardingEmailService = offboardingEmailService ?? throw new ArgumentNullException(nameof(offboardingEmailService));
             _userManagementService = userManagementService;
             _stateHistoryRepository = stateHistoryRepository;
             _offboardStateService = offboardStateService;
@@ -83,9 +86,11 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 // Validate business rules
                 await ValidateNoActiveOffboardingExistsAsync(request.EmpId);
                 var noticePeriod = await ValidateAndGetNoticePeriodAsync(request.EmpId);
-                var (reportingManagerId, hrId) = await ValidateAndGetApproversAsync(request.EmpId);
+                var reportingManagerId = await ValidateAndGetReportingManagerAsync(request.EmpId);
+                // HR is optional; pass 0 to indicate no HR approver
+                var hrId = 0;
 
-                AppLogger.Info($"[InitiateResignationAsync] Validation completed - EmpId: {request.EmpId}, NoticeDays: {noticePeriod.NoticeDays}, ManagerId: {reportingManagerId}, HRId: {hrId}");
+                AppLogger.Info($"[InitiateResignationAsync] Validation completed - EmpId: {request.EmpId}, NoticeDays: {noticePeriod.NoticeDays}, ManagerId: {reportingManagerId}, HRId: {(hrId > 0 ? hrId.ToString() : "N/A")}");
 
                 // Calculate employment end date
                 var employmentEndDate = CalculateEmploymentEndDate(currentDate, noticePeriod.NoticeDays);
@@ -99,13 +104,32 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 var createdRecord = await _repository.CreateOffboardWithApprovalsAtomicallyAsync(
                     offboard,
                     reportingManagerId,
-                    hrId,
+                    null,
                     createdBy,
                     OffboardConstants.ApprovalTypeOffboard);
 
                 AppLogger.Info($"[InitiateResignationAsync] Successfully created resignation - EmpId: {request.EmpId}, OffboardId: {createdRecord.OffboardId}, Status: {createdRecord.OffboardingStatus}");
 
-                // TODO: Send notification to reporting manager about pending approval
+                // Send resignation submitted emails to manager/HR and employee
+                try
+                {
+                   await _offboardingEmailService.SendResignationSubmittedAsync(createdRecord.OffboardId, createdBy);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"[InitiateResignationAsync] Failed to send resignation submitted emails - OffboardId: {createdRecord.OffboardId}", ex);
+                }
+
+                // Send approval pending notification for manager and HR
+                try
+                {
+                    // approvalType is Offboard for employee resignation
+                    await _offboardingEmailService.SendApprovalRequestAsync(createdRecord.OffboardId, OffboardConstants.ApprovalTypeOffboard, createdBy);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"[InitiateResignationAsync] Failed to send approval request email - OffboardId: {createdRecord.OffboardId}", ex);
+                }
 
                 return createdRecord;
             }
@@ -200,13 +224,28 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 or OffboardConstants.StateClearanceDone
                 or OffboardConstants.StateClearancePending)
             {
-                var (reportingManagerId, hrId) = await ValidateAndGetApproversAsync(empId);
+                var reportingManagerId = await ValidateAndGetReportingManagerAsync(empId);
+
                 await _offboardApprovalService.CreateApprovalWorkflowAsync(
                     offboardId,
                     reportingManagerId,
-                    hrId,
+                    null,
                     empId,
                     OffboardConstants.ApprovalTypeRevoke);
+
+                try
+                {
+                    // Send revoke request email to manager and HR
+                    await _offboardingEmailService.SendRevokeSubmittedAsync(offboardId, empId);
+
+                    // Send approval request email for revoke
+                    await _offboardingEmailService.SendApprovalRequestAsync(offboardId, OffboardConstants.ApprovalTypeRevoke, empId);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"[RevokeResignationAsync] Failed to send revoke approval request email - OffboardId: {offboardId}", ex);
+                }
+
                 return true;
             }
             else if (employeeOffboard.OffboardingStatus == OffboardConstants.StateExitInterviewPending)
@@ -589,6 +628,15 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             if (filter.CompanyId.HasValue)
                 filtered = filtered.Where(x => x.CompanyId == filter.CompanyId);
 
+            // SearchTerm filter
+            if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
+            {
+                var term = filter.SearchTerm.Trim().ToLowerInvariant();
+                filtered = filtered.Where(x =>
+                    (!string.IsNullOrEmpty(x.EmpName) && x.EmpName.ToLowerInvariant().Contains(term))
+                );
+            }
+
             var totalCount = filtered.Count();
             var pageNo = filter.PageNo > 0 ? filter.PageNo : 1;
             var pageSize = filter.PageSize > 0 ? filter.PageSize : 20;
@@ -682,32 +730,43 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         }
 
         /// <summary>
-        /// Retrieves and validates the reporting manager and HR assignments for the specified employee.
+        /// Retrieves and validates the reporting manager assignment for the specified employee.
+        /// HR approval is optional.
         /// </summary>
         /// <param name="empId">The employee ID to retrieve approvers for.</param>
         /// <returns>
-        /// A tuple containing the reporting manager ID and HR ID who will approve the resignation.
+        /// The reporting manager ID who will approve the resignation.
         /// </returns>
         /// <exception cref="InvalidOperationException">
-        /// Thrown when the employee does not have a reporting manager or HR allocated.
+        /// Thrown when the employee does not have a reporting manager allocated.
         /// </exception>
         /// <remarks>
-        /// <para>Both reporting manager and HR must be allocated to the employee before resignation can be initiated.</para>
+        /// <para>The reporting manager must be allocated to the employee before resignation can be initiated.</para>
         /// <para>The reporting manager is retrieved from the employee's direct reporting structure.</para>
-        /// <para>The HR is retrieved based on company and branch allocation preferences.</para>
+        /// <para>HR approval is optional and may be null.</para>
         /// </remarks>
-        private async Task<(int reportingManagerId, int hrId)> ValidateAndGetApproversAsync(int empId)
+        private async Task<int> ValidateAndGetApproversAsync(int empId)
         {
             var reportingManagerId = await _repository.GetEmployeeReportingManagerIdAsync(empId);
-            var hrId = await _repository.GetEmployeeHrIdAsync(empId);
 
-            if (!reportingManagerId.HasValue || !hrId.HasValue)
+            if (!reportingManagerId.HasValue)
             {
                 throw new InvalidOperationException(
-                    "Employee must have a reporting manager and HR allocated to proceed with resignation.");
+                    "Employee must have a reporting manager allocated to proceed with resignation.");
             }
 
-            return (reportingManagerId.Value, hrId.Value);
+            return reportingManagerId.Value;
+        }
+
+        private async Task<int> ValidateAndGetReportingManagerAsync(int empId)
+        {
+            var reportingManagerId = await _repository.GetEmployeeReportingManagerIdAsync(empId);
+            if (!reportingManagerId.HasValue)
+            {
+                throw new InvalidOperationException("Employee must have a reporting manager allocated to proceed with resignation.");
+            }
+
+            return reportingManagerId.Value;
         }
 
         /// <summary>

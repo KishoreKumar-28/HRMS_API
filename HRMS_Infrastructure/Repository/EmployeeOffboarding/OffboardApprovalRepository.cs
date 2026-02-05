@@ -27,7 +27,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 {
                     ApprovalId = offboardApprovalDto.ApprovalId,
                     OffboardId = offboardApprovalDto.OffboardId,
-                    ApproverId = (int)offboardApprovalDto.ApproverId,
+                    ApproverId = offboardApprovalDto.ApproverId,
                     ApprovalType = offboardApprovalDto.ApprovalType,
                     ApproverRole = offboardApprovalDto.ApproverRole,
                     Decision = offboardApprovalDto.Decision,
@@ -100,10 +100,9 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     ApprovalId = oa.ApprovalId,
                     OffboardId = oa.OffboardId,
                     ApproverId = oa.ApproverId,
-					ApproverName = _context.Users
-						.Where(u => u.UserId == oa.ApproverId)
-						.Select(u => u.UserName)
-						.FirstOrDefault(),
+                    ApproverName = oa.ApproverId.HasValue
+                        ? _context.Users.Where(u => u.UserId == oa.ApproverId.Value).Select(u => u.UserName).FirstOrDefault()
+                        : null,
                     ApprovalType = oa.ApprovalType,
                     ApproverRole = oa.ApproverRole,
                     Decision = oa.Decision,
@@ -128,10 +127,9 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                                      ApprovalId = oa.ApprovalId,
                                      OffboardId = oa.OffboardId,
                                      ApproverId = oa.ApproverId,
-						             ApproverName = _context.Users
-							                .Where(u => u.UserId == oa.ApproverId)
-							                .Select(u => u.UserName)
-							                .FirstOrDefault(),
+                                     ApproverName = oa.ApproverId.HasValue
+                                         ? _context.Users.Where(u => u.UserId == oa.ApproverId.Value).Select(u => u.UserName).FirstOrDefault()
+                                         : null,
                                      ApprovalType = oa.ApprovalType,
                                      ApproverRole = oa.ApproverRole,
                                      Decision = oa.Decision,
@@ -172,7 +170,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 };
 
                 offboardApproval.OffboardId = offboardApprovalDto.OffboardId;
-                offboardApproval.ApproverId = (int)offboardApprovalDto.ApproverId;
+                offboardApproval.ApproverId = offboardApprovalDto.ApproverId;
                 offboardApproval.ApprovalType = offboardApprovalDto.ApprovalType;
                 offboardApproval.ApproverRole = offboardApprovalDto.ApproverRole;
                 offboardApproval.Decision = offboardApprovalDto.Decision;
@@ -209,12 +207,12 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
             }
         }
 
-        public async Task<bool> CreateApprovalWorkflowWithOffboardUpdateAsync(long offboardId, int reportingManagerId, int hrId, int createdBy, EmployeeOffboardDto offboardingDto, string approvalType)
+        public async Task<bool> CreateApprovalWorkflowWithOffboardUpdateAsync(long offboardId, int reportingManagerId, int? hrId, int createdBy, EmployeeOffboardDto offboardingDto, string approvalType)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                // Create Manager approval
+                // Create Manager approval with specific reporting manager ID
                 var offboardApprovalL1 = new OffboardApproval
                 {
                     OffboardId = offboardId,
@@ -227,11 +225,12 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     CreatedAt = DateTime.UtcNow
                 };
 
-                // Create HR approval
-                var offboardApprovalL2 = new OffboardApproval
+                // Create HR approval with NULL ApproverId (allows any HR team member to approve)
+                // hrId parameter is ignored - HR approval is not tied to a specific user
+                OffboardApproval? offboardApprovalL2 = new OffboardApproval
                 {
                     OffboardId = offboardId,
-                    ApproverId = hrId,
+                    ApproverId = null,  // NULL allows any HR team member to approve
                     ApprovalType = approvalType,
                     ApproverRole = "HR",
                     Decision = "Pending",
@@ -239,6 +238,8 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     CreatedBy = createdBy,
                     CreatedAt = DateTime.UtcNow
                 };
+                
+                AuditLog? auditLog2 = null;
 
                 // Create audit logs
                 var auditLog1 = new AuditLog
@@ -252,7 +253,7 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                     EditedAt = DateTime.UtcNow
                 };
 
-                var auditLog2 = new AuditLog
+                auditLog2 = new AuditLog
                 {
                     TableName = _context.Model.FindEntityType(typeof(OffboardApproval))?.GetTableName(),
                     RecordId = offboardApprovalL2.ApprovalId.ToString(),
@@ -264,21 +265,22 @@ namespace HRMS_Infrastructure.Repository.EmployeeOffboarding
                 };
 
                 _context.OffboardApprovals.Add(offboardApprovalL1);
-                _context.OffboardApprovals.Add(offboardApprovalL2);
                 _context.AuditLogs.Add(auditLog1);
+                _context.OffboardApprovals.Add(offboardApprovalL2);
                 _context.AuditLogs.Add(auditLog2);
 
                 await _context.SaveChangesAsync();
 
                 // Update with generated IDs
                 auditLog1.RecordId = offboardApprovalL1.ApprovalId.ToString();
-                auditLog2.RecordId = offboardApprovalL2.ApprovalId.ToString();
                 offboardApprovalL1.AuditId = auditLog1.AuditId;
-                offboardApprovalL2.AuditId = auditLog2.AuditId;
 
                 _context.OffboardApprovals.Update(offboardApprovalL1);
-                _context.OffboardApprovals.Update(offboardApprovalL2);
                 _context.AuditLogs.Update(auditLog1);
+
+                auditLog2.RecordId = offboardApprovalL2.ApprovalId.ToString();
+                offboardApprovalL2.AuditId = auditLog2.AuditId;
+                _context.OffboardApprovals.Update(offboardApprovalL2);
                 _context.AuditLogs.Update(auditLog2);
 
                 // Update offboarding status

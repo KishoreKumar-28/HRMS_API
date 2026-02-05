@@ -2526,30 +2526,53 @@ GetHrEmployeesForGoalAsync(
 
             var items = employees.Select(emp =>
             {
-                var empReviews = reviews
+                var empAnnualReview = annualReviews
+                    .FirstOrDefault(ar => ar.EmployeeId == emp.UserId);
+
+                var empQuarterlyReviews = reviews
                     .Where(r => r.Kra.UserId == emp.UserId)
                     .ToList();
 
-                var annualReviewId = annualReviews
-                    .FirstOrDefault(ar => ar.EmployeeId == emp.UserId)
-                    ?.AnnualReviewId;
-
                 string status;
 
-                if (!empReviews.Any())
-                    status = TableConstants.PendingWithMe;
-                else if (empReviews.All(r => r.Status?.StatusAction == TableConstants.PendingWithManager))
-                    status = TableConstants.PendingWithManager;
-                else if (empReviews.All(r => r.Status?.StatusAction == TableConstants.PendingHrManager))
+                // Annual Review takes priority
+                if (empAnnualReview != null)
+                {
+                    status = empAnnualReview.Status?.StatusAction switch
+                    {
+                        TableConstants.Draft => TableConstants.PendingWithUser,
+                        TableConstants.PendingWithManager => TableConstants.PendingWithManager,
+                        TableConstants.PendingHrManager => TableConstants.PendingHrManager,
+                        TableConstants.RejectedByManager => TableConstants.RejectedByManager,
+                        TableConstants.RejectedByHR => TableConstants.RejectedByHR,
+                        TableConstants.Completed => TableConstants.Completed,
+                        _ => "In Progress"
+                    };
+                }
+                else if (!empQuarterlyReviews.Any())
+                {
+                    status = TableConstants.PendingWithUser;
+                }
+                else if (empQuarterlyReviews.Any(r => r.Status?.StatusAction == TableConstants.PendingHrManager))
+                {
                     status = TableConstants.PendingHrManager;
-                else if (empReviews.All(r => r.Status?.StatusAction == TableConstants.RejectedByManager))
+                }
+                else if (empQuarterlyReviews.Any(r => r.Status?.StatusAction == TableConstants.PendingWithManager))
+                {
+                    status = TableConstants.PendingWithManager;
+                }
+                else if (empQuarterlyReviews.Any(r => r.Status?.StatusAction == TableConstants.RejectedByManager))
+                {
                     status = TableConstants.RejectedByManager;
-                else if (empReviews.All(r => r.Status?.StatusAction == TableConstants.DisputedByEmployee))
-                    status = TableConstants.DisputedByEmployee;
-                else if (empReviews.All(r => r.Status?.StatusAction == "Completed"))
-                    status = "Completed";
+                }
+                else if (empQuarterlyReviews.All(r => r.Status?.StatusAction == TableConstants.Completed))
+                {
+                    status = TableConstants.Completed;
+                }
                 else
+                {
                     status = "In Progress";
+                }
 
                 return new HrEmployeeReviewListDto
                 {
@@ -2564,13 +2587,14 @@ GetHrEmployeesForGoalAsync(
                     CompanyName = companyName,
 
                     QuarterlyReviewId = review.ReviewId,
-                    AnnualReviewId = annualReviewId,
+                    AnnualReviewId = empAnnualReview?.AnnualReviewId,
 
                     ReviewTitle = review.ReviewTitle,
                     YearRange = review.YearRange,
                     Status = status
                 };
             }).ToList();
+
 
             return new PagedResult<HrEmployeeReviewListDto>
             {
@@ -2810,71 +2834,86 @@ GetHrEmployeeQuarterlyReviewDetailAsync(
 
 
         public async Task ReviewAnnualReviewByHrAsync(
-    int annualReviewId,
-    int userId,
-    int hrUserId,
-    Guid companyId,
-    string action,
-    CancellationToken ct)
+            HrAnnualReviewActionDto dto,
+            int hrUserId,
+            Guid companyId,
+            CancellationToken ct)
         {
             // Fetch review
             var review = await _repo.GetAnnualReviewForHrAsync(
-                annualReviewId, userId, companyId, ct)
+                dto.AnnualReviewId,
+                dto.EmployeeUserId,
+                companyId,
+                ct)
                 ?? throw new KeyNotFoundException("Annual Review not found.");
 
-            // Validate current state
-            if (review.Status?.StatusAction != TableConstants.PendingHrManager)
+            // Validate status 
+            if (!string.Equals(
+                    review.Status?.StatusAction?.Trim(),
+                    TableConstants.PendingHrManager.Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+            {
                 throw new InvalidOperationException(
-                    "Only reviews pending with HR can be reviewed.");
+                    $"HR action not allowed. Current status is '{review.Status?.StatusAction}'.");
+            }
+
+            // Validate HR comment
+            if (string.IsNullOrWhiteSpace(dto.HrComment))
+                throw new InvalidOperationException("HR comment is mandatory.");
 
             // Load statuses
             var completedStatus =
-                await _repo.GetStatusByActionAsync("Completed", ct);
+                await _repo.GetStatusByActionAsync("Completed", ct)
+                ?? throw new InvalidOperationException("Completed status missing.");
 
             var rejectedStatus =
-                await _repo.GetStatusByActionAsync("Rejected by HR", ct);
+                await _repo.GetStatusByActionAsync("Rejected by HR", ct)
+                ?? throw new InvalidOperationException("Rejected by HR status missing.");
 
             Status newStatus;
             string decisionText;
 
-            if (action.Equals("Approve", StringComparison.OrdinalIgnoreCase))
+            if (dto.Action.Equals("approve", StringComparison.OrdinalIgnoreCase))
             {
                 newStatus = completedStatus;
                 decisionText = "approved";
             }
-            else if (action.Equals("Reject", StringComparison.OrdinalIgnoreCase))
+            else if (dto.Action.Equals("reject", StringComparison.OrdinalIgnoreCase))
             {
                 newStatus = rejectedStatus;
                 decisionText = "rejected";
             }
             else
             {
-                throw new ArgumentException("Action must be Approve or Reject.");
+                throw new ArgumentException("Action must be approve or reject.");
             }
 
-            // Update Annual Review
+            // Update review
             review.StatusId = newStatus.StatusId;
+            review.HrOverallComment = dto.HrComment;
+            review.HrActionBy = hrUserId;
+            review.HrActionAt = DateTime.UtcNow;
             review.EditedBy = hrUserId;
             review.EditedAt = DateTime.UtcNow;
 
             await _repo.UpdateAnnualReviewAsync(review, ct);
 
-            // Audit
+            // 6️⃣ Audit
             await _audit.AddAsync(
                 TableConstants.AnnualReview,
-                $"AnnualReviewId={annualReviewId}-UserId={userId}",
+                $"AnnualReviewId={dto.AnnualReviewId}-UserId={dto.EmployeeUserId}",
                 null,
                 new
                 {
-                    AnnualReviewId = annualReviewId,
-                    Status = newStatus.StatusAction
+                    AnnualReviewId = dto.AnnualReviewId,
+                    Status = newStatus.StatusAction,
+                    HrComment = dto.HrComment
                 },
                 $"Annual Review {decisionText} by HR",
                 hrUserId,
                 ct
             );
 
-            // Email (NON-BLOCKING)
             try
             {
                 if (!string.IsNullOrWhiteSpace(review.Employee?.Email))
@@ -2891,6 +2930,7 @@ GetHrEmployeeQuarterlyReviewDetailAsync(
                         string body = emailConfig.Body
                             .Replace("{{EmployeeName}}", review.Employee.UserName ?? "")
                             .Replace("{{Action}}", decisionText.ToUpper())
+                            .Replace("{{HrComment}}", dto.HrComment)
                             .Replace("{{ActionDate}}",
                                 DateTime.UtcNow.ToString("dd-MMM-yyyy hh:mm tt"));
 
@@ -2912,9 +2952,11 @@ GetHrEmployeeQuarterlyReviewDetailAsync(
             }
             catch
             {
-                // EMAIL FAILURE SHOULD NOT BLOCK APPROVAL
+                // Do nothing – email failure must not break HR approval
             }
         }
+
+
 
 
 

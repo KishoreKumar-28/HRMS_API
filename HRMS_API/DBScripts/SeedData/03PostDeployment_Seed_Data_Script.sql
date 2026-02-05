@@ -84,6 +84,7 @@ INSERT INTO public."PermissionModules" VALUES (11, 'Holiday', 'Permission relate
 INSERT INTO public."PermissionModules" VALUES (12, 'CostCenter', 'Permission related to Create, Update, Delete', true, 1, CURRENT_TIMESTAMP, NULL, NULL);
 INSERT INTO public."PermissionModules" VALUES (13, 'Permission Management', 'Module to manage permissions', true, 1, CURRENT_TIMESTAMP, NULL, NULL);
 INSERT INTO public."PermissionModules" VALUES (14, 'EventTemplate', 'Permission to Post the Template by admin and HR Manager', true, 1, CURRENT_TIMESTAMP, NULL, NULL);
+INSERT INTO public."PermissionModules" VALUES (15, 'Offboarding', 'Permission to Manage Offboarding Module', true, 1, CURRENT_TIMESTAMP, NULL, NULL);
 
 
 --

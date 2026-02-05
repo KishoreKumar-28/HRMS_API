@@ -18,7 +18,7 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         /// <param name="createdBy">User id performing the operation.</param>
         /// <param name="approvalType">Type of approval workflow (e.g., Offboard, Revoke). Defaults to Offboard.</param>
         /// <returns><c>true</c> if workflow created; otherwise <c>false</c>.</returns>
-        Task<bool> CreateApprovalWorkflowAsync(long offboardId, int reportingManagerId, int hrId, int createdBy, string approvalType = HRMS_Domain.Constants.OffboardConstants.ApprovalTypeOffboard);
+        Task<bool> CreateApprovalWorkflowAsync(long offboardId, int reportingManagerId, int? hrId, int createdBy, string approvalType = HRMS_Domain.Constants.OffboardConstants.ApprovalTypeOffboard);
 
         /// <summary>
         /// Gets approvals for an offboarding record.
@@ -38,11 +38,13 @@ namespace HRMS_Application.Interfaces.EmployeeOffboarding
         Task<bool> SubmitApprovalAsync(long offboardId, ApprovalRequestDto approvalRequestDto, int updatedBy);
 
         /// <summary>
-        /// Gets the list of pending approvals for a user.
+        /// Gets the list of approvals for a user, optionally filtered by approval type, status, and search term.
         /// </summary>
         /// <param name="userId">User identifier.</param>
         /// <param name="approvalType">Optional approval type filter.</param>
-        /// <returns>A collection of pending approval items.</returns>
-        Task<IEnumerable<ApprovalListItemDto>> GetPendingApprovalsForUserAsync(int userId, string? approvalType = null);
+        /// <param name="status">Optional status filter (e.g., Pending, Approved, Rejected).</param>
+        /// <param name="searchTerm">Optional search term to filter approvals by employee name, code, department, etc.</param>
+        /// <returns>A collection of approval items.</returns>
+        Task<IEnumerable<ApprovalListItemDto>> GetPendingApprovalsForUserAsync(int userId, string? approvalType = null, string? status = null, string? searchTerm = null);
     }
 }

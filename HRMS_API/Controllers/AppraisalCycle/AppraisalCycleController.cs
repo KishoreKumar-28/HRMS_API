@@ -3,6 +3,7 @@ using HRMS_Domain.Configuration;
 using HRMS_Domain.Constants;
 using HRMS_Domain.Models.DTOs.AppraisalCycle;
 using HRMS_Domain.Utilities.JWT;
+using HRMS_Domain.Utilities.Pagination;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -71,15 +72,27 @@ namespace HRMS_API.Controllers.AppraisalCycle
         /// <param name="ct">Cancellation token.</param>
         /// <returns>A list of appraisal cycles with their quarters.</returns>
         [HttpGet("appraisal-cycles")]
-        [ProducesResponseType(typeof(List<AppraisalCycleGetDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(PagedResult<AppraisalCycleGetDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetCycles(
-            [FromQuery] Guid companyId,
             [FromQuery] int? cycleId,
-            CancellationToken ct)
+            [FromQuery] string? search,
+            [FromQuery] int? year,
+            [FromQuery] int pageNo = 1,
+            [FromQuery] int pageSize = 10,
+            CancellationToken ct = default)
         {
-            int userId = _user.UserIdInt();
+            Guid companyId = _user.CompanyId();
+            if (companyId == Guid.Empty)
+                return Unauthorized("Invalid company.");
 
-            var result = await _service.GetCyclesAsync(cycleId, userId, companyId, ct);
+            var result = await _service.GetCyclesAsync(
+                cycleId,
+                search,
+                year,
+                pageNo,
+                pageSize,
+                companyId,
+                ct);
 
             return Ok(result);
         }

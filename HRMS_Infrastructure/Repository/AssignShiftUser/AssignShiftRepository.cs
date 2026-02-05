@@ -220,13 +220,15 @@ namespace HRMS_Infrastructure.Repository.AssignShiftRepository
             var employeesQuery = _context.Users
                 .Where(u => u.IsActive == true);
 
-            // search filter
+            // search filter (case-insensitive)
             if (!string.IsNullOrWhiteSpace(searchTerm))
             {
-                string st = searchTerm.Trim();
+                var st = searchTerm.Trim();
+                var stLower = st.ToLower();
+
                 employeesQuery = employeesQuery.Where(u =>
-                    u.EmployeeCode.Contains(st) ||
-                    u.UserName.Contains(st));
+                    (!string.IsNullOrEmpty(u.EmployeeCode) && u.EmployeeCode.ToLower().Contains(stLower)) ||
+                    (!string.IsNullOrEmpty(u.UserName) && u.UserName.ToLower().Contains(stLower)));
             }
 
             // employee-level restriction (null => all employees)

@@ -290,5 +290,134 @@ namespace HRMS_Domain.Constants
             public const string PayslipViewSelf = "payslip.view.self";
             public const string PayslipView = "payslip.view";
         }
+
+        /// <summary>
+        /// Permission keys related to offboarding management actions and visibility.
+        /// </summary>
+        public static class OffboardingManagement
+        {
+            /// <summary>
+            /// Grants access to view the requesting user's own offboarding records and related details
+            /// (used by endpoints that return an employee's offboarding, clearances, approvals and timelines).
+            /// </summary>
+            public const string OffboardingViewSelf = "offboarding.view.self";
+
+            /// <summary>
+            /// Grants access to view offboarding records for employees in the requesting user's reporting team
+            /// (used by manager/team views such as "my team" offboarding lists and approvals).
+            /// </summary>
+            public const string OffboardingViewTeam = "offboarding.view.team";
+
+            /// <summary>
+            /// Grants access to view offboarding records across the company (global visibility).
+            /// </summary>
+            public const string OffboardingViewCompany = "offboarding.view.company";
+
+            /// <summary>
+            /// Grants access for approvers/managers to perform approval actions (approve/reject) on offboarding requests
+            /// and to access approval-related endpoints (used by approval controllers).
+            /// Note: This permission is being deprecated. Use OffboardingActionApproverManager or OffboardingActionApproverHR instead.
+            /// </summary>
+            [Obsolete("Use OffboardingActionApproverManager or OffboardingActionApproverHR instead")]
+            public const string OffboardingActionApprover = "offboarding.action.approver";
+
+            /// <summary>
+            /// Grants access for reporting managers to perform approval actions (approve/reject) on offboarding requests
+            /// for employees reporting to them. Manager approvals require matching the specific reporting manager ID.
+            /// </summary>
+            public const string OffboardingActionApproverManager = "offboarding.action.approver.manager";
+
+            /// <summary>
+            /// Grants access for HR team members to perform approval actions (approve/reject) on offboarding requests
+            /// across the company. Any HR user with this permission can approve offboarding requests.
+            /// </summary>
+            public const string OffboardingActionApproverHR = "offboarding.action.approver.hr";
+
+            /// <summary>
+            /// Grants access for employees to perform self-service offboarding actions such as initiating a resignation
+            /// and submitting exit interview responses (used by self-service endpoints).
+            /// </summary>
+            public const string OffboardingActionSelf = "offboarding.action.self";
+
+            /// <summary>
+            /// Grants access to revoke offboarding/resignation requests on behalf of employees (HR/manager flows) or to allow
+            /// users to revoke their own requests when applicable.
+            /// </summary>
+            public const string OffboardingRevoke = "offboarding.revoke";
+
+            /// <summary>
+            /// Grants access to initiate termination offboarding flows (HR/Admin only operations that create termination records).
+            /// </summary>
+            public const string OffboardingTerminate = "offboarding.terminate";
+
+            /// <summary>
+            /// Grants access to view offboarding history and paginated historical listings.
+            /// </summary>
+            public const string OffboardingHistoryView = "offboarding.history.view";
+
+            /// <summary>
+            /// Grants access to generate and send relieving/offboarding letters to employees (system-generated letters).
+            /// </summary>
+            public const string OffboardingSendLetter = "offboarding.send.letter";
+
+            /// <summary>
+            /// Grants access to upload custom relieving/offboarding letters which can then be sent to employees.
+            /// </summary>
+            public const string OffboardingUploadLetter = "offboarding.upload.letter";
+
+            /// <summary>
+            /// Grants administrative access to modify offboarding records (update core offboarding fields such as LWD,
+            /// reason, state) and perform other privileged offboarding operations.
+            /// </summary>
+            public const string OffboardingManage = "offboarding.manage";
+
+            /// <summary>
+            /// Grants access to manage and respond to offboarding checklist items and to perform checklist-related actions
+            /// including saving single or bulk checklist responses and initiating clearances.
+            /// </summary>
+            public const string ManageOffboardingChecklists = "offboarding.checklists.manage";
+
+            /// <summary>
+            /// Grants access to create/update/delete notice period configuration entries used during offboarding calculations.
+            /// </summary>
+            public const string ManageNoticePeriod = "offboarding.noticeperiod.manage";
+
+            /// <summary>
+            /// Grants access to manage offboard exit type master data (CRUD operations for exit types).
+            /// </summary>
+            public const string ManageExitType = "offboarding.exittype.manage";
+
+            /// <summary>
+            /// Grants access to manage offboard exit reason master data (CRUD operations for exit reasons).
+            /// </summary>
+            public const string ManageExitReason = "offboarding.exitreason.manage";
+
+            /// <summary>
+            /// Grants access to view collected exit interview responses for offboarding records (used by HR/managers when
+            /// reviewing exit interviews and generating relieving letters).
+            /// </summary>
+            public const string ViewExitInterviewResponses = "offboarding.exitinterviewresponses.view";
+        }
+
+        public static class ProbationManagement
+        {
+            /// <summary>Create probation records (HR/Admin)</summary>
+            public const string ProbationCreate = "probation.create";
+
+            /// <summary>HR first-level approval</summary>
+            public const string ProbationHrAction = "probation.hr.action";
+
+            /// <summary>Manager final decision</summary>
+            public const string ProbationManagerAction = "probation.manager.action";
+
+            /// <summary>View probation for company (HR/Admin)</summary>
+            public const string ProbationViewCompany = "probation.view.company";
+
+            /// <summary>View probation for reporting team (Manager)</summary>
+            public const string ProbationViewTeam = "probation.view.team";
+        }
+
+
+
     }
 }

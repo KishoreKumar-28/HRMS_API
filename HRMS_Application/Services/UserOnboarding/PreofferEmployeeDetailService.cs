@@ -123,11 +123,15 @@ namespace HRMS_Application.Services.UserOnboarding
                 throw new InvalidOperationException("A preoffer document already exists for this user.");
             
             var tempUser = await _preofferEmployeeDetail.GetTempUserByIdAsync(dto.TempUserId, ct);
+            if(tempUser == null)
+                throw new ArgumentException("Temp User not found for this temp user.");
             var candidate = await _candidateRepo.GetByIdAsync(tempUser.CandidateId, ct);
             if (candidate == null)
                 throw new ArgumentException("Candidate not found for this temp user.");
             
             var templateType = await _templateTypeService.GetNameAsync(TemplateTypeConstants.Offer, ct);
+            if(templateType == null)
+                throw new ArgumentException("Offer template type not found.");
             var templateMst = await _templateService.PagedListAsync(templateType.TemplateTypeId, true, null, 1, 10, false, tempUser.CompanyId, (short)tempUser.BranchId, ct);
             var template = templateMst.Items.FirstOrDefault();
             
@@ -266,13 +270,21 @@ namespace HRMS_Application.Services.UserOnboarding
 
             Dictionary<string,KeyValuePair<string,string>> attachments = new Dictionary<string, KeyValuePair<string, string>>();
             attachments.Add(fileName,new KeyValuePair<string, string>("application/vnd.openxmlformats-officedocument.wordprocessingml.document", base64Pdf));
-            if (tempUser != null)
-            {
-                var emailBody = EmailTemplates.BuildOfferLetterEmail(
-                   candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"),dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"),recruiterName,tempUser.TempUserId, url,dto.Doj.ToString("dd-MM-yyyy"));
-                await _emailSender.SendEmail(primaryToEmail: tempUser.Email, subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody, attachments: attachments);
-            }
-           
+            //if (tempUser != null)
+            //{
+            //    var emailBody = EmailTemplates.BuildOfferLetterEmail(
+            //       candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"),dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"),recruiterName,tempUser.TempUserId, url,dto.Doj.ToString("dd-MM-yyyy"));
+            //    try
+            //    {
+            //        await _emailSender.SendEmail(primaryToEmail: tempUser.Email, subject: "Your Official Offer Letter from HRMS", bodyHtml: emailBody, attachments: attachments);
+            //        AppLogger.Info($"CompanyName:{companyName},Offer letter email sent to {tempUser.Email} successfully.");
+            //    }
+            //    catch (Exception ex)
+            //    {
+            //        AppLogger.Error($"CompanyName:{companyName},Error sending offer letter email to {tempUser.Email}: {ex.Message}");
+            //    }
+            //}
+
             //string url = $"{_resetOpt.BaseUrl}";
             //if (tempUser != null)
             //{
@@ -280,8 +292,131 @@ namespace HRMS_Application.Services.UserOnboarding
             //       candidate.CandidateName, candidate.Mrf.PositionName, StatusConstants.Released, dto.OfferDate.ToString("dd-MM-yyyy"), dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url,dto.Doj.ToString("dd-MM-yyyy"));
             //    await _emailSender.SendEmail(primaryToEmail: candidate.EmailId, subject: "Your Official Offer Letter from Kryptos HRMS", bodyHtml: emailBody);
             //}
+            if (tempUser != null)
+            {
+                await SendOfferReleasedEmailAsync(tempUser,candidate, StatusConstants.Released, dto,url, companyName,attachments, ct);
+            }
             await _candidateService.UpdateCandidateIsOfferReleasedAsync(_currentUser.UserIdInt(),candidate.CandidateId, ct);
             return true;
+        }
+
+        private async Task SendOfferReleasedEmailAsync(
+   TempUser tempUser,
+   CandidateScreening candidate,
+   string status,
+   PreofferEmployeeDetailCreateDto dto,string url,string companyName, Dictionary<string, KeyValuePair<string, string>> attachments,
+   CancellationToken ct)
+        {
+            string statusColor = status.ToLower() switch
+            {
+                "released" => "#2e7d32",
+                "accepted" => "#1e88e5",
+                "withdrawn" or "rejected" => "#d32f2f",
+                _ => "#003459"
+            };
+
+            var placeholders = new Dictionary<string, string?>
+            {
+                ["{hrName}"] = tempUser.CreatedByNavigation?.UserName ?? "",
+                ["{jobTitle}"] = candidate.Mrf.PositionName ?? "",
+                ["{issuedDate}"] = dto.OfferDate.ToString("dd-MM-yyyy") ?? "",
+                ["{offerStatus}"] = status?? "",
+                ["{statusColor}"] = statusColor,
+                ["{validTillDate}"] = dto.OfferDate.AddDays(dto.OfferValidity).ToString("dd-MM-yyyy") ?? "",
+                ["{candidateName}"] = candidate.CandidateName ?? "",
+                ["{tempUserId}"] = tempUser.TempUserId.ToString(),
+                ["{portalUrl}"] =url ?? "",
+                ["{doj}"] = dto.Doj.ToString("dd-MM-yyyy") ?? ""
+            };
+
+            var template = await _currentUser.GetEmailConfigurationAsync(
+                (Guid)tempUser.CompanyId,
+                null,
+                ModuleConstants.Letters,
+                ModuleConstants.OfferLetter,
+                ct);
+
+            if (template == null || string.IsNullOrWhiteSpace(tempUser.Email))
+                return;
+
+            string Apply(string text) =>
+                placeholders.Aggregate(text ?? "", (t, kv) => t.Replace(kv.Key, kv.Value));
+
+            var subject = Apply(template.Subject);
+            var body = Apply(template.Body);
+            var toAddr = string.IsNullOrWhiteSpace(template.ToAddress) ? tempUser.Email : template.ToAddress;
+
+            try
+            {
+                await _emailSender.SendEmail(toAddr, subject, body, toAddr,
+                    template.CcAddress, template.BccAddress, template.FromAddress, template.FromName, ct, attachments);
+
+                AppLogger.Info($"CompanyName:{companyName},Offer letter email sent to {tempUser.Email} successfully.");
+            }
+            
+            catch (Exception ex)
+            {
+                AppLogger.Error($"CompanyName:{companyName},Error sending offer letter email to {tempUser.Email}: {ex.Message}");
+            }
+        }
+
+        private async Task SendAppointmentReleasedEmailAsync(
+  TempUser tempUser,
+  CandidateScreening candidate,
+  string status, string doj,
+  string url, string companyName, Dictionary<string, KeyValuePair<string, string>> attachments,
+  CancellationToken ct)
+        {
+            string statusColor = status.ToLower() switch
+            {
+                "released" => "#2e7d32",
+                "accepted" => "#1e88e5",
+                "rejected" or "withdrawn" => "#d32f2f",
+                _ => "#003459"
+            };
+
+            var placeholders = new Dictionary<string, string?>
+            {
+                ["{hrName}"] = tempUser.CreatedByNavigation?.UserName ?? "",
+                ["{jobTitle}"] = candidate.Mrf.PositionName ?? "",
+                ["{issuedDate}"] = DateTime.UtcNow.ToString("dd-MM-yyyy") ?? "",
+                ["{appointmentStatus}"] = status ?? "",
+                ["{statusColor}"] = statusColor,
+                ["{joiningDate}"] = doj ?? "",
+                ["{candidateName}"] = candidate.CandidateName ?? "",
+                ["{tempUserId}"] = tempUser.TempUserId.ToString(),
+                ["{portalUrl}"] = url ?? ""
+            };
+
+            var template = await _currentUser.GetEmailConfigurationAsync(
+                (Guid)tempUser.CompanyId,
+                null,
+                ModuleConstants.Letters,
+                ModuleConstants.AppointmentLetter,
+                ct);
+
+            if (template == null || string.IsNullOrWhiteSpace(tempUser.Email))
+                return;
+
+            string Apply(string text) =>
+                placeholders.Aggregate(text ?? "", (t, kv) => t.Replace(kv.Key, kv.Value));
+
+            var subject = Apply(template.Subject);
+            var body = Apply(template.Body);
+            var toAddr = string.IsNullOrWhiteSpace(template.ToAddress) ? tempUser.Email : template.ToAddress;
+
+            try
+            {
+                await _emailSender.SendEmail(toAddr, subject, body, toAddr,
+                    template.CcAddress, template.BccAddress, template.FromAddress, template.FromName, ct, attachments);
+
+                AppLogger.Info($"[Appointment Letter]:CompanyName:{companyName}, appointment letter email sent to {tempUser.Email} successfully.");
+            }
+
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[Appointment Letter]:CompanyName:{companyName},Error sending appointment letter email to {tempUser.Email}: {ex.Message}");
+            }
         }
         public async Task<byte[]> GetBlobBytesFromUrlAsync(string blobUrl)
         {
@@ -638,9 +773,18 @@ namespace HRMS_Application.Services.UserOnboarding
                 attachments.Add(fileName, new KeyValuePair<string, string>("application/vnd.openxmlformats-officedocument.wordprocessingml.document", base64Pdf));
                 if (tempUser != null)
                 {
-                    var emailBody = EmailTemplates.BuildAppointmentLetterEmail(
-                       candidate.CandidateName, candidate.Mrf.PositionName, preofferEmployeeDetail.OfferDate.ToString("dd-MM-yyyy"), StatusConstants.Released, DateTime.UtcNow.ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url);
-                    await _emailSender.SendEmail(primaryToEmail: createdWorkforce.Email, subject: "Your Official Trainee Appointment Letter from " + companyName + " HRMS", bodyHtml: emailBody, attachments: attachments);
+                    //var emailBody = EmailTemplates.BuildAppointmentLetterEmail(
+                    //   candidate.CandidateName, candidate.Mrf.PositionName, preofferEmployeeDetail.OfferDate.ToString("dd-MM-yyyy"), StatusConstants.Released, DateTime.UtcNow.ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url);
+                    //try
+                    //{
+                    //    await _emailSender.SendEmail(primaryToEmail: createdWorkforce.Email, subject: "Your Official Trainee Appointment Letter from " + companyName + " HRMS", bodyHtml: emailBody, attachments: attachments);
+                    //    AppLogger.Info($"CompanyName:{companyName}, Trainee appointment letter email sent to {tempUser.Email} successfully.");
+                    //}
+                    //catch (Exception ex)
+                    //{
+                    //    AppLogger.Error($"CompanyName:{companyName},Error sending trainee appointment letter email to {tempUser.Email}: {ex.Message}");
+                    //}
+                    await SendAppointmentReleasedEmailAsync(tempUser, candidate, StatusConstants.Released, preofferEmployeeDetail.Doj.ToString("dd-MM-yyyy"), url, companyName, attachments, ct);
                 }
             }
             else
@@ -741,9 +885,18 @@ namespace HRMS_Application.Services.UserOnboarding
                 attachments.Add(fileName, new KeyValuePair<string, string>("application/vnd.openxmlformats-officedocument.wordprocessingml.document", base64Pdf));
                 if (tempUser != null)
                 {
-                    var emailBody = EmailTemplates.BuildAppointmentLetterEmail(
-                       candidate.CandidateName, candidate.Mrf.PositionName, preofferEmployeeDetail.OfferDate.ToString("dd-MM-yyyy"), StatusConstants.Released, DateTime.UtcNow.ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url);
-                    await _emailSender.SendEmail(primaryToEmail: createdWorkforce.Email, subject: "Your Official Appointment Letter from " + companyName + " HRMS", bodyHtml: emailBody, attachments: attachments);
+                    //var emailBody = EmailTemplates.BuildAppointmentLetterEmail(
+                    //   candidate.CandidateName, candidate.Mrf.PositionName, preofferEmployeeDetail.OfferDate.ToString("dd-MM-yyyy"), StatusConstants.Released, DateTime.UtcNow.ToString("dd-MM-yyyy"), recruiterName, tempUser.TempUserId, url);
+                    //try
+                    //{
+                    //    await _emailSender.SendEmail(primaryToEmail: createdWorkforce.Email, subject: "Your Official Appointment Letter from " + companyName + " HRMS", bodyHtml: emailBody, attachments: attachments);
+                    //    AppLogger.Info($"CompanyName:{companyName}, Appointment letter email sent to {tempUser.Email} successfully.");
+                    //}
+                    //catch(Exception ex)
+                    //{
+                    //    AppLogger.Error($"CompanyName:{companyName},Error sending appointment letter email to {tempUser.Email}: {ex.Message}");
+                    //}
+                    await SendAppointmentReleasedEmailAsync(tempUser, candidate, StatusConstants.Released, preofferEmployeeDetail.Doj.ToString("dd-MM-yyyy"), url, companyName, attachments, ct);
                 }
             }
             return true;

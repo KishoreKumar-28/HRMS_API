@@ -133,6 +133,28 @@ namespace HRMS_Application.Services.AnnualReview
 
             var kraReviewScores = await PopulateQuarterlyScoreHistoryAsync(review.FinancialYear, userId, ct);
 
+
+            bool employeeAttributeSubmitted =
+                attributes.Any(x => x.EmployeeRatingId.HasValue);
+
+            bool managerAttributeSubmitted =
+                attributes.Any(x => x.ManagerRatingId.HasValue);
+
+            bool employeeReflectionSubmitted =
+                reflections.Any();
+
+            bool employeeTrainingSubmitted =
+                trainingNeeds.Any();
+
+            bool employeeOverallCommentSubmitted =
+                !string.IsNullOrWhiteSpace(review.EmployeeOverallComment);
+
+            bool managerOverallCommentSubmitted =
+                !string.IsNullOrWhiteSpace(review.ManagerOverallComment);
+
+            bool hrOverallCommentSubmitted =
+                !string.IsNullOrWhiteSpace(review.HrOverallComment);
+
             return new AnnualReviewDetailsDto
             {
                 AnnualReviewId = review.AnnualReviewId,
@@ -141,6 +163,14 @@ namespace HRMS_Application.Services.AnnualReview
                 ManagerName = review.Manager?.UserName,
                 EmployeeOverallComment = review.EmployeeOverallComment,
                 ManagerOverallComment = review.ManagerOverallComment,
+                HrOverallComment = review.HrOverallComment,
+                EmployeeAttributeIsSubmitted = employeeAttributeSubmitted,
+                ManagerAttributeIsSubmitted = managerAttributeSubmitted,
+                EmployeeReflectionIsSubmitted = employeeReflectionSubmitted,
+                EmployeeTrainingNeedIsSubmitted = employeeTrainingSubmitted,
+                EmployeeOverallCommentIsSubmitted = employeeOverallCommentSubmitted,
+                ManagerOverallCommentIsSubmitted = managerOverallCommentSubmitted,
+                HrOverallCommentIsSubmitted = hrOverallCommentSubmitted,
                 KraReview = kraReviewScores,
                 AnnualNineBox = nineBoxOutcome == null
                 ? null
@@ -347,7 +377,7 @@ namespace HRMS_Application.Services.AnnualReview
                         ar.QuarterlyReviewId == quarterlyReviewId);
 
                 string status = "Not Started";
-                DateTime? submittedAt = null;
+                DateTime? submittedAt = null;   
 
                 if (empAnnualReview != null)
                 {

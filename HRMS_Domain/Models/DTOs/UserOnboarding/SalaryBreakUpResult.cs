@@ -21,6 +21,7 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public decimal MedicalAllowance { get; set; }
         public decimal SpecialAllowance { get; set; }
         public decimal Gratuity { get; set; }
+        public decimal PFEmployeeAnnual { get; set; }
         public decimal MonthlyBasic => Math.Round(Basic / 12);
         public decimal MonthlyHRA => Math.Round(HRA / 12);
         public decimal MonthlyConveyance => Math.Round(Conveyance / 12);
@@ -82,6 +83,7 @@ namespace HRMS_Domain.Models.DTOs.UserOnboarding
         public decimal MonthlySpecialAllowance => Math.Round(SpecialAllowance / 12);
         public decimal EmployerPF { get; set; }
         public decimal EmployerESI { get; set; }
+        public decimal PFEmployeeAnnual { get; set; }
     }
     public class ESISalaryBreakupEncryptedResult
     {

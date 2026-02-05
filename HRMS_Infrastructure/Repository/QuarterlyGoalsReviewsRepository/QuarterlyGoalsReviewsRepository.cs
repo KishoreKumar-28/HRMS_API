@@ -442,10 +442,14 @@ GetManagerEmployeesForGoalAsync(
 
             if (!string.IsNullOrWhiteSpace(search))
             {
+                var searchPattern = $"%{search.Trim()}%";
+
                 employeesQuery = employeesQuery.Where(u =>
-                    u.UserName.Contains(search) ||
-                    (u.Department != null && u.Department.DepartmentName.Contains(search)) ||
-                    (u.Designation != null && u.Designation.DesignationName.Contains(search)));
+                    EF.Functions.ILike(u.UserName, searchPattern) ||
+                    (u.Department != null &&
+                     EF.Functions.ILike(u.Department.DepartmentName, searchPattern)) ||
+                    (u.Designation != null &&
+                     EF.Functions.ILike(u.Designation.DesignationName, searchPattern)));
             }
 
             int totalCount = await employeesQuery.CountAsync(ct);
@@ -1821,7 +1825,7 @@ GetHrEmployeesForGoalAsync(
                     o.IsActive == true)
                 .ToListAsync(ct);
 
-            var annualReviews = await _context.AnnualReviews.AsNoTracking()
+            var annualReviews = await _context.AnnualReviews.AsNoTracking().Include(ar => ar.Status)
                 .Where(ar =>
                 ar.QuarterlyReviewId == quarterlyReviewId &&
                 employeeIds.Contains(ar.EmployeeId) &&

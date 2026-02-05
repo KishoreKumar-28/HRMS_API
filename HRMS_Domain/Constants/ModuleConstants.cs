@@ -94,5 +94,24 @@
         public const string MRFInitiateInterview = "MRFInitiateInterview";
 
         public const string InterviewFeedback = "InterviewFeedback";
+
+
+        // Employee Offboarding module and sub-modules
+        public const string EmployeeOffboardingModule = "EmployeeOffboarding";
+        public const string EmployeeOffboardingSubModule_ResignationSubmitted = "EOMResignationSubmitted";
+        public const string EmployeeOffboardingSubModule_RelievingLetter = "EOMRelievingLetter";
+        public const string EmployeeOffboardingSubModule_ApprovalRequest = "EOMApprovalRequest";
+        public const string EmployeeOffboardingSubModule_ExitInterviewInvitation = "EOMExitInterviewInvitation";
+        public const string EmployeeOffboardingSubModule_ExitInterviewReminder = "EOMExitInterviewReminder";
+        public const string EmployeeOffboardingSubModule_ApprovalDecision = "EOMApprovalDecision";
+        public const string EmployeeOffboardingSubModule_RevokeSubmitted = "EOMRevokeSubmitted";
+
+        public const string DocumentsUpload = "DocumentsUpload";
+        public const string EmployeeDocumentsUpload = "EmployeeDocumentsUpload";
+        public const string EmployeeDocumentsStatusUpdate = "EmployeeDocumentsStatusUpdate";
+
+        public const string Letters="Letters";
+        public const string OfferLetter="OfferLetter";
+        public const string AppointmentLetter="AppointmentLetter";
     }
 }

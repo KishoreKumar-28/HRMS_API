@@ -24,6 +24,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
         private readonly IEmployeeOffboardingClearanceService _clearanceService;
         private readonly IOffboardStateService _offboardStateService;
         private readonly IUserManagementService _userManagementService;
+        private readonly IOffboardingEmailService _offboardingEmailService;
 
         public OffboardApprovalService(
             IOffboardApprovalRepository repository,
@@ -31,7 +32,8 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             HRMSDbContext context,
             IEmployeeOffboardingClearanceService clearanceService,
             IOffboardStateService offboardStateService,
-            IUserManagementService userManagementService)
+            IUserManagementService userManagementService,
+            IOffboardingEmailService offboardingEmailService)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
             _offboardingRepository = offboardingRepository ?? throw new ArgumentNullException(nameof(offboardingRepository));
@@ -39,10 +41,11 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             _clearanceService = clearanceService ?? throw new ArgumentNullException(nameof(clearanceService));
             _offboardStateService = offboardStateService ?? throw new ArgumentNullException(nameof(offboardStateService));
             _userManagementService = userManagementService ?? throw new ArgumentNullException(nameof(userManagementService));
+            _offboardingEmailService = offboardingEmailService ?? throw new ArgumentNullException(nameof(offboardingEmailService));
         }
 
         /// <inheritdoc />
-        public async Task<bool> CreateApprovalWorkflowAsync(long offboardId, int reportingManagerId, int hrId, int createdBy, string approvalType = OffboardConstants.ApprovalTypeOffboard)
+        public async Task<bool> CreateApprovalWorkflowAsync(long offboardId, int reportingManagerId, int? hrId, int createdBy, string approvalType = OffboardConstants.ApprovalTypeOffboard)
         {
             try
             {
@@ -90,10 +93,10 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
                 // Use repository method to create workflow atomically
                 var success = await _repository.CreateApprovalWorkflowWithOffboardUpdateAsync(
-                    offboardId, 
-                    reportingManagerId, 
-                    hrId, 
-                    createdBy, 
+                    offboardId,
+                    reportingManagerId,
+                    hrId,
+                    createdBy,
                     offboarding,
                     approvalType);
 
@@ -103,13 +106,13 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     // record history for state change to ApprovalInProgress (non-blocking)
                     try
                     {
-                        var historyTitle = approvalType == OffboardConstants.ApprovalTypeRevoke 
-                            ? "Revoke Approval Workflow Created" 
+                        var historyTitle = approvalType == OffboardConstants.ApprovalTypeRevoke
+                            ? "Revoke Approval Workflow Created"
                             : "Approval Workflow Created";
-                        var historyDescription = approvalType == OffboardConstants.ApprovalTypeRevoke 
-                            ? "Revoke approval workflow started" 
+                        var historyDescription = approvalType == OffboardConstants.ApprovalTypeRevoke
+                            ? "Revoke approval workflow started"
                             : "Approval workflow started";
-                        _ = _offboardStateService.TryCreateHistoryAsync(offboardId, previousStatus, OffboardConstants.StateApprovalInProgress, createdBy, historyTitle, historyDescription);
+                        await _offboardStateService.TryCreateHistoryAsync(offboardId, previousStatus, OffboardConstants.StateApprovalInProgress, createdBy, historyTitle, historyDescription);
                     }
                     catch (Exception ex)
                     {
@@ -137,27 +140,6 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             }
         }
 
-        /// <summary>
-        /// Validates if the current offboarding status is valid for the given approval type.
-        /// </summary>
-        /// <param name="currentStatus">The current offboarding status.</param>
-        /// <param name="approvalType">The type of approval being created.</param>
-        /// <returns>A tuple indicating if the status is valid and the expected status.</returns>
-        private static (bool IsValid, string ExpectedStatus) ValidateStatusForApprovalType(string? currentStatus, string approvalType)
-        {
-            return approvalType switch
-            {
-                OffboardConstants.ApprovalTypeOffboard => (currentStatus == OffboardConstants.StateInitiated, OffboardConstants.StateInitiated),
-                OffboardConstants.ApprovalTypeRevoke => (currentStatus == OffboardConstants.StateInitiated ||
-                                                         currentStatus == OffboardConstants.StateApproved || 
-                                                         currentStatus == OffboardConstants.StateClearancePending ||
-                                                         currentStatus == OffboardConstants.StateClearanceDone ||
-                                                         currentStatus == OffboardConstants.StateExitInterviewPending,
-                                                         $"{OffboardConstants.StateInitiated}, {OffboardConstants.StateApproved}, {OffboardConstants.StateClearancePending}, {OffboardConstants.StateClearanceDone}, or {OffboardConstants.StateExitInterviewPending}"),
-                _ => (false, "Unknown")
-            };
-        }
-
         public async Task<IEnumerable<OffboardApprovalDto>> GetApprovalsAsync(long? offboardId, ApprovalsQuery query)
         {
             return await _repository.GetAllAsync(offboardId, query.ApprovalId, query.ApproverId, query.Decision);
@@ -172,7 +154,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 // 1. Validate offboarding exists and is in correct state
                 AppLogger.Info($"[SubmitApprovalAsync] Step 1: Validating offboarding record - OffboardId: {offboardId}");
                 var offboarding = await _offboardingRepository.GetByIdAsync(offboardId);
-                
+
                 if (offboarding == null || offboarding.OffboardId == 0)
                 {
                     AppLogger.Warn($"[SubmitApprovalAsync] Offboarding not found - OffboardId: {offboardId}");
@@ -188,7 +170,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                 // 2. Get all approvals for this offboarding
                 AppLogger.Info($"[SubmitApprovalAsync] Step 2: Retrieving approval workflow - OffboardId: {offboardId}");
                 var offboardApprovals = (await _repository.GetAllAsync(offboardId)).ToList();
-                
+
                 if (!offboardApprovals.Any())
                 {
                     AppLogger.Warn($"[SubmitApprovalAsync] No approval workflow found - OffboardId: {offboardId}");
@@ -199,9 +181,13 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
                 // 3. Find the specific approval record for the current approver
                 AppLogger.Info($"[SubmitApprovalAsync] Step 3: Validating approver authorization - ApproverId: {approvalRequestDto.ApproverId}, Role: {approvalRequestDto.ApproverRole}");
-                var currentApproval = offboardApprovals.FirstOrDefault(a => 
-                    a.ApproverId == approvalRequestDto.ApproverId && 
-                    a.ApproverRole == approvalRequestDto.ApproverRole);
+                
+                // Role-based matching: HR can have null ApproverId, Manager must have ApproverId
+                var currentApproval = approvalRequestDto.ApproverRole == OffboardConstants.RoleHR
+                    ? offboardApprovals.FirstOrDefault(a => a.ApproverRole == OffboardConstants.RoleHR)
+                    : offboardApprovals.FirstOrDefault(a =>
+                        a.ApproverId == approvalRequestDto.ApproverId &&
+                        a.ApproverRole == approvalRequestDto.ApproverRole);
 
                 if (currentApproval == null)
                 {
@@ -217,7 +203,7 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
                 // 4. Validate the ApproverRole matches one of the expected roles
                 AppLogger.Info($"[SubmitApprovalAsync] Step 4: Validating approver role - Role: {approvalRequestDto.ApproverRole}");
-                if (approvalRequestDto.ApproverRole != OffboardConstants.RoleManager && 
+                if (approvalRequestDto.ApproverRole != OffboardConstants.RoleManager &&
                     approvalRequestDto.ApproverRole != OffboardConstants.RoleHR)
                 {
                     AppLogger.Warn($"[SubmitApprovalAsync] Invalid approver role - Role: {approvalRequestDto.ApproverRole}, ExpectedRoles: {OffboardConstants.RoleManager}/{OffboardConstants.RoleHR}");
@@ -226,6 +212,9 @@ namespace HRMS_Application.Services.EmployeeOffboarding
 
                 // 5. Update the approval record with the decision
                 AppLogger.Info($"[SubmitApprovalAsync] Step 5: Updating approval record - ApprovalId: {currentApproval.ApprovalId}, Decision: {approvalRequestDto.Decision}");
+                if(currentApproval.ApproverId == null && approvalRequestDto.ApproverId.HasValue && approvalRequestDto.ApproverRole == OffboardConstants.RoleHR) {
+                    currentApproval.ApproverId = approvalRequestDto.ApproverId;
+                }
                 currentApproval.Decision = approvalRequestDto.Decision;
                 currentApproval.Feedback = approvalRequestDto.Feedback;
                 currentApproval.DecidedAt = DateTime.UtcNow;
@@ -364,6 +353,25 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     }
 
                     AppLogger.Info($"[SubmitApprovalAsync] Offboarding record updated successfully - OffboardId: {offboardId}");
+
+                    // Notify employee of final approval decision (non-blocking)
+                    try
+                    {
+                        if (string.Equals(updatedOffboarding?.OffboardingStatus, OffboardConstants.StateApproved, StringComparison.OrdinalIgnoreCase))
+                        {
+                            var approvalType = currentApproval?.ApprovalType ?? OffboardConstants.ApprovalTypeOffboard;
+                            await _offboardingEmailService.SendApprovalDecisionAsync(offboardId, approvalType, OffboardConstants.DecisionApproved, updatedBy, approvalRequestDto.Feedback);
+                        }
+                        else if (string.Equals(updatedOffboarding?.OffboardingStatus, OffboardConstants.StateRejected, StringComparison.OrdinalIgnoreCase))
+                        {
+                            var approvalType = currentApproval?.ApprovalType ?? OffboardConstants.ApprovalTypeOffboard;
+                            await _offboardingEmailService.SendApprovalDecisionAsync(offboardId, approvalType, OffboardConstants.DecisionRejected, updatedBy, approvalRequestDto.Feedback);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Error($"[SubmitApprovalAsync] Failed to send approval decision email - OffboardId={offboardId}", ex);
+                    }
                 }
                 else
                 {
@@ -396,9 +404,45 @@ namespace HRMS_Application.Services.EmployeeOffboarding
             }
         }
 
-        public async Task<IEnumerable<ApprovalListItemDto>> GetPendingApprovalsForUserAsync(int userId, string? approvalType = null)
+        public async Task<IEnumerable<ApprovalListItemDto>> GetPendingApprovalsForUserAsync(int userId, string? approvalType = null, string? status = null, string? searchTerm = null)
         {
-            var approvals = (await _repository.GetAllAsync(null, null, userId, OffboardConstants.DecisionPending, approvalType)).ToList();
+            // If status is provided, filter by it; otherwise return all records by default
+            string? decisionFilter = string.IsNullOrWhiteSpace(status) ? null : status;
+            var approvals = (await _repository.GetAllAsync(null, null, userId, decisionFilter, approvalType)).ToList();
+
+            // If the user has no specific approval records, return all approvals within the user's company
+            if (!approvals.Any())
+            {
+                try
+                {
+                    var users = (await _userManagementService.GetUserListAsync(null, null, userId)).ToList();
+                    var currentUser = users.FirstOrDefault();
+                    if (currentUser != null)
+                    {
+                        var companyId = currentUser.CompanyId;
+
+                        // get all approvals (respecting approvalType filter if provided)
+                        var allApprovals = (await _repository.GetAllAsync(null, null, null, null, approvalType)).ToList();
+                        var companyApprovals = new List<OffboardApprovalDto>();
+
+                        foreach (var approval in allApprovals)
+                        {
+                            var offboard = await _offboardingRepository.GetByIdAsync(approval.OffboardId);
+                            if (offboard != null && offboard.CompanyId == companyId)
+                            {
+                                companyApprovals.Add(approval);
+                            }
+                        }
+
+                        approvals = companyApprovals;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error($"[GetPendingApprovalsForUserAsync] Failed to load company approvals for user {userId}", ex);
+                }
+            }
+
             var result = new List<ApprovalListItemDto>();
 
             foreach (var approval in approvals)
@@ -418,12 +462,48 @@ namespace HRMS_Application.Services.EmployeeOffboarding
                     Role = employee?.Designation ?? string.Empty,
                     ResignationDate = offboard.ResignationDate.ToDateTime(TimeOnly.MinValue),
                     LastWorkingDay = offboard.EmploymentEndDate.ToDateTime(TimeOnly.MinValue),
+                    RequestedEndDate = offboard.RequestedEndDate.HasValue ? offboard.RequestedEndDate.Value.ToDateTime(TimeOnly.MinValue) : (DateTime?)null,
+                    NoticeDays = offboard.NoticeDays,
                     Reason = offboard.ExitReasonName ?? string.Empty,
                     Feedback = approval.Feedback,
                     Status = approval.Decision ?? string.Empty
                 });
             }
+
+            // Filter by searchTerm if provided
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                var term = searchTerm.Trim().ToLowerInvariant();
+                result = result.Where(x =>
+                    (!string.IsNullOrEmpty(x.EmployeeName) && x.EmployeeName.ToLowerInvariant().Contains(term)) ||
+                    (!string.IsNullOrEmpty(x.EmpCode) && x.EmpCode.ToLowerInvariant().Contains(term)) ||
+                    (!string.IsNullOrEmpty(x.Department) && x.Department.ToLowerInvariant().Contains(term)) ||
+                    (!string.IsNullOrEmpty(x.Role) && x.Role.ToLowerInvariant().Contains(term))
+                ).ToList();
+            }
+
             return result;
+        }
+
+        /// <summary>
+        /// Validates if the current offboarding status is valid for the given approval type.
+        /// </summary>
+        /// <param name="currentStatus">The current offboarding status.</param>
+        /// <param name="approvalType">The type of approval being created.</param>
+        /// <returns>A tuple indicating if the status is valid and the expected status.</returns>
+        private static (bool IsValid, string ExpectedStatus) ValidateStatusForApprovalType(string? currentStatus, string approvalType)
+        {
+            return approvalType switch
+            {
+                OffboardConstants.ApprovalTypeOffboard => (currentStatus == OffboardConstants.StateInitiated, OffboardConstants.StateInitiated),
+                OffboardConstants.ApprovalTypeRevoke => (currentStatus == OffboardConstants.StateInitiated ||
+                                                         currentStatus == OffboardConstants.StateApproved ||
+                                                         currentStatus == OffboardConstants.StateClearancePending ||
+                                                         currentStatus == OffboardConstants.StateClearanceDone ||
+                                                         currentStatus == OffboardConstants.StateExitInterviewPending,
+                                                         $"{OffboardConstants.StateInitiated}, {OffboardConstants.StateApproved}, {OffboardConstants.StateClearancePending}, {OffboardConstants.StateClearanceDone}, or {OffboardConstants.StateExitInterviewPending}"),
+                _ => (false, "Unknown")
+            };
         }
     }
 }

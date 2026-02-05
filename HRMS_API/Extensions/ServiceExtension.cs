@@ -304,8 +304,13 @@ namespace HRMS_API.Extensions
             services.AddScoped<IAttendanceDeviceService, AttendanceDeviceService>();
             services.AddScoped<IEmailSender>(sp =>
             {
-                var opt = sp.GetRequiredService<IOptions<SendGridOptions>>().Value;
-                return new EmailSender(opt.ApiKey, opt.FromEmail, opt.FromName);
+                var config = sp.GetRequiredService<IConfiguration>();
+                return new EmailSender(
+                    config["AzureCommunicationService:Endpoint"],
+                    config["AzureCommunicationService:AccessKey"],
+                    config["AzureCommunicationService:FromEmail"],
+                    config["AzureCommunicationService:FromName"]
+                );
             });
             services.AddScoped<IAcsEmailSender>(sp =>
             {
@@ -597,6 +602,10 @@ namespace HRMS_API.Extensions
             services.AddScoped<ITrainingProgramMasterService, TrainingProgramMasterService>();
             services.AddScoped<IAnnualReviewRepository, AnnualReviewRepository>();
             services.AddScoped<IAnnualReviewService, HRMS_Application.Services.AnnualReview.AnnualReviewService>();
+
+            services.AddScoped<IEmployeeProbationRepository, EmployeeProbationRepository>();
+            services.AddScoped<IEmployeeProbationService, EmployeeProbationService>();
+
 
             return services;
         }
