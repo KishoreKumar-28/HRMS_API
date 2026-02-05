@@ -173,5 +173,32 @@ namespace HRMS_Infrastructure.Repository.Notifications
 
         #endregion
 
+        #region Query
+        /// <summary>
+        /// Returns a queryable for notifications to enable custom filtering
+        /// </summary>
+        public IQueryable<Notification> Query()
+        {
+            return _db.Notifications.AsQueryable();
+        }
+        #endregion
+
+        #region Update Many
+        /// <summary>
+        /// Updates multiple notification entities in a single operation
+        /// </summary>
+        public async Task UpdateManyAsync(IEnumerable<Notification> notifications, CancellationToken ct = default)
+        {
+            var notificationList = notifications.ToList();
+            if (!notificationList.Any())
+                return;
+
+            _db.Notifications.UpdateRange(notificationList);
+            await _db.SaveChangesAsync(ct);
+
+            AppLogger.Info($"Updated {notificationList.Count} notification(s)");
+        }
+        #endregion
+
     }
 }

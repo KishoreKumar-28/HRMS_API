@@ -54,5 +54,21 @@ namespace HRMS_Application.Interfaces.Notifications
             CancellationToken ct);
 
         Task SoftDeleteAsync(int notificationId, CancellationToken ct);
+
+        /// <summary>
+        /// Marks all notifications for a specific user that match the given entity IDs and action as read.
+        /// This is used to automatically clear notifications when the related entities are processed (e.g., approved/rejected).
+        /// Common use cases: Regularization approvals, Leave approvals, WFH approvals, etc.
+        /// </summary>
+        /// <param name="userId">The user whose notifications should be marked as read</param>
+        /// <param name="entityIds">List of entity IDs (as strings) to match against notification EntityId</param>
+        /// <param name="action">Optional action filter (e.g., "REGULARIZATION_REVIEW", "LEAVE_APPROVAL"). If null, marks all matching entity IDs regardless of action.</param>
+        /// <param name="ct">Cancellation token</param>
+        /// <returns>Task representing the asynchronous operation</returns>
+        Task MarkAsReadByEntityIdsAsync(
+            int userId,
+            IEnumerable<string> entityIds,
+            string? action,
+            CancellationToken ct);
     }
 }

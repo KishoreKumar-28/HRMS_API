@@ -27,5 +27,15 @@ namespace HRMS_Infrastructure.Interfaces.Notifications
                CancellationToken ct = default);
         Task MarkAllAsReadAsync(int userId, string reason, int editedBy, CancellationToken ct = default);
         Task SoftDeleteAsync(int notificationId, int userId, Guid companyId, short branchId, CancellationToken ct = default);
+
+        /// <summary>
+        /// Returns a queryable for notifications to enable custom filtering
+        /// </summary>
+        IQueryable<Notification> Query();
+
+        /// <summary>
+        /// Updates multiple notification entities in a single operation
+        /// </summary>
+        Task UpdateManyAsync(IEnumerable<Notification> notifications, CancellationToken ct = default);
     }
 }

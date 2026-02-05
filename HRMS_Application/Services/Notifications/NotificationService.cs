@@ -9,6 +9,7 @@ using HRMS_Infrastructure.Interfaces.Notifications;
 using HRMS_Infrastructure.Interfaces.Masters;
 using HRMS_Infrastructure.Interfaces.Attendance;
 using HRMS_Domain.Models.DTOs.Attendance;
+using Microsoft.EntityFrameworkCore;
 
 namespace HRMS_Application.Services.Notifications
 {
@@ -388,6 +389,58 @@ namespace HRMS_Application.Services.Notifications
         }
         #endregion 
 
+        #region Mark As Read By Entity IDs
+        /// <summary>
+        /// Marks all notifications for a specific user that match the given entity IDs and action as read.
+        /// This is used to automatically clear notifications when related entities are processed.
+        /// </summary>
+        public async Task MarkAsReadByEntityIdsAsync(
+            int userId,
+            IEnumerable<string> entityIds,
+            string? action,
+            CancellationToken ct)
+        {
+            Guard.Positive(userId, nameof(userId));
+            Guard.NotNull(entityIds, nameof(entityIds));
+
+            var entityIdList = entityIds.ToList();
+            if (!entityIdList.Any())
+            {
+                AppLogger.Info($"No entity IDs provided for marking notifications as read (User: {userId})");
+                return;
+            }
+
+            var query = _notifRepo.Query()
+                .Where(n => n.UserId == userId &&
+                            n.IsActive &&
+                            !n.IsRead &&
+                            entityIdList.Contains(n.EntityId));
+
+            if (!string.IsNullOrWhiteSpace(action))
+            {
+                query = query.Where(n => n.Action == action);
+            }
+
+            var notifications = await query.ToListAsync(ct);
+
+            if (!notifications.Any())
+            {
+                AppLogger.Info($"No matching notifications found to mark as read (User: {userId}, EntityIDs: {entityIdList.Count}, Action: {action ?? "any"})");
+                return;
+            }
+
+            foreach (var notif in notifications)
+            {
+                notif.IsRead = true;
+            }
+
+            await _notifRepo.UpdateManyAsync(notifications, ct);
+
+            AppLogger.Info(
+                $"Marked {notifications.Count} notification(s) as read for User {userId} " +
+                $"(EntityIDs: [{string.Join(", ", entityIdList)}], Action: {action ?? "any"})");
+        }
+        #endregion
 
     }
 }

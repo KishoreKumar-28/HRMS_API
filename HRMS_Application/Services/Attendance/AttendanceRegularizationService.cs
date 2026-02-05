@@ -422,6 +422,22 @@ namespace HRMS_Application.Services.Attendance
             await _audit.AddAsync("AttendanceRegularization", entity.RegularizationId.ToString(), null,
                 MapToAuditDto(entity), "[REVIEW] Attendance Regularization", reviewerUserId, ct);
 
+            // Auto-mark related notifications as read for the reviewer
+            try
+            {
+                await _notification.MarkAsReadByEntityIdsAsync(
+                    reviewerUserId,
+                    new[] { entity.RegularizationId.ToString() },
+                    NotificationActions.REGULARIZATION_REVIEW,
+                    ct
+                );
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"[ReviewAsync] Failed to mark notification as read for Regularization {entity.RegularizationId}", ex);
+                // Don't throw - this is a nice-to-have feature
+            }
+
             try
             {
                 var employeeEmail = await _repo.GetUserEmailByIdAsync(entity.UserId, ct);
@@ -533,6 +549,23 @@ namespace HRMS_Application.Services.Attendance
                 "[BULK REVIEW]",
                 reviewerUserId,
                 ct);
+
+            // Auto-mark related notifications as read for the reviewer
+            try
+            {
+                var entityIds = items.Select(e => e.RegularizationId.ToString());
+                await _notification.MarkAsReadByEntityIdsAsync(
+                    reviewerUserId,
+                    entityIds,
+                    NotificationActions.REGULARIZATION_REVIEW,
+                    ct
+                );
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("[ReviewBulkAsync] Failed to mark notifications as read", ex);
+                // Don't throw - this is a nice-to-have feature
+            }
 
             try
             {
