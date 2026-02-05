@@ -243,22 +243,46 @@ namespace HRMS_Application.Services.Attendance
             bool approve = dto.Approve;
             string status = approve ? "APPROVED" : "REJECTED";
 
-            // Update DB (audit already handled inside repository)
+                // Update DB (audit already handled inside repository)
             if (approve)
             {
-                // Credit Comp-Off balance to user account
-                var leaveEntitlement = await _leaveManagerService.ValidateAndCreditCompOff(compOff, ct);
-                if (leaveEntitlement.LeaveEntitlementId != 0)
+                // We need to perform entitlement crediting and approval atomically.
+                // Begin transaction on repository, call leave manager to credit entitlement (which uses the same DbContext),
+                // then approve within the same transaction. Commit if all succeeds, rollback on error.
+                await _repo.BeginTransactionAsync(ct);
+                try
                 {
-                    AppLogger.Info($"[CompOff] Compensatory Leave Entitled | CompOffId = {dto.CompOffId} | Approved = {dto.Approve} | Reviewer = {reviewerId}");
-                    await _repo.ApproveAsync(dto.CompOffId, dto.Remarks ?? "[APPROVED]", reviewerId, ct);
+                    // Credit Comp-Off balance to user account
+                    var leaveEntitlement = await _leaveManagerService.ValidateAndCreditCompOff(compOff, ct);
+
+                    if (leaveEntitlement == null || leaveEntitlement.LeaveEntitlementId == 0)
+                    {
+                        AppLogger.Error($"[CompOff] Compensatory off leave policy is not configured or entitlement failed for employee {compOff.UserId}");
+                        await _repo.RollbackTransactionAsync(ct);
+                        throw new ArgumentException("No Compensatory off policy is configured for this employee or entitlement could not be credited.");
+                    }
+
+                    // Approve comp-off within the same transaction
+                    var approvedCompOff = await _repo.ApproveInTransactionAsync(dto.CompOffId, dto.Remarks ?? "[APPROVED]", reviewerId, ct);
 
                     AppLogger.Info($"[CompOff] Approved CompOff record | User={compOff.UserId} | Date={compOff.WorkDate} | CompOffId={compOff.CompOffId}");
+
+                    AppLogger.Info($"[CompOff] Compensatory Leave Entitled | CompOffId = {dto.CompOffId} | Approved = {dto.Approve} | Reviewer = {reviewerId} | EntitlementId = {leaveEntitlement.LeaveEntitlementId}");
+
+                    await _repo.CommitTransactionAsync(ct);
                 }
-                else
+                catch (Exception)
                 {
-                    AppLogger.Error($"[CompOff] Compensatory off leave policy is not configured for this employee {compOff.UserId}");
-                    throw new ArgumentException("No Compensatory off policy is configured for this employee.");
+                    try
+                    {
+                        await _repo.RollbackTransactionAsync(ct);
+                    }
+                    catch (Exception exRollback)
+                    {
+                        AppLogger.Error($"[CompOff] Transaction rollback failed: {exRollback.Message}");
+                    }
+
+                    throw;
                 }
             }
             else
